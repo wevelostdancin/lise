@@ -8,7 +8,12 @@ dist/
 build/
 *.egg-info/
 .uv-cache/
-examples/repos/
+
+# local-only material, not part of the public repository
+examples/
+typography/
+ui/
+docs/superpowers/
 
 # secrets
 .env

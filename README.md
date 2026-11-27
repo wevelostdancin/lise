@@ -150,8 +150,8 @@ with tempfile.TemporaryDirectory(prefix="lise-") as tmp:
         print(json.dumps(citecheck(store, hyp, artifact_store=artifacts).as_dict(), indent=2))
 ```
 
-Полный исполняемый вариант: [examples/quickstart.py](examples/quickstart.py).
-Запуск: `UV_CACHE_DIR="$PWD/.uv-cache" uv run python examples/quickstart.py`.
+Тот же сценарий целиком, с проверками на каждом шаге, — в `tests/test_service.py`
+и `tests/test_provenance.py`.
 
 ## Инжест литературы (L0)
 
