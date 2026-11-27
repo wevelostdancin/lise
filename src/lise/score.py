@@ -1,4 +1,4 @@
-"""Measure facet extraction against a hand-labelled golden set.
+"""Measure facet extraction against a labelled golden set.
 
 A produced claim is matched to an expected one by its verbatim quote, and only
 the facets either side actually claims are measured: a facet nobody annotated
@@ -33,7 +33,7 @@ _CLAIM_COUNTERS = ("expected", "matched", "missed", "extra")
 
 @dataclass(frozen=True)
 class GoldenClaim:
-    """One hand-labelled quote and its expected facets."""
+    """One labelled quote and its expected facets."""
 
     quote: str
     facets: Mapping[str, str]
