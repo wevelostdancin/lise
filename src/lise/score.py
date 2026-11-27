@@ -1,0 +1,178 @@
+"""Measure facet extraction against a hand-labelled golden set."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from lise.models import FACET_KEYS, ValidationError, _facets
+
+__all__ = [
+    "GOLDEN_VERSION",
+    "GoldenCase",
+    "GoldenClaim",
+    "load_golden",
+    "score_case",
+    "score_report",
+]
+
+GOLDEN_VERSION = 1
+
+_COUNTERS = ("correct", "wrong", "missed", "extra")
+_CLAIM_COUNTERS = ("expected", "matched", "missed", "extra")
+
+
+@dataclass(frozen=True)
+class GoldenClaim:
+    """One hand-labelled quote and its expected facets."""
+
+    quote: str
+    facets: Mapping[str, str]
+
+
+@dataclass(frozen=True)
+class GoldenCase:
+    """The expected claims for one named paper."""
+
+    name: str
+    paper: str
+    claims: tuple[GoldenClaim, ...]
+
+
+def _text(value: object, field: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValidationError(f"{field} must be a non-empty string")
+    return value.strip()
+
+
+def _parse_claim(raw: object, index: int, source: str, case_index: int) -> GoldenClaim:
+    label = f"{source}: cases[{case_index}].claims[{index}]"
+    if not isinstance(raw, Mapping):
+        raise ValidationError(f"{label} must be an object")
+    quote = _text(raw.get("quote"), f"{label}.quote")
+    try:
+        facets = _facets(raw.get("facets"))
+    except ValidationError as exc:
+        raise ValidationError(f"{label}.facets: {exc}") from exc
+    return GoldenClaim(quote=quote, facets=dict(facets) if facets else {})
+
+
+def _parse_case(raw: object, index: int, source: str) -> GoldenCase:
+    label = f"{source}: cases[{index}]"
+    if not isinstance(raw, Mapping):
+        raise ValidationError(f"{label} must be an object")
+    name = _text(raw.get("name"), f"{label}.name")
+    paper = raw.get("paper")
+    if not isinstance(paper, str):
+        raise ValidationError(f"{label}.paper must be a string")
+    raw_claims = raw.get("claims")
+    if not isinstance(raw_claims, (list, tuple)) or not raw_claims:
+        raise ValidationError(f"{label}.claims must be a non-empty list")
+    claims = tuple(
+        _parse_claim(item, claim_index, source, index)
+        for claim_index, item in enumerate(raw_claims)
+    )
+    return GoldenCase(name=name, paper=paper, claims=claims)
+
+
+def load_golden(path: Path) -> tuple[GoldenCase, ...]:
+    """Read and validate one version-1 golden JSON file."""
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ValidationError(f"golden file {path}: {exc}") from exc
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValidationError(f"golden file {path}: {exc}") from exc
+    source = f"golden file {path}"
+    if not isinstance(data, Mapping):
+        raise ValidationError(f"{source}: golden must be a JSON object")
+    version = data.get("version")
+    if isinstance(version, bool) or not isinstance(version, int) or version != GOLDEN_VERSION:
+        raise ValidationError(f"{source}: version must be {GOLDEN_VERSION}, got {version!r}")
+    raw_cases = data.get("cases")
+    if not isinstance(raw_cases, (list, tuple)) or not raw_cases:
+        raise ValidationError(f"{source}: cases must be a non-empty list")
+    return tuple(_parse_case(item, index, source) for index, item in enumerate(raw_cases))
+
+
+def _counters() -> dict[str, int]:
+    return {key: 0 for key in _COUNTERS}
+
+
+def score_case(case: GoldenCase, produced: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Compare one produced batch against one golden case, consuming each claim once."""
+    facets = {key: _counters() for key in sorted(FACET_KEYS)}
+    claims = {key: 0 for key in _CLAIM_COUNTERS}
+    claims["expected"] = len(case.claims)
+    used = [False] * len(produced)
+
+    for expected in case.claims:
+        quote = expected.quote.strip()
+        match: Mapping[str, Any] | None = None
+        for index, candidate in enumerate(produced):
+            if used[index]:
+                continue
+            produced_quote = candidate.get("quote")
+            if isinstance(produced_quote, str) and produced_quote.strip() == quote:
+                match = candidate
+                used[index] = True
+                break
+        if match is None:
+            claims["missed"] += 1
+            continue
+        claims["matched"] += 1
+        produced_facets = match.get("facets")
+        if not isinstance(produced_facets, Mapping):
+            produced_facets = {}
+        for key, counts in facets.items():
+            expected_value = expected.facets.get(key)
+            produced_value = produced_facets.get(key)
+            if expected_value is None and produced_value is None:
+                outcome = "correct"
+            elif expected_value is None:
+                outcome = "extra"
+            elif produced_value is None:
+                outcome = "missed"
+            elif expected_value == produced_value:
+                outcome = "correct"
+            else:
+                outcome = "wrong"
+            counts[outcome] += 1
+
+    claims["extra"] = len(produced) - used.count(True)
+    return {"name": case.name, "claims": claims, "facets": facets}
+
+
+def score_report(
+    cases: Sequence[GoldenCase],
+    produced: Mapping[str, Sequence[Mapping[str, Any]]],
+) -> dict[str, Any]:
+    """Score every case and sum its counters into zero-safe per-facet rates."""
+    reports = [score_case(case, produced.get(case.name, ())) for case in cases]
+    claims = {key: sum(report["claims"][key] for report in reports) for key in _CLAIM_COUNTERS}
+    totals = {key: _counters() for key in sorted(FACET_KEYS)}
+    for report in reports:
+        for key, counts in report["facets"].items():
+            for outcome in _COUNTERS:
+                totals[key][outcome] += counts[outcome]
+
+    facets: dict[str, dict[str, float | int]] = {}
+    for key, counts in totals.items():
+        correct, wrong, missed, extra = (counts[name] for name in _COUNTERS)
+        precision_denominator = correct + wrong + extra
+        recall_denominator = correct + wrong + missed
+        precision = correct / precision_denominator if precision_denominator else 0.0
+        recall = correct / recall_denominator if recall_denominator else 0.0
+        f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+        facets[key] = {
+            **counts,
+            "precision": round(precision, 4),
+            "recall": round(recall, 4),
+            "f1": round(f1, 4),
+        }
+    return {"cases": reports, "totals": {"claims": claims, "facets": facets}}

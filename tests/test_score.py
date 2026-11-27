@@ -1,0 +1,359 @@
+"""Tests for the golden-set facet scorer."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from lise.models import FACET_KEYS, ValidationError
+from lise.score import (
+    GOLDEN_VERSION,
+    GoldenCase,
+    GoldenClaim,
+    load_golden,
+    score_case,
+    score_report,
+)
+
+_QUOTE_A = "ROCK inhibition raised phagocytosis in TP53-mutant cells"
+_QUOTE_B = "FMT increased alpha diversity in the cohort"
+_QUOTE_C = "Survival was unchanged after the intervention"
+
+
+def _claim(quote: str, facets: dict[str, str]) -> GoldenClaim:
+    return GoldenClaim(quote=quote, facets=dict(facets))
+
+
+def _case(name: str = "c1", claims: tuple[GoldenClaim, ...] = ()) -> GoldenCase:
+    return GoldenCase(name=name, paper="paper-1", claims=claims)
+
+
+def _produced(quote: str, facets: dict[str, str]) -> dict[str, Any]:
+    return {"quote": quote, "facets": dict(facets)}
+
+
+def _write_golden(tmp_path: Path, payload: dict[str, Any]) -> Path:
+    path = tmp_path / "golden.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    return path
+
+
+def _raw_case(
+    name: str = "c1",
+    claims: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    if claims is None:
+        claims = [{"quote": _QUOTE_A, "facets": {"system": "gut"}}]
+    return {"name": name, "paper": "paper-1", "claims": claims}
+
+
+def _payload(cases: list[dict[str, Any]], version: int = GOLDEN_VERSION) -> dict[str, Any]:
+    return {"version": version, "cases": cases}
+
+
+def test_score_case_exact_match_counts_every_facet_correct() -> None:
+    facets = {
+        "system": "gut",
+        "intervention": "fmt",
+        "outcome": "alpha diversity",
+        "direction": "increase",
+        "study_type": "rct",
+        "sample_size": "30",
+    }
+    case = _case(claims=(_claim(_QUOTE_A, facets),))
+
+    report = score_case(case, [_produced(f"  {_QUOTE_A}  ", facets)])
+
+    assert report["name"] == "c1"
+    assert report["claims"] == {"expected": 1, "matched": 1, "missed": 0, "extra": 0}
+    assert set(report["facets"]) == set(FACET_KEYS)
+    assert all(
+        report["facets"][key] == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
+        for key in FACET_KEYS
+    )
+
+
+def test_score_case_wrong_direction_is_wrong_not_missed() -> None:
+    case = _case(claims=(_claim(_QUOTE_A, {"direction": "increase"}),))
+
+    report = score_case(case, [_produced(_QUOTE_A, {"direction": "decrease"})])
+
+    assert report["claims"]["matched"] == 1
+    assert report["facets"]["direction"] == {"correct": 0, "wrong": 1, "missed": 0, "extra": 0}
+
+
+def test_score_case_facet_missing_from_produced_is_missed() -> None:
+    case = _case(claims=(_claim(_QUOTE_A, {"system": "gut", "direction": "increase"}),))
+
+    report = score_case(case, [_produced(_QUOTE_A, {"system": "gut"})])
+
+    assert report["facets"]["system"] == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
+    assert report["facets"]["direction"] == {"correct": 0, "wrong": 0, "missed": 1, "extra": 0}
+
+
+def test_score_case_unexpected_facet_in_produced_is_extra() -> None:
+    case = _case(claims=(_claim(_QUOTE_A, {"system": "gut"}),))
+
+    report = score_case(case, [_produced(_QUOTE_A, {"system": "gut", "sample_size": "30"})])
+
+    assert report["facets"]["system"] == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
+    assert report["facets"]["sample_size"] == {"correct": 0, "wrong": 0, "missed": 0, "extra": 1}
+
+
+def test_score_case_missing_claim_is_missed_without_touching_facet_counters() -> None:
+    case = _case(
+        claims=(
+            _claim(_QUOTE_A, {"system": "gut"}),
+            _claim(_QUOTE_B, {"outcome": "survival"}),
+        )
+    )
+
+    report = score_case(case, [_produced(_QUOTE_A, {"system": "gut"})])
+
+    assert report["claims"] == {"expected": 2, "matched": 1, "missed": 1, "extra": 0}
+    assert report["facets"]["system"] == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
+    # The matched pair scores outcome "both absent -> correct"; the missed claim adds nothing.
+    assert report["facets"]["outcome"] == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
+
+
+def test_score_case_extra_claim_never_counts_its_facets() -> None:
+    case = _case(claims=(_claim(_QUOTE_A, {"system": "gut"}),))
+
+    report = score_case(
+        case,
+        [
+            _produced(_QUOTE_A, {"system": "gut"}),
+            _produced(_QUOTE_C, {"system": "skin", "direction": "increase"}),
+        ],
+    )
+
+    assert report["claims"] == {"expected": 1, "matched": 1, "missed": 0, "extra": 1}
+    assert report["facets"]["system"] == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
+    # Only the matched pair is counted: "both absent -> correct" gives one correct,
+    # and the extra claim's direction facet adds no extra or wrong.
+    assert report["facets"]["direction"] == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
+
+
+def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
+    case_a = _case(name="a", claims=(_claim(_QUOTE_A, {"system": "gut", "direction": "increase"}),))
+    produced_a = [
+        _produced(
+            _QUOTE_A,
+            {"system": "gut", "direction": "decrease", "study_type": "rct"},
+        ),
+        _produced("a claim the golden set does not expect", {}),
+    ]
+    case_b = _case(
+        name="b",
+        claims=(
+            _claim(_QUOTE_B, {"system": "skin", "outcome": "A"}),
+            _claim(_QUOTE_C, {"direction": "mixed"}),
+        ),
+    )
+    produced_b = [_produced(_QUOTE_B, {"outcome": "A", "sample_size": "5"})]
+
+    report = score_report([case_a, case_b], {"a": produced_a, "b": produced_b})
+
+    assert [item["name"] for item in report["cases"]] == ["a", "b"]
+    assert report["totals"]["claims"] == {"expected": 3, "matched": 2, "missed": 1, "extra": 1}
+    totals = report["totals"]["facets"]
+    assert set(totals) == set(FACET_KEYS)
+    assert totals["system"] == {
+        "correct": 1,
+        "wrong": 0,
+        "missed": 1,
+        "extra": 0,
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+    }
+    assert totals["direction"] == {
+        "correct": 1,
+        "wrong": 1,
+        "missed": 0,
+        "extra": 0,
+        "precision": 0.5,
+        "recall": 0.5,
+        "f1": 0.5,
+    }
+    assert totals["study_type"] == {
+        "correct": 1,
+        "wrong": 0,
+        "missed": 0,
+        "extra": 1,
+        "precision": 0.5,
+        "recall": 1.0,
+        "f1": 0.6667,
+    }
+    assert totals["outcome"] == {
+        "correct": 2,
+        "wrong": 0,
+        "missed": 0,
+        "extra": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+    }
+    assert totals["sample_size"] == {
+        "correct": 1,
+        "wrong": 0,
+        "missed": 0,
+        "extra": 1,
+        "precision": 0.5,
+        "recall": 1.0,
+        "f1": 0.6667,
+    }
+    assert totals["intervention"] == {
+        "correct": 2,
+        "wrong": 0,
+        "missed": 0,
+        "extra": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+    }
+
+
+def test_score_report_zero_counters_give_zero_rates() -> None:
+    case = _case(claims=(_claim(_QUOTE_A, {"system": "gut"}),))
+
+    report = score_report([case], {"c1": [_produced(_QUOTE_B, {"system": "skin"})]})
+
+    assert report["totals"]["claims"] == {"expected": 1, "matched": 0, "missed": 1, "extra": 1}
+    for key in FACET_KEYS:
+        assert report["totals"]["facets"][key] == {
+            "correct": 0,
+            "wrong": 0,
+            "missed": 0,
+            "extra": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+        }
+
+
+def test_score_report_is_deterministic() -> None:
+    case = _case(claims=(_claim(_QUOTE_A, {"system": "gut", "direction": "increase"}),))
+    produced = [_produced(_QUOTE_A, {"system": "gut", "direction": "decrease"})]
+
+    first = score_report([case], {"c1": produced})
+    second = score_report([case], {"c1": produced})
+
+    assert first == second
+
+
+def test_load_golden_refuses_bad_version(tmp_path: Path) -> None:
+    path = _write_golden(tmp_path, _payload([_raw_case()], version=2))
+
+    with pytest.raises(ValidationError) as exc:
+        load_golden(path)
+
+    assert "2" in str(exc.value)
+
+
+def test_load_golden_refuses_empty_cases(tmp_path: Path) -> None:
+    path = _write_golden(tmp_path, {"version": GOLDEN_VERSION, "cases": []})
+
+    with pytest.raises(ValidationError):
+        load_golden(path)
+
+
+@pytest.mark.parametrize("name", ["", "   "])
+def test_load_golden_refuses_empty_case_name(tmp_path: Path, name: str) -> None:
+    path = _write_golden(tmp_path, _payload([_raw_case(name=name)]))
+
+    with pytest.raises(ValidationError):
+        load_golden(path)
+
+
+def test_load_golden_refuses_empty_claims(tmp_path: Path) -> None:
+    path = _write_golden(tmp_path, _payload([_raw_case(claims=[])]))
+
+    with pytest.raises(ValidationError):
+        load_golden(path)
+
+
+def test_load_golden_refuses_unknown_facet_key(tmp_path: Path) -> None:
+    path = _write_golden(
+        tmp_path,
+        _payload([_raw_case(claims=[{"quote": _QUOTE_A, "facets": {"mystery": "x"}}])]),
+    )
+
+    with pytest.raises(ValidationError) as exc:
+        load_golden(path)
+
+    assert "mystery" in str(exc.value)
+
+
+@pytest.mark.parametrize(
+    "facets",
+    [{"direction": "up"}, {"system": "x" * 201}],
+)
+def test_load_golden_refuses_invalid_facet_values(tmp_path: Path, facets: dict[str, str]) -> None:
+    path = _write_golden(
+        tmp_path,
+        _payload([_raw_case(claims=[{"quote": _QUOTE_A, "facets": facets}])]),
+    )
+
+    with pytest.raises(ValidationError):
+        load_golden(path)
+
+
+def test_load_golden_refuses_non_string_quote(tmp_path: Path) -> None:
+    path = _write_golden(
+        tmp_path,
+        _payload([_raw_case(claims=[{"quote": 42, "facets": {}}])]),
+    )
+
+    with pytest.raises(ValidationError):
+        load_golden(path)
+
+
+def test_load_golden_normalizes_facets_through_models_rules(tmp_path: Path) -> None:
+    path = _write_golden(
+        tmp_path,
+        _payload(
+            [
+                _raw_case(
+                    claims=[
+                        {
+                            "quote": _QUOTE_A,
+                            "facets": {
+                                "direction": "Increase",
+                                "study_type": "RCT",
+                                "system": " gut ",
+                            },
+                        }
+                    ]
+                )
+            ]
+        ),
+    )
+
+    (case,) = load_golden(path)
+
+    assert case.name == "c1"
+    assert case.paper == "paper-1"
+    assert case.claims[0].facets == {"direction": "increase", "study_type": "rct", "system": "gut"}
+
+
+def test_load_golden_names_path_for_missing_file(tmp_path: Path) -> None:
+    path = tmp_path / "absent.json"
+
+    with pytest.raises(ValidationError) as exc:
+        load_golden(path)
+
+    assert str(path) in str(exc.value)
+
+
+def test_load_golden_names_path_for_invalid_json(tmp_path: Path) -> None:
+    path = tmp_path / "broken.json"
+    path.write_text("{not json", encoding="utf-8")
+
+    with pytest.raises(ValidationError) as exc:
+        load_golden(path)
+
+    assert str(path) in str(exc.value)
