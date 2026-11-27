@@ -266,6 +266,54 @@ def test_equal_directions_name_the_relations(kernel: SqliteKernel) -> None:
     assert "supports" in pair["reason"] and "refutes" in pair["reason"]
 
 
+def test_two_differing_facets_are_listed_sorted(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
+    _attach_evidence(
+        kernel, hypothesis_id, title="One", facets=dict(_BASE_FACETS), relation="supports"
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={**_BASE_FACETS, "study_type": "in_vitro", "system": "human organoid"},
+        relation="refutes",
+    )
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "scope_difference"
+    assert pair["differs"] == ["study_type", "system"]
+    assert "facets differ" in pair["reason"]
+
+
+def test_a_closed_later_edge_does_not_supersede_an_open_earlier_one(
+    kernel: SqliteKernel,
+) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
+    later_paper, _ = _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Later",
+        facets={**_BASE_FACETS, "direction": "decrease"},
+        relation="refutes",
+        published_at="2025-01-01",
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Earlier",
+        facets=dict(_BASE_FACETS),
+        relation="supports",
+        published_at="2024-01-01",
+    )
+    expire_edges_of(kernel, later_paper, day="2025-06-01", session_id="s1")
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "contradiction"
+    assert "2025-06-01" not in pair["reason"]
+
+
 def test_same_relation_agrees_even_when_facets_differ(kernel: SqliteKernel) -> None:
     hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
     _attach_evidence(

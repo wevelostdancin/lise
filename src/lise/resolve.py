@@ -73,7 +73,10 @@ def _classify(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
         closed_from, open_from = closed["valid_from"], open_edge["valid_from"]
         if closed_from is not None and open_from is not None and closed_from < open_from:
             verdict = "supersession"
-            reason = f"earlier edge closed on {closed_from} before the open {open_from} edge"
+            reason = (
+                f"earlier {closed_from} edge closed on {closed['valid_to']}"
+                f" before the open {open_from} edge"
+            )
 
     if not verdict:
         a_facets, b_facets = a["facets"], b["facets"]
@@ -131,11 +134,11 @@ def contradiction_matrix(store: LiseStore, hypothesis_id: str) -> dict[str, Any]
     if hypothesis.kind != "hypothesis":
         raise ValidationError(f"contradiction_matrix: {hypothesis_id!r} is not a hypothesis")
 
+    evidence = [link for link in corpus.links_of(hypothesis_id) if link.rel in EVIDENCE_RELATIONS]
+    entities = corpus.get_many([link.dst_id for link in evidence])
     claims: list[dict[str, Any]] = []
-    for link in corpus.links_of(hypothesis_id):
-        if link.rel not in EVIDENCE_RELATIONS:
-            continue
-        entity = corpus.get(link.dst_id)
+    for link in evidence:
+        entity = entities.get(link.dst_id)
         if entity is None or entity.kind != "claim":
             raise ValidationError(f"contradiction_matrix: evidence {link.dst_id!r} is not a claim")
         claims.append(_claim_entry(link, entity))
