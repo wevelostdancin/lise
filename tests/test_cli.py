@@ -902,7 +902,6 @@ def test_eval_corpus_cutoff_adds_temporal_section(
         str(artifacts_dir),
         "--cutoff",
         "2024-01-01",
-        "--json",
     ]
 
     assert main(argv) == 0
@@ -910,7 +909,7 @@ def test_eval_corpus_cutoff_adds_temporal_section(
     assert report["scope"] == {"topic": "t1"}
     assert report["temporal"]["leakage"]["denominator"] == 2
 
-    assert main([*argv[:-3], "--cutoff", "2024-13-01"]) == 1
+    assert main([*argv[:-2], "--cutoff", "2024-13-01"]) == 1
     assert capsys.readouterr().err.startswith("eval: ")
 
 
@@ -921,6 +920,28 @@ def test_eval_corpus_requires_a_scope(tmp_path: Path) -> None:
         main(["eval", "corpus", "--db", str(db)])
 
     assert exc.value.code == 2
+
+
+def test_eval_refuses_the_dead_json_flag(tmp_path: Path) -> None:
+    db, _ = _eval_fixture(tmp_path)
+
+    with pytest.raises(SystemExit) as corpus_exit:
+        main(["eval", "corpus", "--db", str(db), "--session", "s1", "--json"])
+    with pytest.raises(SystemExit) as arena_exit:
+        main(
+            [
+                "eval",
+                "arena",
+                "--golden",
+                str(tmp_path / "golden.json"),
+                "--a",
+                str(tmp_path / "batches"),
+                "--json",
+            ]
+        )
+
+    assert corpus_exit.value.code == 2
+    assert arena_exit.value.code == 2
 
 
 def _eval_batch(directory: Path, case: str, second: bool) -> None:

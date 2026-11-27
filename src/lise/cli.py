@@ -602,21 +602,21 @@ def build_parser() -> argparse.ArgumentParser:
     # Offline reports: corpus needs a database, arena only reads JSON files.
     eval_cmd = commands.add_parser("eval", help="offline corpus and arena reports")
     eval_commands = eval_cmd.add_subparsers(dest="eval_command", required=True)
-    eval_corpus = eval_commands.add_parser("corpus", help="measure one corpus scope")
+    eval_corpus = eval_commands.add_parser("corpus", help="measure one corpus scope; prints JSON")
     eval_corpus.add_argument("--db", required=True, type=Path)
     eval_scope = eval_corpus.add_mutually_exclusive_group(required=True)
     eval_scope.add_argument("--session")
     eval_scope.add_argument("--topic")
     eval_corpus.add_argument("--artifacts", type=Path)
     eval_corpus.add_argument("--cutoff")
-    eval_corpus.add_argument("--json", action="store_true")
     eval_corpus.set_defaults(handler=_cmd_eval_corpus)
 
-    eval_arena = eval_commands.add_parser("arena", help="compare two batch directories")
+    eval_arena = eval_commands.add_parser(
+        "arena", help="compare two batch directories; prints JSON"
+    )
     eval_arena.add_argument("--golden", required=True, type=Path)
     eval_arena.add_argument("--a", required=True, type=Path)
     eval_arena.add_argument("--b", type=Path)
-    eval_arena.add_argument("--json", action="store_true")
     eval_arena.set_defaults(handler=_cmd_eval_arena)
 
     extract = add("extract", _cmd_extract)
