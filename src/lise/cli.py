@@ -26,7 +26,7 @@ from lise.extractor import ExtractorClient, build_extraction_prompt, compile_ext
 from lise.ingest.cache import HttpCache
 from lise.ingest.errors import TransportError
 from lise.ingest.http import DEFAULT_POLICIES, HttpClient
-from lise.ingest.pipeline import Ingestor
+from lise.ingest.pipeline import Ingestor, IngestReport
 from lise.ingest.retraction import RetractionWatcher
 from lise.ingest.sources.base import SourceAdapter
 from lise.kernel import SqliteKernel
@@ -417,11 +417,30 @@ def _adapters(client: HttpClient, cache: HttpCache) -> dict[str, SourceAdapter]:
     return {name: build_adapter(name, client, cache) for name in SOURCE_NAMES}
 
 
+def _print_ingest_report(report: IngestReport, args: argparse.Namespace) -> None:
+    """Print one ingest report the same way for network and local runs."""
+    counts = report.counts()
+    if args.json:
+        print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
+    else:
+        summary = ", ".join(
+            f"{name} {value}" for name, value in counts.items() if name != "requested"
+        )
+        print(f"run {report.run_id}: requested {report.requested}")
+        print(f"{summary}; full texts {report.full_texts}; retractions {report.retractions}")
+        for item in report.items:
+            suffix = f"  {item.problem}" if item.problem else ""
+            print(f"  {item.status:<10} {item.key}  {item.paper_id or '-'}{suffix}")
+        print(f"freshness {report.freshness_sha256}")
+
+
 def _cmd_ingest(args: argparse.Namespace) -> int:
     """Fetch identifiers into the corpus and print what happened to each."""
     from lise.ingest.pipeline import IngestPolicy
     from lise.ingest.records import parse_source_id
 
+    if getattr(args, "file", None) is not None:
+        return _cmd_ingest_local(args)
     for ident in args.id:
         try:
             local = parse_source_id(ident).scheme == "local"
@@ -456,20 +475,61 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
             )
     finally:
         cache.close()
-    counts = report.counts()
-    if args.json:
-        print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
-    else:
-        summary = ", ".join(
-            f"{name} {value}" for name, value in counts.items() if name != "requested"
+    _print_ingest_report(report, args)
+    return 1 if report.counts().get("error") else 0
+
+
+def _cmd_ingest_local(args: argparse.Namespace) -> int:
+    """Import one caller-supplied text file without ever building a client."""
+    from lise.ingest.pipeline import IngestPolicy, LocalText
+    from lise.ingest.records import parse_source_id
+
+    def usage(problem: str) -> int:
+        print(f"ingest: {problem}", file=sys.stderr)
+        return 2
+
+    if len(args.id) != 1:
+        return usage("--file needs exactly one --id")
+    try:
+        sid = parse_source_id(args.id[0])
+    except ValueError as exc:
+        return usage(str(exc))
+    if sid.scheme != "local":
+        return usage(f"--file needs a local: identifier, not {sid.scheme}")
+    if args.source or args.enrich_known or args.no_full_text:
+        return usage("--file cannot be combined with --source, --enrich-known or --no-full-text")
+    if not args.title or not args.title.strip():
+        return usage("--title is required with --file")
+    if not args.author or not any(author.strip() for author in args.author):
+        return usage("--author is required with --file")
+    if args.year is None:
+        return usage("--year is required with --file")
+    try:
+        text = args.file.read_text(encoding="utf-8")
+    except OSError as exc:
+        print(f"ingest: cannot read {args.file}: {exc}", file=sys.stderr)
+        return 1
+    artifacts = FileArtifactStore(_artifacts_path(args))
+    with SqliteKernel(args.db) as kernel:
+        ingestor = Ingestor(kernel, artifacts, client=None)
+        report = ingestor.ingest_local(
+            [
+                LocalText(
+                    identifier=sid.key,
+                    text=text,
+                    title=args.title,
+                    authors=tuple(args.author),
+                    year=args.year,
+                    license=args.license or "",
+                    published_at=args.published_at or "",
+                )
+            ],
+            session_id=args.session,
+            topic_id=args.topic,
+            policy=IngestPolicy(allow_non_commercial=args.allow_non_commercial),
         )
-        print(f"run {report.run_id}: requested {report.requested}")
-        print(f"{summary}; full texts {report.full_texts}; retractions {report.retractions}")
-        for item in report.items:
-            suffix = f"  {item.problem}" if item.problem else ""
-            print(f"  {item.status:<10} {item.key}  {item.paper_id or '-'}{suffix}")
-        print(f"freshness {report.freshness_sha256}")
-    return 1 if counts.get("error") else 0
+    _print_ingest_report(report, args)
+    return 1 if report.counts().get("error") else 0
 
 
 def _cmd_refresh(args: argparse.Namespace) -> int:
@@ -655,6 +715,12 @@ def build_parser() -> argparse.ArgumentParser:
     ingest.add_argument("--session", required=True)
     ingest.add_argument("--topic")
     ingest.add_argument("--source")
+    ingest.add_argument("--file", type=Path)
+    ingest.add_argument("--title")
+    ingest.add_argument("--author", action="append")
+    ingest.add_argument("--year", type=int)
+    ingest.add_argument("--license", default="")
+    ingest.add_argument("--published-at")
     ingest.add_argument("--cache", type=Path)
     ingest.add_argument("--artifacts", type=Path)
     ingest.add_argument("--mailto", default="")

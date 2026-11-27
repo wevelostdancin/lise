@@ -247,3 +247,130 @@ def test_refresh_command_rechecks_the_corpus(
     report = json.loads(capsys.readouterr().out)
     assert report["checked"] == 1
     assert report["clean"] == 1
+
+
+# -- local file import ----------------------------------------------------
+
+
+@pytest.fixture
+def local_text_file(tmp_path: Path) -> Path:
+    path = tmp_path / "paper.txt"
+    path.write_text("ROCK inhibition raised phagocytosis in the retina.", encoding="utf-8")
+    return path
+
+
+def _no_client(args: Any) -> HttpClient:
+    raise AssertionError("a local file import must not build an HTTP client")
+
+
+def _local_argv(path: Path, db: Path, **kw: Any) -> list[str]:
+    argv = ["ingest", "--db", str(db), "--session", "s1", "--file", str(path)]
+    for ident in kw.get("ids", ["local:case-1"]):
+        argv += ["--id", ident]
+    title = kw.get("title", "Synthetic")
+    if title is not None:
+        argv += ["--title", title]
+    for author in kw.get("authors", ["A"]):
+        argv += ["--author", author]
+    year = kw.get("year", "2024")
+    if year is not None:
+        argv += ["--year", year]
+    argv += kw.get("extra", [])
+    return argv
+
+
+def test_ingest_file_writes_a_paper_artifact_and_verifies_a_quote(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    local_text_file: Path,
+) -> None:
+    from lise.artifacts import FileArtifactStore, normalize_text, sha256_of
+    from lise.models import Claim
+    from lise.service import attach_claim
+
+    monkeypatch.setattr("lise.cli._build_client", _no_client)
+    db = tmp_path / "lise.db"
+    text = local_text_file.read_text(encoding="utf-8")
+
+    code = main(_local_argv(local_text_file, db, extra=["--json"]))
+
+    assert code == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["counts"]["attached"] == 1
+    with SqliteKernel(db) as kernel:
+        paper = SqliteCorpusStore(kernel).page(kind="paper", limit=1)[0]
+        assert paper.payload["local_id"] == "case-1"
+        assert paper.payload["source"] == "local_file"
+        assert paper.payload["artifact_sha256"] == sha256_of(normalize_text(text))
+        quote = "raised phagocytosis"
+        start = text.find(quote)
+        claim_id = attach_claim(
+            kernel,
+            Claim(
+                text="ROCK inhibition raises phagocytosis",
+                paper_id=paper.id,
+                locator="p.1",
+                quote=quote,
+                quote_offsets=(start, start + len(quote)),
+            ),
+            session_id="s1",
+            artifact_store=FileArtifactStore(Path(f"{db}.artifacts")),
+        )
+        assert claim_id
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"ids": ["doi:10.1000/x"]},
+        {"ids": ["local:a", "local:b"]},
+        {"title": None},
+        {"authors": []},
+        {"year": None},
+        {"extra": ["--source", "openalex"]},
+        {"extra": ["--enrich-known"]},
+        {"extra": ["--no-full-text"]},
+    ],
+)
+def test_file_import_rejects_contradictory_or_incomplete_flags(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    local_text_file: Path,
+    kwargs: Any,
+) -> None:
+    monkeypatch.setattr("lise.cli._build_client", _no_client)
+
+    code = main(_local_argv(local_text_file, tmp_path / "lise.db", **kwargs))
+
+    assert code == 2
+    assert "ingest:" in capsys.readouterr().err
+
+
+def test_file_import_reports_a_missing_file_as_an_error(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("lise.cli._build_client", _no_client)
+
+    code = main(_local_argv(tmp_path / "missing.txt", tmp_path / "lise.db"))
+
+    assert code == 1
+    assert "ingest:" in capsys.readouterr().err
+
+
+def test_file_import_prints_the_standard_summary(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    local_text_file: Path,
+) -> None:
+    monkeypatch.setattr("lise.cli._build_client", _no_client)
+
+    code = main(_local_argv(local_text_file, tmp_path / "lise.db"))
+
+    assert code == 0
+    out = capsys.readouterr().out
+    assert "run " in out and "attached" in out and "freshness " in out
