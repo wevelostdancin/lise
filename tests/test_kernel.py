@@ -2,16 +2,17 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from pathlib import Path
 
 import pytest
 
-from lise.kernel import SCHEMA_VERSION, SchemaError, SqliteKernel
+from lise.kernel import MIGRATIONS, SCHEMA_VERSION, SchemaError, SqliteKernel
 
 
 def test_fresh_schema_reports_current_version(kernel: SqliteKernel) -> None:
-    assert SCHEMA_VERSION == 4
+    assert SCHEMA_VERSION == 5
     assert kernel.schema_version == SCHEMA_VERSION
     with kernel.locked() as conn:
         tables = {
@@ -175,5 +176,269 @@ def test_reopening_does_not_rebuild_the_search_index(
     assert not any("rebuild" in statement for statement in captured)
 
 
-def test_schema_version_is_four() -> None:
-    assert SCHEMA_VERSION == 4
+def test_schema_version_is_five() -> None:
+    assert SCHEMA_VERSION == 5
+
+
+# --- schema v5: day-granular bounds on links --------------------------------
+
+
+def _run_steps(conn: sqlite3.Connection, version: int) -> None:
+    for step in MIGRATIONS[version]:
+        if callable(step):
+            step(conn)
+        else:
+            conn.execute(step)
+
+
+def _legacy_db(path: Path) -> sqlite3.Connection:
+    """A genuine v3 database: links have versions but no provenance columns."""
+    conn = sqlite3.connect(path)
+    for version in (1, 2, 3):
+        _run_steps(conn, version)
+    conn.execute("INSERT INTO schema_meta (id, version) VALUES (1, 3)")
+    conn.commit()
+    return conn
+
+
+def _promote_to_v4(conn: sqlite3.Connection) -> None:
+    _run_steps(conn, 4)
+    conn.execute("UPDATE schema_meta SET version = 4 WHERE id = 1")
+    conn.commit()
+
+
+def _paper(conn: sqlite3.Connection, paper_id: str, published_at: str | None) -> None:
+    conn.execute(
+        "INSERT INTO corpus_entities (id, kind, created_at, payload, published_at)"
+        " VALUES (?, 'paper', 'now', ?, ?)",
+        (paper_id, json.dumps({"published_at": published_at}), published_at),
+    )
+
+
+def _claim(conn: sqlite3.Connection, claim_id: str) -> None:
+    conn.execute(
+        "INSERT INTO corpus_entities (id, kind, created_at, payload)"
+        " VALUES (?, 'claim', 'now', '{}')",
+        (claim_id,),
+    )
+
+
+def _entity(conn: sqlite3.Connection, entity_id: str) -> None:
+    conn.execute(
+        "INSERT INTO corpus_entities (id, kind, created_at, payload)"
+        " VALUES (?, 'entity', 'now', '{}')",
+        (entity_id,),
+    )
+
+
+def _legacy_link(conn: sqlite3.Connection, src_id: str, dst_id: str, rel: str) -> None:
+    conn.execute(
+        "INSERT INTO corpus_links (src_id, dst_id, rel, version, confidence,"
+        " reviewer_id, created_at) VALUES (?, ?, ?, 1, 1.0, 'agent', 'now')",
+        (src_id, dst_id, rel),
+    )
+
+
+def _seed_endpoints(kernel: SqliteKernel, *entity_ids: str) -> None:
+    with kernel.write_transaction() as conn:
+        for entity_id in entity_ids:
+            conn.execute(
+                "INSERT INTO corpus_entities (id, kind, created_at, payload)"
+                " VALUES (?, 'paper', 'now', '{}')",
+                (entity_id,),
+            )
+
+
+def _v5_link(
+    conn: sqlite3.Connection,
+    src_id: str,
+    dst_id: str,
+    *,
+    rel: str = "mentions",
+    version: int = 1,
+    source: str = "p1",
+    justification: str = "because",
+    valid_from: str | None = None,
+    valid_to: str | None = None,
+) -> None:
+    conn.execute(
+        "INSERT INTO corpus_links (src_id, dst_id, rel, version, confidence,"
+        " reviewer_id, created_at, justification, source, resolve_method,"
+        " valid_from, valid_to)"
+        " VALUES (?, ?, ?, ?, 1.0, 'agent', 'now', ?, ?, NULL, ?, ?)",
+        (src_id, dst_id, rel, version, justification, source, valid_from, valid_to),
+    )
+
+
+def test_v5_fresh_db_reports_five_and_has_bound_columns(
+    kernel: SqliteKernel,
+) -> None:
+    assert SCHEMA_VERSION == 5
+    assert kernel.schema_version == 5
+    with kernel.locked() as conn:
+        columns = {
+            row["name"]: row["notnull"] for row in conn.execute("PRAGMA table_info(corpus_links)")
+        }
+    assert columns["valid_from"] == 0
+    assert columns["valid_to"] == 0
+
+
+def test_v5_stores_and_reads_back_a_day_bound(kernel: SqliteKernel) -> None:
+    _seed_endpoints(kernel, "c1", "p1")
+    with kernel.write_transaction() as conn:
+        _v5_link(conn, "c1", "p1", valid_from="2020-01-01")
+
+    with kernel.locked() as conn:
+        row = conn.execute(
+            "SELECT valid_from, valid_to FROM corpus_links WHERE src_id = 'c1' AND dst_id = 'p1'"
+        ).fetchone()
+    assert row is not None
+    assert row["valid_from"] == "2020-01-01"
+    assert row["valid_to"] is None
+
+
+def test_v5_rejects_malformed_day_bound(kernel: SqliteKernel) -> None:
+    _seed_endpoints(kernel, "c1", "p1")
+    with (
+        pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"),
+        kernel.write_transaction() as conn,
+    ):
+        _v5_link(conn, "c1", "p1", valid_from="2026-1-1")
+
+
+def test_v5_rejects_valid_to_before_valid_from(kernel: SqliteKernel) -> None:
+    _seed_endpoints(kernel, "c1", "p1")
+    with (
+        pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"),
+        kernel.write_transaction() as conn,
+    ):
+        _v5_link(
+            conn,
+            "c1",
+            "p1",
+            valid_from="2020-06-30",
+            valid_to="2020-01-01",
+        )
+
+
+def test_v5_keeps_append_only_triggers(kernel: SqliteKernel) -> None:
+    _seed_endpoints(kernel, "c1", "p1")
+    with kernel.write_transaction() as conn:
+        _v5_link(conn, "c1", "p1", version=1)
+        _v5_link(conn, "c1", "p1", version=2)
+
+    with (
+        pytest.raises(sqlite3.IntegrityError, match="append-only: update"),
+        kernel.write_transaction() as conn,
+    ):
+        conn.execute("UPDATE corpus_links SET confidence = 0.5")
+    with (
+        pytest.raises(sqlite3.IntegrityError, match="append-only: delete"),
+        kernel.write_transaction() as conn,
+    ):
+        conn.execute("DELETE FROM corpus_links")
+    with (
+        pytest.raises(sqlite3.IntegrityError, match="append-only: version exists"),
+        kernel.write_transaction() as conn,
+    ):
+        _v5_link(conn, "c1", "p1", version=1)
+
+
+def test_v5_keeps_provenance_trigger_and_dst_index(kernel: SqliteKernel) -> None:
+    with kernel.locked() as conn:
+        indexes = {
+            row["name"]
+            for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'index'")
+        }
+        triggers = {
+            row["name"]
+            for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'trigger'")
+        }
+    assert "idx_corpus_links_dst" in indexes
+    assert {
+        "corpus_links_no_update",
+        "corpus_links_no_delete",
+        "corpus_links_no_duplicate_version",
+        "corpus_links_require_provenance",
+    } <= triggers
+
+    _seed_endpoints(kernel, "c1", "p1")
+    with (
+        pytest.raises(sqlite3.IntegrityError, match="requires non-empty"),
+        kernel.write_transaction() as conn,
+    ):
+        _v5_link(conn, "c1", "p1", justification="", source="")
+
+
+def test_v5_upgrade_backfills_from_the_source_paper(tmp_path: Path) -> None:
+    path = tmp_path / "dated.db"
+    conn = _legacy_db(path)
+    try:
+        _paper(conn, "p1", "2019-03-04")
+        _claim(conn, "c1")
+        _entity(conn, "e1")
+        _legacy_link(conn, "c1", "p1", "claim_of")
+        _promote_to_v4(conn)
+        conn.execute(
+            "INSERT INTO corpus_links (src_id, dst_id, rel, version, confidence,"
+            " reviewer_id, created_at, justification, source)"
+            " VALUES ('c1', 'e1', 'mentions', 1, 1.0, 'agent', 'now',"
+            " 'because', 'p1')"
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    with SqliteKernel(path) as upgraded:
+        assert upgraded.schema_version == 5
+        with upgraded.locked() as check:
+            rows = check.execute(
+                "SELECT rel, dst_id, valid_from FROM corpus_links ORDER BY rel"
+            ).fetchall()
+    assert [(row["rel"], row["dst_id"], row["valid_from"]) for row in rows] == [
+        ("claim_of", "p1", "2019-03-04"),
+        ("mentions", "e1", "2019-03-04"),
+    ]
+
+
+def test_v5_upgrade_backfills_legacy_rows_via_claim_of(tmp_path: Path) -> None:
+    path = tmp_path / "legacy.db"
+    conn = _legacy_db(path)
+    try:
+        _paper(conn, "p1", "2020-05-06")
+        _claim(conn, "c1")
+        _entity(conn, "e1")
+        _legacy_link(conn, "c1", "p1", "claim_of")
+        _legacy_link(conn, "c1", "e1", "mentions")
+        _promote_to_v4(conn)
+    finally:
+        conn.close()
+
+    with SqliteKernel(path) as upgraded, upgraded.locked() as check:
+        rows = check.execute("SELECT rel, valid_from FROM corpus_links ORDER BY rel").fetchall()
+    assert [(row["rel"], row["valid_from"]) for row in rows] == [
+        ("claim_of", "2020-05-06"),
+        ("mentions", "2020-05-06"),
+    ]
+
+
+def test_v5_upgrade_leaves_unknown_dates_null(tmp_path: Path) -> None:
+    path = tmp_path / "undated.db"
+    conn = _legacy_db(path)
+    try:
+        _paper(conn, "p1", "")
+        _paper(conn, "p2", "2026-1-1")
+        _claim(conn, "c1")
+        _claim(conn, "c2")
+        _legacy_link(conn, "c1", "p1", "claim_of")
+        _legacy_link(conn, "c2", "p2", "claim_of")
+        _promote_to_v4(conn)
+    finally:
+        conn.close()
+
+    with SqliteKernel(path) as upgraded, upgraded.locked() as check:
+        rows = {
+            row["dst_id"]: row["valid_from"]
+            for row in check.execute("SELECT dst_id, valid_from FROM corpus_links")
+        }
+    assert rows == {"p1": None, "p2": None}

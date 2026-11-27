@@ -26,7 +26,7 @@ __all__ = [
     "SqliteKernel",
 ]
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 #: One step of a migration: a statement, or Python work the SQL cannot express.
 MigrationStep = str | Callable[[sqlite3.Connection], None]
@@ -287,11 +287,87 @@ BEGIN
 END""",
 )
 
+# Schema v5 dates an edge by the paper that asserted it. The bounds live on
+# links because an assertion, not a canonical entity, has a lifetime. The
+# backfill prefers the edge's source, then the claim's claim_of paper for rows
+# written before the source column existed; an unusable date stays NULL.
+V5_STATEMENTS: tuple[MigrationStep, ...] = (
+    """CREATE TABLE corpus_links_v5 (
+  src_id TEXT NOT NULL REFERENCES corpus_entities(id),
+  dst_id TEXT NOT NULL REFERENCES corpus_entities(id),
+  rel TEXT NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),
+  confidence REAL NOT NULL DEFAULT 1.0 CHECK (confidence >= 0.0 AND confidence <= 1.0),
+  reviewer_id TEXT NOT NULL DEFAULT 'agent',
+  run_id TEXT,
+  created_at TEXT NOT NULL,
+  justification TEXT,
+  source TEXT,
+  resolve_method TEXT,
+  valid_from TEXT CHECK (valid_from IS NULL OR valid_from GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  valid_to TEXT CHECK (valid_to IS NULL OR valid_to GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  PRIMARY KEY (src_id, dst_id, rel, version),
+  CHECK (valid_to IS NULL OR valid_from IS NULL OR valid_to >= valid_from)
+)""",
+    """INSERT INTO corpus_links_v5
+  (src_id, dst_id, rel, version, confidence, reviewer_id, run_id, created_at,
+   justification, source, resolve_method, valid_from, valid_to)
+SELECT l.src_id, l.dst_id, l.rel, l.version, l.confidence, l.reviewer_id,
+       l.run_id, l.created_at, l.justification, l.source, l.resolve_method,
+       COALESCE(
+         (SELECT p.published_at FROM corpus_entities AS p
+           WHERE p.id = l.source
+             AND p.published_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+         (SELECT p.published_at FROM corpus_links AS co
+            JOIN corpus_entities AS p ON p.id = co.dst_id
+          WHERE co.src_id = l.src_id AND co.rel = 'claim_of'
+            AND p.published_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+         CASE WHEN l.rel = 'claim_of'
+              THEN (SELECT p.published_at FROM corpus_entities AS p
+                     WHERE p.id = l.src_id
+                       AND p.published_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')
+         END
+       ),
+       NULL
+FROM corpus_links AS l""",
+    "DROP TABLE corpus_links",
+    "ALTER TABLE corpus_links_v5 RENAME TO corpus_links",
+    """CREATE INDEX IF NOT EXISTS idx_corpus_links_dst
+  ON corpus_links (dst_id, src_id, rel, version)""",
+    """CREATE TRIGGER IF NOT EXISTS corpus_links_no_update
+BEFORE UPDATE ON corpus_links BEGIN
+  SELECT RAISE(ABORT, 'corpus_links is append-only: update');
+END""",
+    """CREATE TRIGGER IF NOT EXISTS corpus_links_no_delete
+BEFORE DELETE ON corpus_links BEGIN
+  SELECT RAISE(ABORT, 'corpus_links is append-only: delete');
+END""",
+    """CREATE TRIGGER IF NOT EXISTS corpus_links_no_duplicate_version
+BEFORE INSERT ON corpus_links
+WHEN EXISTS (
+  SELECT 1 FROM corpus_links
+  WHERE src_id = NEW.src_id AND dst_id = NEW.dst_id AND rel = NEW.rel
+    AND version = NEW.version
+)
+BEGIN
+  SELECT RAISE(ABORT, 'corpus_links is append-only: version exists');
+END""",
+    """CREATE TRIGGER IF NOT EXISTS corpus_links_require_provenance
+BEFORE INSERT ON corpus_links
+WHEN NEW.justification IS NULL OR trim(NEW.justification) = ''
+  OR NEW.source IS NULL OR trim(NEW.source) = ''
+BEGIN
+  SELECT RAISE(ABORT, 'corpus_links requires non-empty justification and source');
+END""",
+)
+
+
 MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {
     1: V1_STATEMENTS,
     2: V2_STATEMENTS,
     3: V3_STATEMENTS,
     4: V4_STATEMENTS,
+    5: V5_STATEMENTS,
 }
 
 
