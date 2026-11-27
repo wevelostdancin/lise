@@ -15,6 +15,7 @@ from lise.models import (
     canonical_payload,
     citation_token,
     identity_key,
+    normalize_identifier,
     payload_size,
 )
 
@@ -257,6 +258,16 @@ def test_facet_vocabularies_are_closed() -> None:
         canonical_payload("claim", claim_payload(facets={"direction": "up"}))
     with pytest.raises(ValidationError, match="unknown study_type"):
         canonical_payload("claim", claim_payload(facets={"study_type": "wet_lab"}))
+
+
+def test_identifier_urls_are_normalised_to_bare_values() -> None:
+    assert normalize_identifier("pmid", "https://pubmed.ncbi.nlm.nih.gov/23903748") == "23903748"
+    assert normalize_identifier("pmid", "https://pubmed.ncbi.nlm.nih.gov/23903748/") == "23903748"
+    assert (
+        normalize_identifier("pmcid", "https://www.ncbi.nlm.nih.gov/pmc/articles/4221854")
+        == "PMC4221854"
+    )
+    assert normalize_identifier("pmcid", "https://europepmc.org/articles/PMC42") == "PMC42"
 
 
 def test_paper_accepts_an_arxiv_identifier() -> None:

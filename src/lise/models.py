@@ -189,8 +189,14 @@ def normalize_identifier(scheme: str, value: str) -> str | None:
         for prefix in ("pmid:", "pmid "):
             if lowered.startswith(prefix):
                 return text[len(prefix) :].strip() or None
+        if "/" in text:
+            # PubMed URLs are common in OpenAlex and EPMC payloads; the id is
+            # the last path segment, and a URL must not become an identity key.
+            return text.rstrip("/").rsplit("/", 1)[-1].strip() or None
         return text
     if scheme == "pmcid":
+        if "/" in text:
+            text = text.rstrip("/").rsplit("/", 1)[-1].strip()
         upper = text.upper()
         return upper if upper.startswith("PMC") else f"PMC{upper}"
     if scheme == "openalex_id":
