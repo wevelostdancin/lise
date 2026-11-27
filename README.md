@@ -59,6 +59,22 @@ with SqliteKernel("research.db") as store:
     )
 ```
 
+## Command line
+
+Atlas is also a runnable application over one SQLite file:
+
+```bash
+atlas init --db research.db          # create or migrate the schema
+atlas topics --db research.db        # research threads and their corpus size
+atlas list --db research.db --topic t1 --kind claim
+atlas show --db research.db <entity-id>
+atlas bibtex --db research.db --topic t1 --out refs.bib
+atlas audit --db research.db --limit 20
+```
+
+Every command reads the same database the library writes; none of them invents
+a citation or changes an entity.
+
 ## Design rules
 
 1. **Metadata in the database, bulk data in artifacts.** A payload is capped at 4 KiB;

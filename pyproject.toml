@@ -19,6 +19,9 @@ dev = [
   "mypy>=1.11,<2",
 ]
 
+[project.scripts]
+atlas = "atlas.cli:main"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
