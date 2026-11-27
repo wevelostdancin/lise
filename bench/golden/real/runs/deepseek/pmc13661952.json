@@ -1,0 +1,526 @@
+{
+  "claims": [
+    {
+      "citation_token": "c430182f5a2a8",
+      "facets": {
+        "outcome": "incident depression",
+        "sample_size": "UK Biobank participants",
+        "study_type": "observational"
+      },
+      "lineage": null,
+      "locator": "Abstract, Objective",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "We aimed to examine the association between residential greenspace and incident depression in UK Biobank participants.",
+      "quote_offsets": [
+        160,
+        278
+      ],
+      "text": "The study aimed to examine the association between residential greenspace and incident depression in UK Biobank participants."
+    },
+    {
+      "citation_token": "c73ba79099a4e",
+      "facets": {
+        "sample_size": "265,311 UK Biobank participants",
+        "study_type": "observational"
+      },
+      "lineage": null,
+      "locator": "Abstract, Methods",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "We conducted a prospective cohort study of 265,311 UK Biobank participants.",
+      "quote_offsets": [
+        289,
+        364
+      ],
+      "text": "The study was a prospective cohort study of 265,311 UK Biobank participants."
+    },
+    {
+      "citation_token": "c780179e5207b",
+      "facets": {
+        "outcome": "incident all-cause depression"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "During the follow-up period, incident all-cause depression occurred in 10,766 participants (4.06%).",
+      "quote_offsets": [
+        875,
+        974
+      ],
+      "text": "Incident all-cause depression occurred in 10,766 participants, or 4.06%, during follow-up."
+    },
+    {
+      "citation_token": "c0aca239098c7",
+      "facets": {
+        "intervention": "residential greenspace percentage in 300 m and 1,000 m buffers"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "The mean greenspace percentage was 36.2% (range: 0%−100%) in the 300 m buffer and 46.0% (range: 0%−100%) in the 1,000 m buffer.",
+      "quote_offsets": [
+        975,
+        1102
+      ],
+      "text": "Mean residential greenspace percentage was 36.2% in the 300 m buffer and 46.0% in the 1,000 m buffer."
+    },
+    {
+      "citation_token": "c883be8de0802",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "per 10% increment in residential greenspace percentage",
+        "outcome": "incident all-cause depression",
+        "study_type": "observational"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "In a fully adjusted multivariable model (Model 6), the adjusted hazard ratio for per 10% increment in greenspace percentage was 0.988 (95% CI, 0.979–0.996) for the 300 m buffer and 0.983 (95% CI, 0.974–0.992) for the 1,000 m buffer, corresponding to a 1.2% and 1.7% reduction in depression risk, respectively.",
+      "quote_offsets": [
+        1103,
+        1412
+      ],
+      "text": "In the fully adjusted model, each 10% increment in greenspace was associated with lower depression risk for both buffers."
+    },
+    {
+      "citation_token": "ce9b67a1059bc",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "increasing greenspace levels",
+        "outcome": "depression risk"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "Trend test indicated a statistically significant decreasing trend with increasing greenspace levels (P < 0.0001).",
+      "quote_offsets": [
+        1413,
+        1526
+      ],
+      "text": "Trend tests showed a statistically significant decreasing trend with increasing greenspace levels."
+    },
+    {
+      "citation_token": "cca0a812bf47d",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "higher greenspace percentage",
+        "outcome": "all-cause depression"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "Similarly, RCS displayed an inverse association of greenspace with all-cause depression, wherein higher greenspace percentage was linked to a reduced risk of depression.",
+      "quote_offsets": [
+        1527,
+        1696
+      ],
+      "text": "Restricted cubic spline analysis showed an inverse association between greenspace and all-cause depression."
+    },
+    {
+      "citation_token": "cef77114af790",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "increased residential greenspace",
+        "outcome": "all-cause depression"
+      },
+      "lineage": null,
+      "locator": "Abstract, Conclusion",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "Increased residential greenspace is associated with a lower risk of all-cause depression.",
+      "quote_offsets": [
+        1787,
+        1876
+      ],
+      "text": "Increased residential greenspace is associated with a lower risk of all-cause depression."
+    },
+    {
+      "citation_token": "cbbdf82dd85d8",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "urban planning strategies that enhance green environments",
+        "outcome": "depression risk"
+      },
+      "lineage": null,
+      "locator": "Abstract, Conclusion",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "Urban planning strategies that enhance green environments may represent a potential approach for reducing depression risk at the population level.",
+      "quote_offsets": [
+        1877,
+        2023
+      ],
+      "text": "Urban planning strategies that enhance green environments may reduce depression risk at the population level."
+    },
+    {
+      "citation_token": "c0b6f5c3d3a64",
+      "facets": {
+        "sample_size": "265,311 participants",
+        "study_type": "observational"
+      },
+      "lineage": null,
+      "locator": "Methods, Study population",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "Finally, 265,311 participants with complete information on greenspace exposure, incident depression, and all covariates were included in the primary analysis (Figure 1).",
+      "quote_offsets": [
+        7150,
+        7319
+      ],
+      "text": "After exclusions, 265,311 participants with complete data were included in the primary analysis."
+    },
+    {
+      "citation_token": "c82608cd392b1",
+      "facets": {
+        "intervention": "residential greenspace percentage"
+      },
+      "lineage": null,
+      "locator": "Methods, Assessment of greenspace percentage",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "Greenspace percentage was defined as the proportion of the residential buffer area classified as “Greenspace” among all land-use types.",
+      "quote_offsets": [
+        7489,
+        7624
+      ],
+      "text": "Greenspace percentage was defined as the proportion of the residential buffer area classified as greenspace among all land-use types."
+    },
+    {
+      "citation_token": "c1373716766a8",
+      "facets": {
+        "intervention": "300 m and 1,000 m residential buffers"
+      },
+      "lineage": null,
+      "locator": "Methods, Assessment of greenspace percentage",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "Two circular buffers (300 m and 1,000 m) were generated around each participant's geocoded baseline residential location.",
+      "quote_offsets": [
+        7625,
+        7746
+      ],
+      "text": "Two circular residential buffers of 300 m and 1,000 m were generated around each participant's baseline residence."
+    },
+    {
+      "citation_token": "c1510b50aea51",
+      "facets": {
+        "outcome": "incident all-cause depression"
+      },
+      "lineage": null,
+      "locator": "Methods, Outcome ascertainment",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "The ascertainment of depression in the UK Biobank was defined using the International Classification of Diseases, 10th Revision (ICD-10) codes F32 (depressive episode) and F33 (recurrent depressive disorder) (21).",
+      "quote_offsets": [
+        8495,
+        8708
+      ],
+      "text": "Depression was ascertained using ICD-10 codes F32 and F33."
+    },
+    {
+      "citation_token": "c11d151855373",
+      "facets": {
+        "outcome": "incident depression"
+      },
+      "lineage": null,
+      "locator": "Methods, Outcome ascertainment",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "All eligible individuals were followed up from initial recruitment until the first incident diagnosis of depression, the date of death, or the end (June 1, 2024), whichever came first.",
+      "quote_offsets": [
+        9024,
+        9208
+      ],
+      "text": "Participants were followed until first incident depression diagnosis, death, or June 1, 2024."
+    },
+    {
+      "citation_token": "c8cd611486456",
+      "facets": {
+        "study_type": "observational"
+      },
+      "lineage": null,
+      "locator": "Methods, Statistical analysis",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "Six sequential models were constructed to evaluate the robustness of the associations with increasing adjustment for potential confounders.",
+      "quote_offsets": [
+        11275,
+        11414
+      ],
+      "text": "Six sequential Cox models with increasing adjustment were constructed to evaluate robustness."
+    },
+    {
+      "citation_token": "cfb57816a60c5",
+      "facets": null,
+      "lineage": null,
+      "locator": "Methods, Statistical analysis",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "Model 6 was the fully adjusted model, further including air pollution and water-related environmental factors.",
+      "quote_offsets": [
+        11721,
+        11831
+      ],
+      "text": "Model 6 was the fully adjusted model and additionally included air pollution and water-related environmental factors."
+    },
+    {
+      "citation_token": "c666c7458e606",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "increasing greenspace percentage",
+        "outcome": "depression incidence"
+      },
+      "lineage": null,
+      "locator": "Results, Association between greenspace and incident depression",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "The incidence rates of depression progressively decreased across increasing levels of greenspace percentage in both the 300 m and 1,000 m buffers.",
+      "quote_offsets": [
+        20484,
+        20630
+      ],
+      "text": "Depression incidence rates progressively decreased across increasing greenspace levels in both buffers."
+    },
+    {
+      "citation_token": "c9f3f3623564d",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "each unit increase in greenspace percentage within 300 m",
+        "outcome": "incident depression"
+      },
+      "lineage": null,
+      "locator": "Results, Association between greenspace and incident depression",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "For greenspace within 300 m, each unit increase in greenspace percentage was associated with a lower risk of depression in the fully adjusted model (Model 6: HR = 0.9988, 95% CI: 0.9979–0.9996; P = 0.0049).",
+      "quote_offsets": [
+        20983,
+        21189
+      ],
+      "text": "Each unit increase in 300 m greenspace percentage was associated with lower depression risk in the fully adjusted model."
+    },
+    {
+      "citation_token": "cb08968b8b74a",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "greenspace within 1,000 m",
+        "outcome": "incident depression"
+      },
+      "lineage": null,
+      "locator": "Results, Association between greenspace and incident depression",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "Similar results were observed for greenspace within 1,000 m, with somewhat stronger associations than those for the 300 m buffer (Model 6: HR = 0.9983, 95% CI: 0.9974–0.9992; P = 0.0003).",
+      "quote_offsets": [
+        21190,
+        21377
+      ],
+      "text": "The 1,000 m greenspace association with lower depression risk was somewhat stronger than the 300 m association."
+    },
+    {
+      "citation_token": "c92bbaadd4973",
+      "facets": {
+        "intervention": "continuous greenspace exposure",
+        "outcome": "incident depression"
+      },
+      "lineage": null,
+      "locator": "Results, Association between greenspace and incident depression",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "When greenspace was modeled as a continuous variable, restricted cubic spline analyses showed evidence of non-linearity for both buffer sizes (Figure 2).",
+      "quote_offsets": [
+        21514,
+        21667
+      ],
+      "text": "Restricted cubic spline analyses showed evidence of non-linearity for both buffer sizes."
+    },
+    {
+      "citation_token": "c2f8263291975",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "greenspace within 300 m",
+        "outcome": "incident depression"
+      },
+      "lineage": null,
+      "locator": "Results, Association between greenspace and incident depression",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "For greenspace within 300 m, the association with incident depression was non-linear (P-non-linearity <0.0001), with the exposure–response curve suggesting a slight increase in risk at lower levels of greenspace followed by a progressive decline at higher levels of exposure.",
+      "quote_offsets": [
+        21668,
+        21943
+      ],
+      "text": "For 300 m greenspace, the association was non-linear, with a slight increase in risk at lower exposure followed by a progressive decline at higher exposure."
+    },
+    {
+      "citation_token": "ceb4ac3aed51d",
+      "facets": {
+        "intervention": "greenspace within 1,000 m",
+        "outcome": "incident depression"
+      },
+      "lineage": null,
+      "locator": "Results, Association between greenspace and incident depression",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "For greenspace within 1,000 m, there was also evidence of non-linearity (P-non-linearity = 0.0143).",
+      "quote_offsets": [
+        21944,
+        22043
+      ],
+      "text": "For 1,000 m greenspace, there was also evidence of non-linearity."
+    },
+    {
+      "citation_token": "cb240967e0009",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "greenspace within 1,000 m",
+        "outcome": "depression risk"
+      },
+      "lineage": null,
+      "locator": "Results, Association between greenspace and incident depression",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "The corresponding curve showed modest fluctuation at lower to mid-range exposure levels, followed by a decline in depression risk at higher levels of greenspace.",
+      "quote_offsets": [
+        22044,
+        22205
+      ],
+      "text": "The 1,000 m greenspace curve showed modest fluctuation at lower to mid-range exposure followed by a decline in depression risk at higher greenspace levels."
+    },
+    {
+      "citation_token": "cb4a7f482c53b",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "greenspace in 300 m and 1,000 m buffers",
+        "outcome": "incident depression"
+      },
+      "lineage": null,
+      "locator": "Results, Subgroup analyses",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "The inverse associations between greenspace and incident depression were generally observed across most subgroups for both the 300 m and 1,000 m buffers.",
+      "quote_offsets": [
+        22629,
+        22782
+      ],
+      "text": "Inverse associations between greenspace and incident depression were generally observed across most subgroups for both buffers."
+    },
+    {
+      "citation_token": "cfeaee169b89a",
+      "facets": {
+        "intervention": "residential greenspace within 300 m",
+        "outcome": "incident depression"
+      },
+      "lineage": null,
+      "locator": "Results, Mediation analysis",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "For the 300 m buffer, sleep duration exerted a significant partial mediating effect, with an indirect effect (IE) of 2.73 × 10−6 (P < 0.0001) accounting for 5.28% of the total association (P < 0.0001) alongside a significant direct effect (DE) of 4.90 × 10−5 (P < 0.0001)",
+      "quote_offsets": [
+        23477,
+        23748
+      ],
+      "text": "For the 300 m buffer, sleep duration significantly partially mediated the greenspace-depression association."
+    },
+    {
+      "citation_token": "cbf25fb4a5b8f",
+      "facets": {
+        "intervention": "residential greenspace within 300 m",
+        "outcome": "incident depression"
+      },
+      "lineage": null,
+      "locator": "Results, Mediation analysis",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "while nighttime sound level also showed a significant partial mediating effect, with an IE of 8.20 × 10−7 (P = 0.04) contributing 1.71% of the total association (P = 0.04) and a significant DE of 4.89 × 10−5 (P < 0.0001).",
+      "quote_offsets": [
+        23750,
+        23971
+      ],
+      "text": "For the 300 m buffer, nighttime sound level also significantly partially mediated the greenspace-depression association."
+    },
+    {
+      "citation_token": "c51dc6dccedcf",
+      "facets": {
+        "intervention": "residential greenspace within 1,000 m",
+        "outcome": "incident depression"
+      },
+      "lineage": null,
+      "locator": "Results, Mediation analysis",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "For the 1,000 m buffer, sleep duration remained a consistent significant partial mediator, with an IE of 3.63 × 10−6 (P < 0.0001) accounting for 4.86% of the total association (P < 0.0001) and a significant DE of 7.11 × 10−5 (P < 0.0001)",
+      "quote_offsets": [
+        23972,
+        24209
+      ],
+      "text": "For the 1,000 m buffer, sleep duration remained a consistent significant partial mediator."
+    },
+    {
+      "citation_token": "c5ed94354bdd6",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "nighttime sound level as mediator for greenspace within 1,000 m",
+        "outcome": "incident depression"
+      },
+      "lineage": null,
+      "locator": "Results, Mediation analysis",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "whereas nighttime sound level did not demonstrate a statistically significant mediating effect, with an IE of 1.27 × 10−7 (P = 0.16), a mediated proportion of 0.18% (P < 0.0001), and a non-significant DE of 7.08 × 10−5 (P = 0.16).",
+      "quote_offsets": [
+        24211,
+        24441
+      ],
+      "text": "For the 1,000 m buffer, nighttime sound level did not show a statistically significant mediating effect."
+    },
+    {
+      "citation_token": "ca3d6cf6ef37a",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "combined increased residential greenspace accessibility, prolonged sleep duration, and reduced nighttime sound level",
+        "outcome": "incident depression",
+        "study_type": "observational"
+      },
+      "lineage": null,
+      "locator": "Conclusion",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "In conclusion, this large-scale prospective cohort analysis confirms that the combined interventions of increased residential greenspace accessibility, prolonged sleep duration, and reduced nighttime sound level are associated with a significantly lower risk of incident depression, and this association is independent of potential confounders such as demographic characteristics and lifestyle factors.",
+      "quote_offsets": [
+        34239,
+        34641
+      ],
+      "text": "The paper concludes that combined increased residential greenspace, prolonged sleep duration, and reduced nighttime sound level are associated with lower incident depression risk."
+    },
+    {
+      "citation_token": "c9feb13a1d4d5",
+      "facets": null,
+      "lineage": null,
+      "locator": "Discussion, Limitations",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "First, greenspace, sleep duration, and nighttime sound level were assessed only at baseline; therefore, changes in residential location, lifestyle, or environmental conditions during the approximately 10-year follow-up period could not be fully captured, which may have resulted in exposure misclassification.",
+      "quote_offsets": [
+        31925,
+        32234
+      ],
+      "text": "Greenspace, sleep duration, and nighttime sound level were assessed only at baseline, which may have caused exposure misclassification."
+    },
+    {
+      "citation_token": "c44643121bb9c",
+      "facets": {
+        "intervention": "UK Biobank greenspace metrics"
+      },
+      "lineage": null,
+      "locator": "Discussion, Limitations",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "Second, the UK Biobank greenspace metrics reflect overall greenspace availability within residential buffers and cannot differentiate specific vegetation types, such as tree canopy and grass cover.",
+      "quote_offsets": [
+        32235,
+        32432
+      ],
+      "text": "The UK Biobank greenspace metrics reflect overall greenspace availability and cannot differentiate specific vegetation types."
+    },
+    {
+      "citation_token": "cfb74a37271b7",
+      "facets": null,
+      "lineage": null,
+      "locator": "Discussion, Limitations",
+      "paper_id": "dc786f2741344b9699cdd0360b85d4a0",
+      "quote": "Fourth, the predominantly White study sample limits generalizability to other ethnic groups.",
+      "quote_offsets": [
+        33510,
+        33602
+      ],
+      "text": "The predominantly White study sample limits generalizability to other ethnic groups."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5454d9db213d",
+    "run_id": "real-deepseek-pmc13661952"
+  },
+  "mentions": [],
+  "run_id": "real-deepseek-pmc13661952",
+  "session_id": "real",
+  "topic_id": null,
+  "version": 1
+}

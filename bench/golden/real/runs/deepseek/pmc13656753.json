@@ -1,0 +1,357 @@
+{
+  "claims": [
+    {
+      "citation_token": "ccf78939e7582",
+      "facets": {
+        "intervention": "multispecies Lactobacillus/Bifidobacterium probiotic",
+        "sample_size": "66 PsA patients",
+        "study_type": "rct",
+        "system": "human"
+      },
+      "lineage": null,
+      "locator": "Abstract, Methods",
+      "paper_id": "0b1ff7bc21684633997cbd36ccb7712c",
+      "quote": "In this single-centre, randomized, double-blind, placebo-controlled trial (RCT), 66 PsA patients with moderate disease activity (Psoriatic Arthritis Disease Activity Score [PASDAS] > 3.2 to <5.4) on stable immunomodulatory therapy were randomized 1:1 to receive either a multispecies (Lactobacillus, Bifidobacterium) probiotic or placebo for 12 weeks.",
+      "quote_offsets": [
+        233,
+        584
+      ],
+      "text": "The trial randomized 66 PsA patients with moderate disease activity 1:1 to a multispecies Lactobacillus/Bifidobacterium probiotic or placebo for 12 weeks."
+    },
+    {
+      "citation_token": "c70aa50ce3e0c",
+      "facets": {
+        "outcome": "treatment response",
+        "study_type": "rct"
+      },
+      "lineage": null,
+      "locator": "Abstract, Methods",
+      "paper_id": "0b1ff7bc21684633997cbd36ccb7712c",
+      "quote": "The primary outcome was treatment response at week 12, defined as achieving low disease activity or remission (PASDAS ≤3.2) without treatment change.",
+      "quote_offsets": [
+        585,
+        734
+      ],
+      "text": "The primary outcome was treatment response at week 12, defined as achieving PASDAS ≤3.2 without treatment change."
+    },
+    {
+      "citation_token": "caa3f3851e1c1",
+      "facets": {
+        "sample_size": "56 participants",
+        "study_type": "rct"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "0b1ff7bc21684633997cbd36ccb7712c",
+      "quote": "Fifty-six participants were included in the main analysis.",
+      "quote_offsets": [
+        1087,
+        1145
+      ],
+      "text": "Fifty-six participants were included in the main analysis."
+    },
+    {
+      "citation_token": "c0709d28e97cc",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "treatment response",
+        "study_type": "rct"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "0b1ff7bc21684633997cbd36ccb7712c",
+      "quote": "Thirteen (43%) participants in the probiotic group and 17 (65%) in the placebo group achieved the primary outcome (P = 0.167).",
+      "quote_offsets": [
+        1146,
+        1272
+      ],
+      "text": "The primary outcome was achieved by 43% in the probiotic group versus 65% in the placebo group (P=0.167)."
+    },
+    {
+      "citation_token": "c16764240a073",
+      "facets": {
+        "outcome": "treatment response",
+        "study_type": "rct"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "0b1ff7bc21684633997cbd36ccb7712c",
+      "quote": "The corresponding odds ratio was 0.4 (95% CI 0.13–1.18).",
+      "quote_offsets": [
+        1273,
+        1329
+      ],
+      "text": "The odds ratio for the primary outcome was 0.4 (95% CI 0.13–1.18)."
+    },
+    {
+      "citation_token": "c4c5f7f9808d4",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "secondary clinical outcomes; gut permeability markers; immune cell profiles; stool microbiome composition",
+        "study_type": "rct"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "0b1ff7bc21684633997cbd36ccb7712c",
+      "quote": "No differences were observed in secondary clinical outcomes, gut permeability markers (zonulin, calprotectin, alpha-1-antitrypsin), immune cell profiles or stool microbiome composition between the groups at week 12.",
+      "quote_offsets": [
+        1462,
+        1677
+      ],
+      "text": "No differences were observed in secondary clinical outcomes, gut permeability markers, immune cell profiles, or stool microbiome composition at week 12."
+    },
+    {
+      "citation_token": "c1e4048b16d20",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "serious adverse events",
+        "study_type": "rct"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "0b1ff7bc21684633997cbd36ccb7712c",
+      "quote": "No serious adverse events related to the study product were reported.",
+      "quote_offsets": [
+        1678,
+        1747
+      ],
+      "text": "No serious adverse events related to the study product were reported."
+    },
+    {
+      "citation_token": "c56486a25e4c1",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "probiotic supplementation",
+        "outcome": "treatment response; gut microbiome; permeability",
+        "study_type": "rct"
+      },
+      "lineage": null,
+      "locator": "Abstract, Conclusion",
+      "paper_id": "0b1ff7bc21684633997cbd36ccb7712c",
+      "quote": "In this first RCT investigating probiotic supplementation in PsA, probiotic treatment did not show superiority over placebo in achieving treatment response, or altering gut microbiome, or permeability.",
+      "quote_offsets": [
+        1761,
+        1962
+      ],
+      "text": "In the first RCT of probiotic supplementation in PsA, probiotic treatment did not show superiority over placebo for treatment response, gut microbiome alteration, or permeability."
+    },
+    {
+      "citation_token": "c5b33aef2e3e1",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "probiotic treatment",
+        "outcome": "secondary clinical outcomes; gut permeability markers; immune cell profiles; stool microbiome composition",
+        "study_type": "rct"
+      },
+      "lineage": null,
+      "locator": "Summary statement after Keywords",
+      "paper_id": "0b1ff7bc21684633997cbd36ccb7712c",
+      "quote": "Treatment over 12 weeks does not improve secondary clinical outcomes, gut permeability markers, immune cell profiles or stool microbiome composition compared to placebo.",
+      "quote_offsets": [
+        2172,
+        2341
+      ],
+      "text": "Over 12 weeks, probiotic treatment does not improve secondary clinical outcomes, gut permeability markers, immune cell profiles, or stool microbiome composition compared with placebo."
+    },
+    {
+      "citation_token": "c39018f2532cd",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "probiotic treatment",
+        "outcome": "safety signals",
+        "study_type": "rct"
+      },
+      "lineage": null,
+      "locator": "Summary statement after Keywords",
+      "paper_id": "0b1ff7bc21684633997cbd36ccb7712c",
+      "quote": "No new safety signals were observed under the tested probiotic treatment.",
+      "quote_offsets": [
+        2343,
+        2416
+      ],
+      "text": "No new safety signals were observed with the tested probiotic treatment."
+    },
+    {
+      "citation_token": "c8449ba870641",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "secondary clinical outcomes",
+        "study_type": "rct"
+      },
+      "lineage": null,
+      "locator": "Results, Clinical outcomes",
+      "paper_id": "0b1ff7bc21684633997cbd36ccb7712c",
+      "quote": "No secondary clinical outcomes differed between the groups from baseline to week 12 (see Table 3 and Supplementary Table S5).",
+      "quote_offsets": [
+        21510,
+        21635
+      ],
+      "text": "No secondary clinical outcomes differed between groups from baseline to week 12."
+    },
+    {
+      "citation_token": "c369f26f77af3",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "gut permeability markers",
+        "study_type": "rct"
+      },
+      "lineage": null,
+      "locator": "Results, Gut permeability markers",
+      "paper_id": "0b1ff7bc21684633997cbd36ccb7712c",
+      "quote": "At the 12-week follow-up, all markers remained similar, with slightly lower zonulin values in both the probiotic and placebo groups, and no differences between the groups (see Fig. 3 and Supplementary Table S7).",
+      "quote_offsets": [
+        23517,
+        23728
+      ],
+      "text": "At week 12, gut permeability markers remained similar, with slightly lower zonulin in both groups and no between-group differences."
+    },
+    {
+      "citation_token": "c0e364d5f23b1",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "microbial community richness and diversity",
+        "study_type": "rct"
+      },
+      "lineage": null,
+      "locator": "Results, Microbiome and immune cell analyses",
+      "paper_id": "0b1ff7bc21684633997cbd36ccb7712c",
+      "quote": "No significant differences in microbial community richness or diversity were detected between the probiotic and placebo groups neither at baseline nor at week 12 (see Supplementary Fig. S2).",
+      "quote_offsets": [
+        24721,
+        24911
+      ],
+      "text": "No significant differences in microbial community richness or diversity were detected between probiotic and placebo groups at baseline or week 12."
+    },
+    {
+      "citation_token": "c95c570477027",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "relative abundance of Bifidobacterium, Lactobacillus, Akkermansia and Ruminococcus",
+        "study_type": "rct"
+      },
+      "lineage": null,
+      "locator": "Results, Microbiome and immune cell analyses",
+      "paper_id": "0b1ff7bc21684633997cbd36ccb7712c",
+      "quote": "Relative abundance of Bifidobacterium, Lactobacillus, Akkermansia and Ruminococcus was similar between both the groups at baseline and week 12 (see Supplementary Fig. S4).",
+      "quote_offsets": [
+        25052,
+        25223
+      ],
+      "text": "Relative abundance of Bifidobacterium, Lactobacillus, Akkermansia, and Ruminococcus was similar between groups at baseline and week 12."
+    },
+    {
+      "citation_token": "c172e7bf6247e",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "T-cell subset composition and phagocytosis",
+        "study_type": "rct"
+      },
+      "lineage": null,
+      "locator": "Results, Microbiome and immune cell analyses",
+      "paper_id": "0b1ff7bc21684633997cbd36ccb7712c",
+      "quote": "T-cell subset composition including disease-relevant Th1, Th2, Th17 and Treg cells as well as phagocytosis tests were all similar between the probiotic and placebo group at baseline and no relevant changes were observed from baseline to week 12 in all participants and between week 12 and week 24 in participants in the placebo group receiving the probiotic in the open-label phase (see Supplementary Tables S9–S12).",
+      "quote_offsets": [
+        25704,
+        26120
+      ],
+      "text": "T-cell subset composition and phagocytosis tests were similar between groups at baseline, with no relevant changes from baseline to week 12."
+    },
+    {
+      "citation_token": "cea2b9741b16d",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "adverse events",
+        "sample_size": "65 treated participants",
+        "study_type": "rct"
+      },
+      "lineage": null,
+      "locator": "Results, Adverse events",
+      "paper_id": "0b1ff7bc21684633997cbd36ccb7712c",
+      "quote": "Adverse events were evenly distributed between the two groups over the 24-week study period, occurring in 21% of participants in the placebo group and 19% in the probiotic group among all individuals who received study treatment (n = 65; see Supplementary Table S13).",
+      "quote_offsets": [
+        26138,
+        26405
+      ],
+      "text": "Adverse events were evenly distributed over 24 weeks, occurring in 21% of placebo and 19% of probiotic recipients among all treated participants (n=65)."
+    },
+    {
+      "citation_token": "cf5f99855e1a3",
+      "facets": {
+        "outcome": "serious adverse event",
+        "study_type": "rct"
+      },
+      "lineage": null,
+      "locator": "Results, Adverse events",
+      "paper_id": "0b1ff7bc21684633997cbd36ccb7712c",
+      "quote": "One serious adverse event was recorded in the probiotic group: a participant with known recurrent idiopathic pancreatitis, with multiple episodes previous to inclusion in the study, developed pancreatitis in the study period between baseline and week 12.",
+      "quote_offsets": [
+        26550,
+        26804
+      ],
+      "text": "One serious adverse event occurred in the probiotic group in a participant with recurrent idiopathic pancreatitis."
+    },
+    {
+      "citation_token": "ca2e4d1643aa9",
+      "facets": {
+        "outcome": "probiotic strain detection",
+        "sample_size": "23/30 probiotic participants",
+        "study_type": "rct"
+      },
+      "lineage": null,
+      "locator": "Results, Microbiome and immune cell analyses",
+      "paper_id": "0b1ff7bc21684633997cbd36ccb7712c",
+      "quote": "In the probiotic group, stool DNA for qPCR was available for 23/30 participants at week 12 and at least one of the probiotic strains was detectable in 19/23.",
+      "quote_offsets": [
+        25225,
+        25382
+      ],
+      "text": "At least one probiotic strain was detectable in stool in 19 of 23 probiotic-group participants with available qPCR data at week 12."
+    },
+    {
+      "citation_token": "c7e1e90e5972e",
+      "facets": {
+        "outcome": "probiotic strain detection",
+        "study_type": "rct"
+      },
+      "lineage": null,
+      "locator": "Results, Microbiome and immune cell analyses",
+      "paper_id": "0b1ff7bc21684633997cbd36ccb7712c",
+      "quote": "None of the probiotic strains were detected in stool samples from the placebo group at week 12.",
+      "quote_offsets": [
+        25383,
+        25478
+      ],
+      "text": "None of the probiotic strains were detected in stool samples from the placebo group at week 12."
+    },
+    {
+      "citation_token": "c3498d04a2075",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "multispecies probiotic",
+        "outcome": "treatment response",
+        "study_type": "rct",
+        "system": "human"
+      },
+      "lineage": null,
+      "locator": "Discussion, final paragraph",
+      "paper_id": "0b1ff7bc21684633997cbd36ccb7712c",
+      "quote": "In conclusion, this RCT in PsA with moderately active disease did not show a clinical benefit of the tested multispecies probiotic treatment compared with placebo regarding treatment response after 3 months of treatment under the conditions studied.",
+      "quote_offsets": [
+        36256,
+        36505
+      ],
+      "text": "The trial did not show a clinical benefit of the tested multispecies probiotic compared with placebo for treatment response after 3 months in moderately active PsA."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5454d9db213d",
+    "run_id": "real-deepseek-pmc13656753"
+  },
+  "mentions": [],
+  "run_id": "real-deepseek-pmc13656753",
+  "session_id": "real",
+  "topic_id": null,
+  "version": 1
+}

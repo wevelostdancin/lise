@@ -1,0 +1,10 @@
+{
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "run_date": "2026-11-28",
+  "note": "extract-claims refuses the whole batch when one quote is not verbatim; the raw answer stays in the run's llm cache, not in git",
+  "refused": {
+    "pmc13773271": "claim[13]: quote not found in the paper text: 'While the ketogenic diet significantly ('",
+    "pmc13716009": "claim[57]: quote not found in the paper text: 'This low-cost method opens possibilities'",
+    "pmc13791180": "claim[9]: quote not found in the paper text: 'In the ex vivo model of Burlak and colle'"
+  }
+}

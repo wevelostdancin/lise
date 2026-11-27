@@ -1,0 +1,410 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "pmc13656753",
+      "paper": "",
+      "claims": [
+        {
+          "quote": "Thirteen (43%) participants in the probiotic group and 17 (65%) in the placebo group achieved the primary outcome (P = 0.167). The corresponding odds ratio was 0.4 (95% CI 0.13–1.18).",
+          "facets": {
+            "system": "patients with psoriatic arthritis in moderate disease activity",
+            "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic for 12 weeks",
+            "outcome": "treatment response at week 12 (achieving low disease activity or remission, PASDAS ≤3.2)",
+            "direction": "no_effect",
+            "study_type": "rct",
+            "sample_size": "56 participants"
+          }
+        },
+        {
+          "quote": "At the 12-week follow-up, all markers remained similar, with slightly lower zonulin values in both the probiotic and placebo groups, and no differences between the groups (see Fig. 3 and Supplementary Table S7). No changes were observed in participants who received placebo followed by probiotics from week 12–24 (see Supplementary Table S8).",
+          "facets": {
+            "system": "patients with psoriatic arthritis in moderate disease activity",
+            "intervention": "multispecies probiotic for 12 weeks",
+            "outcome": "gut permeability markers (zonulin, calprotectin, alpha-1 antitrypsin)",
+            "direction": "no_effect",
+            "study_type": "rct",
+            "sample_size": "56 participants"
+          }
+        },
+        {
+          "quote": "No significant differences in microbial community richness or diversity were detected between the probiotic and placebo groups neither at baseline nor at week 12 (see Supplementary Fig. S2). Similarly, microbial community structure did not differ significantly between the groups (PERMANOVA, P > 0.05) (see Supplementary Fig. S3).",
+          "facets": {
+            "system": "patients with psoriatic arthritis in moderate disease activity",
+            "intervention": "multispecies probiotic for 12 weeks",
+            "outcome": "stool microbial community richness, diversity, and structure",
+            "direction": "no_effect",
+            "study_type": "rct",
+            "sample_size": "56 participants"
+          }
+        },
+        {
+          "quote": "T-cell subset composition including disease-relevant Th1, Th2, Th17 and Treg cells as well as phagocytosis tests were all similar between the probiotic and placebo group at baseline and no relevant changes were observed from baseline to week 12 in all participants and between week 12 and week 24 in participants in the placebo group receiving the probiotic in the open-label phase (see Supplementary Tables S9–S12).",
+          "facets": {
+            "system": "patients with psoriatic arthritis in moderate disease activity",
+            "intervention": "multispecies probiotic for 12 weeks",
+            "outcome": "T-cell subset composition (Th1, Th2, Th17, Treg) and phagocytosis tests",
+            "direction": "no_effect",
+            "study_type": "rct",
+            "sample_size": "56 participants"
+          }
+        },
+        {
+          "quote": "Adverse events were evenly distributed between the two groups over the 24-week study period, occurring in 21% of participants in the placebo group and 19% in the probiotic group among all individuals who received study treatment (n = 65; see Supplementary Table S13).",
+          "facets": {
+            "system": "patients with psoriatic arthritis in moderate disease activity",
+            "intervention": "multispecies probiotic supplementation",
+            "outcome": "incidence of adverse events over 24 weeks",
+            "direction": "no_effect",
+            "study_type": "rct",
+            "sample_size": "65 individuals"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pmc13774026",
+      "paper": "",
+      "claims": [
+        {
+          "quote": "In cross‐sectional studies, the MMSE was reported in 72 studies (58.1%), followed by the Montreal Cognitive Assessment (MoCA) in 31 studies (25.0%) and Addenbrooke's Cognitive Examination–Revised (ACE‐R) in 20 studies (16.1%), whereas the ACE version was rarely used (five studies, 4.0%).",
+          "facets": {
+            "system": "patients with progressive supranuclear palsy and corticobasal syndrome",
+            "outcome": "frequency of global cognitive screening instrument reporting",
+            "study_type": "meta_analysis",
+            "sample_size": "124 cross-sectional studies"
+          }
+        },
+        {
+          "quote": "Within‐study comparative meta‐analyses revealed significant differences between PSP and CBS in global cognitive performance (Table S7). Specifically, PSP showed significantly lower MMSE scores than CBS, with a small‐to‐moderate standardized effect and moderate between‐study heterogeneity.",
+          "facets": {
+            "system": "patients with progressive supranuclear palsy and corticobasal syndrome",
+            "outcome": "Mini-Mental State Examination (MMSE) global cognitive performance score",
+            "direction": "decrease",
+            "study_type": "meta_analysis"
+          }
+        },
+        {
+          "quote": "Among them, phonological verbal fluency showed a significant between‐group difference, with poorer performance in CBS relative to PSP whereas semantic verbal fluency, FAB and CBI, and PSPRS, CDR, UPDRS were similar between PSP and CBS in studies of moderate‐to‐high heterogeneity or with limited consistency (see Supplementary Material).",
+          "facets": {
+            "system": "patients with progressive supranuclear palsy and corticobasal syndrome",
+            "outcome": "phonological verbal fluency performance",
+            "direction": "decrease",
+            "study_type": "meta_analysis"
+          }
+        },
+        {
+          "quote": "For global cognition, longer mean disease duration was associated with larger PSP–CBS differences in MMSE performance (β = 0.31, k = 15, p = 0.004), indicating that studies including samples with greater disease chronicity tended to report greater between‐group separation.",
+          "facets": {
+            "system": "patients with progressive supranuclear palsy and corticobasal syndrome",
+            "outcome": "between-group difference in Mini-Mental State Examination (MMSE) performance",
+            "direction": "increase",
+            "study_type": "meta_analysis",
+            "sample_size": "15 studies"
+          }
+        },
+        {
+          "quote": "On clinical and motor severity scales, meta‐analytic estimates showed consistently greater disease burden in PSP. H&Y staging averaged 3.30 ± 0.11 in PSP (21 studies) compared with 2.82 ± 0.14 in CBS (5 studies).",
+          "facets": {
+            "system": "patients with progressive supranuclear palsy and corticobasal syndrome",
+            "outcome": "Hoehn and Yahr (H&Y) clinical and motor severity staging",
+            "direction": "increase",
+            "study_type": "meta_analysis",
+            "sample_size": "26 studies"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pmc11547919",
+      "paper": "",
+      "claims": [
+        {
+          "quote": "The pooled results from the random-effects model indicated that myricetin supplementation led to a significant reduction in blood glucose (SMD = −1.45, CI: −1.91 to −0.99, p < 0.00001, I2 = 74%) (Figure 4A) and insulin levels (SMD = −1.78, CI: −2.89 to −0.68, p = 0.002, I2 = 86%) (Figure 4B) in the intervention groups.",
+          "facets": {
+            "system": "mouse models of metabolic diseases",
+            "intervention": "myricetin supplementation",
+            "outcome": "blood glucose and insulin levels",
+            "direction": "decrease",
+            "study_type": "meta_analysis"
+          }
+        },
+        {
+          "quote": "The pooled results from the random-effects model showed that myricetin supplementation significantly reduced several lipid profile biomarkers: TAG (SMD = −2.60, CI: −3.24 to −1.96, p < 0.00001, I2 = 81%), TC (SMD = −1.86, CI: −2.29 to −1.44, p < 0.00001, I2 = 62%) (Figure 5, A and B, respectively) and LDL-cholesterol (SMD = −2.95, CI: −3.75 to −2.14, p < 0.00001, I2 = 74%) (Figure 6A).",
+          "facets": {
+            "system": "mouse models of metabolic diseases",
+            "intervention": "myricetin supplementation",
+            "outcome": "triacylglycerol, total cholesterol, and LDL-cholesterol levels",
+            "direction": "decrease",
+            "study_type": "meta_analysis"
+          }
+        },
+        {
+          "quote": "However, the effect on HDL-cholesterol was not statistically significant (SMD = 0.71, CI: −0.01 to 1.43, p = 0.05, I2 = 83%) (Figure 6B).",
+          "facets": {
+            "system": "mouse models of metabolic diseases",
+            "intervention": "myricetin supplementation",
+            "outcome": "HDL-cholesterol levels",
+            "direction": "no_effect",
+            "study_type": "meta_analysis",
+            "sample_size": "9 studies"
+          }
+        },
+        {
+          "quote": "However, for HDL-cholesterol, the analysis revealed that only doses of 100–200 mg/kg significantly improved its levels (SMD = 1.45, CI: 0.38 to 2.52, p = 0.008, I2 = 70%), while doses above 200 mg/kg did not result in significant improvements (SMD = 1.17, CI: −0.69 to 3.02, p < 0.00001, I2 = 89%). Contrary to this, doses below 100 mg/kg significantly reduced HDL-cholesterol (SMD = −2.17, CI: −3.86 to −0.49, p = 0.01, I2 = 68%).",
+          "facets": {
+            "system": "mouse models of metabolic diseases",
+            "intervention": "myricetin supplementation (<100 mg/kg, 100–200 mg/kg, >200 mg/kg)",
+            "outcome": "HDL-cholesterol levels",
+            "direction": "mixed",
+            "study_type": "meta_analysis"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pmc13773271",
+      "paper": "",
+      "claims": [
+        {
+          "quote": "In our screening of 7 murine cancer cell lines, we found that the mouse melanoma cell line B16-F10 and the mouse prostate cancer cell line, MyC-CaP, significantly depleted βHB from the medium they were growing in while other cell lines, including the lung cancer cell line, CL-13, the colon adenocarcinoma cell line, CT-26, and the EO771 breast cancer cell line, did not (Fig 1B).",
+          "facets": {
+            "system": "murine cancer cell lines (B16-F10, MyC-CaP, CL-13, CT-26, EO771)",
+            "intervention": "β-hydroxybutyrate supplementation in glucose-free medium",
+            "outcome": "β-hydroxybutyrate depletion in culture medium",
+            "direction": "mixed",
+            "study_type": "in_vitro",
+            "sample_size": "7 murine cancer cell lines"
+          }
+        },
+        {
+          "quote": "We also performed the βHB depletion assay and found that the breast cancer cell line MCF-7, and the colorectal cancer cell lines SW480 and COLO-205, significantly depleted βHB from the medium they were growing in while other cell lines, including the lung cancer cell line, H1299, did not (Fig 2B).",
+          "facets": {
+            "system": "human cancer cell lines (MCF-7, SW480, COLO-205, H1299)",
+            "intervention": "β-hydroxybutyrate supplementation in glucose-free medium",
+            "outcome": "β-hydroxybutyrate depletion in culture medium",
+            "direction": "mixed",
+            "study_type": "in_vitro",
+            "sample_size": "12 human cancer cell lines"
+          }
+        },
+        {
+          "quote": "More importantly, we also observed that the KD was more effective at slowing the growth of SW480 colon cancer implanted cells (which depletes βHB), than H1299-lung cancer cells (which does not deplete βHB) (Fig 3B).",
+          "facets": {
+            "system": "NRG mice implanted with SW480 colon cancer or H1299 lung cancer cells",
+            "intervention": "ketogenic diet",
+            "outcome": "tumor growth",
+            "direction": "decrease",
+            "study_type": "in_vivo",
+            "sample_size": "8-15 mice per group"
+          }
+        },
+        {
+          "quote": "Testing their blood glucose levels, we found that while the ketogenic diet significantly lowered blood glucose in both SW480 and H1299 implanted mice, the SW480-implanted mice on the KD had significantly lower blood glucose levels than the H1299-implanted mice on the same diet (Fig 4B). Interestingly, the ketogenic diet only lowered insulin levels in the SW480-implanted mice, but not the H1299 implanted mice (Fig 4B).",
+          "facets": {
+            "system": "NRG mice implanted with SW480 or H1299 cancer cells",
+            "intervention": "ketogenic diet",
+            "outcome": "blood glucose and plasma insulin levels",
+            "direction": "decrease",
+            "study_type": "in_vivo"
+          }
+        },
+        {
+          "quote": "We found, as shown in Fig 4D that H1299 cells indeed produce more lactate into the supernatants than SW480.",
+          "facets": {
+            "system": "H1299 and SW480 human cancer cell lines",
+            "outcome": "lactate production into culture supernatant",
+            "direction": "increase",
+            "study_type": "in_vitro"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pmc13661952",
+      "paper": "",
+      "claims": [
+        {
+          "quote": "265,311 participants entered the primary analysis. During the follow-up period, incident all-cause depression occurred in 10,766 participants (4.06%).",
+          "facets": {
+            "system": "UK Biobank participants",
+            "outcome": "incident all-cause depression",
+            "study_type": "observational",
+            "sample_size": "265,311 participants"
+          }
+        },
+        {
+          "quote": "In a fully adjusted multivariable model (Model 6), the adjusted hazard ratio for per 10% increment in greenspace percentage was 0.988 (95% CI, 0.979–0.996) for the 300 m buffer and 0.983 (95% CI, 0.974–0.992) for the 1,000 m buffer, corresponding to a 1.2% and 1.7% reduction in depression risk, respectively.",
+          "facets": {
+            "system": "UK Biobank participants",
+            "intervention": "residential greenspace percentage (300 m and 1,000 m buffers)",
+            "outcome": "incident all-cause depression risk",
+            "direction": "decrease",
+            "study_type": "observational",
+            "sample_size": "265,311 participants"
+          }
+        },
+        {
+          "quote": "Taken together, the spline analyses suggest that higher greenspace exposure was associated with lower depression risk, although the association was non-linear rather than strictly linear.",
+          "facets": {
+            "system": "UK Biobank participants",
+            "intervention": "continuous residential greenspace exposure",
+            "outcome": "incident depression risk",
+            "direction": "decrease",
+            "study_type": "observational",
+            "sample_size": "265,311 participants"
+          }
+        },
+        {
+          "quote": "Collectively, these findings confirmed that sleep duration partially and significantly mediated the protective effect of residential greenspace against incident depression across both immediate (300 m) and broader (1,000 m) neighborhood buffers, while nighttime sound level only exerted a significant mediating role in the 300 m immediate residential environment, and the relatively small overall mediated proportions indicated that additional unmeasured biological, psychosocial or environmental pathways may also contribute to the observed inverse association between greenspace exposure and depression risk.",
+          "facets": {
+            "system": "UK Biobank participants",
+            "intervention": "residential greenspace mediated by sleep duration and nighttime sound level",
+            "outcome": "incident depression",
+            "direction": "decrease",
+            "study_type": "observational",
+            "sample_size": "265,311 participants"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pmc13724396",
+      "paper": "",
+      "claims": [
+        {
+          "quote": "Pathology showed destruction of the splenic architecture by anastomosing abnormal vascular channels, intraluminal papillary structures, and focal solid areas, with marked atypia, extensive necrosis, a Ki-67 labeling index of approximately 40%, mutant-type p53 expression, and positivity for CD31, FLI-1, and ERG, supporting splenic angiosarcoma.",
+          "facets": {
+            "system": "42-year-old man with primary splenic angiosarcoma",
+            "intervention": "open splenectomy and pathological examination",
+            "outcome": "histopathological and immunohistochemical diagnosis of splenic angiosarcoma",
+            "study_type": "case_report",
+            "sample_size": "1 patient"
+          }
+        },
+        {
+          "quote": "The EIM regimen included ifosfamide (IFO) 2.0 g, mesna 0.4 g, and epirubicin (EPI) 100 mg. After two cycles, the hemangioma-like hepatic lesions had enlarged.",
+          "facets": {
+            "system": "42-year-old man with primary splenic angiosarcoma",
+            "intervention": "first-line EIM chemotherapy (ifosfamide, mesna, epirubicin)",
+            "outcome": "size of hepatic lesions",
+            "direction": "increase",
+            "study_type": "case_report",
+            "sample_size": "1 patient"
+          }
+        },
+        {
+          "quote": "The patient then received second-line treatment with gemcitabine plus albumin-bound paclitaxel combined with anlotinib; this combination was recorded as the GT regimen in the medical record. After two cycles of this regimen, the intrahepatic lesions, which were being assessed as metastatic, were broadly similar to previous images, and the response was assessed as SD.",
+          "facets": {
+            "system": "42-year-old man with primary splenic angiosarcoma",
+            "intervention": "second-line gemcitabine plus albumin-bound paclitaxel combined with anlotinib",
+            "outcome": "intrahepatic metastatic lesions response",
+            "direction": "no_effect",
+            "study_type": "case_report",
+            "sample_size": "1 patient"
+          }
+        },
+        {
+          "quote": "In the present case, the PD-L1 combined positive score was approximately 30, and the patient subsequently received anlotinib plus sintilimab. Imaging on October 25, 2024 showed partial shrinkage of hepatic lesions, indicating short-term imaging control with this regimen.",
+          "facets": {
+            "system": "42-year-old man with PD-L1-positive primary splenic angiosarcoma",
+            "intervention": "anlotinib plus sintilimab",
+            "outcome": "size of hepatic lesions",
+            "direction": "decrease",
+            "study_type": "case_report",
+            "sample_size": "1 patient"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pmc13716009",
+      "paper": "",
+      "claims": [
+        {
+          "quote": "The test‐plate was able to reliably recreate the TAVI scene in different x‐ray systems, with joint‐histogram correlation coefficients above 0.9, and global structural similarity above 0.8.",
+          "facets": {
+            "system": "3D-printed Fe-PLA X-ray lithophane test-plate",
+            "intervention": "fluoroscopic imaging across different X-ray systems",
+            "outcome": "joint-histogram correlation coefficient and global structural similarity with original TAVI scene",
+            "study_type": "modeling"
+          }
+        },
+        {
+          "quote": "All fluoroscopy images from Simulations 1 and 2 were input to the FDA cleared (510(k))TAVIPILOT software post‐operatively. In the lithophane images, all landmarks were identified and marked correctly both on the lithophane in Simulation 1 and during valve alignment/deployment in Simulation 2.",
+          "facets": {
+            "system": "TAVIPILOT AI software on lithophane and rigid aortic phantom fluoroscopy",
+            "intervention": "imaging of standalone lithophane and lithophane-backed rigid TAVI simulator",
+            "outcome": "landmark identification and marking accuracy",
+            "study_type": "modeling"
+          }
+        },
+        {
+          "quote": "Simulation 3 resulted in a successful alignment of the stent phantom using the Caranx Medical robot autonomously driven by TAVIPILOT. The software was able to detect and track all points of the valve, pigtail catheter and non‐coronary cusp as they were moved in the beating heart and contrast agent was injected.",
+          "facets": {
+            "system": "Pangolin Medical silicone beating heart phantom with Fe-PLA lithophane background",
+            "intervention": "autonomous robotic guidance driven by TAVIPILOT AI under live fluoroscopy",
+            "outcome": "landmark tracking and stent phantom alignment with the aortic valve",
+            "study_type": "modeling"
+          }
+        },
+        {
+          "quote": "In the first part of the survey, the participants were able to spot the fakes and answer correctly 36.00% [formula] 12.94% of the times. In a two tailed t‐test at 5% significance there was no statistically significant difference between the scores and random selection at 1/4 (25%) (p = 0.1302).",
+          "facets": {
+            "system": "expert volunteers evaluating fluoroscopy images",
+            "intervention": "blinded comparison of 3D-printed lithophane fluoroscopies mixed with real patient images",
+            "outcome": "accuracy in distinguishing fake lithophane images from random selection",
+            "direction": "no_effect",
+            "study_type": "observational",
+            "sample_size": "5 expert volunteers"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pmc13791180",
+      "paper": "",
+      "claims": [
+        {
+          "quote": "In the decedent cross-circulation series, 80% to 90% of both circulating and transfused platelets were cleared in less than one hour in the first three decedents (8).",
+          "facets": {
+            "system": "brain-dead human decedents connected to extracorporeal gene-edited porcine liver",
+            "intervention": "extracorporeal porcine liver cross-circulation",
+            "outcome": "circulating and transfused platelet counts",
+            "direction": "decrease",
+            "study_type": "review",
+            "sample_size": "3 decedents"
+          }
+        },
+        {
+          "quote": "Porcine von Willebrand factor binds human platelet glycoprotein Ib spontaneously, without shear stress and without ristocetin (Figure 1).",
+          "facets": {
+            "system": "porcine von Willebrand factor and human platelet glycoprotein Ib",
+            "outcome": "spontaneous binding of porcine von Willebrand factor to human platelet glycoprotein Ib",
+            "direction": "increase",
+            "study_type": "review"
+          }
+        },
+        {
+          "quote": "Porcine thrombomodulin binds human thrombin but activates human protein C poorly, so the thrombin produced on the xenograft endothelium is never converted into an anticoagulant signal (12, 17).",
+          "facets": {
+            "system": "porcine thrombomodulin on xenograft endothelium with human thrombin and protein C",
+            "outcome": "activation of human protein C",
+            "direction": "decrease",
+            "study_type": "review"
+          }
+        },
+        {
+          "quote": "Even with these changes, 80% to 90% of the platelets were lost in less than an hour. The gap is precisely defined: none of the edits used in humans to date target von Willebrand factor, and none target ASGR1.",
+          "facets": {
+            "system": "gene-edited porcine liver constructs used in human decedent cross-circulation",
+            "intervention": "triple glycan knockouts and seven human transgenes without vWF or ASGR1 edits",
+            "outcome": "prevention of early platelet loss within one hour",
+            "direction": "no_effect",
+            "study_type": "review"
+          }
+        }
+      ]
+    }
+  ]
+}
