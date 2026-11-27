@@ -53,12 +53,16 @@ def test_topics_prints_topic_and_counts(tmp_path: Path, capsys: pytest.CaptureFi
         set_session_topic(kernel, "s1", topic.id)
         paper_id = attach_paper(kernel, _paper(), session_id="s1", topic_id=topic.id)
         attach_claim(kernel, _claim(paper_id), session_id="s1", topic_id=topic.id)
+        attach_entity(
+            kernel, EntityNode(type="gene", label="TP53"), session_id="s1", topic_id=topic.id
+        )
     assert main(["topics", "--db", str(db)]) == 0
     out = capsys.readouterr().out
     assert topic.id[:12] in out
     assert "My topic" in out
     assert "papers=1" in out
     assert "claims=1" in out
+    assert "entities=1" in out
 
 
 def test_topics_empty_database(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

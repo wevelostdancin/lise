@@ -30,6 +30,7 @@ _COUNT_FIELDS = {
     "claim": "claims",
     "method": "methods",
     "hypothesis": "hypotheses",
+    "entity": "entities",
 }
 
 

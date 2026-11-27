@@ -193,12 +193,13 @@ def test_link_mention_refuses_an_unknown_resolve_method(kernel: SqliteKernel) ->
 
 
 def test_link_mention_refuses_a_non_claim_and_a_non_entity(kernel: SqliteKernel) -> None:
+    _, claim_id = _claim_and_hypothesis(kernel)
     paper_id = attach_paper(kernel, _paper(), session_id="s1")
     node, _ = attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
     with pytest.raises(ValidationError, match="claim"):
         link_mention(kernel, node, node, resolve_method="label", session_id="s1")
     with pytest.raises(ValidationError, match="entity"):
-        link_mention(kernel, node, paper_id, resolve_method="label", session_id="s1")
+        link_mention(kernel, claim_id, paper_id, resolve_method="label", session_id="s1")
 
 
 def test_mention_edge_is_versioned(kernel: SqliteKernel) -> None:
