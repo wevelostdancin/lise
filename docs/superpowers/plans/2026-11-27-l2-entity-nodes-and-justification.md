@@ -435,7 +435,7 @@ git commit -m "feat(store): index entity names and keep them in sync"
 - Modify: `src/lise/service.py`
 - Modify: `src/lise/topics.py` (`COUNTER_KINDS`)
 - Modify: `src/lise/cli.py` (`_cmd_list` shows the entity `label` in the body column)
-- Test: `tests/test_entities.py` (new), `tests/test_service.py`, `tests/test_cli.py`
+- Test: `tests/test_entities.py` (new), `tests/test_service.py`, `tests/test_cli.py`, `tests/test_lineage.py`
 
 **Interfaces:**
 - Consumes: `EntityNode`, `ENTITY_TYPES`, `RESOLVE_METHODS`, `normalize_curie`, `normalize_entity_name`, `identity_key`, `find_entities_by_names`, `names_of_entity`, `update_payload`, Task 1's `link`.
@@ -559,14 +559,38 @@ def test_link_mention_refuses_an_unknown_resolve_method(kernel: SqliteKernel) ->
         link_mention(kernel, claim_id, node, resolve_method="vibes", session_id="s1")
 
 
+# This one lives in tests/test_lineage.py, next to the existing _v3_database helper.
 def test_citecheck_flags_a_legacy_edge_only_in_strict_mode(tmp_path: Path) -> None:
-    # build a v3 database with one evidence edge and no justification, then open at v4
-    ...  # reuse the v3 fixture shape from tests/test_lineage.py
-    assert citecheck(kernel, hypothesis_id).ok
-    strict = citecheck(kernel, hypothesis_id, require_edge_provenance=True)
-    assert not strict.ok
-    assert any("justification" in problem for problem in strict.problems)
+    path = tmp_path / "v3.db"
+    _v3_database(
+        path,
+        [
+            ("paper-1", "paper", {"title": "T", "authors": ["A"], "year": 2020, "pmid": "1"}),
+            (
+                "claim-1",
+                "claim",
+                {
+                    "text": "C",
+                    "paper_id": "paper-1",
+                    "locator": "p.1",
+                    "quote": "q",
+                    "quote_offsets": [0, 1],
+                    "citation_token": citation_token("paper-1", (0, 1), "q"),
+                },
+            ),
+            ("hypothesis-1", "hypothesis", {"text": "H", "status": "open", "version": 1}),
+        ],
+        links=[("hypothesis-1", "claim-1", "supports")],
+    )
+    with SqliteKernel(path) as kernel:
+        assert citecheck(kernel, "hypothesis-1").ok
+        strict = citecheck(kernel, "hypothesis-1", require_edge_provenance=True)
+        assert not strict.ok
+        assert any("justification" in problem for problem in strict.problems)
+        assert any("source" in problem for problem in strict.problems)
 ```
+
+The v3 fixture must include the claim's `citation_token` (computed with `lise.models.citation_token`) so the default citecheck has no unrelated token problem.
 
 Plus tests in `tests/test_entities.py`: enrichment accumulates aliases without overwriting the label; `update_payload` can assign a CURIE after the human gate (then resolution by CURIE works); attaching an entity with a colliding alias rolls back (count unchanged); `topics` counts `entities`; `link_mention` refuses a non-claim, a non-entity and a mismatched source.
 
@@ -591,7 +615,7 @@ Expected: PASS.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src/lise/service.py src/lise/topics.py src/lise/cli.py tests/test_entities.py tests/test_service.py tests/test_cli.py
+git add src/lise/service.py src/lise/topics.py src/lise/cli.py tests/test_entities.py tests/test_service.py tests/test_cli.py tests/test_lineage.py
 git commit -m "feat(service): resolve entity nodes and justify mention edges"
 ```
 
