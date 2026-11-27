@@ -464,10 +464,10 @@ def test_arena_exposes_claim_counters_for_a_lazy_run() -> None:
     assert lazy["matched"] < lazy["expected"]
     assert report["runs"]["full"]["claims"]["matched"] == 4
     (pair,) = report["pairs"]
-    assert pair["cases"]["c1"]["claims"] == {
+    assert pair["cases"]["c1"]["claims"]["a"] == {
         "expected": 2,
         "matched": 2,
         "missed": 0,
         "extra": 0,
     }
-    assert pair["cases"]["c2"]["claims"]["missed"] == 2
+    assert pair["cases"]["c2"]["claims"]["b"]["missed"] == 2

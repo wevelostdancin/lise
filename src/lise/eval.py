@@ -282,7 +282,10 @@ def arena(
                     "a": score_a,
                     "b": score_b,
                     "winner": winner,
-                    "claims": reports[a]["case_claims"][case_name],
+                    "claims": {
+                        "a": reports[a]["case_claims"][case_name],
+                        "b": reports[b]["case_claims"][case_name],
+                    },
                 }
                 wins[winner] += 1
             score_a = reports[a]["micro"]
