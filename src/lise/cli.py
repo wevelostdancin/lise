@@ -9,11 +9,13 @@ import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict
 from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
 from lise import __version__
 from lise.artifacts import FileArtifactStore
 from lise.bibtex import export_bibtex
+from lise.eval import arena, citation_fidelity, retraction_free_rate, temporal_holdout
 from lise.extract import (
     MentionScope,
     apply_extract_batch,
@@ -215,6 +217,66 @@ def _cmd_score_facets(args: argparse.Namespace) -> int:
         report = score_case(case, batch.claims, include_unmatched=args.coverage)
     except ValidationError as exc:
         print(f"score-facets: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
+
+
+def _cmd_eval_corpus(args: argparse.Namespace) -> int:
+    """Print the citation, retraction and optional temporal reports of a scope."""
+    artifacts = FileArtifactStore(args.artifacts) if args.artifacts is not None else None
+    try:
+        with SqliteKernel(args.db) as kernel:
+            corpus = SqliteCorpusStore(kernel)
+            if args.session is not None:
+                entities = corpus.by_session(args.session)
+                scope = {"session": args.session}
+            else:
+                entities = corpus.by_topic(args.topic)
+                scope = {"topic": args.topic}
+            claims = [entity for entity in entities if entity.kind == "claim"]
+            hypotheses = [entity for entity in entities if entity.kind == "hypothesis"]
+            fidelity = citation_fidelity(kernel, claims, artifact_store=artifacts)
+            retraction = retraction_free_rate(kernel, hypotheses)
+            temporal = temporal_holdout(kernel, claims, cutoff=args.cutoff) if args.cutoff else None
+    except ValidationError as exc:
+        print(f"eval: {exc}", file=sys.stderr)
+        return 1
+    report = {
+        "mode": "corpus",
+        "scope": scope,
+        "fidelity": fidelity,
+        "retraction": retraction,
+        "temporal": temporal,
+    }
+    print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
+
+
+def _cmd_eval_arena(args: argparse.Namespace) -> int:
+    """Compare the extract batches in two directories on a golden set."""
+    try:
+        cases = load_golden(args.golden)
+        runs: dict[str, dict[str, Any]] = {}
+        meta: dict[str, dict[str, Any]] = {}
+        for name, directory in (("a", args.a), ("b", args.b)):
+            if directory is None:
+                continue
+            produced: dict[str, Any] = {}
+            run_meta: dict[str, Any] = {}
+            for path in sorted(directory.glob("*.json")):
+                batch = load_extract_batch(path)
+                produced[path.stem] = batch.claims
+                if not run_meta:
+                    run_meta = {
+                        "run_id": batch.run_id or "",
+                        "lineage": asdict(batch.lineage) if batch.lineage is not None else {},
+                    }
+            runs[name] = produced
+            meta[name] = run_meta
+        report = arena(cases, runs, meta=meta)
+    except ValidationError as exc:
+        print(f"eval: {exc}", file=sys.stderr)
         return 1
     print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
     return 0
@@ -536,6 +598,26 @@ def build_parser() -> argparse.ArgumentParser:
     score_facets.add_argument("--batch", required=True, type=Path)
     score_facets.add_argument("--coverage", action="store_true")
     score_facets.set_defaults(handler=_cmd_score_facets)
+
+    # Offline reports: corpus needs a database, arena only reads JSON files.
+    eval_cmd = commands.add_parser("eval", help="offline corpus and arena reports")
+    eval_commands = eval_cmd.add_subparsers(dest="eval_command", required=True)
+    eval_corpus = eval_commands.add_parser("corpus", help="measure one corpus scope")
+    eval_corpus.add_argument("--db", required=True, type=Path)
+    eval_scope = eval_corpus.add_mutually_exclusive_group(required=True)
+    eval_scope.add_argument("--session")
+    eval_scope.add_argument("--topic")
+    eval_corpus.add_argument("--artifacts", type=Path)
+    eval_corpus.add_argument("--cutoff")
+    eval_corpus.add_argument("--json", action="store_true")
+    eval_corpus.set_defaults(handler=_cmd_eval_corpus)
+
+    eval_arena = eval_commands.add_parser("arena", help="compare two batch directories")
+    eval_arena.add_argument("--golden", required=True, type=Path)
+    eval_arena.add_argument("--a", required=True, type=Path)
+    eval_arena.add_argument("--b", type=Path)
+    eval_arena.add_argument("--json", action="store_true")
+    eval_arena.set_defaults(handler=_cmd_eval_arena)
 
     extract = add("extract", _cmd_extract)
     extract.add_argument("--input", required=True, type=Path)

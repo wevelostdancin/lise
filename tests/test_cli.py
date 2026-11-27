@@ -21,6 +21,7 @@ from lise.service import (
     create_hypothesis,
     update_hypothesis,
 )
+from lise.store import SqliteCorpusStore
 from lise.topics import create_topic, set_session_topic
 
 
@@ -771,3 +772,247 @@ def test_score_facets_coverage_charges_a_missed_claim(
     )
     strict = json.loads(capsys.readouterr().out)
     assert strict["facets"]["system"]["missed"] == 1
+
+
+# --- offline eval reports ---
+
+
+def _eval_fixture(tmp_path: Path) -> tuple[Path, Path]:
+    db = tmp_path / "cli.db"
+    artifacts_dir = tmp_path / "artifacts"
+    artifacts = FileArtifactStore(artifacts_dir)
+    text = "The result is clear. More words follow."
+    quote = "The result is clear."
+    with SqliteKernel(db) as kernel:
+        corpus = SqliteCorpusStore(kernel)
+        good = attach_paper(
+            kernel,
+            Paper(
+                title="Good",
+                authors=("Ada",),
+                year=2024,
+                pmid="good",
+                retraction_checked_at="2026-01-01T00:00:00Z",
+            ),
+            session_id="s1",
+            topic_id="t1",
+            artifact_store=artifacts,
+            artifact_text=text,
+        )
+        bad = attach_paper(
+            kernel,
+            Paper(title="Bad", authors=("Ada",), year=2024, pmid="bad"),
+            session_id="s1",
+            topic_id="t1",
+            artifact_store=artifacts,
+            artifact_text=text,
+        )
+        good_claim = attach_claim(
+            kernel,
+            Claim(
+                text=quote,
+                paper_id=good,
+                locator="p. 1",
+                quote=quote,
+                quote_offsets=(0, len(quote)),
+            ),
+            session_id="s1",
+            topic_id="t1",
+            artifact_store=artifacts,
+        )
+        bad_claim = attach_claim(
+            kernel,
+            Claim(
+                text=quote,
+                paper_id=bad,
+                locator="p. 1",
+                quote=quote,
+                quote_offsets=(0, len(quote)),
+            ),
+            session_id="s1",
+            topic_id="t1",
+            artifact_store=artifacts,
+        )
+        good_hypothesis = create_hypothesis(kernel, "good", session_id="s1", topic_id="t1")
+        bad_hypothesis = create_hypothesis(kernel, "bad", session_id="s1", topic_id="t1")
+        add_evidence(
+            kernel,
+            good_hypothesis,
+            good_claim,
+            session_id="s1",
+            justification="why",
+        )
+        add_evidence(
+            kernel,
+            bad_hypothesis,
+            bad_claim,
+            session_id="s1",
+            justification="why",
+        )
+        payload = dict(corpus.get(bad).payload)
+        payload["is_retracted"] = True
+        payload["retraction_checked_at"] = "2026-02-01T00:00:00Z"
+        corpus.update_payload(bad, payload)
+    return db, artifacts_dir
+
+
+def test_eval_corpus_prints_fidelity_and_retraction(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db, artifacts_dir = _eval_fixture(tmp_path)
+
+    assert (
+        main(
+            [
+                "eval",
+                "corpus",
+                "--db",
+                str(db),
+                "--session",
+                "s1",
+                "--artifacts",
+                str(artifacts_dir),
+            ]
+        )
+        == 0
+    )
+    report = json.loads(capsys.readouterr().out)
+    assert report["mode"] == "corpus"
+    assert report["scope"] == {"session": "s1"}
+    assert report["fidelity"]["claims"] == 2
+    assert report["fidelity"]["verified"]["numerator"] == 1
+    assert report["fidelity"]["outcomes"]["retracted_paper"] == 1
+    assert report["retraction"]["exposed"] == 1
+    assert report["retraction"]["clean"] == 1
+    assert report["temporal"] is None
+
+
+def test_eval_corpus_cutoff_adds_temporal_section(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db, artifacts_dir = _eval_fixture(tmp_path)
+    argv = [
+        "eval",
+        "corpus",
+        "--db",
+        str(db),
+        "--topic",
+        "t1",
+        "--artifacts",
+        str(artifacts_dir),
+        "--cutoff",
+        "2024-01-01",
+        "--json",
+    ]
+
+    assert main(argv) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["scope"] == {"topic": "t1"}
+    assert report["temporal"]["leakage"]["denominator"] == 2
+
+    assert main([*argv[:-3], "--cutoff", "2024-13-01"]) == 1
+    assert capsys.readouterr().err.startswith("eval: ")
+
+
+def test_eval_corpus_requires_a_scope(tmp_path: Path) -> None:
+    db, _ = _eval_fixture(tmp_path)
+
+    with pytest.raises(SystemExit) as exc:
+        main(["eval", "corpus", "--db", str(db)])
+
+    assert exc.value.code == 2
+
+
+def _eval_batch(directory: Path, case: str, second: bool) -> None:
+    directory.mkdir(parents=True, exist_ok=True)
+    first = "The result is clear."
+    claims = [
+        {
+            "text": first,
+            "paper_id": "paper-1",
+            "locator": "p. 1",
+            "quote": first,
+            "quote_offsets": [0, len(first)],
+            "facets": {"system": "gut", "direction": "increase"},
+        }
+    ]
+    if second:
+        claims.append(
+            {
+                "text": "FMT increased alpha diversity",
+                "paper_id": "paper-1",
+                "locator": "p. 2",
+                "quote": "FMT increased alpha diversity",
+                "quote_offsets": [0, 29],
+                "facets": {"system": "blood"},
+            }
+        )
+    (directory / f"{case}.json").write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "session_id": "s1",
+                "claims": claims,
+                "entities": [],
+                "mentions": [],
+                "run_id": f"run-{case}",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+
+def test_eval_arena_prints_a_pair_with_a_winner(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    golden = tmp_path / "golden.json"
+    golden.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "cases": [
+                    {
+                        "name": "rock",
+                        "paper": "The result is clear. FMT increased alpha diversity.",
+                        "claims": [
+                            {
+                                "quote": "The result is clear.",
+                                "facets": {"system": "gut", "direction": "increase"},
+                            },
+                            {
+                                "quote": "FMT increased alpha diversity",
+                                "facets": {"system": "blood"},
+                            },
+                        ],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    dir_a = tmp_path / "a"
+    dir_b = tmp_path / "b"
+    _eval_batch(dir_a, "rock", second=True)
+    _eval_batch(dir_b, "rock", second=False)
+
+    assert (
+        main(
+            [
+                "eval",
+                "arena",
+                "--golden",
+                str(golden),
+                "--a",
+                str(dir_a),
+                "--b",
+                str(dir_b),
+            ]
+        )
+        == 0
+    )
+    report = json.loads(capsys.readouterr().out)
+    (pair,) = report["pairs"]
+    assert report["cases"] == ["rock"]
+    assert pair["wins"]["a"] == 1
+    assert pair["micro"]["winner"] == "a"
+    assert report["runs"]["a"]["meta"]["run_id"] == "run-rock"
