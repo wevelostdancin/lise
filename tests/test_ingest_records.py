@@ -367,3 +367,10 @@ def test_network_adapters_do_not_claim_local_identifiers() -> None:
 
     assert "local" not in NETWORK_ID_SCHEMES
     assert "local" not in OpenAlexSource.supported_schemes
+
+
+def test_local_slug_pattern_is_the_same_object_in_both_modules() -> None:
+    from lise.ingest.records import _VALUE_PATTERNS
+    from lise.models import LOCAL_ID_PATTERN
+
+    assert _VALUE_PATTERNS["local"] is LOCAL_ID_PATTERN

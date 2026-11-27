@@ -725,6 +725,59 @@ def test_attach_paper_does_not_leak_a_second_artifact_for_a_known_paper(
     assert kernel.get_artifact(second_digest) is None
 
 
+def test_attach_paper_refuses_to_swap_a_local_papers_text(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    from lise.artifacts import normalize_text, sha256_of
+
+    artifacts = FileArtifactStore(tmp_path / "artifacts")
+    first_text = "The first local text."
+    local = Paper(
+        title="Local",
+        authors=("A",),
+        year=2024,
+        local_id="case-1",
+        source="local_file",
+        artifact_sha256=sha256_of(normalize_text(first_text)),
+    )
+    paper_id = attach_paper(
+        kernel, local, session_id="s1", artifact_store=artifacts, artifact_text=first_text
+    )
+    different = "A different text that must never become this paper's artifact."
+
+    with pytest.raises(ValidationError, match="new local id"):
+        attach_paper(
+            kernel, local, session_id="s2", artifact_store=artifacts, artifact_text=different
+        )
+
+    digest = sha256_of(normalize_text(first_text))
+    assert SqliteCorpusStore(kernel).get(paper_id).payload["artifact_sha256"] == digest
+    swapped = sha256_of(normalize_text(different))
+    assert artifacts.has(swapped) is False
+    assert kernel.get_artifact(swapped) is None
+
+
+def test_enrich_leaves_an_owned_arxiv_id_for_a_human_gate(kernel: SqliteKernel) -> None:
+    first = attach_paper(
+        kernel, Paper(title="A", authors=("A",), year=2024, pmid="1"), session_id="s1"
+    )
+    arxiv = "2101.00001"
+    attach_paper(
+        kernel,
+        Paper(title="B", authors=("B",), year=2024, pmid="2", arxiv_id=arxiv),
+        session_id="s1",
+    )
+
+    attach_paper(
+        kernel,
+        Paper(title="A", authors=("A",), year=2024, pmid="1", arxiv_id=arxiv),
+        session_id="s2",
+    )
+
+    assert SqliteCorpusStore(kernel).get(first).payload["arxiv_id"] is None
+    assert any("arxiv:" + arxiv in row["detail"] for row in kernel.audit_page(10))
+
+
 class CountingArtifactStore(FileArtifactStore):
     """Counts artifact reads, to pin how often citecheck touches the disk."""
 

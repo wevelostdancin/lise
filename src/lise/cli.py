@@ -420,7 +420,16 @@ def _adapters(client: HttpClient, cache: HttpCache) -> dict[str, SourceAdapter]:
 def _cmd_ingest(args: argparse.Namespace) -> int:
     """Fetch identifiers into the corpus and print what happened to each."""
     from lise.ingest.pipeline import IngestPolicy
+    from lise.ingest.records import parse_source_id
 
+    for ident in args.id:
+        try:
+            local = parse_source_id(ident).scheme == "local"
+        except ValueError:
+            local = False
+        if local:
+            print("ingest: local identifiers need --file PATH", file=sys.stderr)
+            return 2
     cache = HttpCache(_cache_path(args))
     artifacts = FileArtifactStore(_artifacts_path(args))
     client = _build_client(args)

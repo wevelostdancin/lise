@@ -298,6 +298,10 @@ class RetractionWatcher:
                 identifiers = canonical_identifiers(entity.payload)
                 if not identifiers:
                     continue
+                if not _source_ids(identifiers):
+                    # A local paper has no network identity to recheck; leaving it
+                    # due forever would starve real papers under a small limit.
+                    continue
                 due.append((entity.id, identifiers))
                 if len(due) >= max(1, limit):
                     break

@@ -15,6 +15,7 @@ import re
 from dataclasses import asdict, dataclass
 
 from lise.models import (
+    LOCAL_ID_PATTERN,
     MAX_ABSTRACT_CHARS,
     Paper,
     canonical_identifiers,
@@ -48,7 +49,7 @@ _VALUE_PATTERNS: dict[str, re.Pattern[str]] = {
     "pmcid": re.compile(r"PMC[0-9]+"),
     "openalex_id": re.compile(r"W[0-9]+"),
     "arxiv": re.compile(r"(?:[0-9]{4}\.[0-9]{4,5}|[a-z][a-z.-]*/[0-9]{7})"),
-    "local": re.compile(r"[a-z0-9][a-z0-9._-]{0,63}"),
+    "local": LOCAL_ID_PATTERN,
 }
 
 

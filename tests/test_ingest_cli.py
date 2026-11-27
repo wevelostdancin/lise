@@ -59,6 +59,30 @@ def cli_client(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("lise.cli._build_client", fake_client)
 
 
+def test_local_identifier_without_a_file_is_a_usage_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def no_client(args: Any) -> HttpClient:
+        raise AssertionError("a local id must be refused before any client is built")
+
+    monkeypatch.setattr("lise.cli._build_client", no_client)
+
+    code = main(
+        [
+            "ingest",
+            "--db",
+            str(tmp_path / "lise.db"),
+            "--id",
+            "local:case-1",
+            "--session",
+            "s1",
+        ]
+    )
+
+    assert code == 2
+    assert "ingest: local identifiers need --file PATH" in capsys.readouterr().err
+
+
 def test_ingest_command_writes_a_paper_and_prints_json(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], cli_client: None
 ) -> None:

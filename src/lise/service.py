@@ -25,6 +25,7 @@ from lise.models import (
     ENTITY_TYPES,
     EVIDENCE_RELATIONS,
     HYPOTHESIS_STATUSES,
+    IDENTIFIER_FIELDS,
     IDENTIFIER_SCHEMES,
     RESOLVE_METHODS,
     Claim,
@@ -166,6 +167,10 @@ def _live_paper(store: LiseStore, paper_id: str, *, owner: str) -> CorpusEntity:
 #: Fields an existing paper may gain from a later, richer record. A value that
 #: is already present is never overwritten: a merged record enriches, it does
 #: not rewrite provenance.
+_IDENTIFIER_SCHEME_BY_FIELD = {
+    IDENTIFIER_FIELDS.get(scheme, scheme): scheme for scheme in IDENTIFIER_SCHEMES
+}
+
 _ENRICHABLE_PAPER_FIELDS = (
     "pmid",
     "pmcid",
@@ -210,13 +215,14 @@ def _enrich_paper(
             value = incoming.get(field)
             if not value or current.get(field):
                 continue
-            if field in IDENTIFIER_SCHEMES:
+            scheme = _IDENTIFIER_SCHEME_BY_FIELD.get(field, field)
+            if scheme in IDENTIFIER_SCHEMES:
                 # Two records of one paper may exist when the identifiers were
                 # learned separately. Merging them is a human decision: taking
                 # the identifier here would steal it from the other node.
-                owner = corpus.resolve_paper({field: str(value)})
+                owner = corpus.resolve_paper({scheme: str(value)})
                 if owner is not None and str(owner) != paper_id:
-                    conflicts.append(f"{field}:{value}")
+                    conflicts.append(f"{scheme}:{value}")
                     continue
             current[field] = value
             changed = True
@@ -329,6 +335,16 @@ def attach_paper(
     existing = corpus.resolve_paper(canonical_identifiers(validated))
     if existing is not None:
         current = corpus.get(str(existing))
+        if current is not None:
+            known_ids = canonical_identifiers(current.payload)
+            if "local" in known_ids and set(known_ids) == {"local"} and artifact_text is not None:
+                declared = current.payload.get("artifact_sha256")
+                incoming = sha256_of(normalize_text(artifact_text))
+                if declared != incoming:
+                    raise ValidationError(
+                        f"local paper {existing} already has text digest {declared};"
+                        " import the new text under a new local id"
+                    )
         if current is not None and current.payload.get("artifact_sha256"):
             # A known paper keeps its first artifact: enrichment never rewrites
             # it, so storing the new text would only leave an orphan blob and a

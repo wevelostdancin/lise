@@ -38,6 +38,7 @@ __all__ = [
     "IDENTIFIER_FIELDS",
     "IDENTIFIER_SCHEMES",
     "LINEAGE_FIELDS",
+    "LOCAL_ID_PATTERN",
     "MAX_ABSTRACT_CHARS",
     "MAX_CURIE_CHARS",
     "MAX_ENTITY_ALIASES",
@@ -197,8 +198,9 @@ _ARXIV_PREFIXES = (
     "arxiv.org/abs/",
 )
 
-#: A hand-supplied local id is a short, lowercase slug.
-_LOCAL_SLUG = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")
+#: A hand-supplied local id is a short, lowercase slug. Shared with the ingest
+#: records module so the CLI, SourceId and canonical_payload agree on its shape.
+LOCAL_ID_PATTERN = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")
 
 
 @dataclass(frozen=True)
@@ -265,8 +267,7 @@ def normalize_identifier(scheme: str, value: str) -> str | None:
             text = base
         return text.lower() or None
     if scheme == "local":
-        slug = (text[6:] if lowered.startswith("local:") else text).strip().lower()
-        return slug if _LOCAL_SLUG.fullmatch(slug) else None
+        return (text[6:] if lowered.startswith("local:") else text).strip().lower() or None
     return text
 
 
@@ -609,6 +610,17 @@ def _validate_paper(body: dict[str, Any]) -> dict[str, Any]:
         raise ValidationError(
             "a paper needs at least one identifier (pmid, pmcid, doi, openalex_id, arxiv or local)"
         )
+    local_id = body[IDENTIFIER_FIELDS["local"]]
+    if local_id:
+        if LOCAL_ID_PATTERN.fullmatch(local_id) is None:
+            raise ValidationError(f"local_id {local_id!r} must match {LOCAL_ID_PATTERN.pattern}")
+        external = any(
+            body[IDENTIFIER_FIELDS.get(scheme, scheme)]
+            for scheme in IDENTIFIER_SCHEMES
+            if scheme != "local"
+        )
+        if not external and not body.get("artifact_sha256"):
+            raise ValidationError("a local paper must declare the artifact digest of its text")
     year = body.get("year")
     if isinstance(year, bool) or not isinstance(year, int):
         raise ValidationError("year must be an integer")

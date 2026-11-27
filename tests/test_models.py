@@ -403,6 +403,7 @@ def test_local_identifier_is_an_identity_of_last_resort() -> None:
         year=2024,
         local_id="LOCAL:Case-1",
         source="local_file",
+        artifact_sha256="a" * 64,
     )
     payload = canonical_payload("paper", asdict(paper))
     assert payload["local_id"] == "case-1"
@@ -421,14 +422,69 @@ def test_a_doi_still_wins_over_a_local_id() -> None:
 def test_a_local_id_must_be_a_slug() -> None:
     with pytest.raises(ValidationError):
         canonical_payload(
-            "paper", {"title": "T", "authors": ["A"], "year": 2024, "local_id": "has space"}
+            "paper",
+            {
+                "title": "T",
+                "authors": ["A"],
+                "year": 2024,
+                "local_id": "has space",
+                "artifact_sha256": "a" * 64,
+            },
         )
     with pytest.raises(ValidationError):
         canonical_payload(
-            "paper", {"title": "T", "authors": ["A"], "year": 2024, "local_id": "-leading-dash"}
+            "paper",
+            {
+                "title": "T",
+                "authors": ["A"],
+                "year": 2024,
+                "local_id": "-leading-dash",
+                "artifact_sha256": "a" * 64,
+            },
         )
 
 
 def test_a_paper_without_any_identifier_is_still_refused() -> None:
     with pytest.raises(ValidationError):
         canonical_payload("paper", {"title": "T", "authors": ["A"], "year": 2024})
+
+
+def test_a_local_paper_needs_its_text_digest() -> None:
+    with pytest.raises(ValidationError, match="must declare the artifact digest"):
+        canonical_payload(
+            "paper", {"title": "T", "authors": ["A"], "year": 2024, "local_id": "case-1"}
+        )
+    body = canonical_payload(
+        "paper",
+        {
+            "title": "T",
+            "authors": ["A"],
+            "year": 2024,
+            "local_id": "case-1",
+            "artifact_sha256": "a" * 64,
+        },
+    )
+    assert body["local_id"] == "case-1"
+    external = canonical_payload(
+        "paper",
+        {"title": "T", "authors": ["A"], "year": 2024, "doi": "10.1/x", "local_id": "case-1"},
+    )
+    assert external["doi"] == "10.1/x"
+
+
+def test_local_slug_pattern_is_shared_and_named() -> None:
+    from lise.models import LOCAL_ID_PATTERN
+
+    assert LOCAL_ID_PATTERN.fullmatch("case-1")
+    assert LOCAL_ID_PATTERN.fullmatch("has space") is None
+    with pytest.raises(ValidationError, match="a-z0-9"):
+        canonical_payload(
+            "paper",
+            {
+                "title": "T",
+                "authors": ["A"],
+                "year": 2024,
+                "local_id": "has space",
+                "artifact_sha256": "a" * 64,
+            },
+        )

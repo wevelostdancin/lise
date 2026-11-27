@@ -327,6 +327,35 @@ def test_recheck_only_touches_papers_whose_check_is_stale(kernel: SqliteKernel) 
     assert report.clean == 1
 
 
+def test_recheck_skips_a_local_paper_that_has_no_network_id(
+    kernel: SqliteKernel,
+) -> None:
+    stale_id = attach_paper(
+        kernel, paper(title="Stale", doi="10.1000/stale", pmid="43"), session_id="s1"
+    )
+    attach_paper(
+        kernel,
+        paper(
+            title="Local",
+            doi=None,
+            pmid=None,
+            local_id="case-1",
+            source="local_file",
+            artifact_sha256="a" * 64,
+        ),
+        session_id="s1",
+    )
+    watcher = RetractionWatcher(
+        {"openalex": StubAdapter({"doi:10.1000/stale": record(doi="10.1000/stale")})}
+    )
+
+    report = watcher.recheck(kernel, session_id="s1", max_age_seconds=3600, limit=1, now=NOW)
+
+    assert report.checked == 1
+    assert report.clean == 1
+    assert report.actions == ((stale_id, "clean"),)
+
+
 def test_a_failure_on_one_identifier_blocks_a_clean_verdict() -> None:
     stub = StubAdapter(
         {
