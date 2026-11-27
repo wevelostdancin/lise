@@ -775,14 +775,20 @@ def list_entities(
     kind: str | None = None,
     limit: int = 50,
     offset: int = 0,
+    before_id: str | None = None,
 ) -> list[dict[str, Any]]:
-    """List one page of matching entities, newest first."""
+    """List one page of matching entities, newest first.
+
+    ``before_id`` continues from the id of the last row of the previous page and
+    replaces ``offset``, so paging stays flat instead of rescanning the prefix.
+    """
     entities = _corpus(store).page(
         kind=kind,
         topic_id=topic_id,
         session_id=session_id,
         limit=limit,
         offset=offset,
+        before_id=before_id,
     )
     return [
         {

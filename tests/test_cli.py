@@ -84,6 +84,32 @@ def test_list_prints_rows_and_empty(tmp_path: Path, capsys: pytest.CaptureFixtur
     assert "Study" in out
 
 
+def test_list_walks_backwards_with_before_id(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db) as kernel:
+        older_id = attach_paper(kernel, _paper("Older", pmid="1"), session_id="s1")
+        newer_id = attach_paper(kernel, _paper("Newer", pmid="2"), session_id="s1")
+    assert (
+        main(["list", "--db", str(db), "--session", "s1", "--limit", "1", "--before-id", newer_id])
+        == 0
+    )
+    out = capsys.readouterr().out
+    assert older_id[:12] in out
+    assert "Newer" not in out
+
+
+def test_list_refuses_offset_and_before_id_together(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db):
+        pass
+    with pytest.raises(SystemExit):
+        main(["list", "--db", str(db), "--offset", "1", "--before-id", "any-id"])
+
+
 def test_show_prints_json_with_links(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     db = tmp_path / "cli.db"
     with SqliteKernel(db) as kernel:

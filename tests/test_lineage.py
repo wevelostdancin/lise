@@ -174,6 +174,90 @@ def test_list_entities_asks_the_database_for_one_page(kernel: SqliteKernel) -> N
     assert "OFFSET" in sql
 
 
+def test_before_id_walks_backwards_without_offset(kernel: SqliteKernel) -> None:
+    for index in range(5):
+        attach_paper(kernel, _paper(str(index)), session_id="s1")
+    first = list_entities(kernel, kind="paper", limit=2)
+    assert [row["payload"]["pmid"] for row in first] == ["4", "3"]
+    second = list_entities(kernel, kind="paper", limit=2, before_id=first[-1]["id"])
+    assert [row["payload"]["pmid"] for row in second] == ["2", "1"]
+    third = list_entities(kernel, kind="paper", limit=2, before_id=second[-1]["id"])
+    assert [row["payload"]["pmid"] for row in third] == ["0"]
+    assert list_entities(kernel, kind="paper", limit=2, before_id=third[-1]["id"]) == []
+
+
+def test_before_id_page_carries_no_offset(kernel: SqliteKernel) -> None:
+    for index in range(20):
+        attach_paper(kernel, _paper(str(index)), session_id="s1")
+    cursor = list_entities(kernel, kind="paper", limit=3)[-1]["id"]
+    statements: list[str] = []
+    with kernel.locked() as conn:
+        conn.set_trace_callback(statements.append)
+        page = list_entities(kernel, kind="paper", limit=3, before_id=cursor)
+        conn.set_trace_callback(None)
+    assert len(page) == 3
+    sql = " ".join(statements).upper()
+    assert "ROWID <" in sql
+    assert "OFFSET" not in sql
+
+
+def test_before_id_keeps_the_kind_filter(kernel: SqliteKernel) -> None:
+    first_paper = attach_paper(kernel, _paper("1"), session_id="s1")
+    quote = "the first quote"
+    attach_claim(
+        kernel,
+        Claim(
+            text=quote,
+            paper_id=first_paper,
+            locator="p.1",
+            quote=quote,
+            quote_offsets=(0, len(quote)),
+        ),
+        session_id="s1",
+    )
+    second_paper = attach_paper(kernel, _paper("2"), session_id="s1")
+    newer_quote = "the second quote"
+    newer_claim = attach_claim(
+        kernel,
+        Claim(
+            text=newer_quote,
+            paper_id=second_paper,
+            locator="p.1",
+            quote=newer_quote,
+            quote_offsets=(0, len(newer_quote)),
+        ),
+        session_id="s1",
+    )
+    older = list_entities(kernel, kind="claim", limit=1, before_id=newer_claim)
+    assert [row["kind"] for row in older] == ["claim"]
+    assert older[0]["payload"]["quote"] == "the first quote"
+
+
+def test_before_id_pages_inside_a_topic(kernel: SqliteKernel) -> None:
+    topic = create_topic(kernel, "Topic")
+    ids = [
+        attach_paper(kernel, _paper(f"topic-{index}"), session_id="s1", topic_id=topic.id)
+        for index in range(4)
+    ]
+    first = list_entities(kernel, topic_id=topic.id, limit=2)
+    assert [row["id"] for row in first] == [ids[3], ids[2]]
+    second = list_entities(kernel, topic_id=topic.id, limit=2, before_id=first[-1]["id"])
+    assert [row["id"] for row in second] == [ids[1], ids[0]]
+
+
+def test_unknown_before_id_is_refused(kernel: SqliteKernel) -> None:
+    attach_paper(kernel, _paper("known"), session_id="s1")
+    with pytest.raises(ValueError, match="before_id"):
+        list_entities(kernel, kind="paper", limit=2, before_id="missing-id")
+
+
+def test_offset_and_before_id_are_mutually_exclusive(kernel: SqliteKernel) -> None:
+    attach_paper(kernel, _paper("both"), session_id="s1")
+    cursor = list_entities(kernel, kind="paper", limit=1)[0]["id"]
+    with pytest.raises(ValueError, match="before_id"):
+        list_entities(kernel, kind="paper", limit=1, offset=1, before_id=cursor)
+
+
 def test_list_topics_issues_one_query(kernel: SqliteKernel) -> None:
     for index in range(5):
         create_topic(kernel, f"Topic {index}")

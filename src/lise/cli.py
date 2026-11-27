@@ -65,6 +65,7 @@ def _cmd_list(args: argparse.Namespace) -> int:
             kind=args.kind,
             limit=args.limit,
             offset=args.offset,
+            before_id=args.before_id,
         )
     if not rows:
         print("no entities")
@@ -348,7 +349,9 @@ def build_parser() -> argparse.ArgumentParser:
     listing.add_argument("--session")
     listing.add_argument("--kind")
     listing.add_argument("--limit", type=int, default=50)
-    listing.add_argument("--offset", type=int, default=0)
+    paging = listing.add_mutually_exclusive_group()
+    paging.add_argument("--offset", type=int, default=0)
+    paging.add_argument("--before-id", help="continue after this entity id")
 
     show = add("show", _cmd_show)
     show.add_argument("entity_id")

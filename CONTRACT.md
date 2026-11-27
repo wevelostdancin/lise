@@ -275,7 +275,7 @@ class CorpusStore(Protocol):
                topic_id: str | None = None, limit: int = 20) -> list[CorpusEntity]: ...
     def page(self, *, kind: str | None = None, topic_id: str | None = None,
              session_id: str | None = None, limit: int = 50,
-             offset: int = 0) -> list[CorpusEntity]: ...
+             offset: int = 0, before_id: str | None = None) -> list[CorpusEntity]: ...
     def count(self, *, kind: str | None = None, topic_id: str | None = None,
               session_id: str | None = None) -> int: ...
     def by_topic(self, topic_id: str, *, kind: str | None = None) -> list[CorpusEntity]: ...
@@ -308,6 +308,11 @@ class SqliteCorpusStore:
 - `page` — страница в порядке убывания вставки (новейшие первыми) через
   LIMIT/OFFSET; `limit <= 0` возвращает пустой список; отрицательный
   `offset` считается нулём; `count` считает ту же область без материализации;
+- `page(before_id=...)` — keyset-продолжение: страница начинается строго ниже
+  сущности с этим id по `rowid`, без `OFFSET`, поэтому глубокая страница стоит
+  столько же, сколько первая; фильтры области применяются как обычно; `offset`
+  и `before_id` вместе — отказ, неизвестный `before_id` — отказ, а не пустая
+  страница;
 - область топика едина для `page`, `count`, `search` и `by_topic`: сущности с
   `topic_id` плюс сущности сессий, чей последний факт указывает на топик;
   иначе счётчики `list_topics`, выдача `list_entities` и экспорт BibTeX расходятся;
@@ -364,7 +369,8 @@ def citecheck(store, hypothesis_id: str, *,
               require_artifact: bool = False) -> CiteCheck: ...
 def list_entities(store, *, session_id: str | None = None,
                   topic_id: str | None = None, kind: str | None = None,
-                  limit: int = 50, offset: int = 0) -> list[dict[str, Any]]: ...
+                  limit: int = 50, offset: int = 0,
+                  before_id: str | None = None) -> list[dict[str, Any]]: ...
 
 @dataclass(frozen=True)
 class CiteCheck:
@@ -415,7 +421,8 @@ class CiteCheck:
   тоже проблема, потому что её цитата не сверялась с текстом; по умолчанию
   режим мягкий, чтобы не ломать корпуса, собранные вручную;
 - `list_entities` отдаёт страницу новейших сущностей (порядок убывания
-  вставки) и не выгружает область целиком;
+  вставки) и не выгружает область целиком; `before_id` продолжает выдачу с
+  последнего id предыдущей страницы, поэтому клиент листает корпус без OFFSET;
 - `add_evidence` к закрытой гипотезе — отказ: вердикт не переписывается молча;
 - `citecheck` пересчитывает `citation_token` из статьи, смещений и цитаты:
   подменённый в обход записи токен — проблема, а не совпадение;
@@ -465,7 +472,9 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 пишут — `init` (схема), `ingest` (сеть + корпус), `refresh` (сеть + корпус),
 `cache` (своя база кэша). Ни одна команда не придумывает цитаты.
 
-`list` принимает `--topic`, `--session`, `--kind`, `--limit`, `--offset`.
+`list` принимает `--topic`, `--session`, `--kind`, `--limit` и один из
+`--offset`/`--before-id`: вторым флагом листают по курсору, не пересчитывая
+префикс.
 `check` печатает JSON-отчёт `citecheck` и возвращает 0 или 1; с `--artifacts DIR`
 цитаты проверяются по файловому хранилищу артефактов, а `--require-artifacts`
 включает строгий режим.

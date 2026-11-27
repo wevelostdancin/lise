@@ -173,6 +173,7 @@ class CorpusStore(Protocol):
         session_id: str | None = None,
         limit: int = 50,
         offset: int = 0,
+        before_id: str | None = None,
     ) -> list[CorpusEntity]: ...
 
     def count(
@@ -389,17 +390,34 @@ class SqliteCorpusStore:
         session_id: str | None = None,
         limit: int = 50,
         offset: int = 0,
+        before_id: str | None = None,
     ) -> list[CorpusEntity]:
-        """Return one page of entities, newest first, without loading the rest."""
+        """Return one page of entities, newest first, without loading the rest.
+
+        ``before_id`` walks the corpus by rowid cursor: the page starts strictly
+        below the entity with that id, so deep pages cost the same as shallow ones.
+        """
+        if before_id is not None and offset:
+            raise ValueError("pass either offset or before_id, not both")
         if limit <= 0:
             return []
         filters, params = self._scope(kind=kind, topic_id=topic_id, session_id=session_id)
-        sql = (
-            f"SELECT {_COLUMNS} FROM corpus_entities AS e WHERE 1 = 1{filters}"
-            " ORDER BY e.rowid DESC LIMIT ? OFFSET ?"
-        )
+        sql = f"SELECT {_COLUMNS} FROM corpus_entities AS e WHERE 1 = 1{filters}"
         with self._store.locked() as conn:
-            rows = conn.execute(sql, (*params, limit, max(0, offset))).fetchall()
+            if before_id is not None:
+                cursor = conn.execute(
+                    "SELECT rowid FROM corpus_entities WHERE id = ?", (before_id,)
+                ).fetchone()
+                if cursor is None:
+                    raise ValueError(f"unknown before_id: {before_id}")
+                sql += " AND e.rowid < ?"
+                params.append(int(cursor["rowid"]))
+            sql += " ORDER BY e.rowid DESC LIMIT ?"
+            params.append(limit)
+            if before_id is None:
+                sql += " OFFSET ?"
+                params.append(max(0, offset))
+            rows = conn.execute(sql, params).fetchall()
         return [_as_entity(row) for row in rows]
 
     def count(
