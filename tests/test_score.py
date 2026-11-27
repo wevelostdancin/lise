@@ -411,3 +411,56 @@ def test_shipped_golden_seed_loads_with_verbatim_quotes() -> None:
     for case in cases:
         for claim in case.claims:
             assert claim.quote in case.paper
+
+
+def test_a_lazy_run_cannot_score_one_on_a_single_perfect_claim() -> None:
+    case = _case(
+        claims=(
+            _claim(_QUOTE_A, {"system": "gut", "direction": "increase"}),
+            _claim(_QUOTE_B, {"system": "blood"}),
+        )
+    )
+    lazy = [_produced(_QUOTE_A, {"system": "gut", "direction": "increase"})]
+    assert score_case(case, lazy)["facets"]["system"] == {
+        "correct": 1,
+        "wrong": 0,
+        "missed": 0,
+        "extra": 0,
+    }
+    assert score_case(case, lazy, include_unmatched=True)["facets"]["system"] == {
+        "correct": 1,
+        "wrong": 0,
+        "missed": 1,
+        "extra": 0,
+    }
+
+
+def test_extra_claims_pay_for_their_facets_only_in_coverage_mode() -> None:
+    case = _case(claims=(_claim(_QUOTE_A, {"system": "gut"}),))
+    produced = [
+        _produced(_QUOTE_A, {"system": "gut"}),
+        _produced("an invented quote", {"system": "zzz", "outcome": "yyy"}),
+    ]
+    assert score_case(case, produced)["facets"]["outcome"] == {
+        "correct": 0,
+        "wrong": 0,
+        "missed": 0,
+        "extra": 0,
+    }
+    assert score_case(case, produced, include_unmatched=True)["facets"]["outcome"] == {
+        "correct": 0,
+        "wrong": 0,
+        "missed": 0,
+        "extra": 1,
+    }
+
+
+def test_score_report_coverage_lowers_recall_for_a_missed_claim() -> None:
+    case = _case(
+        claims=(_claim(_QUOTE_A, {"system": "gut"}), _claim(_QUOTE_B, {"system": "blood"}))
+    )
+    produced = {case.name: [_produced(_QUOTE_A, {"system": "gut"})]}
+    plain = score_report([case], produced)
+    strict = score_report([case], produced, include_unmatched=True)
+    assert plain["totals"]["facets"]["system"]["recall"] == 1.0
+    assert strict["totals"]["facets"]["system"]["recall"] == 0.5

@@ -698,3 +698,76 @@ def test_score_facets_malformed_batch_returns_one(
         == 1
     )
     assert capsys.readouterr().err.startswith("score-facets: ")
+
+
+def test_score_facets_coverage_charges_a_missed_claim(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first = "ROCK inhibition raised phagocytosis"
+    second = "FMT increased alpha diversity"
+    golden = tmp_path / "golden.json"
+    golden.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "cases": [
+                    {
+                        "name": "rock",
+                        "paper": f"{first}. {second}.",
+                        "claims": [
+                            {"quote": first, "facets": {"system": "gut"}},
+                            {"quote": second, "facets": {"system": "blood"}},
+                        ],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    batch = tmp_path / "batch.json"
+    batch.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "session_id": "s1",
+                "claims": [
+                    {
+                        "text": first,
+                        "paper_id": "paper-1",
+                        "locator": "p. 1",
+                        "quote": first,
+                        "quote_offsets": [0, len(first)],
+                        "facets": {"system": "gut"},
+                    }
+                ],
+                "entities": [],
+                "mentions": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    assert (
+        main(["score-facets", "--golden", str(golden), "--case", "rock", "--batch", str(batch)])
+        == 0
+    )
+    plain = json.loads(capsys.readouterr().out)
+    assert plain["facets"]["system"]["missed"] == 0
+
+    assert (
+        main(
+            [
+                "score-facets",
+                "--golden",
+                str(golden),
+                "--case",
+                "rock",
+                "--batch",
+                str(batch),
+                "--coverage",
+            ]
+        )
+        == 0
+    )
+    strict = json.loads(capsys.readouterr().out)
+    assert strict["facets"]["system"]["missed"] == 1

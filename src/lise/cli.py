@@ -212,7 +212,7 @@ def _cmd_score_facets(args: argparse.Namespace) -> int:
             print(f"score-facets: unknown case: {args.case}", file=sys.stderr)
             return 1
         batch = load_extract_batch(args.batch)
-        report = score_case(case, batch.claims)
+        report = score_case(case, batch.claims, include_unmatched=args.coverage)
     except ValidationError as exc:
         print(f"score-facets: {exc}", file=sys.stderr)
         return 1
@@ -534,6 +534,7 @@ def build_parser() -> argparse.ArgumentParser:
     score_facets.add_argument("--golden", required=True, type=Path)
     score_facets.add_argument("--case", required=True)
     score_facets.add_argument("--batch", required=True, type=Path)
+    score_facets.add_argument("--coverage", action="store_true")
     score_facets.set_defaults(handler=_cmd_score_facets)
 
     extract = add("extract", _cmd_extract)

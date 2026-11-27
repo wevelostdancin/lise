@@ -124,16 +124,24 @@ def _counters() -> dict[str, int]:
     return {key: 0 for key in _COUNTERS}
 
 
-def score_case(case: GoldenCase, produced: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+def score_case(
+    case: GoldenCase,
+    produced: Sequence[Mapping[str, Any]],
+    *,
+    include_unmatched: bool = False,
+) -> dict[str, Any]:
     """Compare one produced batch against one golden case, consuming each claim once.
 
     Produced facets are expected already canonical (a claim body loaded from an
-    extract batch); this function compares them as they are.
+    extract batch); this function compares them as they are. By default only the
+    claims both sides produced are measured. In coverage mode the run is charged
+    for every claim it missed and for every facet of a claim it invented.
     """
     facets = {key: _counters() for key in sorted(FACET_KEYS)}
     claims = {key: 0 for key in _CLAIM_COUNTERS}
     claims["expected"] = len(case.claims)
     used = [False] * len(produced)
+    unmatched_expected: list[GoldenClaim] = []
 
     for expected in case.claims:
         quote = expected.quote.strip()
@@ -148,6 +156,7 @@ def score_case(case: GoldenCase, produced: Sequence[Mapping[str, Any]]) -> dict[
                 break
         if match is None:
             claims["missed"] += 1
+            unmatched_expected.append(expected)
             continue
         claims["matched"] += 1
         produced_facets = match.get("facets")
@@ -171,15 +180,37 @@ def score_case(case: GoldenCase, produced: Sequence[Mapping[str, Any]]) -> dict[
             counts[outcome] += 1
 
     claims["extra"] = len(produced) - used.count(True)
+    if include_unmatched:
+        for expected in unmatched_expected:
+            for key in expected.facets:
+                if key in facets:
+                    facets[key]["missed"] += 1
+        for index, candidate in enumerate(produced):
+            if used[index]:
+                continue
+            produced_facets = candidate.get("facets")
+            if isinstance(produced_facets, Mapping):
+                for key in produced_facets:
+                    if key in facets:
+                        facets[key]["extra"] += 1
     return {"name": case.name, "claims": claims, "facets": facets}
 
 
 def score_report(
     cases: Sequence[GoldenCase],
     produced: Mapping[str, Sequence[Mapping[str, Any]]],
+    *,
+    include_unmatched: bool = False,
 ) -> dict[str, Any]:
-    """Score every case and sum its counters into zero-safe per-facet rates."""
-    reports = [score_case(case, produced.get(case.name, ())) for case in cases]
+    """Score every case and sum its counters into zero-safe per-facet rates.
+
+    The default measures only claims both sides produced; coverage mode also
+    charges the run for claims it never produced.
+    """
+    reports = [
+        score_case(case, produced.get(case.name, ()), include_unmatched=include_unmatched)
+        for case in cases
+    ]
     claims = {key: sum(report["claims"][key] for report in reports) for key in _CLAIM_COUNTERS}
     totals = {key: _counters() for key in sorted(FACET_KEYS)}
     for report in reports:
