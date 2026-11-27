@@ -269,6 +269,8 @@ class CorpusStore(Protocol):
 
     def names_of_entity(self, node_id: str) -> list[str]: ...
 
+    def all_entity_names(self) -> list[tuple[str, str, str]]: ...
+
     def add_hypothesis_version(
         self,
         hypothesis_id: str,
@@ -493,6 +495,14 @@ class SqliteCorpusStore:
                 (node_id,),
             ).fetchall()
         return [row["name"] for row in rows]
+
+    def all_entity_names(self) -> list[tuple[str, str, str]]:
+        """Return every indexed name as (type, name, node_id), sorted."""
+        with self._store.locked() as conn:
+            rows = conn.execute(
+                "SELECT type, name, node_id FROM corpus_entity_names ORDER BY type, name"
+            ).fetchall()
+        return [(row["type"], row["name"], row["node_id"]) for row in rows]
 
     def find_by_dedupe_key(self, dedupe_key: str) -> CorpusEntity | None:
         """Return the entity that already owns this identity key, or None."""

@@ -484,6 +484,22 @@ def test_add_entity_registers_its_names(kernel: SqliteKernel) -> None:
     assert store.find_entities_by_names("disease", ["tp53"]) == {}
 
 
+def test_all_entity_names_lists_every_indexed_name(kernel: SqliteKernel) -> None:
+    store = SqliteCorpusStore(kernel)
+    first = store.add_entity(
+        "entity",
+        canonical_payload("entity", {"type": "gene", "label": "TP53", "aliases": ["p53"]}),
+    )
+    second = store.add_entity(
+        "entity", canonical_payload("entity", {"type": "disease", "label": "cancer"})
+    )
+    assert store.all_entity_names() == [
+        ("disease", "cancer", second),
+        ("gene", "p53", first),
+        ("gene", "tp53", first),
+    ]
+
+
 def test_the_same_name_is_refused_under_one_type(kernel: SqliteKernel) -> None:
     store = SqliteCorpusStore(kernel)
     store.add_entity("entity", canonical_payload("entity", {"type": "gene", "label": "TP53"}))
