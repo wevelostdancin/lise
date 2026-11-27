@@ -1,0 +1,231 @@
+{
+  "env": {
+    "python": "3.13.18",
+    "sqlite": "3.54.1",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "cpu_count": 8,
+    "commit": "93d0474"
+  },
+  "mode": "full",
+  "results": [
+    {
+      "scenario": "read",
+      "name": "page(50, offset 0)",
+      "unit": "ms",
+      "n": 5,
+      "min": 0.5927910000309566,
+      "median": 0.6020000000717118,
+      "mean": 0.7100998000169056,
+      "p95": 1.1472080000203277,
+      "max": 1.1472080000203277
+    },
+    {
+      "scenario": "read",
+      "name": "page(50, offset 49900)",
+      "unit": "ms",
+      "n": 5,
+      "min": 22.170542000026217,
+      "median": 22.6989999999887,
+      "mean": 22.891400000025897,
+      "p95": 23.499167000068155,
+      "max": 23.499167000068155,
+      "plan": "SCAN e"
+    },
+    {
+      "scenario": "read",
+      "name": "count(papers)",
+      "unit": "ms",
+      "n": 5,
+      "min": 0.9074160000182019,
+      "median": 0.9842919999982769,
+      "mean": 0.9766248000232736,
+      "p95": 1.0412500000711589,
+      "max": 1.0412500000711589
+    },
+    {
+      "scenario": "read",
+      "name": "search selective token",
+      "unit": "ms",
+      "n": 5,
+      "min": 0.06683400010842888,
+      "median": 0.07045799998195434,
+      "mean": 0.07327480004732934,
+      "p95": 0.08620800008429796,
+      "max": 0.08620800008429796
+    },
+    {
+      "scenario": "read",
+      "name": "search match-all token",
+      "unit": "ms",
+      "n": 5,
+      "min": 59.6647079999002,
+      "median": 61.00979100006043,
+      "mean": 61.002216399970166,
+      "p95": 62.0675409999194,
+      "max": 62.0675409999194
+    },
+    {
+      "scenario": "read",
+      "name": "list_entities(50)",
+      "unit": "ms",
+      "n": 5,
+      "min": 0.5857499999137872,
+      "median": 0.5909999999857973,
+      "mean": 0.5896499999835214,
+      "p95": 0.5927500000098007,
+      "max": 0.5927500000098007
+    },
+    {
+      "scenario": "read",
+      "name": "get_many(100)",
+      "unit": "ms",
+      "n": 5,
+      "min": 1.2265000000297732,
+      "median": 1.3782500000161235,
+      "mean": 1.4604080000253816,
+      "p95": 1.7547910000530464,
+      "max": 1.7547910000530464
+    },
+    {
+      "scenario": "read",
+      "name": "by_topic (before any new index)",
+      "unit": "ms",
+      "n": 5,
+      "min": 3.0378339999970194,
+      "median": 3.180583000016668,
+      "mean": 3.296083399982308,
+      "p95": 3.9206249999779175,
+      "max": 3.9206249999779175,
+      "rows": 250
+    },
+    {
+      "scenario": "read",
+      "name": "list_topics (200 topics)",
+      "unit": "ms",
+      "n": 5,
+      "min": 77.69983399998637,
+      "median": 79.46229200001653,
+      "mean": 80.99843359998431,
+      "p95": 87.18729199995323,
+      "max": 87.18729199995323,
+      "plan": "MATERIALIZE counts | CO-ROUTINE (subquery-4) | COMPOUND QUERY | LEFT-MOST SUBQUERY | SEARCH e USING INDEX idx_corpus_entities_topic (topic_id>?) | USE TEMP B-TREE FOR GROUP BY | UNION ALL | SCAN f | CORRELATED SCALAR SUBQUERY 1 | SEARCH g USING COVERING INDEX sqlite_autoindex_session_facts_1 (session_id=? AND kind=?) | SEARCH e USING INDEX idx_corpus_entities_session (session_id=?) | USE TEMP B-TREE FOR GROUP BY | SCAN (subquery-4) | USE TEMP B-TREE FOR GROUP BY | SCAN t USING INDEX sqlite_autoindex_corpus_topics_1 | BLOOM FILTER ON c (topic_id=?) | SEARCH c USING AUTOMATIC COVERING INDEX (topic_id=?) LEFT-JOIN | USE TEMP B-TREE FOR ORDER BY"
+    },
+    {
+      "scenario": "read",
+      "name": "page(50) keyset by rowid cursor",
+      "unit": "ms",
+      "n": 5,
+      "min": 0.5785000000742002,
+      "median": 0.6049170000324011,
+      "mean": 0.6675582000298164,
+      "p95": 0.9147079999820562,
+      "max": 0.9147079999820562,
+      "cursor": "8526a6060dcc4d3db660140acbe1915b"
+    },
+    {
+      "scenario": "read",
+      "name": "raw SELECT id keyset, no payload",
+      "unit": "ms",
+      "n": 5,
+      "min": 0.017624999941290298,
+      "median": 0.017833000015343714,
+      "mean": 0.018216399985249154,
+      "p95": 0.0198330000102942,
+      "max": 0.0198330000102942
+    },
+    {
+      "scenario": "read",
+      "name": "raw SELECT id offset 49900, no payload",
+      "unit": "ms",
+      "n": 5,
+      "min": 21.53145800002676,
+      "median": 21.822457999974176,
+      "mean": 22.22447460001149,
+      "p95": 23.101957999983824,
+      "max": 23.101957999983824
+    },
+    {
+      "scenario": "read",
+      "name": "list_topics after partial index (topic_id) + ANALYZE",
+      "unit": "ms",
+      "n": 3,
+      "min": 105.36645799993494,
+      "median": 105.65300000007483,
+      "mean": 105.85844433334539,
+      "p95": 106.55587500002639,
+      "max": 106.55587500002639
+    },
+    {
+      "scenario": "read",
+      "name": "by_topic after partial index (topic_id) + ANALYZE",
+      "unit": "ms",
+      "n": 5,
+      "min": 27.887209000027724,
+      "median": 28.500624999992397,
+      "mean": 28.414308599985816,
+      "p95": 28.739541999925677,
+      "max": 28.739541999925677,
+      "rows": 250
+    },
+    {
+      "scenario": "read",
+      "name": "list_topics after covering partial index (topic_id, kind) + ANALYZE",
+      "unit": "ms",
+      "n": 3,
+      "min": 27.436290999958146,
+      "median": 28.061583000067003,
+      "mean": 28.040666333329984,
+      "p95": 28.624124999964806,
+      "max": 28.624124999964806
+    },
+    {
+      "scenario": "read",
+      "name": "avg paper payload bytes",
+      "unit": "bytes",
+      "n": 1,
+      "min": 1387.0,
+      "median": 1387.0,
+      "mean": 1387.0,
+      "p95": 1387.0,
+      "max": 1387.0,
+      "sample": 1000
+    },
+    {
+      "scenario": "read",
+      "name": "export_bibtex (topic, 200 papers)",
+      "unit": "ms",
+      "n": 5,
+      "min": 28.459958999974333,
+      "median": 29.10795800005417,
+      "mean": 29.306466800017006,
+      "p95": 30.470625000020846,
+      "max": 30.470625000020846
+    },
+    {
+      "scenario": "read",
+      "name": "by_topic (all rows of a topic)",
+      "unit": "ms",
+      "n": 5,
+      "min": 26.618207999945298,
+      "median": 27.497292000020934,
+      "mean": 27.404233399988698,
+      "p95": 27.850499999999556,
+      "max": 27.850499999999556,
+      "rows": 250
+    },
+    {
+      "scenario": "read",
+      "name": "storage: corpus db bytes",
+      "unit": "bytes",
+      "n": 1,
+      "min": 154304368.0,
+      "median": 154304368.0,
+      "mean": 154304368.0,
+      "p95": 154304368.0,
+      "max": 154304368.0,
+      "rows": 50000,
+      "per_row": 2974.18752
+    }
+  ]
+}

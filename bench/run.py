@@ -551,14 +551,46 @@ def scenario_read_paths(tmp: Path, quick: bool) -> list[Result]:
             )
         )
 
+        cursor = ids[-1]
+        with store.locked() as connection:
+            cursor_rowid = int(
+                connection.execute(
+                    "SELECT rowid FROM corpus_entities WHERE id = ?", (cursor,)
+                ).fetchone()[0]
+            )
+
         def keyset_page() -> Any:
+            return corpus.page(limit=50, before_id=cursor)
+
+        def keyset_ids() -> Any:
             with store.locked() as connection:
                 return connection.execute(
                     "SELECT id FROM corpus_entities WHERE rowid < ? ORDER BY rowid DESC LIMIT 50",
+                    (cursor_rowid,),
+                ).fetchall()
+
+        def offset_ids() -> Any:
+            with store.locked() as connection:
+                return connection.execute(
+                    "SELECT id FROM corpus_entities ORDER BY rowid DESC LIMIT 50 OFFSET ?",
                     (max(0, papers_count - 100),),
                 ).fetchall()
 
-        results.append(measure("read", "page(50) keyset by rowid cursor", keyset_page, repeat=5))
+        results.append(
+            measure(
+                "read",
+                "page(50) keyset by rowid cursor",
+                keyset_page,
+                repeat=5,
+                meta={"cursor": cursor},
+            )
+        )
+        results.append(
+            measure("read", "raw SELECT id keyset, no payload", keyset_ids, repeat=5)
+        )
+        results.append(
+            measure("read", "raw SELECT id offset 49900, no payload", offset_ids, repeat=5)
+        )
         with store.locked() as connection:
             connection.execute(
                 "CREATE INDEX IF NOT EXISTS bench_topic_partial"
