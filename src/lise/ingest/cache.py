@@ -133,8 +133,36 @@ class HttpCache:
         http_status: int = 200,
     ) -> CacheEntry:
         """Build and persist one entry, computing its digest and expiry."""
+        entry = self.build_entry(
+            source=source,
+            item_key=item_key,
+            status=status,
+            body=body,
+            url=url,
+            content_type=content_type,
+            ttl_seconds=ttl_seconds,
+            now=now,
+            http_status=http_status,
+        )
+        self.put(entry)
+        return entry
+
+    def build_entry(
+        self,
+        *,
+        source: str,
+        item_key: str,
+        status: str,
+        body: bytes,
+        url: str,
+        content_type: str = "",
+        ttl_seconds: float,
+        now: datetime | None = None,
+        http_status: int = 200,
+    ) -> CacheEntry:
+        """Build an entry without writing it, so a caller can batch put_many."""
         moment = now or _now()
-        entry = CacheEntry(
+        return CacheEntry(
             source=source,
             item_key=item_key,
             status=status,
@@ -146,8 +174,6 @@ class HttpCache:
             fetched_at=_iso(moment),
             expires_at=_iso(moment + timedelta(seconds=max(0.0, ttl_seconds))),
         )
-        self.put(entry)
-        return entry
 
     def put(self, entry: CacheEntry) -> None:
         """Persist one entry, refusing a digest that does not match its body."""

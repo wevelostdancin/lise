@@ -7,6 +7,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from lise.artifacts import FileArtifactStore
 from lise.ingest.errors import HttpError
 from lise.ingest.http import HostPolicy, HttpClient, RawResponse
@@ -290,3 +292,22 @@ def test_a_failure_on_one_identifier_blocks_a_clean_verdict() -> None:
 
     assert verdict.status == "unknown"
     assert verdict.sources_failed == ("stub",)
+
+
+def test_apply_does_not_rewrite_a_paper_already_in_the_verdict_state(
+    kernel: SqliteKernel, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    paper_id = attach_paper(kernel, paper(), session_id="s1")
+    watcher = RetractionWatcher(
+        {"openalex": StubAdapter({"doi:10.1000/x": record(is_retracted=True)})}
+    )
+    verdict = watcher.check(IDENTIFIERS, now=NOW)
+    watcher.apply(kernel, paper_id, verdict, session_id="s1")
+
+    def boom(*args: Any, **kwargs: Any) -> None:
+        raise AssertionError("a paper already in the verdict state must not be rewritten")
+
+    monkeypatch.setattr("lise.store.SqliteCorpusStore.update_payload", boom)
+    action = watcher.apply(kernel, paper_id, verdict, session_id="s1")
+
+    assert action == "already_retracted"

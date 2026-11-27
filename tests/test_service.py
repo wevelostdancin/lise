@@ -546,3 +546,60 @@ def test_attach_paper_does_not_leak_a_second_artifact_for_a_known_paper(
     second_digest = sha256_of(normalize_text(second_text))
     assert artifacts.has(second_digest) is False
     assert kernel.get_artifact(second_digest) is None
+
+
+class CountingArtifactStore(FileArtifactStore):
+    """Counts artifact reads, to pin how often citecheck touches the disk."""
+
+    def __init__(self, root: Path) -> None:
+        super().__init__(root)
+        self.reads = 0
+
+    def get(self, sha256: str) -> str:
+        self.reads += 1
+        return super().get(sha256)
+
+
+def test_citecheck_reads_each_paper_artifact_once(kernel: SqliteKernel, tmp_path: Path) -> None:
+    artifacts = CountingArtifactStore(tmp_path / "artifacts")
+    text = "ROCK inhibition raised phagocytosis in RPE cells. The effect was dose dependent."
+    paper_id = attach_paper(
+        kernel,
+        _paper(),
+        session_id="s1",
+        artifact_store=artifacts,
+        artifact_text=text,
+    )
+    first = attach_claim(
+        kernel,
+        Claim(
+            "ROCK inhibition raises phagocytosis",
+            paper_id,
+            "sec:results/p:1",
+            text[:30],
+            (0, 30),
+        ),
+        session_id="s1",
+        artifact_store=artifacts,
+    )
+    second = attach_claim(
+        kernel,
+        Claim(
+            "The effect is dose dependent",
+            paper_id,
+            "sec:results/p:2",
+            text[46:72],
+            (46, 72),
+        ),
+        session_id="s1",
+        artifact_store=artifacts,
+    )
+    hypothesis = create_hypothesis(kernel, "ROCK inhibition helps RPE", session_id="s1")
+    add_evidence(kernel, hypothesis, first, session_id="s1")
+    add_evidence(kernel, hypothesis, second, session_id="s1")
+    artifacts.reads = 0
+
+    report = citecheck(kernel, hypothesis, artifact_store=artifacts)
+
+    assert report.ok
+    assert artifacts.reads == 1

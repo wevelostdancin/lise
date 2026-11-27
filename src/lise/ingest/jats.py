@@ -141,14 +141,49 @@ def _nfc_with_origins(text: str, origins: list[int]) -> tuple[list[str], list[in
     return chars, mapped
 
 
+_WHITESPACE_RUN = re.compile(r"[ \t\n\r\u00a0\u2007\u202f]+")
+
+
+def _collapse_single(text: str) -> str:
+    """NFC plus whitespace collapse for a block with no inline boundaries."""
+    if not text.isascii():
+        text = unicodedata.normalize("NFC", text)
+    return _WHITESPACE_RUN.sub(" ", text).strip(" ")
+
+
 def _normalize_pieces(pieces: list[_Piece], raw: bytes, base: int) -> tuple[str, tuple[Run, ...]]:
-    """Collapse whitespace, strip edges, and keep exact raw runs for what remains."""
-    chars: list[str] = []
-    origins: list[int] = []
-    for index, piece in enumerate(pieces):
-        chars.extend(piece.text)
-        origins.extend([index] * len(piece.text))
-    chars, origins = _nfc_with_origins("".join(chars), origins)
+    """Collapse whitespace, strip edges, and keep exact raw runs for what remains.
+
+    Most paragraphs are one text node: that case needs no per-character origin
+    map, and it is the hot path of every ingest. Blocks split by inline markup
+    use a per-piece NFC pass, and only a block whose pieces compose across an
+    inline boundary falls back to the per-character algorithm.
+    """
+    if len(pieces) == 1:
+        piece = pieces[0]
+        text = _collapse_single(piece.text)
+        if not text:
+            return "", ()
+        try:
+            raw_text = raw[piece.raw_start : piece.raw_end].decode("utf-8", "strict")
+        except UnicodeDecodeError:
+            exact = False
+        else:
+            exact = raw_text == text
+        return text, (Run(piece.raw_start, piece.raw_end, base, base + len(text), exact),)
+    combined = "".join(piece.text for piece in pieces)
+    flat_origins = [index for index, piece in enumerate(pieces) for _ in piece.text]
+    if combined.isascii():
+        chars = list(combined)
+        origins = flat_origins
+    else:
+        per_piece = [unicodedata.normalize("NFC", piece.text) for piece in pieces]
+        joined = "".join(per_piece)
+        if joined == unicodedata.normalize("NFC", combined):
+            chars = list(joined)
+            origins = [index for index, piece in enumerate(per_piece) for _ in piece]
+        else:
+            chars, origins = _nfc_with_origins(combined, flat_origins)
 
     collapsed: list[str] = []
     collapsed_origins: list[int] = []
@@ -168,18 +203,23 @@ def _normalize_pieces(pieces: list[_Piece], raw: bytes, base: int) -> tuple[str,
         collapsed_origins.pop()
 
     first_position: dict[int, int] = {}
+    previous_origin = -1
     for position, origin in enumerate(collapsed_origins):
-        first_position.setdefault(origin, position)
+        if origin != previous_origin:
+            first_position[origin] = position
+            previous_origin = origin
+    ordered = sorted(first_position)
 
     runs: list[Run] = []
-    for index, piece in enumerate(pieces):
-        piece_chars = [
-            char
-            for char, origin in zip(collapsed, collapsed_origins, strict=True)
-            if origin == index
-        ]
-        if not piece_chars:
-            continue
+    for order_index, index in enumerate(ordered):
+        start_position = first_position[index]
+        end_position = (
+            first_position[ordered[order_index + 1]]
+            if order_index + 1 < len(ordered)
+            else len(collapsed)
+        )
+        piece_chars = collapsed[start_position:end_position]
+        piece = pieces[index]
         try:
             raw_text = raw[piece.raw_start : piece.raw_end].decode("utf-8", "strict")
         except UnicodeDecodeError:
@@ -190,7 +230,7 @@ def _normalize_pieces(pieces: list[_Piece], raw: bytes, base: int) -> tuple[str,
             # run that claims exactness for a rewritten span would let a quote
             # pretend to be verbatim.
             exact = raw_text == "".join(piece_chars)
-        start = base + first_position[index]
+        start = base + start_position
         run = Run(piece.raw_start, piece.raw_end, start, start + len(piece_chars), exact)
         if runs:
             previous = runs[-1]
@@ -207,7 +247,7 @@ def _normalize_pieces(pieces: list[_Piece], raw: bytes, base: int) -> tuple[str,
 
 
 def _collapse_text(text: str) -> str:
-    return _normalize_pieces([_Piece(text, 0, 0)], b"", 0)[0]
+    return _collapse_single(text)
 
 
 def _doi(value: str) -> str | None:

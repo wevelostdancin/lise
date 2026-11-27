@@ -321,3 +321,31 @@ def test_outcome_carries_the_canonical_id(tmp_path: Path) -> None:
 
     assert isinstance(outcome, FetchOutcome)
     assert outcome.source_id.key == "openalex_id:W1"
+
+
+class CountingCache(HttpCache):
+    """Counts how the adapter writes, to keep cache writes batched."""
+
+    def __init__(self, path: Path) -> None:
+        super().__init__(path)
+        self.batches = 0
+        self.items = 0
+
+    def put_many(self, entries: Any) -> int:
+        self.batches += 1
+        self.items += len(list(entries))
+        return super().put_many(entries)
+
+
+def test_adapter_writes_fetched_records_in_one_cache_batch(tmp_path: Path) -> None:
+    cache = CountingCache(tmp_path / "cache.db")
+    adapter = FakeAdapter(
+        make_client(lambda request: RawResponse(200, {}, b"", request.url)), cache
+    )
+    adapter.records["openalex_id:W1"] = record(openalex_id="W1")
+    adapter.records["openalex_id:W2"] = record(openalex_id="W2")
+
+    adapter.fetch([SourceId("openalex_id", "W1"), SourceId("openalex_id", "W2")])
+
+    assert cache.batches == 1
+    assert cache.items == 2

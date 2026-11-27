@@ -11,7 +11,8 @@ refuse to guess a raw citation for it.
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass
+from bisect import bisect_left, bisect_right
+from dataclasses import asdict, dataclass, field
 from typing import Any
 
 SCHEMA = "lise.fulltext/1"
@@ -111,6 +112,14 @@ class OffsetMap:
     chars: int
     runs: tuple[Run, ...]
     blocks: tuple[Block, ...]
+    _run_ends: tuple[int, ...] = field(init=False, repr=False, compare=False, default=())
+    _block_starts: tuple[int, ...] = field(init=False, repr=False, compare=False, default=())
+
+    def __post_init__(self) -> None:
+        # Runs and blocks are sorted and non-overlapping by construction; the
+        # index makes lookups O(log n) instead of scanning a 2 MiB article.
+        object.__setattr__(self, "_run_ends", tuple(run.end for run in self.runs))
+        object.__setattr__(self, "_block_starts", tuple(block.start for block in self.blocks))
 
     def to_json(self) -> str:
         """Canonical JSON: stable key order, no whitespace, escaped Unicode."""
@@ -190,10 +199,13 @@ class OffsetMap:
         """Return the narrowest block containing the requested text span."""
         if start < 0 or end < start or end > self.chars:
             return None
-        containing = [block for block in self.blocks if block.start <= start and end <= block.end]
-        if not containing:
+        index = bisect_right(self._block_starts, start) - 1
+        if index < 0:
             return None
-        return min(containing, key=lambda block: (block.end - block.start, -len(block.locator)))
+        block = self.blocks[index]
+        if block.start <= start and end <= block.end:
+            return block
+        return None
 
     def raw_span(self, start: int, end: int) -> tuple[int, int] | None:
         """Return the raw bytes for a span provably covered by exact runs.
@@ -206,7 +218,8 @@ class OffsetMap:
         if start < 0 or end < start or end > self.chars:
             return None
         if start == end:
-            for run in self.runs:
+            index = bisect_left(self._run_ends, start)
+            for run in self.runs[max(0, index - 1) : index + 1]:
                 if not run.exact:
                     continue
                 if start == run.start:
@@ -221,9 +234,8 @@ class OffsetMap:
         cursor = start
         raw_start: int | None = None
         raw_end = 0
-        for run in self.runs:
-            if run.end <= start:
-                continue
+        index = bisect_right(self._run_ends, start)
+        for run in self.runs[index:]:
             if run.start >= end:
                 break
             if not run.exact:

@@ -687,6 +687,11 @@ def citecheck(
     """
     evidence, claims, papers = _evidence_rows(store, hypothesis_id)
     problems: list[str] = []
+    # A hypothesis usually cites one paper many times. Reading and hashing the
+    # same artifact once per edge makes citecheck O(edges x text) instead of
+    # O(papers x text); the cache is per call, so a changed file is still read
+    # on the next check.
+    text_cache: dict[str, tuple[str, str] | None] = {}
     if not evidence:
         problems.append("the hypothesis cites no evidence")
     for item in evidence:
@@ -728,13 +733,19 @@ def citecheck(
                 f"evidence {claim_id} cites paper {paper_id} whose artifact {sha} was not checked"
             )
             continue
-        try:
-            raw = artifact_store.get(sha)
-        except LookupError:
+        if sha not in text_cache:
+            try:
+                raw = artifact_store.get(sha)
+            except LookupError:
+                text_cache[sha] = None
+            else:
+                text = normalize_text(raw)
+                text_cache[sha] = (text, sha256_of(text))
+        cached = text_cache[sha]
+        if cached is None:
             problems.append(f"evidence {claim_id} artifact {sha} is missing")
             continue
-        text = normalize_text(raw)
-        digest = sha256_of(text)
+        text, digest = cached
         if digest != sha:
             # Report the broken digest and still check the span: both facts help
             # a reader decide whether the store or the quote is at fault.

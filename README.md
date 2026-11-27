@@ -188,6 +188,19 @@ lise sources                                                             # ис�
 `show`, `bibtex`, `audit`, `check`; пишут `init` (схема), `ingest` и `refresh`
 (сеть + корпус), `cache` (своя база кэша). Ни одна команда не выдумывает цитаты.
 
+## Производительность
+
+Замеры, методика и разбор узких мест — в [bench/RESULTS.md](bench/RESULTS.md).
+Коротко на 50k статей / 200 тем: запись ~600 µs на сущность (из них ~300 µs —
+COMMIT), глубокая OFFSET-страница 20 ms против 0.02 ms у keyset, list_topics
+76 ms, FTS по всему корпусу 56 ms, JATS 2 MiB — 65 ms. Воспроизведение:
+
+    uv run python bench/run.py --quick
+    uv run python bench/run.py --full --json bench/results-final.json
+
+Бенчмарки stdlib-only и network-free; в pytest/CI они не входят, потому что
+тайминги на общем раннере — флейки.
+
 ## Правила дизайна
 
 1. **Метаданные в БД, объёмные данные — в артефактах.** Payload ≤ 4 KiB;

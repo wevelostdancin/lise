@@ -198,14 +198,23 @@ class RetractionWatcher:
         payload = dict(entity.payload)
         previous = bool(payload.get("is_retracted"))
         action = "unknown"
+        already_written = payload.get("retraction_checked_at") == verdict.checked_at
         if verdict.status == "retracted":
-            payload["is_retracted"] = True
-            payload["retraction_checked_at"] = verdict.checked_at
-            corpus.update_payload(paper_id, payload)
-            action = "retracted" if not previous else "already_retracted"
+            if previous and already_written:
+                action = "already_retracted"
+            else:
+                payload["is_retracted"] = True
+                payload["retraction_checked_at"] = verdict.checked_at
+                corpus.update_payload(paper_id, payload)
+                action = "retracted" if not previous else "already_retracted"
         elif verdict.status == "clean":
             if previous:
                 action = "kept"
+            elif already_written and payload.get("is_retracted") is False:
+                # The ingest pipeline already committed this verdict with the
+                # paper; rewriting it would re-index the row and fire the FTS
+                # trigger for no change.
+                action = "clean"
             else:
                 payload["is_retracted"] = False
                 payload["retraction_checked_at"] = verdict.checked_at

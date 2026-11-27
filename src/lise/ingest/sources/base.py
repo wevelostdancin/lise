@@ -19,7 +19,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from lise.ingest.cache import HttpCache
+from lise.ingest.cache import CacheEntry, HttpCache
 from lise.ingest.errors import HttpNotFound, IngestError
 from lise.ingest.http import HttpClient
 from lise.ingest.records import SOURCE_ID_SCHEMES, SourceId, SourceRecord
@@ -179,12 +179,16 @@ class SourceAdapter(ABC):
         outcomes: dict[str, FetchOutcome],
         moment: datetime,
     ) -> None:
+        entries: list[CacheEntry] = []
         try:
             records = self._fetch_batch(chunk)
         except HttpNotFound:
             for sid in chunk:
                 outcomes[sid.key] = FetchOutcome(sid, "not_found")
-            self._cache_negative(chunk, moment)
+                entry = self._negative_entry(sid, moment)
+                if entry is not None:
+                    entries.append(entry)
+            self._flush_cache(entries)
             return
         except Exception as exc:  # one bad batch must not abort the run
             problem = f"{type(exc).__name__}: {exc}"
@@ -195,15 +199,20 @@ class SourceAdapter(ABC):
             record = records.get(sid.key)
             if record is None:
                 outcomes[sid.key] = FetchOutcome(sid, "not_found")
-                self._cache_negative([sid], moment)
-                continue
-            outcomes[sid.key] = FetchOutcome(sid, "ok", record=record)
-            self._cache_record(sid, record, moment)
+                entry = self._negative_entry(sid, moment)
+            else:
+                outcomes[sid.key] = FetchOutcome(sid, "ok", record=record)
+                entry = self._record_entry(sid, record, moment)
+            if entry is not None:
+                entries.append(entry)
+        self._flush_cache(entries)
 
-    def _cache_record(self, sid: SourceId, record: SourceRecord, moment: datetime) -> None:
+    def _record_entry(
+        self, sid: SourceId, record: SourceRecord, moment: datetime
+    ) -> CacheEntry | None:
         if self._cache is None:
-            return
-        self._cache.store(
+            return None
+        return self._cache.build_entry(
             source=self.name,
             item_key=sid.key,
             status="ok",
@@ -214,16 +223,20 @@ class SourceAdapter(ABC):
             now=moment,
         )
 
-    def _cache_negative(self, ids: Sequence[SourceId], moment: datetime) -> None:
+    def _negative_entry(self, sid: SourceId, moment: datetime) -> CacheEntry | None:
         if self._cache is None:
+            return None
+        return self._cache.build_entry(
+            source=self.name,
+            item_key=sid.key,
+            status="not_found",
+            body=b"",
+            url="",
+            ttl_seconds=self.negative_ttl,
+            now=moment,
+        )
+
+    def _flush_cache(self, entries: Sequence[CacheEntry]) -> None:
+        if self._cache is None or not entries:
             return
-        for sid in ids:
-            self._cache.store(
-                source=self.name,
-                item_key=sid.key,
-                status="not_found",
-                body=b"",
-                url="",
-                ttl_seconds=self.negative_ttl,
-                now=moment,
-            )
+        self._cache.put_many(entries)
