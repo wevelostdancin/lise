@@ -433,3 +433,13 @@ def test_apply_extract_batch_verifies_quotes_against_an_artifact(kernel: SqliteK
 
     report = apply_extract_batch(kernel, batch, artifact_store=artifacts)
     assert report.mentions_written == 1
+
+
+def test_apply_extract_batch_dates_mentions_from_the_paper(kernel: SqliteKernel) -> None:
+    paper_id = attach_paper(kernel, replace(_paper(), published_at="2020-05-06"), session_id="s1")
+    report = apply_extract_batch(kernel, parse_extract_batch(_batch_payload(paper_id)))
+
+    links = kernel.corpus().links_of(report.claims[0], rel="mentions")
+    assert len(links) == 1
+    assert links[0].source == paper_id
+    assert links[0].valid_from == "2020-05-06"

@@ -10,16 +10,19 @@ import pytest
 
 from lise.artifacts import FileArtifactStore
 from lise.kernel import LiseStore, SqliteKernel
-from lise.models import Claim, Method, Paper, ValidationError, canonical_payload
+from lise.models import Claim, EntityNode, Method, Paper, ValidationError, canonical_payload
 from lise.service import (
     add_evidence,
     attach_claim,
+    attach_entity,
     attach_method,
     attach_paper,
     citecheck,
     create_hypothesis,
     evidence_of,
+    expire_edges_of,
     hypothesis_history,
+    link_mention,
     list_entities,
     update_hypothesis,
 )
@@ -788,3 +791,155 @@ def test_citecheck_flags_a_source_that_is_not_the_claim_paper(kernel: SqliteKern
     check = citecheck(kernel, hypothesis_id)
     assert not check.ok
     assert any("source" in problem for problem in check.problems)
+
+
+_LEGACY_SOURCE_TRIGGER = """CREATE TRIGGER IF NOT EXISTS corpus_links_require_provenance
+BEFORE INSERT ON corpus_links
+WHEN NEW.justification IS NULL OR trim(NEW.justification) = ''
+  OR NEW.source IS NULL OR trim(NEW.source) = ''
+BEGIN
+  SELECT RAISE(ABORT, 'corpus_links requires non-empty justification and source');
+END"""
+
+
+def _legacy_edge(kernel: SqliteKernel, src: str, dst: str, rel: str) -> None:
+    """Insert a pre-v4 edge whose source was never recorded."""
+    with kernel.write_transaction() as conn:
+        conn.execute("DROP TRIGGER corpus_links_require_provenance")
+        conn.execute(
+            "INSERT INTO corpus_links (src_id, dst_id, rel, version, confidence, reviewer_id,"
+            " run_id, created_at, justification, source, resolve_method, valid_from, valid_to)"
+            " VALUES (?, ?, ?, 1, 1.0, 'agent', NULL, '2020-01-01T00:00:00+00:00',"
+            " 'legacy quote', NULL, NULL, NULL, NULL)",
+            (src, dst, rel),
+        )
+        conn.execute(_LEGACY_SOURCE_TRIGGER)
+
+
+def _dated_chain(kernel: SqliteKernel, day: str = "2020-01-01") -> tuple[str, str, str]:
+    paper_id = attach_paper(kernel, replace(_paper(), published_at=day), session_id="s1")
+    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+    hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
+    return paper_id, claim_id, hypothesis_id
+
+
+def _expire_audit(kernel: SqliteKernel) -> str:
+    rows = [row for row in kernel.audit_page(50) if row["action"] == "expire_edges_of"]
+    assert rows
+    return str(rows[0]["detail"])
+
+
+def test_link_mention_dates_the_edge_from_the_paper(kernel: SqliteKernel) -> None:
+    paper_id, claim_id, _ = _dated_chain(kernel, "2020-03-05")
+    node, method = attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
+
+    link_mention(kernel, claim_id, node, resolve_method=method, session_id="s1")
+
+    (link,) = kernel.corpus().links_of(claim_id, rel="mentions")
+    assert link.source == paper_id
+    assert link.valid_from == "2020-03-05"
+
+
+@pytest.mark.parametrize("published_at", ["", "2026", "in press", "2026-1-1"])
+def test_link_mention_with_an_unusable_published_at_has_no_bound(
+    kernel: SqliteKernel, published_at: str
+) -> None:
+    _, claim_id, _ = _dated_chain(kernel, published_at)
+    node, method = attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
+
+    link_mention(kernel, claim_id, node, resolve_method=method, session_id="s1")
+
+    (link,) = kernel.corpus().links_of(claim_id, rel="mentions")
+    assert link.valid_from is None
+
+
+def test_attach_claim_dates_claim_of_from_the_paper(kernel: SqliteKernel) -> None:
+    paper_id, claim_id, _ = _dated_chain(kernel, "2020-02-02")
+
+    (link,) = kernel.corpus().links_of(claim_id, rel="claim_of")
+    assert link.dst_id == paper_id
+    assert link.valid_from == "2020-02-02"
+
+
+def test_add_evidence_dates_the_edge_from_the_paper(kernel: SqliteKernel) -> None:
+    _, claim_id, hypothesis_id = _dated_chain(kernel, "2020-04-04")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        justification="the claim supports it",
+        session_id="s1",
+    )
+
+    (link,) = kernel.corpus().links_of(hypothesis_id, rel="supports")
+    assert link.valid_from == "2020-04-04"
+
+
+def test_expire_edges_of_closes_the_papers_edges(kernel: SqliteKernel) -> None:
+    paper_id, claim_id, _ = _dated_chain(kernel)
+    node, method = attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
+    link_mention(kernel, claim_id, node, resolve_method=method, session_id="s1")
+
+    closed = expire_edges_of(kernel, paper_id, day="2026-02-01", session_id="s1", run_id="run-x")
+
+    assert closed == 2
+    corpus = kernel.corpus()
+    for src, dst, rel in (
+        (claim_id, paper_id, "claim_of"),
+        (claim_id, node, "mentions"),
+    ):
+        versions = corpus.link_versions(src, dst, rel)
+        assert [version.version for version in versions] == [1, 2]
+        assert versions[0].valid_from == "2020-01-01"
+        assert versions[0].valid_to is None
+        assert (versions[1].valid_from, versions[1].valid_to) == ("2020-01-01", "2026-02-01")
+    assert len(corpus.links_of(claim_id, as_of="2026-01-31")) == 2
+    assert corpus.links_of(claim_id, as_of="2026-02-01") == []
+    assert corpus.links_to(paper_id, as_of="2026-02-01") == []
+    audit_rows = [row for row in kernel.audit_page(50) if row["action"] == "expire_edges_of"]
+    assert len(audit_rows) == 1
+    assert audit_rows[0]["run_id"] == "run-x"
+    assert "closed 2 edges" in _expire_audit(kernel)
+
+
+def test_expire_edges_of_is_idempotent(kernel: SqliteKernel) -> None:
+    paper_id, claim_id, _ = _dated_chain(kernel)
+    node, method = attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
+    link_mention(kernel, claim_id, node, resolve_method=method, session_id="s1")
+
+    assert expire_edges_of(kernel, paper_id, day="2026-02-01", session_id="s1") == 2
+    assert expire_edges_of(kernel, paper_id, day="2026-02-01", session_id="s1") == 0
+
+    versions = kernel.corpus().link_versions(claim_id, node, "mentions")
+    assert [version.version for version in versions] == [1, 2]
+    assert "closed 0 edges" in _expire_audit(kernel)
+
+
+def test_expire_edges_of_reports_a_legacy_edge_without_provenance(kernel: SqliteKernel) -> None:
+    paper_id, claim_id, _ = _dated_chain(kernel)
+    node, _ = attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
+    _legacy_edge(kernel, claim_id, node, "mentions")
+
+    closed = expire_edges_of(kernel, paper_id, day="2026-02-01", session_id="s1")
+
+    assert closed == 1
+    detail = _expire_audit(kernel)
+    assert "closed 1 edges, skipped 1 without provenance" in detail
+    assert f"{claim_id}->{node} mentions" in detail
+    (legacy,) = kernel.corpus().link_versions(claim_id, node, "mentions")
+    assert legacy.valid_to is None
+
+
+def test_expire_edges_of_refuses_an_unknown_or_non_paper_id(kernel: SqliteKernel) -> None:
+    with pytest.raises(ValidationError, match="unknown paper"):
+        expire_edges_of(kernel, "missing", day="2026-02-01", session_id="s1")
+
+    _, claim_id, _ = _dated_chain(kernel)
+    with pytest.raises(ValidationError, match="not a paper"):
+        expire_edges_of(kernel, claim_id, day="2026-02-01", session_id="s1")
+
+
+def test_expire_edges_of_refuses_a_malformed_day(kernel: SqliteKernel) -> None:
+    paper_id, _, _ = _dated_chain(kernel)
+    with pytest.raises(ValidationError, match="day"):
+        expire_edges_of(kernel, paper_id, day="2026-1-1", session_id="s1")

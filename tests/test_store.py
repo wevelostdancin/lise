@@ -569,3 +569,153 @@ def test_update_payload_syncs_the_curie_key_in_both_directions(kernel: SqliteKer
     found = store.find_by_dedupe_key(key)
     assert found is not None
     assert found.id == node
+
+
+def test_link_stores_temporal_bounds(store: SqliteCorpusStore) -> None:
+    hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
+    claim_id = store.add_entity("claim", claim("C"))
+    store.link(
+        hypothesis_id,
+        claim_id,
+        "supports",
+        justification="why",
+        source="p1",
+        valid_from="2020-01-01",
+        valid_to="2020-06-30",
+    )
+
+    (link,) = store.links_of(hypothesis_id)
+    assert (link.valid_from, link.valid_to) == ("2020-01-01", "2020-06-30")
+    (version,) = store.link_versions(hypothesis_id, claim_id, "supports")
+    assert (version.valid_from, version.valid_to) == ("2020-01-01", "2020-06-30")
+
+
+@pytest.mark.parametrize("field", ["valid_from", "valid_to"])
+@pytest.mark.parametrize("day", ["2026-13-01", "2026-1-1"])
+def test_link_refuses_a_malformed_day(store: SqliteCorpusStore, field: str, day: str) -> None:
+    hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
+    claim_id = store.add_entity("claim", claim("C"))
+    with pytest.raises(ValidationError, match=field):
+        store.link(
+            hypothesis_id,
+            claim_id,
+            "supports",
+            justification="why",
+            source="p1",
+            **{field: day},
+        )
+
+
+def test_link_refuses_valid_to_before_valid_from(store: SqliteCorpusStore) -> None:
+    hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
+    claim_id = store.add_entity("claim", claim("C"))
+    with pytest.raises(ValidationError, match="valid_to"):
+        store.link(
+            hypothesis_id,
+            claim_id,
+            "supports",
+            justification="why",
+            source="p1",
+            valid_from="2020-06-01",
+            valid_to="2020-01-01",
+        )
+
+
+def test_closing_appends_a_version_and_keeps_the_open_one(store: SqliteCorpusStore) -> None:
+    hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
+    claim_id = store.add_entity("claim", claim("C"))
+    store.link(
+        hypothesis_id,
+        claim_id,
+        "supports",
+        justification="why",
+        source="p1",
+        valid_from="2020-01-01",
+    )
+    store.link(
+        hypothesis_id,
+        claim_id,
+        "supports",
+        justification="why",
+        source="p1",
+        valid_from="2020-01-01",
+        valid_to="2020-07-01",
+    )
+    store.link(
+        hypothesis_id,
+        claim_id,
+        "supports",
+        justification="why",
+        source="p1",
+        valid_from="2020-01-01",
+        valid_to="2020-07-01",
+    )
+
+    versions = store.link_versions(hypothesis_id, claim_id, "supports")
+    assert [version.version for version in versions] == [1, 2]
+    assert versions[0].valid_to is None
+    assert (versions[1].valid_from, versions[1].valid_to) == ("2020-01-01", "2020-07-01")
+    (current,) = store.links_of(hypothesis_id)
+    assert current.valid_to == "2020-07-01"
+
+
+def test_as_of_uses_a_half_open_interval(store: SqliteCorpusStore) -> None:
+    hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
+    claim_id = store.add_entity("claim", claim("C"))
+    store.link(
+        hypothesis_id,
+        claim_id,
+        "supports",
+        justification="why",
+        source="p1",
+        valid_from="2020-01-01",
+        valid_to="2020-06-30",
+    )
+
+    assert store.links_of(hypothesis_id, as_of="2020-01-01")
+    assert store.links_of(hypothesis_id, as_of="2020-06-29")
+    assert store.links_of(hypothesis_id, as_of="2020-06-30") == []
+
+
+def test_as_of_excludes_undated_edges_but_keeps_open_dated_ones(store: SqliteCorpusStore) -> None:
+    hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
+    undated = store.add_entity("claim", claim("Undated"))
+    open_dated = store.add_entity("claim", claim("Open"))
+    store.link(hypothesis_id, undated, "supports", justification="why", source="p1")
+    store.link(
+        hypothesis_id,
+        open_dated,
+        "supports",
+        justification="why",
+        source="p1",
+        valid_from="2020-01-01",
+    )
+
+    assert {link.dst_id for link in store.links_of(hypothesis_id)} == {undated, open_dated}
+    assert [link.dst_id for link in store.links_of(hypothesis_id, as_of="2025-01-01")] == [
+        open_dated
+    ]
+
+
+def test_links_to_honours_as_of(store: SqliteCorpusStore) -> None:
+    hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
+    claim_id = store.add_entity("claim", claim("C"))
+    store.link(
+        hypothesis_id,
+        claim_id,
+        "supports",
+        justification="why",
+        source="p1",
+        valid_from="2020-01-01",
+        valid_to="2020-06-30",
+    )
+
+    assert store.links_to(claim_id, as_of="2020-06-29")
+    assert store.links_to(claim_id, as_of="2020-06-30") == []
+
+
+def test_as_of_refuses_a_malformed_day(store: SqliteCorpusStore) -> None:
+    with pytest.raises(ValidationError, match="as_of"):
+        store.links_of("anything", as_of="2026-1-1")
+    with pytest.raises(ValidationError, match="as_of"):
+        store.links_to("anything", as_of="2026-13-01")

@@ -41,7 +41,9 @@ from lise.models import (
     identity_key,
     normalize_curie,
     normalize_entity_name,
+    published_day,
 )
+from lise.store import Link, _day
 
 __all__ = [
     "CLOSING_STATUSES",
@@ -60,6 +62,7 @@ __all__ = [
     "citecheck",
     "create_hypothesis",
     "evidence_of",
+    "expire_edges_of",
     "hypothesis_history",
     "link_mention",
     "list_entities",
@@ -422,6 +425,7 @@ def attach_claim(
                 justification=claim.quote,
                 source=claim.paper_id,
                 run_id=run_id,
+                valid_from=published_day(paper.payload),
             )
             store.add_audit(
                 "agent", "attach_claim", session_id, audit or f"claim {entity_id}", run_id
@@ -671,7 +675,7 @@ def link_mention(
         paper_id = claim.payload.get("paper_id")
         if not isinstance(paper_id, str) or not paper_id:
             raise ValidationError(f"mention {claim_id!r} cites unknown paper {paper_id}")
-        _live_paper(store, paper_id, owner=f"claim {claim_id}")
+        paper = _live_paper(store, paper_id, owner=f"claim {claim_id}")
         corpus.link(
             claim_id,
             entity_id,
@@ -682,6 +686,7 @@ def link_mention(
             reviewer_id=reviewer,
             run_id=run_id,
             resolve_method=resolve_method,
+            valid_from=published_day(paper.payload),
         )
         store.add_audit(
             "agent",
@@ -699,6 +704,71 @@ def link_mention(
         "confidence": value,
         "reviewer": reviewer,
     }
+
+
+def expire_edges_of(
+    store: LiseStore,
+    paper_id: str,
+    *,
+    day: str,
+    session_id: str,
+    run_id: str | None = None,
+    audit: str = "",
+) -> int:
+    """Close every latest edge this paper asserted, as of `day`.
+
+    The paper's claims are found through their claim_of edges; each claim's
+    outgoing edges and the claim_of edges themselves are re-asserted with
+    valid_to=day, so the append-only store records a new version rather than
+    rewriting history. Already-closed edges are left alone. A legacy edge with
+    no usable justification or source cannot be re-asserted: it is counted in
+    the audit detail and left untouched. Returns the number of edges closed.
+    """
+    valid_to = _day(day, "day")
+    with store.write_transaction():
+        corpus = _corpus(store)
+        paper = corpus.get(paper_id)
+        if paper is None:
+            raise ValidationError(f"expire_edges_of: unknown paper {paper_id!r}")
+        if paper.kind != "paper":
+            raise ValidationError(f"expire_edges_of: {paper_id!r} is not a paper")
+
+        edges: list[Link] = []
+        seen: set[tuple[str, str, str]] = set()
+        for claim_of in corpus.links_to(paper_id, rel=REL_CLAIM_PAPER):
+            for edge in (*corpus.links_of(claim_of.src_id), claim_of):
+                key = (edge.src_id, edge.dst_id, edge.rel)
+                if key not in seen:
+                    seen.add(key)
+                    edges.append(edge)
+
+        closed = 0
+        skipped: list[str] = []
+        for edge in edges:
+            if edge.valid_to is not None:
+                continue
+            if not (edge.justification or "").strip() or not (edge.source or "").strip():
+                skipped.append(f"{edge.src_id}->{edge.dst_id} {edge.rel}")
+                continue
+            corpus.link(
+                edge.src_id,
+                edge.dst_id,
+                edge.rel,
+                justification=edge.justification,
+                source=edge.source,
+                confidence=edge.confidence,
+                reviewer_id=edge.reviewer_id,
+                resolve_method=edge.resolve_method,
+                valid_from=edge.valid_from,
+                valid_to=valid_to,
+            )
+            closed += 1
+
+        detail = audit or f"closed {closed} edges"
+        if skipped:
+            detail += f", skipped {len(skipped)} without provenance: {', '.join(skipped)}"
+        store.add_audit("agent", "expire_edges_of", session_id, detail, run_id)
+    return closed
 
 
 def attach_method(
@@ -812,7 +882,7 @@ def add_evidence(
         paper_id = claim.payload.get("paper_id")
         if not isinstance(paper_id, str):
             raise ValidationError(f"evidence {claim_id!r} cites unknown paper {paper_id}")
-        _live_paper(store, paper_id, owner=f"claim {claim_id}")
+        paper = _live_paper(store, paper_id, owner=f"claim {claim_id}")
         corpus.link(
             hypothesis_id,
             claim_id,
@@ -822,6 +892,7 @@ def add_evidence(
             confidence=value,
             reviewer_id=reviewer,
             run_id=run_id,
+            valid_from=published_day(paper.payload),
         )
         store.add_audit(
             "agent",

@@ -23,6 +23,7 @@ import json
 import unicodedata
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
+from datetime import date
 from typing import Any, Literal
 
 __all__ = [
@@ -65,6 +66,7 @@ __all__ = [
     "normalize_entity_name",
     "normalize_identifier",
     "payload_size",
+    "published_day",
 ]
 
 EntityKind = Literal["paper", "claim", "method", "hypothesis", "entity"]
@@ -533,6 +535,18 @@ ENTITY_MODELS: dict[str, type[Any]] = {
     "hypothesis": Hypothesis,
     "entity": EntityNode,
 }
+
+
+def published_day(body: Mapping[str, Any]) -> str | None:
+    """The day a payload was published (YYYY-MM-DD), or None when it has no usable date."""
+    value = body.get("published_at")
+    if not isinstance(value, str) or len(value) < 10:
+        return None
+    try:
+        date.fromisoformat(value[:10])
+    except ValueError:
+        return None
+    return value[:10]
 
 
 def payload_size(payload: Mapping[str, Any]) -> int:

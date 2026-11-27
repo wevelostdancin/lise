@@ -30,6 +30,7 @@ from lise.models import (
     canonical_identifiers,
     canonical_payload,
     identity_key,
+    published_day,
 )
 
 __all__ = ["CorpusStore", "Link", "SqliteCorpusStore"]
@@ -105,14 +106,20 @@ def _now() -> str:
 
 def _published_at_value(body: Mapping[str, Any]) -> str | None:
     """The ISO date a payload carries, or None when the value is not one."""
-    value = body.get("published_at")
-    if not isinstance(value, str) or len(value) < 10:
+    return published_day(body)
+
+
+def _day(value: str | None, field: str) -> str | None:
+    """Validate one day bound; None means unknown or open."""
+    if value is None:
         return None
+    if not isinstance(value, str) or len(value) != 10:
+        raise ValidationError(f"{field} must be an ISO date (YYYY-MM-DD): {value!r}")
     try:
-        date.fromisoformat(value[:10])
+        date.fromisoformat(value)
     except ValueError:
-        return None
-    return value[:10]
+        raise ValidationError(f"{field} must be an ISO date (YYYY-MM-DD): {value!r}") from None
+    return value
 
 
 def _check_published_before(value: str | None) -> None:
@@ -163,6 +170,8 @@ class Link:
     justification: str | None = None
     source: str | None = None
     resolve_method: str | None = None
+    valid_from: str | None = None
+    valid_to: str | None = None
 
 
 def _as_link(row: sqlite3.Row) -> Link:
@@ -179,6 +188,8 @@ def _as_link(row: sqlite3.Row) -> Link:
         justification=row["justification"],
         source=row["source"],
         resolve_method=row["resolve_method"],
+        valid_from=row["valid_from"],
+        valid_to=row["valid_to"],
     )
 
 
@@ -208,6 +219,8 @@ class CorpusStore(Protocol):
         reviewer_id: str = "agent",
         run_id: str | None = None,
         resolve_method: str | None = None,
+        valid_from: str | None = None,
+        valid_to: str | None = None,
     ) -> None: ...
 
     def get(self, entity_id: str) -> CorpusEntity | None: ...
@@ -251,9 +264,13 @@ class CorpusStore(Protocol):
 
     def by_session(self, session_id: str) -> list[CorpusEntity]: ...
 
-    def links_of(self, entity_id: str, *, rel: str | None = None) -> list[Link]: ...
+    def links_of(
+        self, entity_id: str, *, rel: str | None = None, as_of: str | None = None
+    ) -> list[Link]: ...
 
-    def links_to(self, entity_id: str, *, rel: str | None = None) -> list[Link]: ...
+    def links_to(
+        self, entity_id: str, *, rel: str | None = None, as_of: str | None = None
+    ) -> list[Link]: ...
 
     def link_versions(self, src_id: str, dst_id: str, rel: str) -> list[Link]: ...
 
@@ -669,14 +686,22 @@ class SqliteCorpusStore:
         reviewer_id: str = "agent",
         run_id: str | None = None,
         resolve_method: str | None = None,
+        valid_from: str | None = None,
+        valid_to: str | None = None,
     ) -> None:
         """Append a version of one link when its state changes.
 
         Re-asserting the same state is a no-op, so idempotent service calls stay
-        idempotent; a changed justification, source or resolve method is a new
-        fact about the same edge and gets the next version. Missing endpoints
-        raise IntegrityError.
+        idempotent; a changed justification, source, resolve method or temporal
+        bound is a new fact about the same edge and gets the next version.
+        Missing endpoints raise IntegrityError.
         """
+        valid_from = _day(valid_from, "valid_from")
+        valid_to = _day(valid_to, "valid_to")
+        if valid_from is not None and valid_to is not None and valid_to < valid_from:
+            raise ValidationError(
+                f"valid_to {valid_to!r} must not precede valid_from {valid_from!r}"
+            )
         if not math.isfinite(confidence) or not 0.0 <= confidence <= 1.0:
             raise ValidationError(f"confidence {confidence!r} is outside 0.0..1.0")
         reason = justification.strip()
@@ -688,7 +713,8 @@ class SqliteCorpusStore:
         with self._store.write_transaction() as conn:
             current = conn.execute(
                 "SELECT version, confidence, reviewer_id, run_id,"
-                " justification, source, resolve_method FROM corpus_links"
+                " justification, source, resolve_method, valid_from, valid_to"
+                " FROM corpus_links"
                 " WHERE src_id = ? AND dst_id = ? AND rel = ?"
                 " ORDER BY version DESC LIMIT 1",
                 (src_id, dst_id, rel),
@@ -701,14 +727,16 @@ class SqliteCorpusStore:
                 and current["justification"] == reason
                 and current["source"] == origin
                 and current["resolve_method"] == resolve_method
+                and current["valid_from"] == valid_from
+                and current["valid_to"] == valid_to
             ):
                 return
             version = int(current["version"]) + 1 if current is not None else 1
             conn.execute(
                 "INSERT INTO corpus_links"
                 " (src_id, dst_id, rel, version, confidence, reviewer_id, run_id, created_at,"
-                " justification, source, resolve_method)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " justification, source, resolve_method, valid_from, valid_to)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     src_id,
                     dst_id,
@@ -721,43 +749,68 @@ class SqliteCorpusStore:
                     reason,
                     origin,
                     resolve_method,
+                    valid_from,
+                    valid_to,
                 ),
             )
 
-    def links_to(self, entity_id: str, *, rel: str | None = None) -> list[Link]:
+    def links_to(
+        self, entity_id: str, *, rel: str | None = None, as_of: str | None = None
+    ) -> list[Link]:
         """Return the incoming links of an entity, latest version of each.
 
         The retraction cascade, the evidence matrix and the evaluation sampler
         all walk from a paper to the hypotheses that rest on it, so the reverse
         direction is part of the store, not a scan in the caller.
+
+        With as_of, only edges known to hold on that day are returned:
+        valid_from <= as_of < valid_to. An edge without valid_from is not part
+        of any historical slice; links_to() without as_of still returns it.
         """
+        as_of = _day(as_of, "as_of")
         sql = (
             f"SELECT l.src_id, l.dst_id, l.rel, l.confidence, l.reviewer_id,"
             f" l.created_at, l.version, l.run_id, l.justification, l.source,"
-            f" l.resolve_method FROM corpus_links AS l"
+            f" l.resolve_method, l.valid_from, l.valid_to FROM corpus_links AS l"
             f" WHERE l.dst_id = ? AND {_LATEST_VERSION}"
         )
         params: list[Any] = [entity_id]
         if rel is not None:
             sql += " AND l.rel = ?"
             params.append(rel)
+        if as_of is not None:
+            sql += " AND l.valid_from IS NOT NULL AND l.valid_from <= ?"
+            sql += " AND (l.valid_to IS NULL OR l.valid_to > ?)"
+            params.extend((as_of, as_of))
         sql += " ORDER BY l.created_at, l.src_id"
         with self._store.locked() as conn:
             rows = conn.execute(sql, params).fetchall()
         return [_as_link(row) for row in rows]
 
-    def links_of(self, entity_id: str, *, rel: str | None = None) -> list[Link]:
-        """Return the outgoing links of an entity, latest version of each."""
+    def links_of(
+        self, entity_id: str, *, rel: str | None = None, as_of: str | None = None
+    ) -> list[Link]:
+        """Return the outgoing links of an entity, latest version of each.
+
+        With as_of, only edges known to hold on that day are returned:
+        valid_from <= as_of < valid_to. An edge without valid_from is not part
+        of any historical slice; links_of() without as_of still returns it.
+        """
+        as_of = _day(as_of, "as_of")
         sql = (
             f"SELECT l.src_id, l.dst_id, l.rel, l.confidence, l.reviewer_id,"
             f" l.created_at, l.version, l.run_id, l.justification, l.source,"
-            f" l.resolve_method FROM corpus_links AS l"
+            f" l.resolve_method, l.valid_from, l.valid_to FROM corpus_links AS l"
             f" WHERE l.src_id = ? AND {_LATEST_VERSION}"
         )
         params: list[Any] = [entity_id]
         if rel is not None:
             sql += " AND l.rel = ?"
             params.append(rel)
+        if as_of is not None:
+            sql += " AND l.valid_from IS NOT NULL AND l.valid_from <= ?"
+            sql += " AND (l.valid_to IS NULL OR l.valid_to > ?)"
+            params.extend((as_of, as_of))
         sql += " ORDER BY l.created_at, l.dst_id"
         with self._store.locked() as conn:
             rows = conn.execute(sql, params).fetchall()
@@ -768,7 +821,8 @@ class SqliteCorpusStore:
         with self._store.locked() as conn:
             rows = conn.execute(
                 "SELECT src_id, dst_id, rel, confidence, reviewer_id, created_at,"
-                " version, run_id, justification, source, resolve_method FROM corpus_links"
+                " version, run_id, justification, source, resolve_method, valid_from,"
+                " valid_to FROM corpus_links"
                 " WHERE src_id = ? AND dst_id = ? AND rel = ? ORDER BY version",
                 (src_id, dst_id, rel),
             ).fetchall()
