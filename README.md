@@ -121,11 +121,12 @@ with tempfile.TemporaryDirectory(prefix="lise-") as tmp:
 ```bash
 lise init --db research.db             # создать схему (единственная пишущая команда)
 lise topics --db research.db           # исследовательские треды
-lise list --db research.db --topic t1 --kind claim
+lise list --db research.db --topic t1 --kind claim --limit 20 --offset 40
 lise show --db research.db <entity-id>
 lise bibtex --db research.db --topic t1 --out refs.bib
 lise audit --db research.db --limit 20
 lise check --db research.db <hypothesis-id>      # JSON-отчёт citecheck, код 0/1
+lise check --db research.db --artifacts ./artifacts <hypothesis-id>   # + сверка цитат по тексту
 ```
 
 У всех команд обязателен `--db`. Все они только читают БД (кроме `init`) и не
