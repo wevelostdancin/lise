@@ -98,9 +98,21 @@ def test_a_new_justification_is_a_new_version(kernel: SqliteKernel) -> None:
     store.link(hypothesis_id, claim_id, "supports", justification="first", source="paper-1")
     store.link(hypothesis_id, claim_id, "supports", justification="second", source="paper-1")
 
+    store.link(hypothesis_id, claim_id, "supports", justification="second", source="paper-2")
+    store.link(
+        hypothesis_id,
+        claim_id,
+        "supports",
+        justification="second",
+        source="paper-2",
+        resolve_method="name-index",
+    )
+
     versions = store.link_versions(hypothesis_id, claim_id, "supports")
-    assert [link.version for link in versions] == [1, 2]
-    assert [link.justification for link in versions] == ["first", "second"]
+    assert [link.version for link in versions] == [1, 2, 3, 4]
+    assert [link.justification for link in versions] == ["first", "second", "second", "second"]
+    assert [link.source for link in versions] == ["paper-1", "paper-1", "paper-2", "paper-2"]
+    assert [link.resolve_method for link in versions] == [None, None, None, "name-index"]
 
 
 def test_link_refuses_a_confidence_outside_the_unit_interval(

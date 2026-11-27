@@ -68,7 +68,8 @@ def _retract(store: LiseStore, paper_id: str, paper: Paper) -> None:
 def test_attach_paper_claim_method_and_claim_of_link(kernel: SqliteKernel) -> None:
     corpus = SqliteCorpusStore(kernel)
     paper_id = attach_paper(kernel, _paper(), session_id="s1", topic_id="t1")
-    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", topic_id="t1")
+    claim = _claim(paper_id)
+    claim_id = attach_claim(kernel, claim, session_id="s1", topic_id="t1")
     method_id = attach_method(
         kernel, Method("A protocol", paper_id, "p.2:methods"), session_id="s1"
     )
@@ -76,9 +77,10 @@ def test_attach_paper_claim_method_and_claim_of_link(kernel: SqliteKernel) -> No
     assert corpus.get(paper_id) is not None
     assert corpus.get(claim_id) is not None
     assert corpus.get(method_id) is not None
-    assert [(link.dst_id, link.rel) for link in corpus.links_of(claim_id)] == [
-        (paper_id, "claim_of")
-    ]
+    links = corpus.links_of(claim_id)
+    assert [(link.dst_id, link.rel) for link in links] == [(paper_id, "claim_of")]
+    assert links[0].justification == claim.quote
+    assert links[0].source == claim.paper_id
 
 
 def test_attach_claim_unknown_paper_fails(kernel: SqliteKernel) -> None:
