@@ -10,10 +10,11 @@ import pytest
 from lise import __version__
 from lise.cli import main
 from lise.kernel import SCHEMA_VERSION, SqliteKernel
-from lise.models import Claim, Paper
+from lise.models import Claim, EntityNode, Paper
 from lise.service import (
     add_evidence,
     attach_claim,
+    attach_entity,
     attach_paper,
     create_hypothesis,
     update_hypothesis,
@@ -252,3 +253,11 @@ def test_check_require_artifacts_fails_when_no_artifact_was_checked(
 
     assert main(["check", "--db", str(db), hypothesis_id]) == 0
     assert main(["check", "--db", str(db), "--require-artifacts", hypothesis_id]) == 1
+
+
+def test_list_shows_an_entity_label(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db) as kernel:
+        attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
+    assert main(["list", "--db", str(db), "--kind", "entity", "--session", "s1"]) == 0
+    assert "TP53" in capsys.readouterr().out

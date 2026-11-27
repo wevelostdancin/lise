@@ -5,14 +5,19 @@ from __future__ import annotations
 import pytest
 
 from lise.kernel import SqliteKernel
-from lise.models import EntityNode, ValidationError, canonical_payload
+from lise.models import Claim, EntityNode, Paper, ValidationError, canonical_payload
 from lise.service import (
     EntityConflictError,
     EntityResolution,
+    attach_claim,
     attach_entity,
+    attach_paper,
+    create_hypothesis,
+    link_mention,
     resolve_entity,
 )
 from lise.store import SqliteCorpusStore
+from lise.topics import create_topic, list_topics
 
 
 def test_attach_entity_creates_then_reuses_by_label(kernel: SqliteKernel) -> None:
@@ -143,3 +148,74 @@ def test_attach_entity_is_idempotent_for_a_curie(kernel: SqliteKernel) -> None:
 def test_resolve_entity_refuses_an_unknown_type(kernel: SqliteKernel) -> None:
     with pytest.raises(ValidationError):
         resolve_entity(kernel, entity_type="starship", label="X")
+
+
+_QUOTE = "ROCK inhibition raised phagocytosis"
+
+
+def _paper() -> Paper:
+    return Paper(title="Paper", authors=("Doe J",), year=2026, pmid="pmid-Paper")
+
+
+def _claim(paper_id: str) -> Claim:
+    return Claim(
+        text="ROCK inhibition raises phagocytosis",
+        paper_id=paper_id,
+        locator="p.3:fig2",
+        quote=_QUOTE,
+        quote_offsets=(812, 812 + len(_QUOTE)),
+    )
+
+
+def _claim_and_hypothesis(kernel: SqliteKernel) -> tuple[str, str]:
+    paper_id = attach_paper(kernel, _paper(), session_id="s1")
+    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+    hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
+    return hypothesis_id, claim_id
+
+
+def test_link_mention_writes_a_provenanced_mentions_edge(kernel: SqliteKernel) -> None:
+    _, claim_id = _claim_and_hypothesis(kernel)
+    node, method = attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
+    link_mention(kernel, claim_id, node, resolve_method=method, session_id="s1")
+    (link,) = kernel.corpus().links_of(claim_id, rel="mentions")
+    paper_id = kernel.corpus().get(claim_id).payload["paper_id"]
+    assert (link.dst_id, link.resolve_method) == (node, "label")
+    assert link.justification == _QUOTE
+    assert link.source == paper_id
+
+
+def test_link_mention_refuses_an_unknown_resolve_method(kernel: SqliteKernel) -> None:
+    _, claim_id = _claim_and_hypothesis(kernel)
+    node, _ = attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
+    with pytest.raises(ValidationError, match="resolve_method"):
+        link_mention(kernel, claim_id, node, resolve_method="vibes", session_id="s1")
+
+
+def test_link_mention_refuses_a_non_claim_and_a_non_entity(kernel: SqliteKernel) -> None:
+    paper_id = attach_paper(kernel, _paper(), session_id="s1")
+    node, _ = attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
+    with pytest.raises(ValidationError, match="claim"):
+        link_mention(kernel, node, node, resolve_method="label", session_id="s1")
+    with pytest.raises(ValidationError, match="entity"):
+        link_mention(kernel, node, paper_id, resolve_method="label", session_id="s1")
+
+
+def test_mention_edge_is_versioned(kernel: SqliteKernel) -> None:
+    _, claim_id = _claim_and_hypothesis(kernel)
+    node, _ = attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
+    link_mention(kernel, claim_id, node, resolve_method="label", session_id="s1")
+    link_mention(kernel, claim_id, node, resolve_method="label", session_id="s1")
+    link_mention(
+        kernel, claim_id, node, resolve_method="label", justification="explicit", session_id="s1"
+    )
+    versions = kernel.corpus().link_versions(claim_id, node, "mentions")
+    assert [link.version for link in versions] == [1, 2]
+    assert [link.justification for link in versions] == [_QUOTE, "explicit"]
+
+
+def test_topic_summaries_count_entities(kernel: SqliteKernel) -> None:
+    topic = create_topic(kernel, "Topic")
+    attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1", topic_id=topic.id)
+    (row,) = [row for row in list_topics(kernel) if row["id"] == topic.id]
+    assert row["entities"] == 1

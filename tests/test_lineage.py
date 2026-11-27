@@ -21,12 +21,14 @@ from lise.models import (
     Paper,
     ValidationError,
     canonical_payload,
+    citation_token,
     identity_key,
 )
 from lise.service import (
     add_evidence,
     attach_claim,
     attach_paper,
+    citecheck,
     create_hypothesis,
     evidence_of,
     hypothesis_history,
@@ -631,6 +633,36 @@ def test_v1_payload_dates_are_backfilled_into_the_column(tmp_path: Path) -> None
         assert [
             paper.id for paper in kernel.corpus().page(kind="paper", published_before="2020-01-01")
         ] == ["paper-1"]
+
+
+def test_citecheck_flags_a_legacy_edge_only_in_strict_mode(tmp_path: Path) -> None:
+    path = tmp_path / "v3.db"
+    _v3_database(
+        path,
+        [
+            ("paper-1", "paper", {"title": "T", "authors": ["A"], "year": 2020, "pmid": "1"}),
+            (
+                "claim-1",
+                "claim",
+                {
+                    "text": "C",
+                    "paper_id": "paper-1",
+                    "locator": "p.1",
+                    "quote": "q",
+                    "quote_offsets": [0, 1],
+                    "citation_token": citation_token("paper-1", (0, 1), "q"),
+                },
+            ),
+            ("hypothesis-1", "hypothesis", {"text": "H", "status": "open", "version": 1}),
+        ],
+        links=[("hypothesis-1", "claim-1", "supports")],
+    )
+    with SqliteKernel(path) as kernel:
+        assert citecheck(kernel, "hypothesis-1").ok
+        strict = citecheck(kernel, "hypothesis-1", require_edge_provenance=True)
+        assert not strict.ok
+        assert any("justification" in problem for problem in strict.problems)
+        assert any("source" in problem for problem in strict.problems)
 
 
 def test_v1_duplicates_do_not_break_the_migration(tmp_path: Path) -> None:

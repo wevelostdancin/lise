@@ -26,6 +26,7 @@ from lise.models import (
     EVIDENCE_RELATIONS,
     HYPOTHESIS_STATUSES,
     IDENTIFIER_SCHEMES,
+    RESOLVE_METHODS,
     Claim,
     CorpusEntity,
     EntityNode,
@@ -60,12 +61,13 @@ __all__ = [
     "create_hypothesis",
     "evidence_of",
     "hypothesis_history",
+    "link_mention",
     "list_entities",
     "resolve_entity",
     "update_hypothesis",
 ]
 
-REL_CLAIM_ENTITY = "mentions"  # defined here, used by link_mention in Task 4b
+REL_CLAIM_ENTITY = "mentions"
 REL_CLAIM_PAPER = "claim_of"
 CLOSING_STATUSES = frozenset({"supported", "refuted"})
 
@@ -439,7 +441,7 @@ def _entity_conflict(
     """The shared human-gate error for a name that points at several nodes."""
     ids = ", ".join(candidates)
     return EntityConflictError(
-        f"entity {entity_type} {label!r} matches several nodes: {ids}", candidates
+        f"entity {entity_type} {label!r} needs a human decision: candidates: {ids}", candidates
     )
 
 
@@ -621,6 +623,75 @@ def attach_entity(
                 audit=audit,
                 run_id=run_id,
             )
+
+
+def link_mention(
+    store: LiseStore,
+    claim_id: str,
+    entity_id: str,
+    *,
+    resolve_method: str,
+    justification: str | None = None,
+    confidence: float = 1.0,
+    reviewer: str = "agent",
+    session_id: str,
+    audit: str = "",
+    run_id: str | None = None,
+) -> dict[str, Any]:
+    """Link a claim to the entity its text mentions, with the edge's provenance.
+
+    The justification defaults to the claim's quote and the source to its paper;
+    neither is taken from the caller, so a mention cannot cite a foreign paper.
+    Re-asserting the same edge is a no-op; a changed justification or resolve
+    method appends a version.
+    """
+    if resolve_method not in RESOLVE_METHODS:
+        raise ValidationError(
+            f"unknown resolve_method {resolve_method!r}: expected one of {sorted(RESOLVE_METHODS)}"
+        )
+    corpus = _corpus(store)
+    with store.write_transaction():
+        entity = corpus.get(entity_id)
+        if entity is None or entity.kind != "entity":
+            raise ValidationError(f"mention target {entity_id!r} is not an entity")
+        claim = corpus.get(claim_id)
+        if claim is None or claim.kind != "claim":
+            raise ValidationError(f"mention {claim_id!r} is not a claim")
+        reason = (
+            justification if justification is not None else str(claim.payload.get("quote") or "")
+        ).strip()
+        if not reason:
+            raise ValidationError("link_mention needs a justification")
+        paper_id = claim.payload.get("paper_id")
+        if not isinstance(paper_id, str) or not paper_id:
+            raise ValidationError(f"mention {claim_id!r} cites unknown paper {paper_id}")
+        corpus.link(
+            claim_id,
+            entity_id,
+            REL_CLAIM_ENTITY,
+            justification=reason,
+            source=paper_id,
+            confidence=confidence,
+            reviewer_id=reviewer,
+            run_id=run_id,
+            resolve_method=resolve_method,
+        )
+        store.add_audit(
+            "agent",
+            "link_mention",
+            session_id,
+            audit or f"mention {entity_id} in {claim_id} by {resolve_method}",
+            run_id,
+        )
+    return {
+        "claim_id": claim_id,
+        "entity_id": entity_id,
+        "relation": REL_CLAIM_ENTITY,
+        "resolve_method": resolve_method,
+        "justification": reason,
+        "confidence": confidence,
+        "reviewer": reviewer,
+    }
 
 
 def attach_method(
@@ -923,11 +994,14 @@ def citecheck(
     *,
     artifact_store: ArtifactStore | None = None,
     require_artifact: bool = False,
+    require_edge_provenance: bool = False,
 ) -> CiteCheck:
     """Check that every evidence edge still resolves to a citable claim.
 
     With an artifact store the check goes further than resolution: the quote
-    must read exactly at its offsets in the paper text.
+    must read exactly at its offsets in the paper text. Stricter callers can
+    also require every edge to carry a justification and a source; legacy v3
+    edges have neither, so the default stays readable on migrated corpora.
     """
     evidence, claims, papers = _evidence_rows(store, hypothesis_id)
     problems: list[str] = []
@@ -951,6 +1025,16 @@ def citecheck(
             continue
         if paper.payload.get("is_retracted"):
             problems.append(f"evidence {claim_id} cites retracted paper {paper_id}")
+        source = item["source"]
+        if source is not None and source != paper_id:
+            problems.append(
+                f"evidence {claim_id} edge source {source} does not match its paper {paper_id}"
+            )
+        if require_edge_provenance:
+            if not item["justification"]:
+                problems.append(f"evidence {claim_id} edge has no justification")
+            if not source:
+                problems.append(f"evidence {claim_id} edge has no source")
         if not item["citation_token"]:
             problems.append(f"evidence {claim_id} has no citation token")
         if not item["quote_offsets"]:

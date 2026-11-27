@@ -78,7 +78,7 @@ def _cmd_list(args: argparse.Namespace) -> int:
         payload = row.get("payload")
         body = ""
         if isinstance(payload, Mapping):
-            for key in ("title", "text", "description"):
+            for key in ("title", "text", "description", "label"):
                 if payload.get(key):
                     body = str(payload[key])
                     break

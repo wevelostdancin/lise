@@ -778,3 +778,13 @@ def test_citecheck_reads_each_paper_artifact_once(kernel: SqliteKernel, tmp_path
 
     assert report.ok
     assert artifacts.reads == 1
+
+
+def test_citecheck_flags_a_source_that_is_not_the_claim_paper(kernel: SqliteKernel) -> None:
+    _, claim_id, hypothesis_id = _chain(kernel)
+    SqliteCorpusStore(kernel).link(
+        hypothesis_id, claim_id, "supports", justification="why", source="not-the-paper"
+    )
+    check = citecheck(kernel, hypothesis_id)
+    assert not check.ok
+    assert any("source" in problem for problem in check.problems)
