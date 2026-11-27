@@ -802,6 +802,7 @@ PROMPT_VERSION: str                # 12 hex, sha256 фиксированного
 SCHEMA_SHA256: str                 # 12 hex, sha256 закрытых словарей фасетов
 MAX_PROMPT_CHARS = 40_000
 EXTRACTION_SYSTEM_PROMPT: str
+EXTRACTION_USER_TEMPLATE: str       # {title}/{year}, входит в PROMPT_VERSION
 RESPONSE_FORMAT: Mapping[str, str]  # {"type": "json_object"}
 
 @dataclass(frozen=True)
