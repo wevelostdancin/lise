@@ -66,6 +66,7 @@ __all__ = [
     "hypothesis_history",
     "link_mention",
     "list_entities",
+    "paper_text",
     "resolve_entity",
     "update_hypothesis",
 ]
@@ -225,7 +226,7 @@ def _enrich_paper(
         return True
 
 
-def _artifact_text(
+def paper_text(
     store: LiseStore,
     paper: CorpusEntity,
     *,
@@ -264,7 +265,7 @@ def _verify_claim(
     artifact_store: ArtifactStore | None,
 ) -> None:
     """Refuse a quote that does not read exactly at its span in the artifact."""
-    text = _artifact_text(store, paper, artifact_store=artifact_store)
+    text = paper_text(store, paper, artifact_store=artifact_store)
     if text is None:
         return
     start, end = claim.quote_offsets
