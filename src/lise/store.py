@@ -1,9 +1,8 @@
-"""``CorpusStore`` protocol and its SQLite implementation (spec §8.2).
+"""Typed corpus storage over the durable kernel connection.
 
-The corpus lives in the shared durable SQLite next to sessions, facts and
-memory: joins with sessions/artifacts stay in one database and an attachment
-commits in one transaction with its audit entry. The protocol is the seam —
-a future backend must not touch calling code.
+Entities are small canonical JSON payloads; links record how evidence bears on
+a hypothesis. Search uses the FTS5 index with a substring fallback for
+databases built without it.
 """
 
 from __future__ import annotations
@@ -11,15 +10,19 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
-import uuid
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Protocol, runtime_checkable
+from typing import Any, Protocol
+from uuid import uuid4
 
 from lise.kernel import LiseStore
 from lise.models import CorpusEntity, EntityKind, ValidationError, canonical_payload
 
-__all__ = ["CorpusStore", "SqliteCorpusStore"]
+__all__ = ["CorpusStore", "Link", "SqliteCorpusStore"]
+
+_COLUMNS = "e.id, e.kind, e.topic_id, e.session_id, e.created_at, e.payload"
+_TOKEN = re.compile(r"\w+")
 
 
 def _now() -> str:
@@ -27,9 +30,33 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
-@runtime_checkable
+def _as_entity(row: sqlite3.Row) -> CorpusEntity:
+    """Turn a corpus row into its typed entity."""
+    payload: dict[str, Any] = json.loads(row["payload"])
+    return CorpusEntity(
+        id=row["id"],
+        kind=row["kind"],
+        topic_id=row["topic_id"],
+        session_id=row["session_id"],
+        created_at=row["created_at"],
+        payload=payload,
+    )
+
+
+@dataclass(frozen=True)
+class Link:
+    """One directed relation between two corpus entities."""
+
+    src_id: str
+    dst_id: str
+    rel: str
+    confidence: float
+    reviewer_id: str
+    created_at: str
+
+
 class CorpusStore(Protocol):
-    """Storage seam for typed corpus entities (spec §8.2)."""
+    """The corpus operations used by the rest of lise."""
 
     def add_entity(
         self,
@@ -38,28 +65,21 @@ class CorpusStore(Protocol):
         *,
         topic_id: str | None = None,
         session_id: str | None = None,
-        step_id: str | None = None,
-    ) -> str:
-        """Store one typed entity; return its id."""
-        ...  # pragma: no cover
+    ) -> str: ...
 
-    def link(self, src_id: str, dst_id: str, rel: str) -> None:
-        """Record a directed relation between two entities."""
-        ...  # pragma: no cover
+    def link(
+        self,
+        src_id: str,
+        dst_id: str,
+        rel: str,
+        *,
+        confidence: float = 1.0,
+        reviewer_id: str = "agent",
+    ) -> None: ...
 
-    def get(self, entity_id: str) -> CorpusEntity | None:
-        """One entity by id, or None when it is not stored."""
-        ...  # pragma: no cover
+    def get(self, entity_id: str) -> CorpusEntity | None: ...
 
-    def update_payload(self, entity_id: str, payload: Mapping[str, Any]) -> None:
-        """Rewrite one entity payload, validated against its kind.
-
-        Raises:
-            ValidationError: The entity does not exist, or the payload does
-                not match the model of its kind or the corpus budget.
-
-        """
-        ...  # pragma: no cover
+    def update_payload(self, entity_id: str, payload: Mapping[str, Any]) -> None: ...
 
     def search(
         self,
@@ -68,65 +88,17 @@ class CorpusStore(Protocol):
         kind: str | None = None,
         topic_id: str | None = None,
         limit: int = 20,
-    ) -> list[CorpusEntity]:
-        """Entities matching ``query``, best match first; empty query: newest first."""
-        ...  # pragma: no cover
+    ) -> list[CorpusEntity]: ...
 
-    def by_topic(self, topic_id: str, *, kind: str | None = None) -> list[CorpusEntity]:
-        """Entities attached to one topic, in insertion order."""
-        ...  # pragma: no cover
+    def by_topic(self, topic_id: str, *, kind: str | None = None) -> list[CorpusEntity]: ...
 
-    def by_session(self, session_id: str) -> list[CorpusEntity]:
-        """Entities attached by one session, in insertion order."""
-        ...  # pragma: no cover
+    def by_session(self, session_id: str) -> list[CorpusEntity]: ...
 
-
-def _entity(row: sqlite3.Row) -> CorpusEntity:
-    return CorpusEntity(
-        id=row["id"],
-        kind=row["kind"],
-        topic_id=row["topic_id"],
-        session_id=row["session_id"],
-        created_at=row["created_at"],
-        payload=json.loads(row["payload"]),
-    )
-
-
-#: Words of a user query: every script's letters and digits, nothing else.
-_FTS_TOKEN_RE = re.compile(r"\w+")
-
-
-def _fts_tokens(query: str) -> list[str]:
-    """Word tokens of a user query, lowercased to match the unicode61 index."""
-    return _FTS_TOKEN_RE.findall(query.lower())
-
-
-def _fts_match(tokens: Sequence[str], operator: str) -> str:
-    """Quote every token and join them, so user punctuation stays plain text."""
-    return f" {operator} ".join(f'"{token}"' for token in tokens)
-
-
-def _filter_clauses(kind: str | None, topic_id: str | None) -> tuple[list[str], list[Any]]:
-    """WHERE fragments and their parameters narrowing a query to kind and topic."""
-    clauses: list[str] = []
-    params: list[Any] = []
-    if kind is not None:
-        clauses.append("e.kind = ?")
-        params.append(kind)
-    if topic_id is not None:
-        clauses.append("e.topic_id = ?")
-        params.append(topic_id)
-    return clauses, params
+    def links_of(self, entity_id: str, *, rel: str | None = None) -> list[Link]: ...
 
 
 class SqliteCorpusStore:
-    """CorpusStore over the shared durable SQLite connection.
-
-    Args:
-        store: The LiseStore whose connection, lock and transactions own
-            the corpus tables.
-
-    """
+    """Store corpus entities and their links through a LiseStore."""
 
     def __init__(self, store: LiseStore) -> None:
         self._store = store
@@ -138,70 +110,85 @@ class SqliteCorpusStore:
         *,
         topic_id: str | None = None,
         session_id: str | None = None,
-        step_id: str | None = None,
     ) -> str:
-        """Validate the payload against its kind and insert the entity.
-
-        Raises:
-            ValidationError: Unknown kind, a payload that does not match its
-                model, or one larger than the corpus budget.
-
-        """
+        """Validate and append one entity; return its generated uuid."""
         body = canonical_payload(kind, payload)
-        entity_id = uuid.uuid4().hex
+        entity_id = uuid4().hex
+        text = json.dumps(body, ensure_ascii=False, sort_keys=True)
         with self._store.write_transaction() as conn:
             conn.execute(
                 "INSERT INTO corpus_entities"
-                " (id, kind, topic_id, session_id, step_id, created_at, payload)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (
-                    entity_id,
-                    kind,
-                    topic_id,
-                    session_id,
-                    step_id,
-                    _now(),
-                    json.dumps(body, ensure_ascii=False, sort_keys=True),
-                ),
+                " (id, kind, topic_id, session_id, created_at, payload) VALUES (?, ?, ?, ?, ?, ?)",
+                (entity_id, kind, topic_id, session_id, _now(), text),
             )
         return entity_id
 
-    def link(self, src_id: str, dst_id: str, rel: str) -> None:
-        """Record a directed relation (claim→paper, hypothesis→claim, ...)."""
-        with self._store.write_transaction() as conn:
-            conn.execute(
-                "INSERT INTO corpus_links (src_id, dst_id, rel) VALUES (?, ?, ?)",
-                (src_id, dst_id, rel),
-            )
-
     def get(self, entity_id: str) -> CorpusEntity | None:
-        """One entity by id, or None when it is not stored."""
+        """Return one entity by id, or None when it is absent."""
         with self._store.locked() as conn:
             row = conn.execute(
-                "SELECT * FROM corpus_entities WHERE id = ?", (entity_id,)
+                f"SELECT {_COLUMNS} FROM corpus_entities AS e WHERE e.id = ?", (entity_id,)
             ).fetchone()
-        return None if row is None else _entity(row)
+        return None if row is None else _as_entity(row)
 
     def update_payload(self, entity_id: str, payload: Mapping[str, Any]) -> None:
-        """Rewrite one entity payload, validated against its kind.
-
-        A hypothesis changes status when its evidence changes; the entity keeps
-        its id, session and topic, so every link to it stays valid.
-
-        Raises:
-            ValidationError: The entity does not exist, or the payload does not
-                match the model of its kind or the corpus budget.
-
-        """
-        entity = self.get(entity_id)
-        if entity is None:
-            raise ValidationError(f"unknown corpus entity {entity_id!r}")
-        body = canonical_payload(entity.kind, payload)
+        """Validate a replacement payload against the stored entity kind."""
         with self._store.write_transaction() as conn:
+            row = conn.execute(
+                "SELECT kind FROM corpus_entities WHERE id = ?", (entity_id,)
+            ).fetchone()
+            if row is None:
+                raise ValidationError(f"unknown corpus entity {entity_id!r}")
+            body = canonical_payload(row["kind"], payload)
             conn.execute(
                 "UPDATE corpus_entities SET payload = ? WHERE id = ?",
                 (json.dumps(body, ensure_ascii=False, sort_keys=True), entity_id),
             )
+
+    def link(
+        self,
+        src_id: str,
+        dst_id: str,
+        rel: str,
+        *,
+        confidence: float = 1.0,
+        reviewer_id: str = "agent",
+    ) -> None:
+        """Insert or update one link. Missing endpoints raise IntegrityError."""
+        with self._store.write_transaction() as conn:
+            conn.execute(
+                "INSERT INTO corpus_links"
+                " (src_id, dst_id, rel, confidence, reviewer_id, created_at)"
+                " VALUES (?, ?, ?, ?, ?, ?)"
+                " ON CONFLICT(src_id, dst_id, rel) DO UPDATE SET"
+                " confidence = excluded.confidence, reviewer_id = excluded.reviewer_id",
+                (src_id, dst_id, rel, confidence, reviewer_id, _now()),
+            )
+
+    def links_of(self, entity_id: str, *, rel: str | None = None) -> list[Link]:
+        """Return the outgoing links of an entity, optionally of one relation."""
+        sql = (
+            "SELECT src_id, dst_id, rel, confidence, reviewer_id, created_at"
+            " FROM corpus_links WHERE src_id = ?"
+        )
+        params: list[Any] = [entity_id]
+        if rel is not None:
+            sql += " AND rel = ?"
+            params.append(rel)
+        sql += " ORDER BY created_at"
+        with self._store.locked() as conn:
+            rows = conn.execute(sql, params).fetchall()
+        return [
+            Link(
+                src_id=row["src_id"],
+                dst_id=row["dst_id"],
+                rel=row["rel"],
+                confidence=row["confidence"],
+                reviewer_id=row["reviewer_id"],
+                created_at=row["created_at"],
+            )
+            for row in rows
+        ]
 
     def search(
         self,
@@ -211,117 +198,92 @@ class SqliteCorpusStore:
         topic_id: str | None = None,
         limit: int = 20,
     ) -> list[CorpusEntity]:
-        """Entities matching ``query``, best match first; empty query: newest first.
+        """Match words with FTS5 (AND, then OR), falling back to substrings."""
+        filters = ""
+        filter_params: list[Any] = []
+        if kind is not None:
+            filters += " AND e.kind = ?"
+            filter_params.append(kind)
+        if topic_id is not None:
+            filters += " AND e.topic_id = ?"
+            filter_params.append(topic_id)
 
-        FTS5 does the matching: the unicode61 tokenizer folds case for every
-        script (SQLite ``lower`` folds ASCII only, so Cyrillic used to miss)
-        and bm25 ranks the rows. A database whose FTS index is missing still
-        answers through the old substring scan instead of failing.
-        """
-        needle = query.strip()
-        if not needle:
-            return [_entity(row) for row in self._newest(kind=kind, topic_id=topic_id, limit=limit)]
-        tokens = _fts_tokens(needle)
+        if not query.strip():
+            sql = (
+                f"SELECT {_COLUMNS} FROM corpus_entities AS e WHERE 1 = 1{filters}"
+                " ORDER BY e.rowid DESC LIMIT ?"
+            )
+            with self._store.locked() as conn:
+                rows = conn.execute(sql, (*filter_params, limit)).fetchall()
+            return [_as_entity(row) for row in rows]
+
+        tokens = _TOKEN.findall(query.lower())
         if not tokens:
-            # Punctuation only: a token index cannot match it, and handing it
-            # to the FTS5 parser would only risk a syntax error.
             return []
-        rows = self._ranked(needle, tokens, kind=kind, topic_id=topic_id, limit=limit)
-        return [_entity(row) for row in rows]
+        quoted = ['"' + token.replace('"', '""') + '"' for token in tokens]
 
-    def _newest(self, *, kind: str | None, topic_id: str | None, limit: int) -> list[sqlite3.Row]:
-        """Every entity, newest first — the behaviour of a blank query."""
-        clauses, params = _filter_clauses(kind, topic_id)
-        sql = "SELECT e.* FROM corpus_entities e"
-        if clauses:
-            sql += " WHERE " + " AND ".join(clauses)
-        sql += " ORDER BY e.rowid DESC LIMIT ?"
-        params.append(max(0, int(limit)))
         with self._store.locked() as conn:
-            return conn.execute(sql, params).fetchall()
+            try:
+                rows = self._match(conn, " AND ".join(quoted), filters, tuple(filter_params), limit)
+                if not rows and len(tokens) > 1:
+                    rows = self._match(
+                        conn, " OR ".join(quoted), filters, tuple(filter_params), limit
+                    )
+            except sqlite3.OperationalError:
+                rows = self._substring(conn, query, filters, tuple(filter_params), limit)
+        return [_as_entity(row) for row in rows]
 
-    def _ranked(
+    def _match(
         self,
-        needle: str,
-        tokens: Sequence[str],
-        *,
-        kind: str | None,
-        topic_id: str | None,
+        conn: sqlite3.Connection,
+        expression: str,
+        filters: str,
+        filter_params: tuple[Any, ...],
         limit: int,
     ) -> list[sqlite3.Row]:
-        """AND the tokens, retry with OR when nothing matches, else scan.
-
-        The substring scan is the fallback for a database whose FTS table is
-        absent (written before the index existed, or an SQLite without FTS5):
-        search degrades to its old behaviour rather than raising.
-        """
-        try:
-            rows = self._search_fts(tokens, "AND", kind=kind, topic_id=topic_id, limit=limit)
-            if not rows and len(tokens) > 1:
-                rows = self._search_fts(tokens, "OR", kind=kind, topic_id=topic_id, limit=limit)
-        except sqlite3.OperationalError:
-            return self._search_substring(needle, kind=kind, topic_id=topic_id, limit=limit)
-        return rows
-
-    def _search_fts(
-        self,
-        tokens: Sequence[str],
-        operator: str,
-        *,
-        kind: str | None,
-        topic_id: str | None,
-        limit: int,
-    ) -> list[sqlite3.Row]:
-        """One FTS5 MATCH query: bm25 ascending, ties to the newest rowid."""
-        clauses, params = _filter_clauses(kind, topic_id)
-        params.insert(0, _fts_match(tokens, operator))
+        """Rank FTS5 matches by bm25, newest row first on a tie."""
         sql = (
-            "SELECT e.* FROM corpus_entities_fts"
-            " JOIN corpus_entities e ON e.rowid = corpus_entities_fts.rowid"
+            f"SELECT {_COLUMNS} FROM corpus_entities_fts"
+            " JOIN corpus_entities AS e ON e.rowid = corpus_entities_fts.rowid"
             " WHERE corpus_entities_fts MATCH ?"
+            f"{filters} ORDER BY bm25(corpus_entities_fts) ASC, e.rowid DESC LIMIT ?"
         )
-        if clauses:
-            sql += " AND " + " AND ".join(clauses)
-        sql += " ORDER BY bm25(corpus_entities_fts), e.rowid DESC LIMIT ?"
-        params.append(max(0, int(limit)))
-        with self._store.locked() as conn:
-            return conn.execute(sql, params).fetchall()
+        return conn.execute(sql, (expression, *filter_params, limit)).fetchall()
 
-    def _search_substring(
+    def _substring(
         self,
-        needle: str,
-        *,
-        kind: str | None,
-        topic_id: str | None,
+        conn: sqlite3.Connection,
+        query: str,
+        filters: str,
+        filter_params: tuple[Any, ...],
         limit: int,
     ) -> list[sqlite3.Row]:
-        """Legacy instr() scan: works without FTS5, but folds ASCII case only."""
-        clauses, params = _filter_clauses(kind, topic_id)
-        clauses.insert(0, "instr(lower(e.payload), lower(?)) > 0")
-        params.insert(0, needle)
-        sql = "SELECT e.* FROM corpus_entities e WHERE " + " AND ".join(clauses)
-        sql += " ORDER BY e.rowid DESC LIMIT ?"
-        params.append(max(0, int(limit)))
-        with self._store.locked() as conn:
-            return conn.execute(sql, params).fetchall()
+        """Plain substring search for databases without the FTS5 index."""
+        sql = (
+            f"SELECT {_COLUMNS} FROM corpus_entities AS e"
+            " WHERE instr(lower(e.payload), lower(?)) > 0"
+            f"{filters} ORDER BY e.rowid DESC LIMIT ?"
+        )
+        return conn.execute(sql, (query, *filter_params, limit)).fetchall()
 
     def by_topic(self, topic_id: str, *, kind: str | None = None) -> list[CorpusEntity]:
-        """Entities attached to one topic, in insertion order."""
-        sql = "SELECT * FROM corpus_entities WHERE topic_id = ?"
+        """Return a topic's entities in insertion order."""
+        sql = f"SELECT {_COLUMNS} FROM corpus_entities AS e WHERE e.topic_id = ?"
         params: list[Any] = [topic_id]
         if kind is not None:
-            sql += " AND kind = ?"
+            sql += " AND e.kind = ?"
             params.append(kind)
-        sql += " ORDER BY rowid"
+        sql += " ORDER BY e.rowid"
         with self._store.locked() as conn:
             rows = conn.execute(sql, params).fetchall()
-        return [_entity(row) for row in rows]
+        return [_as_entity(row) for row in rows]
 
     def by_session(self, session_id: str) -> list[CorpusEntity]:
-        """Entities attached by one session, in insertion order."""
+        """Return a session's entities in insertion order."""
         with self._store.locked() as conn:
             rows = conn.execute(
-                "SELECT * FROM corpus_entities WHERE session_id = ? ORDER BY rowid",
+                f"SELECT {_COLUMNS} FROM corpus_entities AS e WHERE e.session_id = ?"
+                " ORDER BY e.rowid",
                 (session_id,),
             ).fetchall()
-        return [_entity(row) for row in rows]
+        return [_as_entity(row) for row in rows]

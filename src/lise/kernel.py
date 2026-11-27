@@ -1,10 +1,4 @@
-"""SQLite kernel: the durable connection, schema and lock discipline.
-
-One shared connection, guarded by one reentrant lock, is enough for lise: the
-corpus layer is embedded and its writes are serialized. WAL keeps readers from
-blocking the writer, and check_same_thread=False lets the connection be used
-from the threads the host hands work to.
-"""
+"""SQLite kernel: one durable connection, schema migrations and lock discipline."""
 
 from __future__ import annotations
 
@@ -17,9 +11,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
-__all__ = ["SCHEMA_VERSION", "LiseStore", "SqliteKernel"]
+__all__ = ["MIGRATIONS", "SCHEMA_VERSION", "LiseStore", "SchemaError", "SqliteKernel"]
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 1
+
+
+class SchemaError(RuntimeError):
+    """The database schema is incompatible with this version of lise."""
 
 
 def _now() -> str:
@@ -27,106 +25,66 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
-#: Tables that carried the project's former name. Renaming them keeps a database
-#: created before the rename readable; the step is skipped once it has run.
-_LEGACY_TABLES: tuple[tuple[str, str], ...] = (("atlas_runs", "lise_runs"),)
-
-
-def _migrate_legacy_tables(conn: sqlite3.Connection) -> None:
-    """Rename tables left behind by the former project name (idempotent)."""
-    for old, new in _LEGACY_TABLES:
-        exists = conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (old,)
-        ).fetchone()
-        if exists is None:
-            continue
-        taken = conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (new,)
-        ).fetchone()
-        if taken is None:
-            conn.execute(f"ALTER TABLE {old} RENAME TO {new}")
-
-
-# The corpus tables and the FTS5 index/triggers are copied verbatim (apart from
-# the column comments) from the Loom project (see NOTICE). The other
-# tables are trimmed to what lise needs. Every statement
-# is idempotent, so reopening a database is just another init.
-_SCHEMA: tuple[str, ...] = (
-    # -- audit / explore facts / run registry -------------------------------
+# Every statement is idempotent, so opening a database twice is a no-op. The
+# corpus tables and the FTS5 index/triggers follow the external-content layout:
+# FTS5 keys on an integer rowid, while entity ids are TEXT uuids.
+V1_STATEMENTS: tuple[str, ...] = (
+    """CREATE TABLE IF NOT EXISTS schema_meta (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  version INTEGER NOT NULL
+)""",
     """CREATE TABLE IF NOT EXISTS audit (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  actor TEXT,
-  action TEXT,
+  actor TEXT NOT NULL,
+  action TEXT NOT NULL,
   session_id TEXT,
-  detail TEXT,
+  detail TEXT NOT NULL,
   created_at TEXT NOT NULL
 )""",
     """CREATE TABLE IF NOT EXISTS session_facts (
   session_id TEXT NOT NULL,
   kind TEXT NOT NULL,
-  revision INTEGER NOT NULL,   -- append-only: (session_id, kind, revision)
+  revision INTEGER NOT NULL,
   payload TEXT NOT NULL,
   created_at TEXT NOT NULL,
   PRIMARY KEY (session_id, kind, revision)
 )""",
-    """CREATE TABLE IF NOT EXISTS lise_runs (
-  run_id TEXT PRIMARY KEY,
-  session_id TEXT NOT NULL,
+    """CREATE TABLE IF NOT EXISTS corpus_topics (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  question TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL
 )""",
-    """CREATE TABLE IF NOT EXISTS schema_version (
-  id INTEGER PRIMARY KEY CHECK (id = 1),
-  version INTEGER NOT NULL
-)""",
-    # -- corpus tables (derived from Loom, Apache-2.0) -----------------------
-    # Typed research corpus: metadata rows only. The payload is a small typed
-    # JSON body; bulk data lives on disk and only its path + sha256 enters.
     """CREATE TABLE IF NOT EXISTS corpus_entities (
   id TEXT PRIMARY KEY,
   kind TEXT NOT NULL,
   topic_id TEXT,
   session_id TEXT,
-  step_id TEXT,
   created_at TEXT NOT NULL,
   payload TEXT NOT NULL
 )""",
     "CREATE INDEX IF NOT EXISTS idx_corpus_entities_topic ON corpus_entities (topic_id)",
     "CREATE INDEX IF NOT EXISTS idx_corpus_entities_session ON corpus_entities (session_id)",
     "CREATE INDEX IF NOT EXISTS idx_corpus_entities_kind ON corpus_entities (kind)",
-    # Directed relations between entities: claim->paper, hypothesis->claim, ...
     """CREATE TABLE IF NOT EXISTS corpus_links (
-  src_id TEXT NOT NULL,
-  dst_id TEXT NOT NULL,
+  src_id TEXT NOT NULL REFERENCES corpus_entities(id),
+  dst_id TEXT NOT NULL REFERENCES corpus_entities(id),
   rel TEXT NOT NULL,
+  confidence REAL NOT NULL DEFAULT 1.0 CHECK (confidence >= 0.0 AND confidence <= 1.0),
+  reviewer_id TEXT NOT NULL DEFAULT 'agent',
+  created_at TEXT NOT NULL,
   PRIMARY KEY (src_id, dst_id, rel)
 )""",
-    """CREATE TABLE IF NOT EXISTS corpus_topics (
-  id TEXT PRIMARY KEY,
-  title TEXT NOT NULL,
-  question TEXT NOT NULL DEFAULT '',
+    """CREATE TABLE IF NOT EXISTS corpus_hypothesis_versions (
+  hypothesis_id TEXT NOT NULL REFERENCES corpus_entities(id),
+  version INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  note TEXT,
+  evidence_count INTEGER NOT NULL DEFAULT 0,
+  actor TEXT NOT NULL,
   created_at TEXT NOT NULL,
-  -- The last attachment summary of a session in this topic (spec 8.4).
-  summary TEXT NOT NULL DEFAULT ''
+  PRIMARY KEY (hypothesis_id, version)
 )""",
-    # Promotion proposals: a pending row never touches the filesystem.
-    """CREATE TABLE IF NOT EXISTS corpus_promotions (
-  id TEXT PRIMARY KEY,
-  algorithm_id TEXT NOT NULL,
-  session_id TEXT,
-  target TEXT NOT NULL,           -- skill | pipeline
-  status TEXT NOT NULL,           -- pending | approved
-  slug TEXT NOT NULL,
-  payload TEXT NOT NULL,          -- JSON proposal (target_path, sha256, ...)
-  created_at TEXT NOT NULL,
-  approved_at TEXT,
-  approved_by TEXT
-)""",
-    "CREATE INDEX IF NOT EXISTS idx_corpus_promotions_algorithm ON corpus_promotions (algorithm_id)",
-    # -- FTS5 index over the corpus payloads --------------------------------
-    # FTS5 over corpus payloads. corpus_entities.id is a TEXT uuid while an
-    # external-content FTS5 table keys on an INTEGER rowid: the index follows
-    # the implicit rowid of the table instead. unicode61 folds case for every
-    # script, which SQLite lower() does not.
     """CREATE VIRTUAL TABLE IF NOT EXISTS corpus_entities_fts USING fts5(
   payload,
   content='corpus_entities',
@@ -137,15 +95,15 @@ _SCHEMA: tuple[str, ...] = (
   INSERT INTO corpus_entities_fts(rowid, payload) VALUES (new.rowid, new.payload);
 END""",
     """CREATE TRIGGER IF NOT EXISTS corpus_entities_ad AFTER DELETE ON corpus_entities BEGIN
-  INSERT INTO corpus_entities_fts(corpus_entities_fts, rowid, payload)
-  VALUES('delete', old.rowid, old.payload);
+  INSERT INTO corpus_entities_fts(corpus_entities_fts, rowid, payload) VALUES('delete', old.rowid, old.payload);
 END""",
     """CREATE TRIGGER IF NOT EXISTS corpus_entities_au AFTER UPDATE ON corpus_entities BEGIN
-  INSERT INTO corpus_entities_fts(corpus_entities_fts, rowid, payload)
-  VALUES('delete', old.rowid, old.payload);
+  INSERT INTO corpus_entities_fts(corpus_entities_fts, rowid, payload) VALUES('delete', old.rowid, old.payload);
   INSERT INTO corpus_entities_fts(rowid, payload) VALUES (new.rowid, new.payload);
 END""",
 )
+
+MIGRATIONS: dict[int, tuple[str, ...]] = {1: V1_STATEMENTS}
 
 
 class LiseStore(Protocol):
@@ -159,45 +117,75 @@ class LiseStore(Protocol):
 
     def set_fact(self, session_id: str, kind: str, payload: Mapping[str, Any]) -> None: ...
 
+    def get_fact(self, session_id: str, kind: str) -> dict[str, Any] | None: ...
+
 
 class SqliteKernel:
     """One SQLite connection guarded by one reentrant lock.
 
-    locked() yields it for reads; write_transaction() takes BEGIN IMMEDIATE
-    and commits/rolls back exactly once for the outermost block. Nested write
-    blocks use SAVEPOINTs, so a service can compose corpus writes and audit
-    events without one inner failure discarding the outer work.
+    locked() yields the shared connection for reads; write_transaction() takes
+    BEGIN IMMEDIATE and commits or rolls back exactly once for the outermost
+    block. Nested blocks use SAVEPOINTs so an inner failure can be caught
+    without discarding the work of the outer block.
     """
 
     def __init__(self, db_path: str | Path) -> None:
         self._lock = threading.RLock()
         self._conn = sqlite3.connect(str(db_path), check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
-        self._tx_depth = 0
+        self._depth = 0
         with self._lock:
             self._conn.execute("PRAGMA foreign_keys=ON")
             self._conn.execute("PRAGMA journal_mode=WAL")
-            self._init_schema()
+            self._conn.execute("PRAGMA busy_timeout=5000")
+            self._migrate()
 
-    def _init_schema(self) -> None:
-        """Create all tables, indexes and the FTS5 index (idempotent on reopen)."""
+    def _migrate(self) -> None:
+        """Bring the database to SCHEMA_VERSION inside a single transaction."""
         with self.write_transaction() as conn:
-            _migrate_legacy_tables(conn)
-            for statement in _SCHEMA:
-                conn.execute(statement)
-            # An existing database may carry corpus rows added before the index
-            # existed; a rebuild keeps the external-content index in sync.
-            conn.execute("INSERT INTO corpus_entities_fts(corpus_entities_fts) VALUES('rebuild')")
+            legacy = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_version'"
+            ).fetchone()
+            if legacy is not None:
+                raise SchemaError(
+                    "incompatible lise 0.1 database: the old schema_version table is present; "
+                    "start a new database or export the old one before migrating"
+                )
+
+            table = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_meta'"
+            ).fetchone()
+            if table is None:
+                current = 0
+            else:
+                row = conn.execute("SELECT version FROM schema_meta WHERE id = 1").fetchone()
+                current = int(row["version"]) if row is not None else 0
+            if current > SCHEMA_VERSION:
+                raise SchemaError(
+                    f"database schema version {current} is newer than this package "
+                    f"(supports {SCHEMA_VERSION})"
+                )
+
+            for version in range(current + 1, SCHEMA_VERSION + 1):
+                for statement in MIGRATIONS[version]:
+                    conn.execute(statement)
             conn.execute(
-                "INSERT INTO schema_version (id, version) VALUES (1, ?)"
+                "INSERT INTO schema_meta (id, version) VALUES (1, ?)"
                 " ON CONFLICT(id) DO UPDATE SET version = excluded.version",
                 (SCHEMA_VERSION,),
             )
+            conn.execute("INSERT INTO corpus_entities_fts(corpus_entities_fts) VALUES('rebuild')")
 
     @property
     def schema_version(self) -> int:
+        """The version recorded in schema_meta, or 0 when the table is absent."""
         with self.locked() as conn:
-            row = conn.execute("SELECT version FROM schema_version WHERE id = 1").fetchone()
+            table = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_meta'"
+            ).fetchone()
+            if table is None:
+                return 0
+            row = conn.execute("SELECT version FROM schema_meta WHERE id = 1").fetchone()
         return int(row["version"]) if row is not None else 0
 
     @contextlib.contextmanager
@@ -208,18 +196,11 @@ class SqliteKernel:
 
     @contextlib.contextmanager
     def write_transaction(self) -> Iterator[sqlite3.Connection]:
-        """Run one serialized write transaction and yield the connection.
-
-        The outermost block takes BEGIN IMMEDIATE and commits (or rolls back)
-        exactly once. A nested block uses a SAVEPOINT, so an inner failure can
-        be rolled back and caught without discarding already-applied outer
-        work. A transaction left open by an earlier failed writer is rolled
-        back first: it must never be committed by an unrelated later write.
-        """
+        """Serialize one write transaction, with SAVEPOINTs for nested blocks."""
         with self._lock:
-            if self._tx_depth > 0:
-                self._tx_depth += 1
-                savepoint = f"lise_sp_{self._tx_depth}"
+            if self._depth > 0:
+                self._depth += 1
+                savepoint = f"lise_sp_{self._depth}"
                 self._conn.execute(f"SAVEPOINT {savepoint}")
                 try:
                     yield self._conn
@@ -227,19 +208,21 @@ class SqliteKernel:
                     with contextlib.suppress(sqlite3.Error):
                         self._conn.execute(f"ROLLBACK TO {savepoint}")
                         self._conn.execute(f"RELEASE {savepoint}")
-                    self._tx_depth -= 1
+                    self._depth -= 1
                     raise
                 else:
                     try:
                         self._conn.execute(f"RELEASE {savepoint}")
                     finally:
-                        self._tx_depth -= 1
+                        self._depth -= 1
                 return
 
+            # A transaction left open by an earlier failure must never be
+            # committed by an unrelated later writer.
             if self._conn.in_transaction:
                 self._conn.rollback()
             self._conn.execute("BEGIN IMMEDIATE")
-            self._tx_depth = 1
+            self._depth = 1
             try:
                 yield self._conn
                 self._conn.commit()
@@ -247,10 +230,10 @@ class SqliteKernel:
                 self._conn.rollback()
                 raise
             finally:
-                self._tx_depth = 0
+                self._depth = 0
 
     def add_audit(self, actor: str, action: str, session_id: str | None, detail: str) -> None:
-        """Append one attributed human action to the journal."""
+        """Append one attributed action to the audit journal."""
         with self.write_transaction() as conn:
             conn.execute(
                 "INSERT INTO audit (actor, action, session_id, detail, created_at)"
@@ -259,12 +242,7 @@ class SqliteKernel:
             )
 
     def set_fact(self, session_id: str, kind: str, payload: Mapping[str, Any]) -> None:
-        """Append a new revision of one explore fact.
-
-        Facts are append-only: a second write for the same kind keeps the
-        previous value as an earlier revision. The payload is stored as
-        canonical JSON text; facts are small (profile, decision, digest).
-        """
+        """Append a new revision of one session fact; older revisions stay."""
         text = json.dumps(payload, ensure_ascii=False, sort_keys=True)
         with self.write_transaction() as conn:
             conn.execute(
@@ -282,9 +260,13 @@ class SqliteKernel:
                 " ORDER BY revision DESC LIMIT 1",
                 (session_id, kind),
             ).fetchone()
-        return None if row is None else json.loads(row["payload"])
+        payload: dict[str, Any] | None = None
+        if row is not None:
+            payload = json.loads(row["payload"])
+        return payload
 
     def close(self) -> None:
+        """Close the shared connection."""
         with self._lock:
             self._conn.close()
 

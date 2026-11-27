@@ -1,91 +1,178 @@
-"""The command line over a real database: init, list, export, audit."""
+"""Tests for the lise command-line interface on a real SQLite database."""
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
+import pytest
+
+from lise import __version__
 from lise.cli import main
-from lise.kernel import SqliteKernel
-from lise.models import Claim
-from lise.service import attach_claim, attach_entity
+from lise.kernel import SCHEMA_VERSION, SqliteKernel
+from lise.models import Claim, Paper
+from lise.service import (
+    add_evidence,
+    attach_claim,
+    attach_paper,
+    create_hypothesis,
+    update_hypothesis,
+)
+from lise.topics import create_topic, set_session_topic
 
 
-def _seeded(db: Path) -> None:
-    """A database with one paper, one claim and one topic."""
-    with SqliteKernel(db) as kernel:
-        paper = attach_entity(
-            kernel,
-            "paper",
-            {
-                "title": "Suberin and drought",
-                "authors": ["A. Author"],
-                "year": 2026,
-                "abstract": "",
-                "pmid": "12345678",
-            },
-            session_id="s1",
-        )
-        attach_claim(
-            kernel,
-            Claim(
-                text="Suberin rises under drought",
-                paper_id=paper,
-                locator="section:Results#p1",
-                quote="suberin rose",
-            ),
-            session_id="s1",
-        )
+def _paper(title: str = "Study", pmid: str = "1") -> Paper:
+    """A valid paper for the tests."""
+    return Paper(title=title, authors=("Ada",), year=2024, pmid=pmid)
 
 
-def test_init_reports_the_schema_version(tmp_path: Path, capsys) -> None:
-    db = tmp_path / "lise.db"
+def _claim(paper_id: str) -> Claim:
+    """A valid claim quoting the first sentence of a source."""
+    quote = "The result is clear."
+    return Claim(
+        text=quote,
+        paper_id=paper_id,
+        locator="p. 1",
+        quote=quote,
+        quote_offsets=(0, len(quote)),
+    )
+
+
+def test_init_prints_version(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    db = tmp_path / "cli.db"
     assert main(["init", "--db", str(db)]) == 0
     out = capsys.readouterr().out
-    assert "schema v" in out
-    assert db.exists()
+    assert f"lise {__version__}: {db} (schema v{SCHEMA_VERSION})" in out
 
 
-def test_list_shows_the_attached_entities(tmp_path: Path, capsys) -> None:
-    db = tmp_path / "lise.db"
-    _seeded(db)
+def test_topics_prints_topic_and_counts(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db) as kernel:
+        topic = create_topic(kernel, "My topic", "Question?")
+        set_session_topic(kernel, "s1", topic.id)
+        paper_id = attach_paper(kernel, _paper(), session_id="s1", topic_id=topic.id)
+        attach_claim(kernel, _claim(paper_id), session_id="s1", topic_id=topic.id)
+    assert main(["topics", "--db", str(db)]) == 0
+    out = capsys.readouterr().out
+    assert topic.id[:12] in out
+    assert "My topic" in out
+    assert "papers=1" in out
+    assert "claims=1" in out
+
+
+def test_topics_empty_database(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db):
+        pass
+    assert main(["topics", "--db", str(db)]) == 0
+    assert capsys.readouterr().out.strip() == "no topics yet"
+
+
+def test_list_prints_rows_and_empty(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db):
+        pass
     assert main(["list", "--db", str(db)]) == 0
+    assert capsys.readouterr().out.strip() == "no entities"
+
+    with SqliteKernel(db) as kernel:
+        paper_id = attach_paper(kernel, _paper(), session_id="s1")
+    assert main(["list", "--db", str(db), "--session", "s1"]) == 0
     out = capsys.readouterr().out
     assert "paper" in out
-    assert "claim" in out
-    assert "Suberin and drought" in out
+    assert paper_id[:12] in out
+    assert "Study" in out
 
 
-def test_show_prints_one_entity_as_json(tmp_path: Path, capsys) -> None:
-    db = tmp_path / "lise.db"
-    _seeded(db)
-    with SqliteKernel(db) as kernel, kernel.locked() as conn:
-        entity_id = conn.execute(
-            "SELECT id FROM corpus_entities WHERE kind = ?", ("paper",)
-        ).fetchone()["id"]
-    assert main(["show", "--db", str(db), entity_id]) == 0
-    out = capsys.readouterr().out
-    assert '"kind": "paper"' in out
+def test_show_prints_json_with_links(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db) as kernel:
+        paper_id = attach_paper(kernel, _paper(), session_id="s1")
+        claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+    assert main(["show", "--db", str(db), claim_id]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["id"] == claim_id
+    assert report["kind"] == "claim"
+    assert report["payload"]["paper_id"] == paper_id
+    assert any(link["dst_id"] == paper_id for link in report["links"])
+
+    assert main(["show", "--db", str(db), "nope"]) == 1
+    assert "unknown entity: nope" in capsys.readouterr().err
 
 
-def test_bibtex_exports_the_papers(tmp_path: Path, capsys) -> None:
-    db = tmp_path / "lise.db"
-    _seeded(db)
-    assert main(["bibtex", "--db", str(db)]) == 0
-    out = capsys.readouterr().out
-    assert "@article{pmid12345678" in out
-    assert "Suberin and drought" in out
+def test_bibtex_out_writes_file(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db) as kernel:
+        topic = create_topic(kernel, "T", "Q")
+        set_session_topic(kernel, "s1", topic.id)
+        attach_paper(kernel, _paper(pmid="77"), session_id="s1", topic_id=topic.id)
+    out_path = tmp_path / "refs.bib"
+    assert main(["bibtex", "--db", str(db), "--topic", topic.id, "--out", str(out_path)]) == 0
+    assert "wrote 1 entries to" in capsys.readouterr().out
+    assert "@article{pmid77," in out_path.read_text(encoding="utf-8")
+
+    assert main(["bibtex", "--db", str(db), "--session", "missing"]) == 1
+    assert "no papers in scope" in capsys.readouterr().err
 
 
-def test_audit_shows_the_attachments(tmp_path: Path, capsys) -> None:
-    db = tmp_path / "lise.db"
-    _seeded(db)
+def test_bibtex_limit_writes_one_entry(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db) as kernel:
+        topic = create_topic(kernel, "T", "Q")
+        attach_paper(kernel, _paper(title="First", pmid="1"), session_id="s1", topic_id=topic.id)
+        attach_paper(kernel, _paper(title="Second", pmid="2"), session_id="s1", topic_id=topic.id)
+    out_path = tmp_path / "limited.bib"
+    assert (
+        main(
+            ["bibtex", "--db", str(db), "--topic", topic.id, "--limit", "1", "--out", str(out_path)]
+        )
+        == 0
+    )
+    assert "wrote 1 entries to" in capsys.readouterr().out
+    assert out_path.read_text(encoding="utf-8").count("@article{") == 1
+
+
+def test_audit_prints_row(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db) as kernel:
+        kernel.add_audit("agent", "test.action", None, "did something")
     assert main(["audit", "--db", str(db)]) == 0
     out = capsys.readouterr().out
-    assert "corpus.attach" in out
+    assert "test.action" in out
+    assert "did something" in out
 
 
-def test_unknown_entity_is_a_nonzero_exit(tmp_path: Path, capsys) -> None:
-    db = tmp_path / "lise.db"
-    _seeded(db)
-    assert main(["show", "--db", str(db), "nope"]) == 1
-    assert "unknown entity" in capsys.readouterr().err
+def test_check_returns_one_without_evidence(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db) as kernel:
+        hypothesis_id = create_hypothesis(kernel, "A hypothesis", session_id="s1")
+    assert main(["check", "--db", str(db), hypothesis_id]) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["ok"] is False
+
+
+def test_check_returns_zero_with_supported_chain(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db) as kernel:
+        paper_id = attach_paper(kernel, _paper(), session_id="s1")
+        claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+        hypothesis_id = create_hypothesis(kernel, "A hypothesis", session_id="s1")
+        add_evidence(kernel, hypothesis_id, claim_id, relation="supports", session_id="s1")
+        update_hypothesis(kernel, hypothesis_id, status="supported", session_id="s1")
+    assert main(["check", "--db", str(db), hypothesis_id]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["ok"] is True
+
+
+def test_check_unknown_hypothesis_returns_one(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db):
+        pass
+    assert main(["check", "--db", str(db), "nope"]) == 1
+    assert "unknown hypothesis: nope" in capsys.readouterr().err

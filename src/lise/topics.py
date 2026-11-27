@@ -1,23 +1,17 @@
-"""Research topics: a durable thread over sessions and their corpus (spec §4.1).
+"""Research topics as a durable thread across sessions.
 
-A topic is the stable shell around a series of sessions on one question: its
-name, its question and the corpus accumulated so far. The topic's corpus is
-the union of the corpora of its sessions plus the entities attached to the
-topic directly, so an insight found in one session is visible in the next.
-
-A topic is optional: a one-off session keeps working without one, and the
-session→topic link is an append-only session fact (``topic_id``), not a
-column — moving a session to another topic keeps the previous link readable.
+A topic owns entities of its own and also gathers the corpus of every session
+whose latest topic fact points at it. The binding is append-only: rebinding a
+session writes a new fact revision rather than editing the old one.
 """
 
 from __future__ import annotations
 
 import json
-import sqlite3
-import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
+from uuid import uuid4
 
 from lise.kernel import LiseStore
 from lise.models import CorpusEntity
@@ -31,33 +25,34 @@ __all__ = [
     "get_topic",
     "list_topics",
     "set_session_topic",
-    "set_topic_summary",
     "topic_corpus",
 ]
 
-#: Session fact kind that links a session to its topic (spec §4.1).
 FACT_TOPIC = "topic_id"
-
-#: Corpus kinds the topic counters expose (spec §4.1 home) and their names.
-COUNTER_KINDS: dict[str, str] = {
+COUNTER_KINDS = {
     "paper": "papers",
     "claim": "claims",
-    "algorithm": "algorithms",
+    "method": "methods",
     "hypothesis": "hypotheses",
 }
+
+_LATEST_FACTS = (
+    "SELECT session_id, payload FROM session_facts AS f"
+    " WHERE f.kind = ? AND f.revision = ("
+    " SELECT MAX(g.revision) FROM session_facts AS g"
+    " WHERE g.session_id = f.session_id AND g.kind = f.kind"
+    " )"
+)
 
 
 @dataclass(frozen=True)
 class Topic:
-    """One research thread: what it is called, what it asks, when it started."""
+    """One durable research thread."""
 
     id: str
     title: str
     question: str
     created_at: str
-    #: The last attachment summary a session of this topic recorded (spec §8.4);
-    #: empty until a session in the topic closes.
-    summary: str = ""
 
 
 def _now() -> str:
@@ -65,62 +60,28 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
-def _fact_payload(text: str) -> dict[str, Any]:
-    """Decode a stored fact payload; a hand-edited row never breaks a read."""
-    try:
-        value = json.loads(text)
-    except json.JSONDecodeError:
-        return {}
-    return value if isinstance(value, dict) else {}
-
-
-def _topic_session_ids(conn: sqlite3.Connection, topic_id: str) -> list[str]:
-    """Sessions whose latest ``topic_id`` fact names the topic, oldest link first."""
-    rows = conn.execute(
-        "SELECT fact.session_id AS session_id, fact.payload AS payload"
-        " FROM session_facts AS fact"
-        " WHERE fact.kind = ?"
-        "   AND fact.revision = (SELECT MAX(latest.revision)"
-        "                        FROM session_facts AS latest"
-        "                        WHERE latest.session_id = fact.session_id"
-        "                          AND latest.kind = fact.kind)"
-        " ORDER BY fact.created_at, fact.session_id",
-        (FACT_TOPIC,),
-    ).fetchall()
-    return [
-        str(row["session_id"])
-        for row in rows
-        if _fact_payload(row["payload"]).get("topic_id") == topic_id
-    ]
-
-
-def _topic_counts(conn: sqlite3.Connection, topic_id: str) -> dict[str, int]:
-    """Accumulated corpus of a topic by kind (the home counters, spec §4.1)."""
-    session_ids = _topic_session_ids(conn, topic_id)
-    sql = "SELECT kind, COUNT(*) AS total FROM corpus_entities WHERE topic_id = ?"
-    params: list[Any] = [topic_id]
-    if session_ids:
-        sql += f" OR session_id IN ({', '.join('?' for _ in session_ids)})"
-        params.extend(session_ids)
-    sql += " GROUP BY kind"
-    totals = {row["kind"]: int(row["total"]) for row in conn.execute(sql, params)}
-    return {counter: totals.get(kind, 0) for kind, counter in COUNTER_KINDS.items()}
+def _topic_sessions(store: LiseStore) -> dict[str, list[str]]:
+    """Group sessions by the topic named in their latest topic fact."""
+    with store.locked() as conn:
+        rows = conn.execute(_LATEST_FACTS, (FACT_TOPIC,)).fetchall()
+    sessions: dict[str, list[str]] = {}
+    for row in rows:
+        payload = json.loads(row["payload"])
+        topic_id = payload.get("topic_id")
+        if isinstance(topic_id, str):
+            sessions.setdefault(topic_id, []).append(str(row["session_id"]))
+    return sessions
 
 
 def create_topic(store: LiseStore, title: str, question: str = "") -> Topic:
-    """Create a research topic and return it.
-
-    Raises:
-        ValueError: The title is blank (a nameless thread could not be listed).
-
-    """
+    """Create one topic with a non-empty title."""
     clean_title = title.strip()
     if not clean_title:
-        raise ValueError("a topic needs a non-empty title")
+        raise ValueError("topic title must not be empty")
     topic = Topic(
-        id=uuid.uuid4().hex,
+        id=uuid4().hex,
         title=clean_title,
-        question=question.strip(),
+        question=question,
         created_at=_now(),
     )
     with store.write_transaction() as conn:
@@ -128,14 +89,15 @@ def create_topic(store: LiseStore, title: str, question: str = "") -> Topic:
             "INSERT INTO corpus_topics (id, title, question, created_at) VALUES (?, ?, ?, ?)",
             (topic.id, topic.title, topic.question, topic.created_at),
         )
+        store.add_audit("agent", "create_topic", None, f"topic {topic.id}")
     return topic
 
 
 def get_topic(store: LiseStore, topic_id: str) -> Topic | None:
-    """One topic by id, or None when it was never created."""
+    """Return one topic by id, or None when it is absent."""
     with store.locked() as conn:
         row = conn.execute(
-            "SELECT id, title, question, created_at, summary FROM corpus_topics WHERE id = ?",
+            "SELECT id, title, question, created_at FROM corpus_topics WHERE id = ?",
             (topic_id,),
         ).fetchone()
     if row is None:
@@ -145,68 +107,55 @@ def get_topic(store: LiseStore, topic_id: str) -> Topic | None:
         title=row["title"],
         question=row["question"],
         created_at=row["created_at"],
-        summary=str(row["summary"] or ""),
     )
 
 
-def set_topic_summary(store: LiseStore, topic_id: str, summary: str) -> None:
-    """Store the closing attachment summary of one of the topic's sessions (§8.4).
-
-    The topic keeps the latest summary its sessions recorded: the corpus is
-    already the union of their entities, so the summary is the readable half of
-    "nothing is lost" rather than a second copy of the attachments.
-    """
-    with store.write_transaction() as conn:
-        conn.execute(
-            "UPDATE corpus_topics SET summary = ? WHERE id = ?",
-            (summary, topic_id),
-        )
-
-
 def set_session_topic(store: LiseStore, session_id: str, topic_id: str) -> None:
-    """Point a session at a topic through the append-only ``topic_id`` fact.
-
-    Raises:
-        ValueError: The topic does not exist.
-
-    """
-    if get_topic(store, topic_id) is None:
-        raise ValueError(f"unknown topic: {topic_id}")
-    store.set_fact(session_id, FACT_TOPIC, {"topic_id": topic_id})
+    """Bind a session to a known topic with a new fact revision."""
+    with store.write_transaction() as conn:
+        row = conn.execute("SELECT 1 FROM corpus_topics WHERE id = ?", (topic_id,)).fetchone()
+        if row is None:
+            raise ValueError(f"unknown topic {topic_id!r}")
+        store.set_fact(session_id, FACT_TOPIC, {"topic_id": topic_id})
 
 
 def topic_corpus(corpus: CorpusStore, store: LiseStore, topic_id: str) -> list[CorpusEntity]:
-    """The accumulated corpus of a topic, oldest entity first.
-
-    The union of the corpora of the sessions attached to the topic and the
-    entities attached to the topic directly; an entity that is both belongs to
-    the topic once.
-    """
-    entities: dict[str, CorpusEntity] = {}
-    with store.locked() as conn:
-        session_ids = _topic_session_ids(conn, topic_id)
-    for session_id in session_ids:
+    """Merge the topic's entities with those of its sessions, without duplicates."""
+    found: dict[str, CorpusEntity] = {}
+    for session_id in _topic_sessions(store).get(topic_id, []):
         for entity in corpus.by_session(session_id):
-            entities.setdefault(entity.id, entity)
+            found[entity.id] = entity
     for entity in corpus.by_topic(topic_id):
-        entities.setdefault(entity.id, entity)
-    return sorted(entities.values(), key=lambda entity: entity.created_at)
+        found[entity.id] = entity
+    return sorted(found.values(), key=lambda entity: (entity.created_at, entity.id))
 
 
 def list_topics(store: LiseStore) -> list[dict[str, Any]]:
-    """Every topic, oldest first, with the entity counts of its corpus by kind."""
+    """List every topic with its per-kind entity counts."""
+    sessions = _topic_sessions(store)
     with store.locked() as conn:
         rows = conn.execute(
-            "SELECT id, title, question, created_at, summary FROM corpus_topics ORDER BY rowid"
+            "SELECT id, title, question, created_at FROM corpus_topics ORDER BY created_at, id"
         ).fetchall()
-        return [
-            {
+        result: list[dict[str, Any]] = []
+        for row in rows:
+            entry: dict[str, Any] = {
                 "id": row["id"],
                 "title": row["title"],
                 "question": row["question"],
                 "created_at": row["created_at"],
-                "summary": str(row["summary"] or ""),
-                "counts": _topic_counts(conn, row["id"]),
             }
-            for row in rows
-        ]
+            entry.update({name: 0 for name in COUNTER_KINDS.values()})
+            params: list[Any] = [row["id"]]
+            sql = "SELECT kind, COUNT(*) AS n FROM corpus_entities WHERE topic_id = ?"
+            bound = sessions.get(row["id"], [])
+            if bound:
+                sql += f" OR session_id IN ({', '.join('?' for _ in bound)})"
+                params.extend(bound)
+            sql += " GROUP BY kind"
+            for count in conn.execute(sql, params).fetchall():
+                name = COUNTER_KINDS.get(count["kind"])
+                if name is not None:
+                    entry[name] = int(count["n"])
+            result.append(entry)
+    return result

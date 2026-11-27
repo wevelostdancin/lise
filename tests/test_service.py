@@ -1,205 +1,379 @@
-"""Provenance-checked corpus attachments (spec §8.1, §8.4).
-
-A claim about the world is never stored without its paper and locator, an
-algorithm always names the artifact it came from, and an experiment note's
-numbers always point at the run or artifact that produced them. Entity, link,
-audit entry and session fact land in one transaction.
-"""
+"""Tests for the provenance-checked service layer."""
 
 from __future__ import annotations
 
+from dataclasses import asdict, replace
+
 import pytest
 
-from lise.kernel import SqliteKernel
-from lise.models import Algorithm, Claim, ExperimentNote, ValidationError
-from lise.service import attach_algorithm, attach_claim, attach_experiment_note
+from lise.kernel import LiseStore, SqliteKernel
+from lise.models import Claim, Method, Paper, ValidationError, canonical_payload
+from lise.service import (
+    add_evidence,
+    attach_claim,
+    attach_method,
+    attach_paper,
+    citecheck,
+    create_hypothesis,
+    evidence_of,
+    hypothesis_history,
+    list_entities,
+    update_hypothesis,
+)
 from lise.store import SqliteCorpusStore
 
+_QUOTE = "ROCK inhibition raised phagocytosis"
 
-def _paper_id(store: SqliteCorpusStore) -> str:
-    return store.add_entity(
-        "paper",
-        {
-            "title": "Single-cell RNA-seq of maize roots",
-            "authors": ["Li, Q."],
-            "year": 2024,
-            "abstract": "We profile root cells across a drought time course.",
-            "pmid": "12345678",
-            "doi": "10.1000/xyz",
-            "source": "pubmed",
-        },
-        session_id="s1",
+
+def _paper(title: str = "Paper", *, retracted: bool = False) -> Paper:
+    return Paper(
+        title=title,
+        authors=("Doe J",),
+        year=2026,
+        pmid="12345678",
+        is_retracted=retracted,
+        retraction_checked_at="2026-01-01T00:00:00Z" if retracted else None,
     )
 
 
 def _claim(paper_id: str) -> Claim:
     return Claim(
-        text="Maize roots induce suberin biosynthesis under drought",
+        text="ROCK inhibition raises phagocytosis",
         paper_id=paper_id,
-        locator="section:Results#p3",
-        quote="suberin biosynthesis genes were induced 4-fold",
+        locator="p.3:fig2",
+        quote=_QUOTE,
+        quote_offsets=(812, 812 + len(_QUOTE)),
     )
 
 
-def test_attach_claim_requires_source_and_locator(
-    kernel: SqliteKernel, store: SqliteCorpusStore
-) -> None:
-    paper_id = _paper_id(store)
-
-    with pytest.raises(ValidationError):
-        attach_claim(
-            kernel,
-            Claim(text="unsourced", paper_id="", locator="section:Methods#p1", quote="q"),
-            session_id="s1",
-        )
-    with pytest.raises(ValidationError):
-        attach_claim(
-            kernel,
-            Claim(text="unlocated", paper_id=paper_id, locator="", quote="q"),
-            session_id="s1",
-        )
-
-    assert [entity.id for entity in store.by_session("s1")] == [paper_id]
-    assert kernel.get_fact("s1", "corpus_attach") is None
+def _chain(store: LiseStore) -> tuple[str, str, str]:
+    paper_id = attach_paper(store, _paper(), session_id="s1")
+    claim_id = attach_claim(store, _claim(paper_id), session_id="s1")
+    hypothesis_id = create_hypothesis(store, "Inhibition helps", session_id="s1")
+    return paper_id, claim_id, hypothesis_id
 
 
-def test_attach_claim_commits_entity_link_audit_fact_atomically(
-    kernel: SqliteKernel, store: SqliteCorpusStore, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    paper_id = _paper_id(store)
+def _retract(store: LiseStore, paper_id: str, paper: Paper) -> None:
+    """Simulate a later retraction without going through attach_claim."""
+    body = canonical_payload(
+        "paper",
+        asdict(replace(paper, is_retracted=True, retraction_checked_at="2026-02-01T00:00:00Z")),
+    )
+    SqliteCorpusStore(store).update_payload(paper_id, body)
 
-    entity_id = attach_claim(
-        kernel,
-        _claim(paper_id),
-        session_id="s1",
-        topic_id="t1",
-        step_id="step-2",
-        audit="claim from PMID 12345678",
+
+def test_attach_paper_claim_method_and_claim_of_link(kernel: SqliteKernel) -> None:
+    corpus = SqliteCorpusStore(kernel)
+    paper_id = attach_paper(kernel, _paper(), session_id="s1", topic_id="t1")
+    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", topic_id="t1")
+    method_id = attach_method(
+        kernel, Method("A protocol", paper_id, "p.2:methods"), session_id="s1"
     )
 
-    entity = store.get(entity_id)
-    assert entity is not None
-    assert entity.kind == "claim"
-    assert entity.topic_id == "t1"
-    assert entity.session_id == "s1"
-    assert entity.payload["locator"] == "section:Results#p3"
-
-    with kernel.locked() as conn:
-        links = conn.execute("SELECT src_id, dst_id, rel FROM corpus_links").fetchall()
-        audits = conn.execute(
-            "SELECT actor, action, session_id, detail FROM audit WHERE action = 'corpus.attach'"
-        ).fetchall()
-    assert [(row["src_id"], row["dst_id"], row["rel"]) for row in links] == [
-        (entity_id, paper_id, "claim_of")
-    ]
-    assert [tuple(row) for row in audits] == [
-        ("agent", "corpus.attach", "s1", "claim from PMID 12345678")
+    assert corpus.get(paper_id) is not None
+    assert corpus.get(claim_id) is not None
+    assert corpus.get(method_id) is not None
+    assert [(link.dst_id, link.rel) for link in corpus.links_of(claim_id)] == [
+        (paper_id, "claim_of")
     ]
 
-    fact = kernel.get_fact("s1", "corpus_attach")
-    assert fact is not None
-    assert fact["entity_id"] == entity_id
-    assert fact["kind"] == "claim"
-    assert fact["topic_id"] == "t1"
-    assert fact["step_id"] == "step-2"
 
-    # A failure after the entity and link were written rolls back all four rows.
-    def _boom(*args: object, **kwargs: object) -> None:
-        raise RuntimeError("audit journal is down")
-
-    monkeypatch.setattr(kernel, "add_audit", _boom)
-    with pytest.raises(RuntimeError):
-        attach_claim(kernel, _claim(paper_id), session_id="s1", step_id="step-3")
-
-    assert [item.id for item in store.by_session("s1")] == [paper_id, entity_id]
-    with kernel.locked() as conn:
-        assert conn.execute("SELECT COUNT(*) AS n FROM corpus_links").fetchone()["n"] == 1
-        assert (
-            conn.execute(
-                "SELECT COUNT(*) AS n FROM audit WHERE action = 'corpus.attach'"
-            ).fetchone()["n"]
-            == 1
-        )
-        # Facts are append-only: the failed attachment left no second revision.
-        assert (
-            conn.execute(
-                "SELECT COUNT(*) AS n FROM session_facts WHERE session_id = ? AND kind = ?",
-                ("s1", "corpus_attach"),
-            ).fetchone()["n"]
-            == 1
-        )
+def test_attach_claim_unknown_paper_fails(kernel: SqliteKernel) -> None:
+    with pytest.raises(ValidationError, match="claim cites unknown paper missing"):
+        attach_claim(kernel, _claim("missing"), session_id="s1")
 
 
-def test_attach_algorithm_requires_artifact_sha256(
-    kernel: SqliteKernel, store: SqliteCorpusStore
-) -> None:
-    unsourced = Algorithm(
-        name="drought_eda",
-        description="Differential expression over the drought time course",
-        session_id="s1",
-        artifact_path="runs/s1/drought_eda.py",
-        sha256="",
+def test_attach_claim_retracted_paper_fails(kernel: SqliteKernel) -> None:
+    paper_id = attach_paper(kernel, _paper(retracted=True), session_id="s1")
+    with pytest.raises(ValidationError, match="is retracted"):
+        attach_claim(kernel, _claim(paper_id), session_id="s1")
+
+
+def test_attach_method_unknown_paper_fails(kernel: SqliteKernel) -> None:
+    with pytest.raises(ValidationError, match="method cites unknown paper missing"):
+        attach_method(kernel, Method("A protocol", "missing", "p.2"), session_id="s1")
+
+
+def test_create_hypothesis_starts_at_version_one(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(
+        kernel, "Inhibition helps", session_id="s1", topic_id="t1", note="initial"
     )
-    with pytest.raises(ValidationError):
-        attach_algorithm(kernel, unsourced, session_id="s1")
-
-    entity_id = attach_algorithm(
-        kernel,
-        Algorithm(
-            name="drought_eda",
-            description="Differential expression over the drought time course",
-            session_id="s1",
-            artifact_path="runs/s1/drought_eda.py",
-            sha256="a" * 64,
-        ),
-        session_id="s1",
-    )
-
-    entity = store.get(entity_id)
+    entity = SqliteCorpusStore(kernel).get(hypothesis_id)
     assert entity is not None
-    assert entity.kind == "algorithm"
-    assert entity.payload["sha256"] == "a" * 64
-    fact = kernel.get_fact("s1", "corpus_attach")
-    assert fact is not None
-    assert fact["entity_id"] == entity_id
-    assert fact["kind"] == "algorithm"
+    assert entity.payload["status"] == "open"
+    assert entity.payload["version"] == 1
+    assert entity.payload["note"] == "initial"
+
+    history = hypothesis_history(kernel, hypothesis_id)
+    assert len(history) == 1
+    assert set(history[0]) == {
+        "version",
+        "status",
+        "note",
+        "evidence_count",
+        "actor",
+        "created_at",
+    }
+    assert history[0]["version"] == 1
+    assert history[0]["status"] == "open"
+    assert history[0]["evidence_count"] == 0
 
 
-def test_experiment_note_numbers_require_run_or_artifact(
-    kernel: SqliteKernel, store: SqliteCorpusStore
-) -> None:
-    with pytest.raises(ValidationError):
-        attach_experiment_note(
+def test_add_evidence_rejects_unknown_relation(kernel: SqliteKernel) -> None:
+    _, claim_id, hypothesis_id = _chain(kernel)
+    with pytest.raises(ValidationError, match="expected one of"):
+        add_evidence(kernel, hypothesis_id, claim_id, relation="causes", session_id="s1")
+
+
+@pytest.mark.parametrize("confidence", [-0.1, 1.1, True, "0.5"])
+def test_add_evidence_rejects_invalid_confidence(kernel: SqliteKernel, confidence: object) -> None:
+    _, claim_id, hypothesis_id = _chain(kernel)
+    with pytest.raises(ValidationError, match="confidence"):
+        add_evidence(kernel, hypothesis_id, claim_id, confidence=confidence, session_id="s1")
+
+
+def test_add_evidence_unknown_claim_fails(kernel: SqliteKernel) -> None:
+    _, _, hypothesis_id = _chain(kernel)
+    with pytest.raises(ValidationError, match="not a claim"):
+        add_evidence(kernel, hypothesis_id, "missing", session_id="s1")
+
+
+def test_add_evidence_retracted_paper_fails(kernel: SqliteKernel) -> None:
+    corpus = SqliteCorpusStore(kernel)
+    paper_id = attach_paper(kernel, _paper(retracted=True), session_id="s1")
+    claim_id = corpus.add_entity(
+        "claim", canonical_payload("claim", asdict(_claim(paper_id))), session_id="s1"
+    )
+    hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
+    with pytest.raises(ValidationError, match="retracted"):
+        add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+
+
+def test_add_evidence_is_idempotent_and_updates_confidence(kernel: SqliteKernel) -> None:
+    _, claim_id, hypothesis_id = _chain(kernel)
+    first = add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        confidence=0.4,
+        reviewer="reviewer-1",
+        session_id="s1",
+    )
+    second = add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        confidence=0.9,
+        reviewer="reviewer-2",
+        session_id="s1",
+    )
+    links = SqliteCorpusStore(kernel).links_of(hypothesis_id)
+    assert len(links) == 1
+    assert links[0].confidence == pytest.approx(0.9)
+    assert links[0].reviewer_id == "reviewer-2"
+    assert first["confidence"] == pytest.approx(0.4)
+    assert second == {
+        "hypothesis_id": hypothesis_id,
+        "claim_id": claim_id,
+        "relation": "supports",
+        "confidence": pytest.approx(0.9),
+        "reviewer": "reviewer-2",
+    }
+
+
+def test_supported_requires_supports_edge(kernel: SqliteKernel) -> None:
+    _, claim_id, hypothesis_id = _chain(kernel)
+    add_evidence(kernel, hypothesis_id, claim_id, relation="neutral", session_id="s1")
+    with pytest.raises(ValidationError, match="supports"):
+        update_hypothesis(kernel, hypothesis_id, status="supported", session_id="s1")
+
+
+def test_supported_appends_second_version(kernel: SqliteKernel) -> None:
+    _, claim_id, hypothesis_id = _chain(kernel)
+    add_evidence(kernel, hypothesis_id, claim_id, relation="supports", session_id="s1")
+    result = update_hypothesis(
+        kernel, hypothesis_id, status="supported", note="checked", session_id="s1"
+    )
+
+    assert result["version"] == 2
+    assert result["status"] == "supported"
+    assert result["note"] == "checked"
+    assert result["evidence_count"] == 1
+    history = hypothesis_history(kernel, hypothesis_id)
+    assert [row["version"] for row in history] == [1, 2]
+    assert [row["status"] for row in history] == ["open", "supported"]
+    assert history[0]["note"] is None
+
+    entity = SqliteCorpusStore(kernel).get(hypothesis_id)
+    assert entity is not None
+    assert entity.payload["version"] == 2
+    assert entity.payload["status"] == "supported"
+
+
+def test_refuted_requires_refutes_edge(kernel: SqliteKernel) -> None:
+    _, claim_id, hypothesis_id = _chain(kernel)
+    add_evidence(kernel, hypothesis_id, claim_id, relation="supports", session_id="s1")
+    with pytest.raises(ValidationError, match="refutes"):
+        update_hypothesis(kernel, hypothesis_id, status="refuted", session_id="s1")
+
+    add_evidence(kernel, hypothesis_id, claim_id, relation="refutes", session_id="s1")
+    result = update_hypothesis(kernel, hypothesis_id, status="refuted", session_id="s1")
+    assert result["version"] == 2
+    assert result["evidence_count"] == 2
+
+
+def test_blocked_without_reason_fails(kernel: SqliteKernel) -> None:
+    _, _, hypothesis_id = _chain(kernel)
+    with pytest.raises(ValidationError, match="blocked_reason"):
+        update_hypothesis(kernel, hypothesis_id, status="blocked", session_id="s1")
+
+
+def test_blocked_with_reason_sets_payload(kernel: SqliteKernel) -> None:
+    _, _, hypothesis_id = _chain(kernel)
+    result = update_hypothesis(
+        kernel,
+        hypothesis_id,
+        status="blocked",
+        blocked_reason="  awaiting full text  ",
+        session_id="s1",
+        actor="human",
+    )
+    assert result["blocked_reason"] == "awaiting full text"
+    assert result["version"] == 2
+
+    entity = SqliteCorpusStore(kernel).get(hypothesis_id)
+    assert entity is not None
+    assert entity.payload["status"] == "blocked"
+    assert entity.payload["blocked_reason"] == "awaiting full text"
+    assert hypothesis_history(kernel, hypothesis_id)[-1]["actor"] == "human"
+
+
+def test_non_blocked_rejects_blocked_reason(kernel: SqliteKernel) -> None:
+    _, _, hypothesis_id = _chain(kernel)
+    with pytest.raises(ValidationError, match="only a blocked hypothesis"):
+        update_hypothesis(
             kernel,
-            ExperimentNote(text="library yield was 450 ng"),
+            hypothesis_id,
+            status="open",
+            blocked_reason="not needed",
             session_id="s1",
         )
 
-    entity_id = attach_experiment_note(
-        kernel,
-        ExperimentNote(text="library yield was 450 ng", run_id="run-1"),
-        session_id="s1",
-    )
-    entity = store.get(entity_id)
-    assert entity is not None
-    assert entity.kind == "experiment_note"
-    assert entity.payload["run_id"] == "run-1"
 
-    # Numbers may also be backed by the artifact they were read from, with no run.
-    artifact_id = attach_experiment_note(
-        kernel,
-        ExperimentNote(text="library yield was 450 ng", artifact_path="runs/s1/qc.tsv"),
-        session_id="s1",
-    )
-    artifact_note = store.get(artifact_id)
-    assert artifact_note is not None
-    assert artifact_note.payload["artifact_path"] == "runs/s1/qc.tsv"
-    assert artifact_note.payload["run_id"] is None
+def test_closing_rechecks_paper_retraction(kernel: SqliteKernel) -> None:
+    paper = _paper()
+    paper_id = attach_paper(kernel, paper, session_id="s1")
+    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+    hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
+    add_evidence(kernel, hypothesis_id, claim_id, relation="supports", session_id="s1")
+    _retract(kernel, paper_id, paper)
 
-    # A qualitative observation without numbers needs no run to back it.
-    note_id = attach_experiment_note(
+    with pytest.raises(ValidationError, match="retracted"):
+        update_hypothesis(kernel, hypothesis_id, status="supported", session_id="s1")
+    assert [row["version"] for row in hypothesis_history(kernel, hypothesis_id)] == [1]
+
+
+def test_failed_attach_claim_leaves_no_entity(kernel: SqliteKernel) -> None:
+    before = list_entities(kernel, session_id="s1")
+    with pytest.raises(ValidationError):
+        attach_claim(kernel, _claim("missing"), session_id="s1")
+    assert list_entities(kernel, session_id="s1") == before
+
+
+def test_evidence_of_exposes_citation_token_and_paper_title(kernel: SqliteKernel) -> None:
+    _, claim_id, hypothesis_id = _chain(kernel)
+    add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+    rows = evidence_of(kernel, hypothesis_id)
+
+    assert len(rows) == 1
+    row = rows[0]
+    assert set(row) == {
+        "claim_id",
+        "relation",
+        "confidence",
+        "reviewer_id",
+        "created_at",
+        "citation_token",
+        "paper_id",
+        "paper_title",
+        "locator",
+        "quote_offsets",
+        "is_retracted",
+    }
+    assert row["claim_id"] == claim_id
+    assert row["relation"] == "supports"
+    assert str(row["citation_token"]).startswith("c")
+    assert row["paper_title"] == "Paper"
+    assert row["locator"] == "p.3:fig2"
+    assert row["quote_offsets"] == [812, 812 + len(_QUOTE)]
+    assert row["is_retracted"] is False
+
+
+def test_citecheck_ok_on_valid_chain(kernel: SqliteKernel) -> None:
+    _, claim_id, hypothesis_id = _chain(kernel)
+    add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+    report = citecheck(kernel, hypothesis_id)
+
+    assert report.ok
+    assert report.problems == ()
+    assert len(report.evidence) == 1
+    assert report.as_dict() == {
+        "hypothesis_id": hypothesis_id,
+        "ok": True,
+        "problems": [],
+        "evidence": [report.evidence[0]],
+    }
+
+
+def test_citecheck_reports_empty_hypothesis(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
+    report = citecheck(kernel, hypothesis_id)
+    assert not report.ok
+    assert report.problems == ("the hypothesis cites no evidence",)
+    assert report.evidence == ()
+
+
+def test_citecheck_reports_retracted_paper(kernel: SqliteKernel) -> None:
+    paper = _paper()
+    paper_id = attach_paper(kernel, paper, session_id="s1")
+    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+    hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
+    add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+    _retract(kernel, paper_id, paper)
+
+    report = citecheck(kernel, hypothesis_id)
+    assert not report.ok
+    assert f"evidence {claim_id} cites retracted paper {paper_id}" in report.problems
+
+
+def test_list_entities_filters_by_topic_and_kind(kernel: SqliteKernel) -> None:
+    paper_one = attach_paper(kernel, _paper("P1"), session_id="s1", topic_id="t1")
+    claim_one = attach_claim(kernel, _claim(paper_one), session_id="s1", topic_id="t1")
+    paper_two = attach_paper(kernel, _paper("P2"), session_id="s1", topic_id="t2")
+
+    assert [e["id"] for e in list_entities(kernel, topic_id="t1", kind="paper")] == [paper_one]
+    assert [e["id"] for e in list_entities(kernel, session_id="s1", kind="claim")] == [claim_one]
+    assert {e["id"] for e in list_entities(kernel, session_id="s1")} == {
+        paper_one,
+        claim_one,
+        paper_two,
+    }
+    assert [e["id"] for e in list_entities(kernel, topic_id="t1", limit=1)] == [claim_one]
+
+
+def test_status_change_is_audited_under_the_actor(kernel: SqliteKernel) -> None:
+    _, _, hypothesis_id = _chain(kernel)
+    update_hypothesis(
         kernel,
-        ExperimentNote(text="the nuclei isolation protocol worked as written"),
+        hypothesis_id,
+        status="blocked",
+        blocked_reason="needs the full text",
         session_id="s1",
+        actor="reviewer-1",
     )
-    assert store.get(note_id) is not None
+    with kernel.locked() as conn:
+        row = conn.execute(
+            "SELECT actor FROM audit WHERE action = 'update_hypothesis' ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+    assert row is not None
+    assert row["actor"] == "reviewer-1"

@@ -1,178 +1,178 @@
-"""CorpusStore round trips, links and the payload budget (spec §8.2).
-
-The corpus lives in the shared SQLite next to sessions and memory: metadata
-rows only, a typed JSON payload bounded to 4 KiB, and links between entities.
-"""
+"""Corpus store tests: validation, links and FTS-backed search."""
 
 from __future__ import annotations
 
 import sqlite3
+from typing import Any
 
 import pytest
 
 from lise.kernel import SqliteKernel
-from lise.models import CorpusEntity, ValidationError, canonical_payload
+from lise.models import ValidationError
 from lise.store import SqliteCorpusStore
 
 
-def _paper(**overrides: object) -> dict[str, object]:
-    payload: dict[str, object] = {
-        "title": "Single-cell RNA-seq of maize roots",
-        "authors": ["Li, Q.", "Smith, J."],
+@pytest.fixture
+def store(kernel: SqliteKernel) -> SqliteCorpusStore:
+    """A corpus store on the shared kernel fixture."""
+    return SqliteCorpusStore(kernel)
+
+
+def paper(title: str, **overrides: Any) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "title": title,
+        "authors": ["A. Author"],
         "year": 2024,
-        "abstract": "We profile root cells across a drought time course.",
-        "pmid": "12345678",
-        "doi": "10.1000/xyz",
-        "source": "pubmed",
+        "doi": "10.1000/x",
     }
     payload.update(overrides)
     return payload
 
 
-def test_add_entity_roundtrip_and_search(store: SqliteCorpusStore) -> None:
-    paper_id = store.add_entity("paper", _paper())
+def claim(text: str) -> dict[str, Any]:
+    quote = "q"
+    return {
+        "text": text,
+        "paper_id": "p1",
+        "locator": "section:Results",
+        "quote": quote,
+        "quote_offsets": [0, len(quote)],
+    }
 
-    assert len(paper_id) == 32
-    entity = store.get(paper_id)
+
+def method(description: str) -> dict[str, Any]:
+    return {"description": description, "paper_id": "p1", "locator": "section:Methods"}
+
+
+def test_add_get_and_update_payload(store: SqliteCorpusStore) -> None:
+    entity_id = store.add_entity("paper", paper("Original title"))
+    entity = store.get(entity_id)
     assert entity is not None
-    assert entity.id == paper_id
     assert entity.kind == "paper"
-    assert entity.topic_id is None
-    assert entity.session_id is None
-    assert entity.created_at
-    assert entity.payload["title"] == "Single-cell RNA-seq of maize roots"
-    assert entity.payload["authors"] == ["Li, Q.", "Smith, J."]
-    assert entity.payload["pmid"] == "12345678"
+    assert entity.payload["title"] == "Original title"
 
-    assert [found.id for found in store.search("single-cell")] == [paper_id]
-    assert store.search("nothing-like-this") == []
-    assert store.search("single-cell", kind="claim") == []
-
-
-def test_link_and_by_topic(kernel: SqliteKernel, store: SqliteCorpusStore) -> None:
-    paper_id = store.add_entity("paper", _paper(), topic_id="t1")
-    claim_id = store.add_entity(
-        "claim",
-        {
-            "text": "Maize roots induce suberin biosynthesis under drought",
-            "paper_id": paper_id,
-            "locator": "section:Results#p3",
-            "quote": "suberin biosynthesis genes were induced 4-fold",
-        },
-        topic_id="t1",
-    )
-
-    store.link(claim_id, paper_id, "claim_of")
-
-    with kernel.locked() as conn:
-        rows = conn.execute("SELECT src_id, dst_id, rel FROM corpus_links").fetchall()
-    assert [(row["src_id"], row["dst_id"], row["rel"]) for row in rows] == [
-        (claim_id, paper_id, "claim_of")
-    ]
-
-    assert [entity.id for entity in store.by_topic("t1")] == [paper_id, claim_id]
-    assert [entity.id for entity in store.by_topic("t1", kind="claim")] == [claim_id]
-    assert store.by_topic("other-topic") == []
+    store.update_payload(entity_id, paper("Revised title"))
+    updated = store.get(entity_id)
+    assert updated is not None
+    assert updated.payload["title"] == "Revised title"
+    assert updated.created_at == entity.created_at
+    assert updated.topic_id is None
+    assert updated.session_id is None
 
 
-def test_by_session(store: SqliteCorpusStore) -> None:
-    dataset_id = store.add_entity(
-        "dataset",
-        {"description": "Drought time course", "accession": "GSE12345", "source": "geo"},
-        session_id="s1",
-    )
-    method_id = store.add_entity(
-        "method",
-        {"description": "10x Chromium 3' scRNA-seq"},
-        session_id="s2",
-    )
-
-    assert [entity.id for entity in store.by_session("s1")] == [dataset_id]
-    assert [entity.id for entity in store.by_session("s2")] == [method_id]
-    assert store.by_session("s3") == []
-
-
-def test_payload_size_rejected_over_4kb(store: SqliteCorpusStore) -> None:
-    with pytest.raises(ValidationError):
-        store.add_entity("paper", _paper(abstract="a" * 5000))
-
-    assert store.search("a") == []
-
-
-def test_unknown_kind_and_mismatched_payload_are_rejected(
-    store: SqliteCorpusStore,
-) -> None:
-    with pytest.raises(ValidationError, match="unknown corpus entity kind"):
-        canonical_payload("protocol", {"description": "not a corpus kind"})
-    with pytest.raises(ValidationError, match="unknown corpus entity kind"):
-        store.add_entity("protocol", {"description": "not a corpus kind"})
-    # A payload that does not fit the kind's dataclass is refused, not stored.
-    with pytest.raises(ValidationError, match="does not match its model"):
-        store.add_entity("paper", {"title": "No year or authors"})
-    assert store.search("") == []
-
-
-def test_entity_guard_rejects_unknown_kind_and_oversized_payload() -> None:
-    with pytest.raises(ValidationError, match="unknown corpus entity kind"):
-        CorpusEntity(
-            id="e1",
-            kind="protocol",
-            topic_id=None,
-            session_id=None,
-            created_at="2026-11-09T00:00:00+00:00",
-            payload={"description": "not a corpus kind"},
+def test_invalid_payload_on_add_is_refused(store: SqliteCorpusStore) -> None:
+    with pytest.raises(ValidationError, match="identifier"):
+        store.add_entity(
+            "paper",
+            paper(
+                "Untraceable",
+                doi=None,
+                pmid=None,
+                pmcid=None,
+                openalex_id=None,
+            ),
         )
-    with pytest.raises(ValidationError, match="corpus budget"):
-        CorpusEntity(
-            id="e2",
-            kind="paper",
-            topic_id=None,
-            session_id=None,
-            created_at="2026-11-09T00:00:00+00:00",
-            payload={"title": "x", "abstract": "a" * 5000},
-        )
+    assert store.search("Untraceable") == []
 
 
-def test_search_by_topic_and_empty_query(store: SqliteCorpusStore) -> None:
-    paper_id = store.add_entity("paper", _paper(), topic_id="t1")
-    claim_id = store.add_entity(
-        "claim",
-        {
-            "text": "Maize roots induce suberin biosynthesis under drought",
-            "paper_id": paper_id,
-            "locator": "section:Results#p3",
-            "quote": "suberin biosynthesis genes were induced 4-fold",
-        },
-        topic_id="t1",
-    )
-    other_id = store.add_entity("paper", _paper(title="Rice panicle architecture"), topic_id="t2")
-
-    # An empty/whitespace query is no filter: every entity, newest first.
-    assert [entity.id for entity in store.search("")] == [other_id, claim_id, paper_id]
-    assert [entity.id for entity in store.search("   ")] == [other_id, claim_id, paper_id]
-    # The topic filter narrows a query and stands on its own.
-    assert [entity.id for entity in store.search("suberin", topic_id="t1")] == [claim_id]
-    assert store.search("suberin", topic_id="t2") == []
-    assert [entity.id for entity in store.search("", topic_id="t1")] == [claim_id, paper_id]
+def test_update_payload_of_missing_entity_is_refused(store: SqliteCorpusStore) -> None:
+    with pytest.raises(ValidationError, match="unknown corpus entity"):
+        store.update_payload("missing", paper("Any title"))
 
 
-def test_repeated_link_is_rejected_and_not_duplicated(
-    kernel: SqliteKernel, store: SqliteCorpusStore
-) -> None:
-    paper_id = store.add_entity("paper", _paper())
-    claim_id = store.add_entity(
-        "claim",
-        {
-            "text": "Maize roots induce suberin biosynthesis under drought",
-            "paper_id": paper_id,
-            "locator": "section:Results#p3",
-            "quote": "suberin biosynthesis genes were induced 4-fold",
-        },
-    )
-
-    store.link(claim_id, paper_id, "claim_of")
+def test_link_to_missing_entity_raises_integrity_error(store: SqliteCorpusStore) -> None:
+    entity_id = store.add_entity("paper", paper("Endpoint"))
     with pytest.raises(sqlite3.IntegrityError):
-        store.link(claim_id, paper_id, "claim_of")
+        store.link(entity_id, "missing", "supports")
 
-    with kernel.locked() as conn:
-        assert conn.execute("SELECT COUNT(*) AS n FROM corpus_links").fetchone()["n"] == 1
+
+def test_repeated_link_updates_confidence(store: SqliteCorpusStore) -> None:
+    hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
+    claim_id = store.add_entity("claim", claim("C"))
+    store.link(hypothesis_id, claim_id, "supports", confidence=0.2, reviewer_id="agent")
+    store.link(hypothesis_id, claim_id, "supports", confidence=0.9, reviewer_id="human")
+
+    links = store.links_of(hypothesis_id)
+    assert len(links) == 1
+    assert links[0].dst_id == claim_id
+    assert links[0].confidence == pytest.approx(0.9)
+    assert links[0].reviewer_id == "human"
+
+
+def test_links_of_filters_by_rel(store: SqliteCorpusStore) -> None:
+    hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
+    claim_id = store.add_entity("claim", claim("C"))
+    paper_id = store.add_entity("paper", paper("P"))
+    store.link(hypothesis_id, claim_id, "supports")
+    store.link(hypothesis_id, paper_id, "refutes")
+
+    assert len(store.links_of(hypothesis_id)) == 2
+    supporting = store.links_of(hypothesis_id, rel="supports")
+    assert [link.dst_id for link in supporting] == [claim_id]
+    assert store.links_of(hypothesis_id, rel="neutral") == []
+
+
+def test_search_finds_one_word(store: SqliteCorpusStore) -> None:
+    wanted = store.add_entity("paper", paper("Phagocytosis in retinal cells"))
+    store.add_entity("paper", paper("Marine bacteria genomes"))
+
+    found = store.search("phagocytosis")
+    assert [entity.id for entity in found] == [wanted]
+
+
+def test_search_requires_all_words(store: SqliteCorpusStore) -> None:
+    both = store.add_entity("paper", paper("Alpha beta experiment"))
+    store.add_entity("paper", paper("Alpha alone"))
+
+    assert [entity.id for entity in store.search("alpha beta")] == [both]
+
+
+def test_search_falls_back_to_or_when_and_is_empty(store: SqliteCorpusStore) -> None:
+    first = store.add_entity("paper", paper("Alpha alone"))
+    second = store.add_entity("paper", paper("Beta alone"))
+
+    found = store.search("alpha beta")
+    assert {entity.id for entity in found} == {first, second}
+
+
+def test_search_is_case_insensitive_for_cyrillic(store: SqliteCorpusStore) -> None:
+    wanted = store.add_entity("paper", paper("Ингибирование ROCK в эпителии"))
+
+    assert [entity.id for entity in store.search("ингибирование")] == [wanted]
+
+
+def test_punctuation_only_query_returns_empty(store: SqliteCorpusStore) -> None:
+    store.add_entity("paper", paper("A paper"))
+    assert store.search("!!!") == []
+
+
+def test_empty_query_returns_recent_entities(store: SqliteCorpusStore) -> None:
+    ids = [store.add_entity("paper", paper(f"Paper number {index}")) for index in range(3)]
+
+    assert [entity.id for entity in store.search("")] == list(reversed(ids))
+
+
+def test_search_filters_by_kind_and_topic(store: SqliteCorpusStore) -> None:
+    wanted = store.add_entity("paper", paper("Alpha beta study"), topic_id="topic-a")
+    other = store.add_entity("hypothesis", {"text": "Alpha beta hypothesis"}, topic_id="topic-b")
+
+    assert [entity.id for entity in store.search("alpha", kind="paper")] == [wanted]
+    assert [entity.id for entity in store.search("alpha", topic_id="topic-b")] == [other]
+    assert store.search("alpha", kind="paper", topic_id="topic-b") == []
+
+
+def test_by_topic_and_by_session_keep_insertion_order(store: SqliteCorpusStore) -> None:
+    ids = [
+        store.add_entity(
+            "method", method(f"Method {index}"), topic_id="topic", session_id="session"
+        )
+        for index in range(3)
+    ]
+    store.add_entity(
+        "method", method("Elsewhere"), topic_id="other-topic", session_id="other-session"
+    )
+    paper_id = store.add_entity("paper", paper("Topic paper"), topic_id="topic")
+
+    assert [entity.id for entity in store.by_topic("topic")] == [*ids, paper_id]
+    assert [entity.id for entity in store.by_topic("topic", kind="method")] == ids
+    assert [entity.id for entity in store.by_session("session")] == ids

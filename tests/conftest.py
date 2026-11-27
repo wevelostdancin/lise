@@ -1,32 +1,17 @@
-"""Shared fixtures for the lise test suite (CONTRACT, T1)."""
+"""Shared fixtures: a fresh kernel on a temporary database."""
 
 from __future__ import annotations
 
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 
 from lise.kernel import SqliteKernel
-from lise.runs import SqliteRunRegistry
 
 
 @pytest.fixture
-def kernel(tmp_path) -> Iterator[SqliteKernel]:
-    """A fresh SQLite kernel backed by a database in a temporary directory."""
+def kernel(tmp_path: Path) -> Iterator[SqliteKernel]:
+    """An open kernel on a database of its own, closed after the test."""
     with SqliteKernel(tmp_path / "lise.db") as store:
         yield store
-
-
-@pytest.fixture
-def store(kernel: SqliteKernel):
-    """Corpus store sharing the kernel connection."""
-    # Imported lazily: the corpus layer is owned by another task.
-    from lise.store import SqliteCorpusStore
-
-    return SqliteCorpusStore(kernel)
-
-
-@pytest.fixture
-def runs(kernel: SqliteKernel) -> SqliteRunRegistry:
-    """Run registry sharing the kernel connection."""
-    return SqliteRunRegistry(kernel)

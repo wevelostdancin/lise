@@ -1,131 +1,147 @@
-"""Tests for the SQLite kernel and the run registry (CONTRACT, T1)."""
+"""Kernel tests: schema versions, transactions and append-only records."""
 
 from __future__ import annotations
 
 import sqlite3
+from pathlib import Path
 
 import pytest
 
-from lise.kernel import SCHEMA_VERSION, SqliteKernel
-from lise.runs import RunRecord, SqliteRunRegistry
+from lise.kernel import SCHEMA_VERSION, SchemaError, SqliteKernel
 
 
-def test_write_transaction_rolls_back_on_exception(kernel: SqliteKernel) -> None:
+def test_fresh_schema_reports_version_one(kernel: SqliteKernel) -> None:
+    assert SCHEMA_VERSION == 1
+    assert kernel.schema_version == 1
+    with kernel.locked() as conn:
+        tables = {
+            row["name"]
+            for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+        }
+    assert {
+        "schema_meta",
+        "audit",
+        "session_facts",
+        "corpus_topics",
+        "corpus_entities",
+        "corpus_links",
+        "corpus_hypothesis_versions",
+        "corpus_entities_fts",
+    } <= tables
+
+
+def test_reopening_is_idempotent_and_keeps_data(tmp_path: Path) -> None:
+    path = tmp_path / "lise.db"
+    with SqliteKernel(path) as opened:
+        opened.add_audit("agent", "open", "s1", "first")
+        opened.set_fact("s1", "topic", {"id": "t1"})
+        assert opened.schema_version == 1
+
+    with SqliteKernel(path) as reopened:
+        assert reopened.schema_version == 1
+        assert reopened.get_fact("s1", "topic") == {"id": "t1"}
+        with reopened.locked() as conn:
+            audit_count = conn.execute("SELECT COUNT(*) FROM audit").fetchone()[0]
+    assert audit_count == 1
+
+
+def test_future_version_is_rejected(tmp_path: Path) -> None:
+    path = tmp_path / "lise.db"
+    conn = sqlite3.connect(path)
+    conn.execute(
+        "CREATE TABLE schema_meta (id INTEGER PRIMARY KEY CHECK (id = 1), version INTEGER NOT NULL)"
+    )
+    conn.execute("INSERT INTO schema_meta (id, version) VALUES (1, 999)")
+    conn.commit()
+    conn.close()
+
+    with pytest.raises(SchemaError, match="newer"):
+        SqliteKernel(path)
+
+
+def test_legacy_schema_version_table_is_rejected(tmp_path: Path) -> None:
+    path = tmp_path / "lise.db"
+    conn = sqlite3.connect(path)
+    conn.execute(
+        "CREATE TABLE schema_version (id INTEGER PRIMARY KEY CHECK (id = 1),"
+        " version INTEGER NOT NULL)"
+    )
+    conn.execute("INSERT INTO schema_version (id, version) VALUES (1, 1)")
+    conn.commit()
+    conn.close()
+
+    with pytest.raises(SchemaError, match="incompatible"):
+        SqliteKernel(path)
+
+
+def test_commit_persists_and_exception_rolls_back(kernel: SqliteKernel) -> None:
+    with kernel.write_transaction() as conn:
+        conn.execute(
+            "INSERT INTO corpus_topics (id, title, created_at) VALUES ('t1', 'kept', 'now')"
+        )
+
     with pytest.raises(RuntimeError, match="boom"), kernel.write_transaction() as conn:
         conn.execute(
-            "INSERT INTO audit (actor, action, session_id, detail, created_at)"
-            " VALUES (?, ?, ?, ?, '2026-01-01')",
-            ("alice", "test.doomed", None, "doomed"),
+            "INSERT INTO corpus_topics (id, title, created_at) VALUES ('t2', 'lost', 'now')"
         )
         raise RuntimeError("boom")
 
     with kernel.locked() as conn:
-        assert conn.execute("SELECT COUNT(*) FROM audit").fetchone()[0] == 0
-        assert not conn.in_transaction
-
-    # The connection stays usable after the rollback.
-    kernel.add_audit("alice", "test.after", "s-1", "ok")
-    with kernel.locked() as conn:
-        assert conn.execute("SELECT COUNT(*) FROM audit").fetchone()[0] == 1
+        ids = [row["id"] for row in conn.execute("SELECT id FROM corpus_topics ORDER BY id")]
+    assert ids == ["t1"]
 
 
-def test_set_fact_creates_new_revision(kernel: SqliteKernel) -> None:
-    assert kernel.get_fact("s-1", "decision") is None
-
-    kernel.set_fact("s-1", "decision", {"value": 1})
-    kernel.set_fact("s-1", "decision", {"value": 2})
-
-    assert kernel.get_fact("s-1", "decision") == {"value": 2}
-    with kernel.locked() as conn:
-        rows = conn.execute(
-            "SELECT revision, payload FROM session_facts"
-            " WHERE session_id = ? AND kind = ? ORDER BY revision",
-            ("s-1", "decision"),
-        ).fetchall()
-    assert [(row["revision"], row["payload"]) for row in rows] == [
-        (1, '{"value": 1}'),
-        (2, '{"value": 2}'),
-    ]
-
-
-def test_add_audit_writes_row(kernel: SqliteKernel) -> None:
-    kernel.add_audit("alice", "corpus.attach", "s-9", "attached a paper")
-
-    with kernel.locked() as conn:
-        row = conn.execute("SELECT actor, action, session_id, detail FROM audit").fetchone()
-    assert row is not None
-    assert (row["actor"], row["action"], row["session_id"], row["detail"]) == (
-        "alice",
-        "corpus.attach",
-        "s-9",
-        "attached a paper",
-    )
-
-
-def test_fts5_table_and_triggers_created(kernel: SqliteKernel) -> None:
-    with kernel.locked() as conn:
-        objects = {
-            row["name"]: row["sql"] for row in conn.execute("SELECT name, sql FROM sqlite_master")
-        }
-
-    assert "corpus_entities_fts" in objects
-    assert "fts5" in objects["corpus_entities_fts"].lower()
-    for trigger in ("corpus_entities_ai", "corpus_entities_ad", "corpus_entities_au"):
-        assert trigger in objects
-        assert "corpus_entities_fts" in objects[trigger]
-
+def test_nested_savepoint_rolls_back_only_inner_block(kernel: SqliteKernel) -> None:
     with kernel.write_transaction() as conn:
         conn.execute(
-            "INSERT INTO corpus_entities (id, kind, created_at, payload) VALUES (?, ?, ?, ?)",
-            ("e-1", "paper", "2026-01-01", '{"title": "CRISPRScreen"}'),
+            "INSERT INTO corpus_topics (id, title, created_at) VALUES ('t1', 'outer', 'now')"
         )
+        with (
+            pytest.raises(RuntimeError, match="inner"),
+            kernel.write_transaction() as inner,
+        ):
+            inner.execute(
+                "INSERT INTO corpus_topics (id, title, created_at) VALUES ('t2', 'inner', 'now')"
+            )
+            raise RuntimeError("inner failure")
+        conn.execute(
+            "INSERT INTO corpus_topics (id, title, created_at) VALUES ('t3', 'outer', 'now')"
+        )
+
+    with kernel.locked() as conn:
+        ids = [row["id"] for row in conn.execute("SELECT id FROM corpus_topics ORDER BY id")]
+    assert ids == ["t1", "t3"]
+
+
+def test_add_audit_writes_one_row(kernel: SqliteKernel) -> None:
+    kernel.add_audit("agent", "attach", "s1", "paper p1")
+
     with kernel.locked() as conn:
         row = conn.execute(
-            "SELECT rowid FROM corpus_entities_fts WHERE corpus_entities_fts MATCH ?",
-            ("CRISPRScreen",),
+            "SELECT actor, action, session_id, detail, created_at FROM audit"
         ).fetchone()
     assert row is not None
+    assert row["actor"] == "agent"
+    assert row["action"] == "attach"
+    assert row["session_id"] == "s1"
+    assert row["detail"] == "paper p1"
+    assert row["created_at"]
 
 
-def test_reopen_existing_database(tmp_path) -> None:
-    db_path = tmp_path / "lise.db"
-    with SqliteKernel(db_path) as kernel:
-        assert kernel.schema_version >= 1
-        kernel.add_audit("alice", "open", "s-1", "first")
+def test_set_fact_accumulates_revisions_and_get_fact_returns_latest(
+    kernel: SqliteKernel,
+) -> None:
+    assert kernel.get_fact("s1", "profile") is None
+    kernel.set_fact("s1", "profile", {"n": 1})
+    kernel.set_fact("s1", "profile", {"n": 2})
 
-    with SqliteKernel(db_path) as kernel:
-        with kernel.locked() as conn:
-            assert conn.execute("SELECT COUNT(*) FROM audit").fetchone()[0] == 1
-        kernel.set_fact("s-1", "decision", {"ok": True})
-        assert kernel.get_fact("s-1", "decision") == {"ok": True}
-
-
-def test_legacy_run_table_is_renamed_on_open(tmp_path) -> None:
-    db_path = tmp_path / "legacy.db"
-    conn = sqlite3.connect(db_path)
-    try:
-        conn.execute(
-            "CREATE TABLE atlas_runs (run_id TEXT PRIMARY KEY, session_id TEXT NOT NULL,"
-            " created_at TEXT NOT NULL)"
-        )
-        conn.execute("INSERT INTO atlas_runs VALUES ('run-1', 'session-1', '2026-01-01')")
-        conn.commit()
-    finally:
-        conn.close()
-
-    with SqliteKernel(db_path) as kernel:
-        assert kernel.schema_version == SCHEMA_VERSION
-        registry = SqliteRunRegistry(kernel)
-        assert registry.find(run_id="run-1") == RunRecord(run_id="run-1", session_id="session-1")
-
-
-def test_run_registry_find(kernel: SqliteKernel, runs) -> None:
-    runs.register("run-1", "session-1")
-
-    assert runs.find(run_id="run-1") == RunRecord(run_id="run-1", session_id="session-1")
-    assert runs.find(run_id="missing") is None
-
-
-def test_kernel_uses_wal(kernel: SqliteKernel) -> None:
+    assert kernel.get_fact("s1", "profile") == {"n": 2}
     with kernel.locked() as conn:
-        assert conn.execute("PRAGMA journal_mode").fetchone()[0].lower() == "wal"
+        revisions = [
+            row["revision"]
+            for row in conn.execute(
+                "SELECT revision FROM session_facts"
+                " WHERE session_id = 's1' AND kind = 'profile' ORDER BY revision"
+            )
+        ]
+    assert revisions == [1, 2]

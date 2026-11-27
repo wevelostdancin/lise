@@ -1,48 +1,114 @@
 # CONTRACT.md — публичный контракт Lise
 
-Версия контракта: 0.1.0 (совпадает с `lise.__version__`), версия схемы БД: 2.
+Версия контракта: **0.2.0** (совпадает с `lise.__version__`).
+Версия схемы БД: **1** (`lise.kernel.SCHEMA_VERSION`).
 
 Lise — независимый open-source пакет: типизированная память исследовательского
-корпуса, в которую ничего не попадает без доказательства. Сервисный слой,
-агенты, LLM-клиенты и UI зависят от Lise; Lise не зависит от них и не импортирует
-код других продуктов.
+корпуса по научной литературе. Корпус хранит статьи, прочитанные из них
+утверждения, методы и гипотезы вместе с доказательством каждого утверждения.
+Ничто не попадает в корпус без провенанса.
+
+Runtime-зависимостей нет: только стандартная библиотека Python 3.11+.
 
 Сигнатуры ниже стабильны. Изменение сигнатуры, удаление параметра, ослабление
-правила провенанса или новая колонка БД — отдельное решение с обновлением этого
-файла (и новой версией схемы). Добавление параметров со значением по умолчанию,
-новых модулей и новых типов сущностей — совместимое расширение.
+правила провенанса или новая версия схемы БД — отдельное решение с обновлением
+этого файла. Добавление параметров со значением по умолчанию, новых модулей и
+новых типов сущностей — совместимое расширение.
 
 ## lise.models
 
 ```python
-EntityKind = Literal["paper", "claim", "dataset", "method", "algorithm",
-                     "hypothesis", "experiment_note"]
+from typing import Literal
+
+EntityKind = Literal["paper", "claim", "method", "hypothesis"]
 MAX_PAYLOAD_BYTES = 4096
-ENTITY_MODELS: dict[str, type]
+MAX_QUOTE_CHARS = 2000
+MAX_ABSTRACT_CHARS = 3000
+SOURCE_KINDS: frozenset[str]
+ALLOWED_USE: frozenset[str]
+HYPOTHESIS_STATUSES: frozenset[str]  # open, supported, refuted, blocked
+EVIDENCE_RELATIONS: frozenset[str]   # supports, refutes, neutral
+
 class ValidationError(ValueError): ...
-def payload_size(payload: Mapping[str, Any]) -> int
-def canonical_payload(kind: str, payload: Mapping[str, Any]) -> dict[str, Any]
+
+@dataclass(frozen=True)
+class Paper:
+    title: str
+    authors: tuple[str, ...]
+    year: int
+    abstract: str = ""
+    pmid: str | None = None
+    pmcid: str | None = None
+    doi: str | None = None
+    openalex_id: str | None = None
+    source: str = "manual"
+    retrieved_at: str = ""
+    published_at: str = ""
+    license: str = ""
+    allowed_use: str = "unknown"
+    is_retracted: bool = False
+    retraction_checked_at: str | None = None
+
+@dataclass(frozen=True)
+class Claim:
+    text: str
+    paper_id: str
+    locator: str
+    quote: str
+    quote_offsets: tuple[int, int]
+    citation_token: str = ""
+
+@dataclass(frozen=True)
+class Method:
+    description: str
+    paper_id: str
+    locator: str
+
+@dataclass(frozen=True)
+class Hypothesis:
+    text: str
+    status: str = "open"
+    version: int = 1
+    note: str | None = None
+    blocked_reason: str | None = None
+
+@dataclass(frozen=True)
+class CorpusEntity:
+    id: str
+    kind: str
+    topic_id: str | None
+    session_id: str | None
+    created_at: str
+    payload: dict[str, Any]
+
+def payload_size(payload: Mapping[str, Any]) -> int: ...
+def canonical_payload(kind: str, payload: Mapping[str, Any]) -> dict[str, Any]: ...
+def citation_token(paper_id: str, offsets: tuple[int, int], quote: str) -> str: ...
 ```
 
-Замороженные dataclass-сущности (поля с defaults указаны):
+`canonical_payload` — единственная точка проверки формы, правил провенанса и
+размера payload. Возвращает канонический JSON-совместимый dict; при нарушении
+правил или превышении бюджета бросает `ValidationError`.
 
-- `Paper(title, authors: tuple[str, ...], year: int, abstract, pmid=None, pmcid=None, doi=None, source="")`
-- `Claim(text, paper_id, locator, quote)`
-- `Dataset(description, accession, source)`
-- `Method(description, paper_id=None, dataset_id=None, locator=None)`
-- `Algorithm(name, description, session_id, artifact_path, sha256)`
-- `Hypothesis(text, status="open", links=(), note=None, blocked_reason=None, statistics=None)`,
-  где `status ∈ {open, supported, refuted, blocked}`
-- `ExperimentNote(text, run_id=None, artifact_path=None)`
-- `CorpusEntity(id, kind, topic_id, session_id, created_at, payload)`
+Правила моделей:
 
-`canonical_payload` — единственная точка проверки размера и типа payload;
-возвращает канонический JSON-совместимый dict.
+- paper называет хотя бы один идентификатор: `pmid`, `pmcid`, `doi` или
+  `openalex_id`; отозванная статья обязана назвать `retraction_checked_at`;
+- claim называет `paper_id`, `locator`, дословную `quote` и её символьные
+  `quote_offsets`, причём `end - start == len(quote)`;
+- `citation_token` пересчитывается всегда из `paper_id`, offsets и quote —
+  переданное в payload значение не сохраняется;
+- method называет `paper_id` и `locator`;
+- blocked-гипотеза несёт `blocked_reason`; не-blocked гипотеза его не несёт;
+- payload одной сущности не больше `MAX_PAYLOAD_BYTES` (4 KiB, UTF-8).
 
 ## lise.kernel
 
 ```python
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 1
+
+class SchemaError(RuntimeError): ...
+
 class LiseStore(Protocol):
     def locked(self) -> AbstractContextManager[sqlite3.Connection]: ...
     def write_transaction(self) -> AbstractContextManager[sqlite3.Connection]: ...
@@ -50,180 +116,177 @@ class LiseStore(Protocol):
                   detail: str) -> None: ...
     def set_fact(self, session_id: str, kind: str,
                  payload: Mapping[str, Any]) -> None: ...
+    def get_fact(self, session_id: str, kind: str) -> dict[str, Any] | None: ...
 
 class SqliteKernel:
-    def __init__(self, db_path: str | Path) -> None
-    schema_version: int                      # read-only property
-    def locked(self) -> ContextManager[sqlite3.Connection]
-    def write_transaction(self) -> ContextManager[sqlite3.Connection]
-    def add_audit(self, actor, action, session_id, detail) -> None
-    def set_fact(self, session_id, kind, payload) -> None
-    def get_fact(self, session_id, kind) -> dict[str, Any] | None
-    def close(self) -> None
-    def __enter__(self) -> SqliteKernel
-    def __exit__(self, *exc: object) -> None
+    def __init__(self, db_path: str | Path) -> None: ...
+    @property
+    def schema_version(self) -> int: ...
+    def locked(self) -> AbstractContextManager[sqlite3.Connection]: ...
+    def write_transaction(self) -> AbstractContextManager[sqlite3.Connection]: ...
+    def add_audit(self, actor: str, action: str, session_id: str | None,
+                  detail: str) -> None: ...
+    def set_fact(self, session_id: str, kind: str,
+                 payload: Mapping[str, Any]) -> None: ...
+    def get_fact(self, session_id: str, kind: str) -> dict[str, Any] | None: ...
+    def close(self) -> None: ...
+    def __enter__(self) -> SqliteKernel: ...
+    def __exit__(self, *exc: object) -> None: ...
 ```
 
 `locked()` — чтение под общим reentrant-локом; `write_transaction()` — одна
-транзакция BEGIN IMMEDIATE с вложенными SAVEPOINT. `session_facts` append-only:
-`set_fact` добавляет новую ревизию, `get_fact` возвращает последнюю.
-`audit` тоже append-only. Инициализация схемы идемпотентна.
+транзакция записи с вложенными SAVEPOINT. Факты сессии и аудит — append-only:
+`set_fact` добавляет ревизию, `get_fact` возвращает последнюю.
+
+Миграции: БД lise 0.1 (таблица `schema_version`) и БД новее пакета отвергаются
+`SchemaError`; всё остальное идемпотентно (новая БД и повторная инициализация
+текущей схемы не меняют результат).
 
 ## lise.store
 
 ```python
+class Link:
+    src_id: str
+    dst_id: str
+    rel: str
+    confidence: float
+    reviewer_id: str
+    created_at: str
+
 class CorpusStore(Protocol):
     def add_entity(self, kind: EntityKind, payload: Mapping[str, Any], *,
-                   topic_id: str | None = None, session_id: str | None = None,
-                   step_id: str | None = None) -> str: ...
-    def link(self, src_id: str, dst_id: str, rel: str) -> None: ...
+                   topic_id: str | None = None,
+                   session_id: str | None = None) -> str: ...
+    def link(self, src_id: str, dst_id: str, rel: str, *,
+             confidence: float = 1.0, reviewer_id: str = "agent") -> None: ...
     def get(self, entity_id: str) -> CorpusEntity | None: ...
     def update_payload(self, entity_id: str,
                        payload: Mapping[str, Any]) -> None: ...
     def search(self, query: str, *, kind: str | None = None,
                topic_id: str | None = None, limit: int = 20) -> list[CorpusEntity]: ...
-    def by_topic(self, topic_id: str, *, kind: str | None = None) -> list[CorpusEntity]: ...
+    def by_topic(self, topic_id: str, *,
+                 kind: str | None = None) -> list[CorpusEntity]: ...
     def by_session(self, session_id: str) -> list[CorpusEntity]: ...
+    def links_of(self, entity_id: str, *,
+                 rel: str | None = None) -> list[Link]: ...
 
 class SqliteCorpusStore:
-    def __init__(self, store: LiseStore) -> None
+    def __init__(self, store: LiseStore) -> None: ...
 ```
 
-Поиск: FTS5 (unicode61, bm25), AND с fallback на OR; при отсутствии индекса —
-substring-сканирование. Пустой запрос — последние записи.
+Поиск: FTS5 с токенизатором `unicode61` и рангом `bm25`; запрос AND с
+fallback на OR; при отсутствии индекса — substring-сканирование.
 
 ## lise.service
 
 ```python
 REL_CLAIM_PAPER = "claim_of"
-REL_HYPOTHESIS_EVIDENCE = "hypothesis_evidence"
-HYPOTHESIS_STATUSES = frozenset({"open", "supported", "refuted", "blocked"})
-EVIDENCE_KINDS = frozenset({"experiment_note", "claim", "algorithm"})
 CLOSING_STATUSES = frozenset({"supported", "refuted"})
 
-def attach_entity(store, kind, payload, *, session_id, topic_id=None,
-                  step_id=None, audit="") -> str
-def attach_claim(store, claim: Claim, *, session_id, topic_id=None,
-                 step_id=None, audit="") -> str
-def attach_algorithm(store, algorithm: Algorithm, *, session_id, topic_id=None,
-                     step_id=None, audit="") -> str
-def attach_experiment_note(store, note: ExperimentNote, *, session_id,
-                           topic_id=None, step_id=None, audit="") -> str
-def attach_notebook_run(store, *, session_id, notebook, artifact_path, sha256,
-                        run_id, text, name="", topic_id=None,
-                        step_id=None) -> tuple[str, str]
-def list_entities(store, *, session_id=None, topic_id=None, kind=None,
-                  limit=50) -> list[dict[str, Any]]
-def update_hypothesis(store, hypothesis_id, *, status, evidence_ids=(),
-                      note=None, statistics=None, blocked_reason=None,
-                      session_id, actor="agent", runs=None) -> dict[str, Any]
+def attach_paper(store, paper: Paper, *, session_id: str,
+                 topic_id: str | None = None, audit: str = "") -> str: ...
+def attach_claim(store, claim: Claim, *, session_id: str,
+                 topic_id: str | None = None, audit: str = "") -> str: ...
+def attach_method(store, method: Method, *, session_id: str,
+                  topic_id: str | None = None, audit: str = "") -> str: ...
+def create_hypothesis(store, text: str, *, session_id: str,
+                      topic_id: str | None = None,
+                      note: str | None = None) -> str: ...
+def add_evidence(store, hypothesis_id: str, claim_id: str, *,
+                 relation: str = "supports", confidence: float = 1.0,
+                 reviewer: str = "agent", session_id: str,
+                 audit: str = "") -> dict[str, Any]: ...
+def update_hypothesis(store, hypothesis_id: str, *, status: str,
+                      note: str | None = None, blocked_reason: str | None = None,
+                      session_id: str, actor: str = "agent") -> dict[str, Any]: ...
+def hypothesis_history(store, hypothesis_id: str) -> list[dict[str, Any]]: ...
+def evidence_of(store, hypothesis_id: str) -> list[dict[str, Any]]: ...
+def citecheck(store, hypothesis_id: str) -> CiteCheck: ...
+def list_entities(store, *, session_id: str | None = None,
+                  topic_id: str | None = None, kind: str | None = None,
+                  limit: int = 50) -> list[dict[str, Any]]: ...
+
+@dataclass(frozen=True)
+class CiteCheck:
+    hypothesis_id: str
+    ok: bool
+    problems: tuple[str, ...]
+    evidence: tuple[dict[str, Any], ...]
+    def as_dict(self) -> dict[str, Any]: ...
 ```
 
-Каждая прикреплённая сущность, её связи, аудит и session fact фиксируются в
-одной транзакции. Неотменяемые правила:
+Правила сервиса:
 
-1. claim без `paper_id` и `locator` — отказ;
-2. algorithm без sha256 артефакта — отказ;
-3. experiment_note с числами без `run_id`/`artifact_path` — отказ;
-4. supported/refuted требует ≥1 реального evidence id и статистики с полями
-   `test`, `n > 0`, `effect_size`, `p_value` или `padj`,
-   `confounders_checked`, `negative_control`; неизвестный id — отказ;
-5. blocked требует `blocked_reason` и не несёт статистики;
-6. закрытие гипотезы notebook-доказательством требует markers чистого
-   Restart & Run All; повторное закрытие сбрасывает старый critic review.
+- claim привязывается к существующей, не отозванной статье (`REL_CLAIM_PAPER`);
+- evidence — только claim; `relation` из `EVIDENCE_RELATIONS`;
+  `confidence` в диапазоне 0..1; повторный вызов идемпотентен;
+- supported требует хотя бы одного ребра `supports`, refuted — хотя бы одного
+  `refutes`; при закрытии отзыв статьи перепроверяется;
+- blocked требует `blocked_reason`;
+- каждая смена статуса добавляет версию в append-only историю (`version + 1`),
+  payload обновляется в той же транзакции;
+- сущность, связи и аудит фиксируются одной транзакцией.
 
-## lise.topics, lise.runs
+## lise.topics
 
 ```python
 FACT_TOPIC = "topic_id"
-@dataclass(frozen=True) class Topic: id, title, question, created_at, summary=""
-def create_topic(store, title: str, question: str = "") -> Topic
-def get_topic(store, topic_id: str) -> Topic | None
-def set_topic_summary(store, topic_id: str, summary: str) -> None
-def set_session_topic(store, session_id: str, topic_id: str) -> None
-def topic_corpus(corpus: CorpusStore, store, topic_id: str) -> list[CorpusEntity]
-def list_topics(store) -> list[dict[str, Any]]
+COUNTER_KINDS: dict[str, str]  # entity kind -> counter name
 
-class RunRegistry(Protocol):
-    def find(self, *, run_id: str) -> RunRecord | None: ...
-class SqliteRunRegistry:
-    def __init__(self, store: LiseStore) -> None
-    def register(self, run_id: str, session_id: str) -> None
-    def find(self, *, run_id: str) -> RunRecord | None
+@dataclass(frozen=True)
+class Topic:
+    id: str
+    title: str
+    question: str
+    created_at: str
+
+def create_topic(store, title: str, question: str = "") -> Topic: ...
+def get_topic(store, topic_id: str) -> Topic | None: ...
+def list_topics(store) -> list[dict[str, Any]]: ...  # + papers/claims/methods/hypotheses
+def set_session_topic(store, session_id: str, topic_id: str) -> None: ...
+def topic_corpus(corpus: CorpusStore, store,
+                 topic_id: str) -> list[CorpusEntity]: ...
 ```
 
-Топик — durable-нить поверх сессий; привязка сессии хранится append-only фактом.
-Корпус топика — объединение корпусов его сессий и сущностей топика.
+Топик — durable-нить поверх сессий; привязка сессии хранится append-only фактом
+`FACT_TOPIC`. Корпус топика — объединение корпусов его сессий и сущностей топика.
 
-## lise.promote
+## lise.bibtex
 
 ```python
-PROMOTE_TARGETS: tuple[str, ...]
-PIPELINE_SCRIPT = "main.nf"
-class PromotionTarget(Protocol):
-    name: str
-    def target_path(self, slug: str, root: Path) -> Path: ...
-    def validate(self, content: str) -> None: ...
-class PromotionRegistry:  # alias: PromoteRegistry
-    def __init__(self) -> None
-    targets: dict[str, PromotionTarget]     # copy
-    def register(self, target: PromotionTarget) -> None
-    def get(self, name: str) -> PromotionTarget
-@dataclass(frozen=True) class Promotion:
-    id, algorithm_id, session_id, target, status, slug, created_at,
-    approved_at, approved_by, payload
-    def as_dict(self) -> dict[str, Any]
-def create_proposal(store, algorithm_id, *, target, slug, content, root,
-                    session_id=None, registry=None) -> Promotion
-def get_proposal(store, proposal_id) -> Promotion | None
-def list_proposals(store, *, session_id=None, status=None, limit=50) -> list[Promotion]
-def approve_proposal(store, proposal_id, *, actor, roots, registry) -> Promotion
-class PromoteError(ValueError)       # status=422
-class PromoteNotFound(PromoteError)  # status=404
-class PromoteStateError(PromoteError) # status=409
+def render_bibtex(papers: Sequence[Mapping[str, Any]]) -> str: ...
+def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
+                  session_id: str | None = None,
+                  limit: int | None = None) -> str: ...
 ```
 
-`create_proposal` только пишет строку БД. `approve_proposal` перепроверяет
-digest, путь и формат, записывает одобренные байты атомарно и не перезаписывает
-чужой файл; вызов human-gated по контракту.
-
-## lise.tools
-
-```python
-class ToolEffect(StrEnum): READ | WRITE | COMPUTE | NETWORK | SHELL
-class ToolArgs(BaseModel):         # strict=True, extra="forbid"
-class ToolResult:                  # ok, output, summary, data, artifacts,
-                                   # run_id, error_code, error, full_output, images
-    observation: str               # property
-class ToolSpec:                    # name, description, effect, args_model,
-                                   # run, parallel_safe=False
-class ToolDispatcher:
-    def __init__(self, *, allowed_effects: frozenset[ToolEffect] = ...)
-    def run(self, spec, arguments: Mapping[str, Any]) -> ToolResult
-class ToolRegistry:
-    def register(self, spec: ToolSpec) -> None
-    def get(self, name: str) -> ToolSpec
-    def effects(self) -> dict[str, ToolEffect]
-    def all(self) -> dict[str, ToolSpec]
-    def specs(self) -> list[dict[str, Any]]
-INVALID_ARGUMENTS = "invalid_arguments"
-EFFECT_NOT_ALLOWED = "effect_not_allowed"
-TOOL_ERROR = "tool_error"
-```
-
-Инструменты: `CorpusTools` (`corpus_add`, `corpus_update_hypothesis`,
-`corpus_list`), `CiteTools` (`bibtex_export`, `ArtifactSink.put_bytes`),
-`PromoteTools` (`promote`). Обработчики не бросают исключение наружу:
-возвращают `ToolResult(ok=False, error_code=...)`.
-
-## CLI
+## lise.cli
 
 Команда `lise` (entry point `lise.cli:main`): `init`, `topics`, `list`,
-`show`, `bibtex`, `audit`; у всех `--db` обязателен. Команды только читают
-БД (кроме `init`, создающего схему) и не придумывают цитаты.
+`show`, `bibtex`, `audit`, `check`; у всех обязательный `--db`. Команды
+только читают БД (кроме `init`, создающего схему) и не придумывают цитаты.
+`check` печатает JSON-отчёт `citecheck` и возвращает 0 или 1.
+
+Версия пакета: `lise.__version__ == "0.2.0"`. Runtime-зависимостей нет.
+
+## Правила провенанса (не ослабляются)
+
+1. Claim без `paper_id`, `locator` и `quote_offsets` — отказ.
+2. Paper без идентификатора (`pmid`, `pmcid`, `doi`, `openalex_id`) — отказ.
+3. Claim, указывающий на отозванную статью, — отказ.
+4. Evidence принимает только claim; неизвестный id или неизвестный relation — отказ.
+5. Supported/refuted требуют ребра нужного relation и перепроверки отзыва статьи
+   при закрытии: supported без `supports`, refuted без `refutes` — отказ.
+6. Blocked требует `blocked_reason`; не-blocked его не несёт.
+7. Версии гипотезы append-only: смена статуса создаёт новую версию, старая
+   запись истории не перезаписывается.
+8. Payload сущности не больше 4 KiB; объёмные данные живут в артефактах.
+
+Каждое правило — отказ операции, а не предупреждение; исключение
+недопустимо без явного изменения контракта.
 
 ## Вне контракта
 
-Агентский цикл, LLM-провайдеры, очередь задач, веб-сервер, UI, песочница и
-внешние сервисы — ответственность хост-приложения, которое строится поверх
-Lise. Их появление в этом пакете требует изменения контракта.
+Агентский цикл, LLM-клиенты, очередь задач, UI, песочница и внешние сервисы —
+вне пакета; их ответственность лежит на хост-приложении, которое строится поверх
+Lise. Появление любого из них в этом пакете требует изменения контракта.

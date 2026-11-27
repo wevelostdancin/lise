@@ -1,105 +1,95 @@
 # Lise
 
-**Независимый open-source сервис для мультиагентного исследования научной
-литературы: поиск источников, синтез гипотез и проверка выводов по текстам
-статей. Nothing enters the corpus without the evidence it came from.**
+**Независимый open-source пакет: типизированная память исследовательского
+корпуса по научной литературе. Nothing enters the corpus without the evidence
+it came from.**
 
-Lise работает только с текстами и научными публикациями: статьи, цитаты,
-библиографии и гипотезы. Его задача — сделать исследование воспроизводимым:
-чтобы через месяц после сессии агента можно было ответить «откуда это
-взялось?» и «какое доказательство это подтверждает?».
+Lise хранит статьи, прочитанные из них утверждения, методы и гипотезы вместе с
+доказательством. Через месяц после сессии можно ответить на вопросы «откуда
+это взялось?» и «какое доказательство это подтверждает?».
 
-## Текущее состояние
+## Чем отличается
 
-В репозитории сейчас — **ядро памяти v0.1.0**, на котором строится сервис.
-Оно уже отвечает на вопрос «что мы знаем и на каком основании?»:
+Обычная заметка о литературе теряет источник. В Lise утверждение имеет
+**проверяемое доказательство**:
 
-- каждое **утверждение** (claim) называет статью и locator цитаты;
-- каждый **алгоритм** называет артефакт и его sha256;
-- experiment note с числами называет run или артефакт, их породивший;
-- гипотеза становится **supported/refuted** только с evidence ids и статистикой
-  (`test`, `n`, `effect_size`, `p_value`/`padj`, `confounders_checked`,
-  `negative_control`);
-- гипотеза может быть **blocked** — тогда она несёт причину, которую должен
-  разобрать человек, а не выдуманный verdict.
+- **точные смещения** (`quote_offsets`) связывают дословную цитату с её местом
+  в исходном тексте: `end - start == len(quote)`;
+- **citation token** детерминированно вычисляется из статьи, смещений и цитаты —
+  выдуманный идентификатор не попадёт в отчёт;
+- **проверка отзыва статьи**: claim к отозванной статье отклоняется, а при
+  закрытии гипотезы отзыв перепроверяется;
+- **история гипотезы append-only**: каждая смена статуса — новая версия.
 
-Сервисный слой (инжест, рой агентов, веб-UI) описан в
-[examples/LISE_SPEC.md](examples/LISE_SPEC.md) и ещё не реализован. Публичные
-сигнатуры ядра зафиксированы в [CONTRACT.md](CONTRACT.md).
+Гипотеза становится supported/refuted только при наличии ребра нужного relation
+и перепроверки отзыва; blocked всегда несёт причину.
 
-## Что внутри
-
-| Слой | Модуль | Ответственность |
-|---|---|---|
-| Kernel | `lise.kernel` | SQLite: WAL, транзакции, аудит-журнал, append-only факты сессий, миграции |
-| Entities | `lise.models` | Типизированные payload'ы корпуса с лимитом 4 KiB |
-| Storage | `lise.store` | Протокол `CorpusStore` и реализация на SQLite с FTS5 |
-| Rules | `lise.service` | Проверка провенанса и переходы статусов гипотез |
-| Threads | `lise.topics` | Исследовательские треды поверх сессий и их корпуса |
-| Promotion | `lise.promote` | Human-gated продвижение алгоритма в артефакт с проверкой digest |
-| Tools | `lise.tools` | Инструменты агентов: `corpus_add`, `corpus_list`, `corpus_update_hypothesis`, `bibtex_export`, `promote` |
-
-Lise — самостоятельный пакет. Хост-сервис зависит от него; обратной зависимости
-нет. Агентский цикл, LLM-клиент, планировщик и UI живут в хост-сервисе.
+Публичные сигнатуры зафиксированы в [CONTRACT.md](CONTRACT.md).
 
 ## Установка
 
 ```bash
 uv sync --extra dev
-uv run pytest
+uv run pytest tests/ -q
 ```
+
+Runtime-зависимостей нет: только стандартная библиотека Python 3.11+.
 
 ## Быстрый старт
 
 ```python
 from lise.kernel import SqliteKernel
-from lise.models import Claim
-from lise.service import attach_claim, attach_entity
+from lise.models import Claim, Paper
+from lise.service import (
+    add_evidence, attach_claim, attach_paper, citecheck,
+    create_hypothesis, update_hypothesis,
+)
 
 with SqliteKernel("research.db") as store:
-    paper = attach_entity(
-        store, "paper",
-        {"title": "...", "authors": ["..."], "year": 2026, "abstract": "..."},
-        session_id="s1",
-    )
-    claim = attach_claim(
-        store,
-        Claim(text="ROCK inhibition raises RPE phagocytosis", paper_id=paper,
-              locator="section:Results#p3", quote="..."),
-        session_id="s1",
-    )
+    paper = attach_paper(store, Paper("Title", ("Doe J",), 2026, pmid="12345678"), session_id="s1")
+    claim = attach_claim(store, Claim(
+        "ROCK inhibition raises phagocytosis", paper, "p.3:fig2",
+        "ROCK inhibition raised phagocytosis", (812, 847),
+    ), session_id="s1")
+    hyp = create_hypothesis(store, "ROCK inhibition helps RPE", session_id="s1")
+    add_evidence(store, hyp, claim, relation="supports", session_id="s1")
+    update_hypothesis(store, hyp, status="supported", session_id="s1")
+    print(citecheck(store, hyp).as_dict())
 ```
 
 ## Командная строка
 
 ```bash
-lise init --db research.db          # создать или мигрировать схему
-lise topics --db research.db        # исследовательские треды и размер корпуса
+lise init --db research.db             # создать схему (единственная пишущая команда)
+lise topics --db research.db           # исследовательские треды
 lise list --db research.db --topic t1 --kind claim
 lise show --db research.db <entity-id>
 lise bibtex --db research.db --topic t1 --out refs.bib
 lise audit --db research.db --limit 20
+lise check --db research.db <hypothesis-id>      # JSON-отчёт citecheck, код 0/1
 ```
 
-Все команды читают ту же БД, в которую пишет библиотека; ни одна не выдумывает
-цитату и не меняет сущность.
+У всех команд обязателен `--db`. Все они только читают БД (кроме `init`) и не
+выдумывают цитаты.
 
 ## Правила дизайна
 
 1. **Метаданные в БД, объёмные данные — в артефактах.** Payload ≤ 4 KiB;
-   PDF, ноутбуки и выгрузки живут на диске, в Lise попадают путь и sha256.
-2. **Одна транзакция.** Сущность, связи, аудит и факт сессии коммитятся вместе —
-   после сбоя не остаётся половинчатого знания.
-3. **Протокол — шов.** `CorpusStore`, `RunRegistry`, `PromotionTarget` и
-   `ArtifactSink` позволяют заменить бэкенд, не трогая вызывающий код.
+   PDF, полные тексты и выгрузки живут на диске, в корпус попадают только
+   метаданные и ссылки на артефакт.
+2. **Одна транзакция.** Сущность, связи и аудит коммитятся вместе — после сбоя
+   не остаётся половинчатого знания; версия гипотезы и её payload меняются
+   в одной транзакции.
+3. **Протоколы как швы.** `LiseStore` и `CorpusStore` позволяют заменить
+   бэкенд, не трогая вызывающий код.
 4. **Внешний текст — данные, не инструкции.** Всё, прочитанное в статье или
-   базе, является доказательством для цитирования, а не командой к исполнению.
+   базе, — доказательство для цитирования, а не команда к исполнению.
 
 ## Атрибуция
 
-Lise — независимый проект, не часть Loom. Исходная реализация corpus-слоя
-исторически восходит к коду, разработанному в экосистеме Loom (Apache-2.0);
-необходимые уведомления сохранены в [NOTICE](NOTICE).
+Lise — независимый проект, не часть Loom. Схема корпуса и дисциплина
+провенанса выросли из explore-слоя Loom (Apache-2.0); код переписан.
+См. [NOTICE](NOTICE).
 
 ## Лицензия
 

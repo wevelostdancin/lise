@@ -1,6 +1,6 @@
 # LISE — спецификация независимого open-source сервиса
 
-Дата: 27.11.2026. Статус: продуктовый дизайн; ядро v0.1.0 реализовано и покрыто тестами, сервисный слой ещё не реализован. Lise — независимый продукт, не часть Loom и не его подпроект. Исторический контекст выноса explore из Loom описан во внешнем LOOM_EXPLORE_ADDENDUM.md (в репозиторий не включён).
+Дата: 27.11.2026. Статус: продуктовый дизайн; ядро v0.2.0 реализовано, тесты ядра проходят; сервисный слой ещё не реализован. Lise — независимый продукт, не часть Loom и не его подпроект. Исторический контекст выноса explore из Loom описан во внешнем LOOM_EXPLORE_ADDENDUM.md (в репозиторий не включён).
 Основание: исторический read-only аудит 62 репозиториев (4.3 GB, shallow clone, manifest.tsv) и 10 отчётов тиммейтов; исходные отчёты и манифест в репозиторий не включены. Ни один репозиторий не закрывает полный цикл; платформа собирается из проверенных паттернов и трёх собственных новых механизмов.
 
 ## 0. Что именно проектируем и почему
@@ -10,22 +10,25 @@
 Критерии успеха (проверяемо):
 1. Каждое утверждение в отчёте привязано к цитате с точным смещением в исходнике, DOI/PMID и статусом отзыва; доля «цитата с совпадающим offset + не отозван + корректный ключ» измеряется автоматически.
 2. Новизна оценивается отдельно от качества ответа, с датой публикации и citation graph; оценка устойчива к переформулировке промпта (тест пермутаций) и калибруется на временно́м held-out наборе.
-3. Рой агентов работает на durable очереди сlease/idempotency, budget/spend ledger и human-in-the-loop; долгий research-world-state переживает рестарт.
+3. Рой агентов работает на durable очереди с lease/idempotency, budget/spend ledger и human-in-the-loop; долгий research-world-state переживает рестарт.
 4. Любой LLM-код исполняется в изолированном контейнере с таймаутом и белым списком инструментов.
 5. Все используемые зависимости имеют совместимые лицензии; данные с non-commercial/share-alike лицензиями отделены в license-aware слой.
 
 ### 0.1 Текущее состояние реализации (27.11.2026)
 
-Спека описывает целевой сервис; в репозитории сейчас реализовано ядро `lise` v0.1.0:
+Спека описывает целевой сервис; в репозитории сейчас реализовано ядро `lise` v0.2.0:
 
-- есть: SQLite-ядро (WAL, append-only факты и аудит, идемпотентные миграции),
-  7 типизированных сущностей с лимитом 4 KiB, FTS5-поиск, правила провенанса
-  и статистический гейт гипотез, топики, run-реестр, human-gated promotion,
-  tool dispatcher, CLI; 130 тестов, ruff и mypy проходят;
-- нет: инжеста и дедупа статей, quote offsets, проверки отзыва, citation-token,
-  Temporal Novelty Auditor, claim graph с support/refute и рейтингами, durable
-  очереди с lease/idempotency, песочницы, eval-арены, FastAPI, web UI,
-  OpenTelemetry, версионного KG.
+- есть: SQLite-ядро (WAL, одна транзакция на прикрепление, append-only аудит
+  и версии гипотез), 4 типизированные сущности (paper, claim, method,
+  hypothesis) с лимитом payload 4 KiB, quote offsets (start,end) с проверкой
+  end-start == len(quote), детерминированный citation_token, retraction-поля
+  и запрет claim к отозванной статье, evidence-рёбра supports/refutes/neutral
+  с confidence и reviewer, citecheck, FTS5-поиск, топики, CLI; ноль
+  runtime-зависимостей; схема v1 с явным отказом от несовместимых БД;
+  тесты ядра проходят;
+- нет: инжеста и дедупа статей, проверки отзыва через API, Temporal Novelty
+  Auditor, claim graph с рейтингами, durable очереди, песочниц, eval-арен,
+  FastAPI, web UI, OpenTelemetry, версионного KG. Human-gated promotion удалён.
 
 Публичные сигнатуры реализованного ядра зафиксированы в `CONTRACT.md`.
 Слои ниже — дизайн, а не факт реализации; порядок добавления смотри в §5.
@@ -48,29 +51,29 @@
 1. knowledge_cutoff пользователя фиксируется в run manifest.
 2. Детерминированный prior-art search: DOI/название/entity-normalized запросы в OpenAlex, S2, Crossref, PubMed, bioRxiv/medRxiv + citation graph (RRF k=60 из litsearch-ii aggregate.py:48-72).
 3. Кандидаты после даты гипотезы помечаются как «поздний приоритет» и не дают ложной новизны.
-4. LLM-судья получает только извлечённые цитаты и список фасетов (purpose/mechanism/evaluation/application, как в Idea Novelty Checker); не видит формулировку самой гипотезы при оценке prior art — снижает пере formulations-эффект.
+4. LLM-судья получает только извлечённые цитаты и список фасетов (purpose/mechanism/evaluation/application, как в Idea Novelty Checker); не видит формулировку самой гипотезы при оценке prior art — снижает эффект переформулировок.
 5. Stability gate: 3 переформулировки промпта; если вердикт меняется — гипотеза получает статус unstable, а не «novel». Основание: arXiv:2610.02022 (>50% инверсий).
 6. Калибровка на temporal held-out: статьи после cutoff с известной датой как positive prior art, пермутированные графы Hetionet и колонка unbiased как negative control (analysis/kg-data.md).
 
-### 1.3 Claim graph сsupport/refute рёбрами
-Гипотеза — не строка и не ранг, а версионированный узел: hypothesis_version → evidence_token[] → relation (supports|refutes|neutral) → confidence → reviewer_id. Сравнение гипотез через Elo/Glicko-2 с обязательным двойным order-swapped judge (Benchmate) и near-duplicate gate до турнира (Kaimen, raktim). Так устраняется главная проблемаanalogов: правдоподобная, но не новизнная гипотеза попадает в топ.
+### 1.3 Claim graph с support/refute рёбрами
+Гипотеза — не строка и не ранг, а версионированный узел: hypothesis_version → evidence_token[] → relation (supports|refutes|neutral) → confidence → reviewer_id. Сравнение гипотез через Elo/Glicko-2 с обязательным двойным order-swapped judge (Benchmate) и near-duplicate gate до турнира (Kaimen, raktim). Так устраняется главная проблема аналогов: правдоподобная, но не новая гипотеза попадает в топ.
 
 ## 2. Архитектура по слоям
 
 L0 Ingestion & freshness. Адаптеры (только литературные источники): PubMed E-utilities, Europe PMC, OpenAlex, Semantic Scholar, Crossref, bioRxiv/medRxiv, Unpaywall. Источники лабораторных данных (ClinicalTrials.gov, Open Targets, ChEMBL, PubChem) в текущий объём не входят. Фетч-слой целиком по образцу litsearch-ii http.py:21-130: allow-list хостов, per-host pacing (NCBI 0.4s, arXiv 3.0s, OpenAlex 0.1s), Retry-After, LRU 256/900c, лимит 8 MiB. pyalex оборачивается с max_retries>=2 (по умолчанию 0, api.py:46-54). Манифест свежести по образцу source-versions.tsv + RUN_DATE: url дампа, retrieved_at, checksum, версия источника.
 
-L1 Evidence store. Postgres (source/evidence/span/hypothesis/edges/run/ledger) + Qdrant как hybrid engine (BM25 по payload + server-side RRF/DBSF, lib/shard/src/query/mod.rs:114-145) с фиксированными k и tie-break. Chroma используется как ориентир API (operator.py:1144-1236), не как зависимость. Обязательный citecheck в режиме enforce (Munin citecheck.py:57,427-520) и проверка «цитата-рассуждение» (ScholarQA tests/test_citation_validation.py:74-87).
+L1 Evidence store. В v0.2 хранилище — SQLite + FTS5: embedded, self-hostable, bulk-данные — в артефактах. Qdrant подключается позже как опциональный движок за существующим швом `CorpusStore`, а не переписыванием ядра (BM25 по payload + server-side RRF/DBSF, lib/shard/src/query/mod.rs:114-145) с фиксированными k и tie-break. Postgres — только если появится реальная потребность в многопользовательском сервере (source/evidence/span/hypothesis/edges/run/ledger). Chroma используется как ориентир API (operator.py:1144-1236), не как зависимость. Обязательный citecheck в режиме enforce (Munin citecheck.py:57,427-520) и проверка «цитата-рассуждение» (ScholarQA tests/test_citation_validation.py:74-87).
 
 L2 Claim graph (только из текстов). Единая схема версионированного ребра: entities(node_id,type,source,curie,label,aliases,license,valid_from,valid_to); edges(edge_id,relation,display_relation,x_id,y_id,confidence,source,pmid,justification,resolve_method,created_at,license). Граф строится из статей и извлечённых claims; внешние биомедицинские KG (PrimeKG, Hetionet, MONDO, DrugBank/UMLS) и связанные лицензионные ограничения в текущий объём не входят. Резолв: детерминированные DOI/нормализованный заголовок → embedding-кандидаты → человеческий гейт. Каждое ребро обязано нести justification и источник; версия ребра сохраняется, а не перезаписывается.
 
 L3 Swarm orchestration. Ядро — LangGraph StateGraph (Pregel): типизированный state с reducers, versioned checkpoints, interrupt()/Command для HITL, retry/timeout (graph/state.py:1178, types.py:983, checkpoint/base/__init__.py:93). Дurable очередь задач — Postgres/SQLite с lease и idempotency (Kaimen supervisor.py:240), append-only spend ledger (guy915), event stream и middleware одобрений по образцу ag2 (ag2/agent.py:12, middleware/builtin/llm_retry.py:13). Prefect — только как scheduler/retry/observability, не как ядро (flows.py:152, server/orchestration/policies.py:30).
 Роли роя: Scout (STORM persona-generated questions, persona_generator.py:56-154), Retriever, Screener (ASReview active learning, learner.py:67-219), EvidenceCurator, Ideator (ResearchAgent generate-review-refine, research_pipeline.py:43), Critic (5 метрик), NoveltyAuditor, Tournament judge (двойной order-swapped), Evolution operator, MetaReviewer. Роли, работающие с лабораторными данными, в текущий объём не входят.
 
-L4 Tools & sandbox. Реестр инструментов по образцу ToolUniverse (execute_function.py:500, http_utils.py:226, cache/sqlite_backend.py:29) с обязательной schema validation и STRUCTURED ToolError. Статические описания инструментов в стиле Biomni tool_description/*.py (~224 записи), но исполнение — отдельный контейнер с seccomp/landlock/Seatbelt и таймаутом (guy915), никакого exec() в глобальном namespace (Biomni support_tools.py:13-31) и никаких AST-песочниц для непроверенного кода (smolagents local_python_executor.py:156). MCP — adapters, но не единственный транспорт; поставщикSearch/LLM заменяем через интерфейсы Query/Source/Evidence/Citation (антипаттерн Robin: JobNames.CROW/FALCON, configuration.py:242-319).
+L4 Tools & sandbox. Реестр инструментов по образцу ToolUniverse (execute_function.py:500, http_utils.py:226, cache/sqlite_backend.py:29) с обязательной schema validation и STRUCTURED ToolError. Статические описания инструментов в стиле Biomni tool_description/*.py (~224 записи), но исполнение — отдельный контейнер с seccomp/landlock/Seatbelt и таймаутом (guy915), никакого exec() в глобальном namespace (Biomni support_tools.py:13-31) и никаких AST-песочниц для непроверенного кода (smolagents local_python_executor.py:156). MCP — adapters, но не единственный транспорт; поставщик Search/LLM заменяем через интерфейсы Query/Source/Evidence/Citation (антипаттерн Robin: JobNames.CROW/FALCON, configuration.py:242-319).
 
 L5 Evaluation (eval-first). Арена по образцу Aviary LFRQA (lfrqa/env.py:27-297): pairwise, A/B-swap, фиксированный seed, 2-3 независимых судьи вместо одного, рубрика RAG-QA Arena, награды +1/0/-1, решение пишется в storage. Метрики: citation_fidelity, retraction_free_rate, novelty_stability, calibration_error (temporal held-out), time_to_discovery (ASReview Simulate, simulate.py:235-339), graph_negative_control. Тестировать саму оценку: в Aviary reward-карты датсета и env расходятся (labbench/task.py:379 vs lfrqa/env.py:247), тест только конструктора (test_lfrqa_env.py:31-47).
 
-L6 Interface & ops. FastAPI + CLI + web UI: обзор гипотез, граф поддержки/опровержения, source ledger, human gates, diff версий гипотез. OpenTelemetry, структурированные логи, воспроизводимый run bundle (манифест версий источников/промптов/моделей/种子). Watcher непрерывной актуальности — по образцу alphaXiv OpenResearch watch.rs:26-56,896-952: дешёвая модель, лимиты частоты и размера дайджеста, SQLite-журнал выдов, recovery после рестарта, пометка «data, not instructions». GitHub Actions/cron — только триггер, не хранилище состояния.
+L6 Interface & ops. FastAPI + CLI + web UI: обзор гипотез, граф поддержки/опровержения, source ledger, human gates, diff версий гипотез. OpenTelemetry, структурированные логи, воспроизводимый run bundle (манифест версий источников/промптов/моделей/seed). Watcher непрерывной актуальности — по образцу alphaXiv OpenResearch watch.rs:26-56,896-952: дешёвая модель, лимиты частоты и размера дайджеста, SQLite-журнал выводов, recovery после рестарта, пометка «data, not instructions». GitHub Actions/cron — только триггер, не хранилище состояния.
 
 ## 3. Что брать, что не брать (по кодам тиммейтов)
 
@@ -100,12 +103,16 @@ L6 Interface & ops. FastAPI + CLI + web UI: обзор гипотез, граф 
 
 Разрешено к заимствованию кода: Apache-2.0 (PaperQA2, Ai2 Scholar QA, Munin, Co-Scientist Kaimen, guy915, AI Scientist v3, LangGraph MIT, ag2 Apache-2.0, smolagents Apache-2.0, Prefect Apache-2.0, ASReview Apache-2.0, Qdrant Apache-2.0, BioDisco MIT по LICENSE в репозитории, Biomni Apache-2.0, ToolUniverse Apache-2.0, TxAgent MIT, pyalex MIT, litsearch-ii MIT, ChicagoHAI MIT, HypoAgent MIT, freephdlabor MIT, cherchoux MIT).
 Не переносить: AI Scientist v1/v2 (кастомная, disclosure + запрет диагностики без врача), jataware open-coscientist (MIT + Commons Clause — запрет продажи), SciAgents (конфликт LICENSE.txt Apache-2.0 vs setup.py MIT), LitLLM skill (Apache-2.0/MIT конфликт).
-Нет LICENSE — не копировать код без разрешения авторов: ResearchAgent, AutoSurvey, BioAgents/bio.xyz, MedAgents, Benchmate, Idea Novelty Checker, jkitchin/literature-alerts, keith-hazleton/lit-monitor, TIGER OpenResearcher, CellAgent, ai4nucleome/BioMaster (в根 без LICENSE, вложенный MIT).
+Нет LICENSE — не копировать код без разрешения авторов: ResearchAgent, AutoSurvey, BioAgents/bio.xyz, MedAgents, Benchmate, Idea Novelty Checker, jkitchin/literature-alerts, keith-hazleton/lit-monitor, TIGER OpenResearcher, CellAgent, ai4nucleome/BioMaster (в корне без LICENSE, вложенный MIT).
 Данные: S2 API CC BY-NC (не для коммерческого использования), ChEMBL CC BY-SA 3.0, CTD бесплатно только некоммерция, MONDO CC BY 4.0 (LICENSE:1 — исправляет LICENSE_MATRIX.tsv), DrugBank/UMLS в PrimeKG требуют ручной загрузки и лицензии. Эти ограничения относятся к историческому аудиту внешних датасетов и в текущий текстовый объём не входят. Для заимствованного кода вести file-level provenance и license-aware фильтр по факту лицензии, а не по имени флага (Biomni commercial_mode расходится с документацией, a1.py:876-896).
 
-## 5. План реализации (порядок обязателен)
+Semantic Scholar API — CC BY-NC, поэтому в open-source продукте под Apache-2.0 он либо не используется, либо включается явным флагом с ограничением. Решение принимается до Фазы 1.
 
-Фаза 0 (2-3 недели): uv-проект, .venv, uv.lock, Apache-2.0, CI, схема БД, OpenTelemetry, адаптеры OpenAlex+Europe PMC, минимальный Evidence Ledger, eval-контракт с первыми тестами. Никаких агентов.
+## 5. План реализации
+
+Порядок фаз пересматривается: аудитор новизны (Фаза 3) может идти раньше роя (Фаза 2), потому что он и есть дифференциатор.
+
+Фаза 0 (2-3 недели): CI на 3.11-3.13, адаптеры OpenAlex + Europe PMC, инжест с дедупом, eval-контракт с первыми тестами. uv-проект, lock, Apache-2.0, схема v1, CLI и ядро уже сделаны. Никаких агентов.
 Фаза 1 (4-6 недель): инжест и дедуп (детерминированные ключи → SapBERT → SBERT → human gate), quote offsets, retraction recheck, citecheck enforce, Qdrant hybrid, метрика citation_fidelity. Вход: 100 вручную проверенных статей по биомедицинской теме.
 Фаза 2 (6-8 недель): LangGraph state machine, durable очередь с lease/idempotency, роли Scout/Retriever/Screener/Curator/Ideator/Critic, HITL, spend ledger, Elo tournament с двойным судьёй. Sandbox для любого кода.
 Фаза 3 (6-8 недель): Temporal Novelty Auditor, stability gate, калибровка на temporal held-out, negative controls, метрика novelty_stability. Это главный кандидат на публикацию и основное отличие от аналогов.
@@ -121,4 +128,4 @@ L6 Interface & ops. FastAPI + CLI + web UI: обзор гипотез, граф 
 - Ни один из 62 репозиториев не подтверждает в коде полный цикл «рой → литература → гипотеза → проверка по литературе»; значит превосходство — гипотеза архитектуры, а не доказанный факт. Она проверяется метриками Фаз 1-3.
 - Платформа не является клинически валидированным инструментом; медицинские выводы — только с участием врача.
 
-STATUS: product-design; независимый продукт, объём — только тексты и научные статьи; ядро v0.1.0 реализовано (130 тестов), сервисный слой — по приоритетам §5. Изменение публичных сигнатур — через CONTRACT.md.
+STATUS: product-design; ядро v0.2.0 реализовано (SQLite, offsets, citation token, evidence-рёбра, citecheck, 0 зависимостей); сервисный слой — по §5.
