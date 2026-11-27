@@ -624,4 +624,38 @@ git commit -m "docs(contract): publish the L2 graph producer and the extractor b
 
 ## Outcome (after implementation)
 
-Filled in after the branch is reviewed and merged.
+The increment landed on `feat/l2-graph-producer` as five commits, 538 tests green,
+`ruff check` / `ruff format --check` / `mypy src` clean, and a final whole-branch
+review by Gemini 4 Argon: **READY TO MERGE**, 0 Critical / 0 Important, 2 Minor
+(one functional, one documentation). Both minors were fixed before the final
+commit.
+
+What changed from the plan while implementing:
+
+- **Task 1 was split.** The first full-Task-1 hy4-flash dispatch aborted before
+  touching a file. Task 1a (store name enumeration) went to hy4-flash and Task 1b
+  (the extractor core) was implemented in the controller session after the user
+  ruled that Gemini may only advise and review. The split changed no interface.
+- **A longer ambiguous name deliberately shadows a shorter prefix.** Gemini's
+  Task 1 review asked whether an ambiguous longer name should consume its span;
+  the ruling is yes (precision-first), and a test pins it. This is the only
+  matching decision the plan left implicit.
+- **Paper-scope claims are filtered by kind.** The same review found that
+  `MentionScope(paper_id=...)` trusted `claim_of` edges without checking the
+  source kind; the filter now matches the session/topic branch.
+- **Review-driven tests.** Added manual-edge preservation, topic/paper/
+  whole-corpus scopes, unknown-paper refusal, multi-page cursor pagination,
+  punctuation-edged names, and the ambiguous-longer-name precedence test.
+- **The batch accepts an optional `artifact_store`.** The final review found
+  that a batch could not create claims for a paper that declares a full-text
+  artifact: `attach_claim` correctly refuses without the store, and the batch
+  had no way to pass one. `apply_extract_batch(..., artifact_store=...) ` and
+  `lise extract --artifacts DIR` now verify the quote before the transaction
+  commits; without the store the refusal stays.
+- **README command list.** The final review's documentation minor: the CLI
+  section now lists `extract` and `mentions` among the writing commands.
+
+Known gaps, unchanged and deliberate: temporal bounds `valid_from`/`valid_to`
+(v5 decision), Contradiction & Scope Resolver, LLM extractor prompts and the
+blind facet judge, embedding/LLM resolution, external KG imports, claim facet
+enrichment on reuse, per-mention offsets in the edge, and a benchmark.

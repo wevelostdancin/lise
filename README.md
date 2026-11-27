@@ -184,7 +184,7 @@ Scholar не подключён: его API под CC BY-NC. Извлечени�
 ## Командная строка
 
 ```bash
-lise init --db research.db             # создать схему (единственная пишущая команда)
+lise init --db research.db             # создать схему
 lise topics --db research.db           # исследовательские треды
 lise list --db research.db --topic t1 --kind claim --limit 20 --offset 40
 lise show --db research.db <entity-id>
@@ -192,6 +192,9 @@ lise bibtex --db research.db --topic t1 --out refs.bib
 lise audit --db research.db --limit 20
 lise check --db research.db <hypothesis-id>      # JSON-отчёт citecheck, код 0/1
 lise check --db research.db --artifacts ./artifacts <hypothesis-id>   # + сверка цитат по тексту
+lise extract --db research.db --input batch.json          # claims+entities+mentions одной транзакцией
+lise extract --db research.db --input batch.json --artifacts ./artifacts  # + сверка цитат по тексту
+lise mentions --db research.db --session s1              # детерминированные рёбра mentions
 lise ingest --db research.db --id doi:10.1038/nature12373 --session s1   # сеть → корпус
 lise refresh --db research.db --session s1 --max-age-days 7              # перепроверка отзывов
 lise cache --db research.db --purge-expired                              # кэш ответов
@@ -199,8 +202,10 @@ lise sources                                                             # ис�
 ```
 
 У всех команд, кроме `sources`, обязателен `--db`. Читают БД `topics`, `list`,
-`show`, `bibtex`, `audit`, `check`; пишут `init` (схема), `ingest` и `refresh`
-(сеть + корпус), `cache` (своя база кэша). Ни одна команда не выдумывает цитаты.
+`show`, `bibtex`, `audit`, `check`; пишут `init` (схема), `extract` (батч
+claim/entity/mention), `mentions` (детерминированные рёбра), `ingest` и
+`refresh` (сеть + корпус), `cache` (своя база кэша). Ни одна команда не
+выдумывает цитаты.
 
 ## Производительность
 

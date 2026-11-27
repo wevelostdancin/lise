@@ -642,7 +642,8 @@ def extract_mentions(store, scope: MentionScope, *,
                      run_id: str | None = None) -> MentionReport: ...
 def parse_extract_batch(data: object) -> ExtractBatch: ...
 def load_extract_batch(path: Path) -> ExtractBatch: ...
-def apply_extract_batch(store, batch: ExtractBatch) -> BatchReport: ...
+def apply_extract_batch(store, batch: ExtractBatch, *,
+                        artifact_store: ArtifactStore | None = None) -> BatchReport: ...
 ```
 
 Правила экстрактора:
@@ -697,6 +698,10 @@ def apply_extract_batch(store, batch: ExtractBatch) -> BatchReport: ...
   побеждают поле в поле, `run_id` дописывается в lineage, рёбра и аудит.
 - Весь батч применяется одной транзакцией: claim, entity, рёбра и аудит либо
   фиксируются вместе, либо не фиксируются вовсе.
+- `artifact_store` необязателен, но если статья объявила артефакт, батч без
+  него отказывает так же, как `attach_claim`: цитату нельзя проверить, значит
+  нельзя и записать. С хранилищем срез цитаты сверяется с текстом до коммита;
+  CLI-флаг — `lise extract --artifacts DIR`.
 - Батч тоже монотонен: существующее ребро `mentions` не версионируется, а
   считается в `mentions_existing`. Повтор с тем же содержимым и другим
   `run_id` не создаёт дубликатов claim/entity и новых версий рёбер.
@@ -765,8 +770,9 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 `--artifacts`, `--mailto`, `--json`.
 `cache` принимает `--cache`/`--db`, `--purge-expired`, `--json`.
 `sources` печатает реестр адаптеров и политики хостов, `--json` — машиночитаемо.
-`extract` принимает `--input PATH` с JSON-батчем версии 1, печатает
-`BatchReport` как JSON и возвращает 1 при любой ошибке чтения или валидации.
+`extract` принимает `--input PATH` с JSON-батчем версии 1 и необязательный
+`--artifacts DIR` для сверки цитат по тексту, печатает `BatchReport` как JSON
+и возвращает 1 при любой ошибке чтения или валидации.
 `mentions` требует ровно один из `--session`/`--topic`/`--paper`, принимает
 необязательный `--run-id` и печатает `MentionReport` как JSON.
 
