@@ -60,6 +60,10 @@ def test_text_of_collapses_whitespace() -> None:
     assert text_of(root.find("p")) == "a b c"
 
 
+def test_strip_markup_separates_namespaced_block_tags() -> None:
+    assert strip_markup("<jats:p>First.</jats:p><jats:p>Second.</jats:p>") == ("First. Second.")
+
+
 def test_strip_markup_flattens_html_fragments() -> None:
     assert strip_markup("<h4>Background</h4>We  studied &amp; found <i>this</i>.") == (
         "Background We studied & found this."

@@ -30,7 +30,8 @@ __all__ = [
 MAX_XML_BYTES = 8 * 1024 * 1024
 _TAG = re.compile(r"<[^>]*>")
 _BLOCK_TAG = re.compile(
-    r"</?(?:p|div|br|li|ul|ol|tr|td|th|table|section|sec|title|abstract|h[1-6])\b[^>]*>",
+    r"</?(?:[a-z][a-z0-9-]*:)?(?:p|div|br|li|ul|ol|tr|td|th|table|section|sec|title|"
+    r"abstract|h[1-6])\b[^>]*>",
     re.IGNORECASE,
 )
 

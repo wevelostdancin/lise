@@ -162,7 +162,7 @@ class PubMedSource(SourceAdapter):
         retraction_notices: list[str] = []
         correction_notices: list[str] = []
         concern_notices: list[str] = []
-        for comment in _all(pubmed_data, "CommentsCorrectionsList", "CommentsCorrections"):
+        for comment in _all(citation, "CommentsCorrectionsList", "CommentsCorrections"):
             kind = comment.get("RefType", "")
             notice = text_of(_first(comment, "PMID"))
             if not notice:

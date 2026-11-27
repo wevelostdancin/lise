@@ -167,6 +167,10 @@ def _normalize_pieces(pieces: list[_Piece], raw: bytes, base: int) -> tuple[str,
         collapsed.pop()
         collapsed_origins.pop()
 
+    first_position: dict[int, int] = {}
+    for position, origin in enumerate(collapsed_origins):
+        first_position.setdefault(origin, position)
+
     runs: list[Run] = []
     for index, piece in enumerate(pieces):
         piece_chars = [
@@ -180,7 +184,7 @@ def _normalize_pieces(pieces: list[_Piece], raw: bytes, base: int) -> tuple[str,
             exact = raw[piece.raw_start : piece.raw_end].decode("utf-8", "strict") == piece.text
         except UnicodeDecodeError:
             exact = False
-        start = base + collapsed_origins.index(index)
+        start = base + first_position[index]
         run = Run(piece.raw_start, piece.raw_end, start, start + len(piece_chars), exact)
         if runs:
             previous = runs[-1]

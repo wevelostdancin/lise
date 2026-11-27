@@ -73,7 +73,7 @@ class ArxivSource(SourceAdapter):
             for author in _children(entry, "author")
             if (name := text_of(_first(author, "name")))
         )
-        published = text_of(_first(entry, "published"))
+        published = text_of(_first(entry, "published"))[:10]
         doi = text_of(_first(entry, "doi")) or None
         return SourceRecord(
             source="arxiv",

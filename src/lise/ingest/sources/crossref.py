@@ -101,6 +101,7 @@ class CrossrefSource(SourceAdapter):
         retracted = False
         retraction_notices: list[str] = []
         correction_notices: list[str] = []
+        concern_notices: list[str] = []
         updated_by = message.get("updated-by")
         if isinstance(updated_by, list):
             for update in updated_by:
@@ -110,11 +111,14 @@ class CrossrefSource(SourceAdapter):
                 kind = update.get("type")
                 if not isinstance(notice, str) or not notice:
                     continue
-                if isinstance(kind, str) and kind.lower() in _RETRACTING_TYPES:
+                kind_text = kind.lower() if isinstance(kind, str) else ""
+                if kind_text in _RETRACTING_TYPES:
                     retracted = True
                     retraction_notices.append(notice)
-                elif kind == "correction":
+                elif kind_text in ("correction", "erratum"):
                     correction_notices.append(notice)
+                elif kind_text in ("expression-of-concern", "expression_of_concern", "concern"):
+                    concern_notices.append(notice)
 
         licenses = message.get("license")
         license_text = ""
@@ -149,6 +153,7 @@ class CrossrefSource(SourceAdapter):
             is_retracted=retracted,
             retraction_notices=tuple(retraction_notices),
             correction_notices=tuple(correction_notices),
+            concern_notices=tuple(concern_notices),
             referenced_works=referenced,
             source_url=response.url,
             raw_sha256=response.sha256,

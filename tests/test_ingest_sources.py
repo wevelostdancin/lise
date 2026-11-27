@@ -305,7 +305,7 @@ def test_crossref_maps_message_fields_and_provenance() -> None:
     assert record.authors == ("Lovelace Ada", "The Consortium")
     assert record.year == 2020
     assert record.published_at == "2020-05-06"
-    assert record.abstract == "First line.Second."
+    assert record.abstract == "First line. Second."
     assert record.license == "https://creativecommons.org/licenses/by/4.0/"
     assert record.doi == "10.1000/abc"
     assert record.pmid is None
@@ -356,6 +356,27 @@ def test_crossref_updated_by_direction(notice_type: str, retracted: bool) -> Non
         assert record.retraction_notices == ()
         assert record.correction_notices == ("10.1000/notice",)
     assert record.concern_notices == ()
+
+
+def test_crossref_concern_and_erratum_are_classified() -> None:
+    message = _cr_message(
+        **{
+            "updated-by": [
+                {"DOI": "10.1000/concern", "type": "expression-of-concern"},
+                {"DOI": "10.1000/erratum", "type": "erratum"},
+            ]
+        }
+    )
+    client, _ = _client(lambda _: _cr_body(message))
+
+    record = CrossrefSource(client)._fetch_batch([SourceId("doi", "10.1000/abc")])[
+        "doi:10.1000/abc"
+    ]
+
+    assert record.is_retracted is False
+    assert record.retraction_notices == ()
+    assert record.concern_notices == ("10.1000/concern",)
+    assert record.correction_notices == ("10.1000/erratum",)
 
 
 def test_crossref_update_to_never_retracts_the_notice() -> None:
@@ -451,13 +472,14 @@ def _pubmed_xml(
   </AuthorList>
   <PublicationTypeList>{types}</PublicationTypeList>
   <Journal><JournalIssue><PubDate>{pubdate}</PubDate></JournalIssue></Journal>
- </Article></MedlineCitation>
+ </Article>
+ {comments}
+ </MedlineCitation>
  <PubmedData>
   <ArticleIdList>
    <ArticleId IdType="doi">10.1000/pubmed</ArticleId>
    <ArticleId IdType="pmc">PMC4221854</ArticleId>
   </ArticleIdList>
-  {comments}
  </PubmedData>
 </PubmedArticle>
 </PubmedArticleSet>
@@ -673,6 +695,16 @@ def test_epmc_full_text_only_when_in_epmc_with_pmcid() -> None:
     assert adapter.fetch_full_text(records["pmid:44"], now=NOW) is None
 
 
+def test_epmc_full_text_requires_open_access() -> None:
+    hit = _epmc_hit(isOpenAccess="N")
+    client, _ = _client(lambda _: _epmc_body(hit))
+
+    record = EuropePmcSource(client)._fetch_batch([SourceId("pmid", "42")])["pmid:42"]
+
+    assert record.full_text_url == ""
+    assert record.full_text_kind == ""
+
+
 @pytest.mark.parametrize(
     ("kind", "retracted", "field"),
     [
@@ -774,7 +806,7 @@ def test_arxiv_maps_atom_entry_and_provenance() -> None:
     assert record.abstract == "A long summary line."
     assert record.arxiv_id == "2101.00001"
     assert record.doi == "10.48550/arxiv.2101.00001"
-    assert record.published_at == "2021-01-01T00:00:00Z"
+    assert record.published_at == "2021-01-01"
     assert record.license == ""
     assert record.is_retracted is False
     assert record.referenced_works == ()

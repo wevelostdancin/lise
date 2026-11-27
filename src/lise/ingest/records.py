@@ -188,8 +188,10 @@ class SourceRecord:
             published_at=self.published_at,
             license=self.license,
             allowed_use=allowed_use,
-            is_retracted=self.is_retracted,
-            retraction_checked_at=self.retraction_checked_at,
+            # A source flag is not a check: only RetractionWatcher may set these,
+            # because it also records when and against which sources it looked.
+            is_retracted=False,
+            retraction_checked_at=None,
         )
 
     def to_json(self) -> str:

@@ -138,7 +138,7 @@ class EuropePmcSource(SourceAdapter):
                         concern_notices.append(notice)
 
         full_text_url = ""
-        if hit.get("inEPMC") == "Y" and pmcid:
+        if hit.get("inEPMC") == "Y" and hit.get("isOpenAccess") == "Y" and pmcid:
             full_text_url = f"{_FULL_TEXT_BASE}{pmcid}/fullTextXML"
 
         abstract = hit.get("abstractText")

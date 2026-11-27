@@ -21,6 +21,13 @@ NOW = datetime(2026, 1, 1, tzinfo=UTC)
 # -- identifiers --------------------------------------------------------
 
 
+def test_ingest_package_exports_its_public_api() -> None:
+    import lise.ingest as ingest
+
+    for name in ingest.__all__:
+        assert getattr(ingest, name) is not None
+
+
 def test_source_id_normalises_each_scheme() -> None:
     assert SourceId("doi", "https://doi.org/10.1000/ABC").key == "doi:10.1000/abc"
     assert SourceId("pmid", "PMID: 123").key == "pmid:123"
@@ -126,6 +133,13 @@ def test_record_without_a_year_falls_back_to_published_at() -> None:
 def test_record_without_any_year_is_refused() -> None:
     with pytest.raises(ValueError, match="year"):
         record(year=0, published_at="").paper(allowed_use="unknown")
+
+
+def test_a_source_flag_is_not_a_retraction_check() -> None:
+    paper = record(is_retracted=True).paper(allowed_use="unknown")
+
+    assert paper.is_retracted is False
+    assert paper.retraction_checked_at is None
 
 
 def test_record_without_an_identifier_is_refused() -> None:
