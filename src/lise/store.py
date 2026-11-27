@@ -26,6 +26,7 @@ from lise.models import (
     CorpusEntity,
     EntityKind,
     ValidationError,
+    canonical_entity_names,
     canonical_identifiers,
     canonical_payload,
     identity_key,
@@ -264,6 +265,10 @@ class CorpusStore(Protocol):
 
     def resolve_paper(self, identifiers: Mapping[str, str]) -> str | None: ...
 
+    def find_entities_by_names(self, entity_type: str, names: Sequence[str]) -> dict[str, str]: ...
+
+    def names_of_entity(self, node_id: str) -> list[str]: ...
+
     def add_hypothesis_version(
         self,
         hypothesis_id: str,
@@ -333,6 +338,10 @@ class SqliteCorpusStore:
                         _published_at_value(body),
                     ),
                 )
+                if kind == "entity":
+                    self._write_entity_names(
+                        conn, entity_id, body["type"], canonical_entity_names(body)
+                    )
         except sqlite3.IntegrityError as exc:
             # The store translates the driver error, so the service does not
             # have to know whether it runs on SQLite or on Postgres.
@@ -372,10 +381,18 @@ class SqliteCorpusStore:
                     entity_id,
                 ),
             )
+            if kind == "entity":
+                conn.execute("DELETE FROM corpus_entity_names WHERE node_id = ?", (entity_id,))
+                try:
+                    self._write_entity_names(
+                        conn, entity_id, body["type"], canonical_entity_names(body)
+                    )
+                except DuplicateKeyError as exc:
+                    raise ValidationError(str(exc)) from exc
             if kind == "paper":
                 self._replace_identifiers(conn, entity_id, canonical_identifiers(body))
             key = identity_key(kind, body)
-            if key is not None:
+            if key is not None or kind == "entity":
                 current = conn.execute(
                     "SELECT dedupe_key FROM corpus_entities WHERE id = ?", (entity_id,)
                 ).fetchone()
@@ -428,6 +445,54 @@ class SqliteCorpusStore:
                 raise ValidationError(
                     f"identifier {scheme}:{value} already belongs to another paper"
                 ) from exc
+
+    def _write_entity_names(
+        self,
+        conn: sqlite3.Connection,
+        node_id: str,
+        entity_type: str,
+        names: Sequence[str],
+    ) -> None:
+        """Index every normalized name, refusing one owned by another node."""
+        for name in names:
+            owner = conn.execute(
+                "SELECT node_id FROM corpus_entity_names WHERE type = ? AND name = ?",
+                (entity_type, name),
+            ).fetchone()
+            if owner is not None and owner["node_id"] != node_id:
+                raise DuplicateKeyError(
+                    f"entity name {name!r} already belongs to {owner['node_id']}"
+                )
+            conn.execute(
+                "INSERT INTO corpus_entity_names (type, name, node_id, created_at)"
+                " VALUES (?, ?, ?, ?) ON CONFLICT(type, name) DO NOTHING",
+                (entity_type, name, node_id, _now()),
+            )
+
+    def find_entities_by_names(self, entity_type: str, names: Sequence[str]) -> dict[str, str]:
+        """Return the node id of each normalized name that is indexed."""
+        unique = list(dict.fromkeys(names))
+        found: dict[str, str] = {}
+        for start in range(0, len(unique), _GET_MANY_CHUNK):
+            chunk = unique[start : start + _GET_MANY_CHUNK]
+            placeholders = ", ".join("?" for _ in chunk)
+            sql = (
+                "SELECT name, node_id FROM corpus_entity_names"
+                f" WHERE type = ? AND name IN ({placeholders})"
+            )
+            with self._store.locked() as conn:
+                rows = conn.execute(sql, (entity_type, *chunk)).fetchall()
+            found.update({row["name"]: row["node_id"] for row in rows})
+        return found
+
+    def names_of_entity(self, node_id: str) -> list[str]:
+        """Return the normalized names owned by one node, sorted."""
+        with self._store.locked() as conn:
+            rows = conn.execute(
+                "SELECT name FROM corpus_entity_names WHERE node_id = ? ORDER BY name",
+                (node_id,),
+            ).fetchall()
+        return [row["name"] for row in rows]
 
     def find_by_dedupe_key(self, dedupe_key: str) -> CorpusEntity | None:
         """Return the entity that already owns this identity key, or None."""

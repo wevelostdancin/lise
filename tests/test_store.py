@@ -7,8 +7,8 @@ from typing import Any
 
 import pytest
 
-from lise.kernel import SqliteKernel
-from lise.models import ValidationError, canonical_payload
+from lise.kernel import DuplicateKeyError, SqliteKernel
+from lise.models import ValidationError, canonical_payload, identity_key
 from lise.store import SqliteCorpusStore
 from lise.topics import create_topic
 
@@ -471,3 +471,85 @@ def test_links_to_walks_from_a_paper_to_its_hypotheses(store: SqliteCorpusStore)
 def test_get_many_handles_more_ids_than_one_statement_allows(store: SqliteCorpusStore) -> None:
     ids = [f"missing-{index}" for index in range(1200)]
     assert store.get_many(ids) == {}
+
+
+def test_add_entity_registers_its_names(kernel: SqliteKernel) -> None:
+    store = SqliteCorpusStore(kernel)
+    node = store.add_entity(
+        "entity",
+        canonical_payload("entity", {"type": "gene", "label": "TP53", "aliases": ["p53"]}),
+    )
+    assert store.names_of_entity(node) == ["p53", "tp53"]
+    assert store.find_entities_by_names("gene", ["tp53", "missing"]) == {"tp53": node}
+    assert store.find_entities_by_names("disease", ["tp53"]) == {}
+
+
+def test_the_same_name_is_refused_under_one_type(kernel: SqliteKernel) -> None:
+    store = SqliteCorpusStore(kernel)
+    store.add_entity("entity", canonical_payload("entity", {"type": "gene", "label": "TP53"}))
+    with pytest.raises(DuplicateKeyError, match="name"):
+        store.add_entity("entity", canonical_payload("entity", {"type": "gene", "label": "tp53"}))
+
+
+def test_a_name_conflict_rolls_back_the_whole_entity(kernel: SqliteKernel) -> None:
+    store = SqliteCorpusStore(kernel)
+    store.add_entity("entity", canonical_payload("entity", {"type": "gene", "label": "TP53"}))
+    before = store.count(kind="entity")
+    with pytest.raises(DuplicateKeyError):
+        store.add_entity(
+            "entity",
+            canonical_payload("entity", {"type": "gene", "label": "BRCA1", "aliases": ["tp53"]}),
+        )
+    assert store.count(kind="entity") == before
+    assert store.find_entities_by_names("gene", ["brca1"]) == {}
+
+
+def test_update_payload_replaces_entity_names(kernel: SqliteKernel) -> None:
+    store = SqliteCorpusStore(kernel)
+    node = store.add_entity(
+        "entity",
+        canonical_payload("entity", {"type": "gene", "label": "TP53", "aliases": ["p53"]}),
+    )
+    store.update_payload(
+        node, canonical_payload("entity", {"type": "gene", "label": "TP53", "aliases": ["TRP53"]})
+    )
+    assert store.names_of_entity(node) == ["tp53", "trp53"]
+    store.add_entity("entity", canonical_payload("entity", {"type": "gene", "label": "p53"}))
+
+
+def test_update_payload_name_conflict_names_the_owner_and_rolls_back(kernel: SqliteKernel) -> None:
+    store = SqliteCorpusStore(kernel)
+    node = store.add_entity(
+        "entity", canonical_payload("entity", {"type": "gene", "label": "TP53"})
+    )
+    other = store.add_entity(
+        "entity", canonical_payload("entity", {"type": "gene", "label": "BRCA1"})
+    )
+    original = store.get(node)
+    assert original is not None
+    with pytest.raises(ValidationError, match="already belongs to") as excinfo:
+        store.update_payload(
+            node,
+            canonical_payload("entity", {"type": "gene", "label": "New", "aliases": ["brca1"]}),
+        )
+    assert other in str(excinfo.value)
+    updated = store.get(node)
+    assert updated is not None
+    assert updated.payload == original.payload
+    assert store.names_of_entity(node) == ["tp53"]
+
+
+def test_update_payload_syncs_the_curie_key_in_both_directions(kernel: SqliteKernel) -> None:
+    store = SqliteCorpusStore(kernel)
+    payload = canonical_payload("entity", {"type": "gene", "label": "TP53", "curie": "HGNC:11998"})
+    key = identity_key("entity", payload)
+    node = store.add_entity("entity", payload, dedupe_key=key)
+    assert store.find_by_dedupe_key(key) is not None
+
+    store.update_payload(node, canonical_payload("entity", {"type": "gene", "label": "TP53"}))
+    assert store.find_by_dedupe_key(key) is None
+
+    store.update_payload(node, payload)
+    found = store.find_by_dedupe_key(key)
+    assert found is not None
+    assert found.id == node
