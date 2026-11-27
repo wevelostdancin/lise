@@ -124,6 +124,12 @@ class SourceRecord:
     #: The source's own retraction flag; the watcher cross-checks it.
     is_retracted: bool = False
     retraction_checked_at: str | None = None
+    #: Identifiers of retraction notices the source named (DOI, PMID, URL).
+    retraction_notices: tuple[str, ...] = ()
+    #: Identifiers of corrections/errata the source named.
+    correction_notices: tuple[str, ...] = ()
+    #: Identifiers of expressions of concern the source named.
+    concern_notices: tuple[str, ...] = ()
     #: Works this one cites, in the source's canonical ids (citation graph).
     referenced_works: tuple[str, ...] = ()
     #: Where the full text of this record can be fetched, when the source offers it.
@@ -219,6 +225,9 @@ class SourceRecord:
                 license=str(data.get("license", "")),
                 is_retracted=bool(data.get("is_retracted", False)),
                 retraction_checked_at=data.get("retraction_checked_at"),
+                retraction_notices=tuple(data.get("retraction_notices", ())),
+                correction_notices=tuple(data.get("correction_notices", ())),
+                concern_notices=tuple(data.get("concern_notices", ())),
                 referenced_works=tuple(data.get("referenced_works", ())),
                 full_text_url=str(data.get("full_text_url", "")),
                 full_text_kind=str(data.get("full_text_kind", "")),
