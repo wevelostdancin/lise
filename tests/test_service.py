@@ -185,6 +185,17 @@ def test_add_evidence_is_idempotent_and_updates_confidence(kernel: SqliteKernel)
     }
 
 
+def test_add_evidence_records_the_run_on_the_edge(kernel: SqliteKernel) -> None:
+    _, claim_id, hypothesis_id = _chain(kernel)
+    add_evidence(kernel, hypothesis_id, claim_id, confidence=0.5, session_id="s1", run_id="run-1")
+    add_evidence(kernel, hypothesis_id, claim_id, confidence=0.5, session_id="s1", run_id="run-2")
+
+    corpus = SqliteCorpusStore(kernel)
+    versions = corpus.link_versions(hypothesis_id, claim_id, "supports")
+    assert [link.run_id for link in versions] == ["run-1", "run-2"]
+    assert corpus.links_of(hypothesis_id)[0].run_id == "run-2"
+
+
 def test_supported_requires_supports_edge(kernel: SqliteKernel) -> None:
     _, claim_id, hypothesis_id = _chain(kernel)
     add_evidence(kernel, hypothesis_id, claim_id, relation="neutral", session_id="s1")

@@ -1,7 +1,7 @@
 # CONTRACT.md — публичный контракт Lise
 
 Версия контракта: **0.4.0** (совпадает с `lise.__version__`).
-Версия схемы БД: **2** (`lise.kernel.SCHEMA_VERSION`).
+Версия схемы БД: **3** (`lise.kernel.SCHEMA_VERSION`).
 
 Lise — независимый open-source пакет: типизированная память исследовательского
 корпуса по научной литературе. Корпус хранит статьи, прочитанные из них
@@ -204,7 +204,7 @@ class FileArtifactStore:
 ## lise.kernel
 
 ```python
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 class SchemaError(RuntimeError): ...
 
@@ -321,7 +321,9 @@ class SqliteCorpusStore:
 - `published_before` — отсечка по дате публикации: строгое `<` по
   `corpus_entities.published_at`, статьи с неизвестной датой в выборку не
   попадают, не-ISO дата — отказ `ValueError`, а не пустая страница; колонка
-  заполняется из payload при каждой записи и бэкфиллится миграцией v3;
+  хранит только дату `YYYY-MM-DD` (время суток из payload отбрасывается,
+  невалидная календарная дата считается неизвестной), заполняется при каждой
+  записи и бэкфиллится миграцией v3;
 - `page(before_id=...)` — keyset-продолжение: страница начинается строго ниже
   сущности с этим id по `rowid`, без `OFFSET`, поэтому глубокая страница стоит
   столько же, сколько первая; фильтры области применяются как обычно; `offset`
@@ -918,7 +920,7 @@ def parse_jats_full_text(raw: bytes) -> ParsedFullText
 
 ## Миграция схемы
 
-- `SCHEMA_VERSION = 2`; версия хранится в `schema_meta`.
+- `SCHEMA_VERSION = 3`; версия хранится в `schema_meta`.
 - База версии 1 открывается и мигрирует на месте: добавляются `dedupe_key`,
   `run_id`, `paper_identifiers`, `corpus_artifacts`, `corpus_runs` и колонки
   `run_id` в `audit` и `corpus_hypothesis_versions`.

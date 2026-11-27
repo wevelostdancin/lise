@@ -110,7 +110,7 @@ def _published_at_value(body: Mapping[str, Any]) -> str | None:
         date.fromisoformat(value[:10])
     except ValueError:
         return None
-    return value
+    return value[:10]
 
 
 def _check_published_before(value: str | None) -> None:
@@ -480,10 +480,12 @@ class SqliteCorpusStore:
             kind=kind, topic_id=topic_id, session_id=session_id, published_before=published_before
         )
         table = "corpus_entities AS e"
-        if published_before is not None:
-            # A date index makes the planner sort every matching row before it
+        if published_before is not None and topic_id is None and session_id is None:
+            # The date index makes the planner sort every matching row before it
             # can answer ORDER BY rowid DESC LIMIT; scanning in rowid order stops
-            # as soon as the page is full (0.6 ms against 28 ms at 50k papers).
+            # as soon as the page is full (0.7 ms against 24 ms at 50k papers).
+            # A topic or session filter keeps its own index instead: NOT INDEXED
+            # would turn a hundred-row topic into a full table scan.
             table += " NOT INDEXED"
         sql = f"SELECT {_COLUMNS} FROM {table} WHERE 1 = 1{filters}"
         with self._store.locked() as conn:

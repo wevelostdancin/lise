@@ -10,6 +10,7 @@ import pytest
 from lise.kernel import SqliteKernel
 from lise.models import ValidationError
 from lise.store import SqliteCorpusStore
+from lise.topics import create_topic
 
 
 @pytest.fixture
@@ -198,6 +199,26 @@ def test_published_before_is_strict_and_skips_unknown_dates(store: SqliteCorpusS
     assert [row.payload["pmid"] for row in page] == ["1"]
     found = store.search("", published_before="2021-01-01")
     assert [row.payload["pmid"] for row in found] == ["1"]
+
+
+def test_published_at_is_normalized_to_a_date(
+    store: SqliteCorpusStore, kernel: SqliteKernel
+) -> None:
+    entity_id = store.add_entity(
+        "paper", paper("Timestamped", published_at="2020-05-01T10:30:00+03:00")
+    )
+    assert _published_column(kernel, entity_id) == "2020-05-01"
+
+
+def test_published_before_pages_inside_a_topic(
+    store: SqliteCorpusStore, kernel: SqliteKernel
+) -> None:
+    topic = create_topic(kernel, "Dated topic")
+    store.add_entity("paper", paper("Old", pmid="1", published_at="2019-01-01"), topic_id=topic.id)
+    store.add_entity("paper", paper("New", pmid="2", published_at="2022-01-01"), topic_id=topic.id)
+
+    page = store.page(topic_id=topic.id, published_before="2020-01-01")
+    assert [row.payload["pmid"] for row in page] == ["1"]
 
 
 def test_published_before_rejects_a_malformed_date(store: SqliteCorpusStore) -> None:

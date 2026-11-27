@@ -446,6 +446,17 @@ def test_v1_payload_dates_are_backfilled_into_the_column(tmp_path: Path) -> None
                 },
             ),
             ("paper-3", "paper", {"title": "No date", "authors": ["A"], "year": 2020, "pmid": "3"}),
+            (
+                "paper-4",
+                "paper",
+                {
+                    "title": "Bad date",
+                    "authors": ["A"],
+                    "year": 2020,
+                    "pmid": "4",
+                    "published_at": "2020-99-99",
+                },
+            ),
         ],
     )
     with SqliteKernel(path) as kernel:
@@ -454,7 +465,12 @@ def test_v1_payload_dates_are_backfilled_into_the_column(tmp_path: Path) -> None
                 row["id"]: row["published_at"]
                 for row in conn.execute("SELECT id, published_at FROM corpus_entities")
             }
-        assert rows == {"paper-1": "2019-03-04", "paper-2": None, "paper-3": None}
+        assert rows == {
+            "paper-1": "2019-03-04",
+            "paper-2": None,
+            "paper-3": None,
+            "paper-4": None,
+        }
         assert [
             paper.id for paper in kernel.corpus().page(kind="paper", published_before="2020-01-01")
         ] == ["paper-1"]

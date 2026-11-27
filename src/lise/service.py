@@ -385,7 +385,7 @@ def attach_claim(
                 dedupe_key=key,
                 run_id=run_id,
             )
-            corpus.link(entity_id, claim.paper_id, REL_CLAIM_PAPER)
+            corpus.link(entity_id, claim.paper_id, REL_CLAIM_PAPER, run_id=run_id)
             store.add_audit(
                 "agent", "attach_claim", session_id, audit or f"claim {entity_id}", run_id
             )
@@ -477,7 +477,7 @@ def add_evidence(
     audit: str = "",
     run_id: str | None = None,
 ) -> dict[str, Any]:
-    """Link a claim to a hypothesis; a repeated call updates the same link."""
+    """Link a claim to a hypothesis; a repeated call appends a link version."""
     if relation not in EVIDENCE_RELATIONS:
         raise ValidationError(
             f"unknown evidence relation {relation!r}: expected one of {sorted(EVIDENCE_RELATIONS)}"
@@ -506,7 +506,14 @@ def add_evidence(
         if not isinstance(paper_id, str):
             raise ValidationError(f"evidence {claim_id!r} cites unknown paper {paper_id}")
         _live_paper(store, paper_id, owner=f"claim {claim_id}")
-        corpus.link(hypothesis_id, claim_id, relation, confidence=value, reviewer_id=reviewer)
+        corpus.link(
+            hypothesis_id,
+            claim_id,
+            relation,
+            confidence=value,
+            reviewer_id=reviewer,
+            run_id=run_id,
+        )
         store.add_audit(
             "agent",
             "add_evidence",

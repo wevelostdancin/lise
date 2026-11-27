@@ -207,11 +207,12 @@ V2_STATEMENTS: tuple[MigrationStep, ...] = (
 def _backfill_published_at(conn: sqlite3.Connection) -> None:
     """Copy the ISO date out of each payload; anything else is an unknown date."""
     conn.execute(
-        "UPDATE corpus_entities SET published_at ="
-        " CASE WHEN json_valid(payload)"
-        " AND json_extract(payload, '$.published_at')"
-        " GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*'"
-        " THEN json_extract(payload, '$.published_at') ELSE NULL END"
+        "UPDATE corpus_entities SET published_at = CASE"
+        " WHEN json_valid(payload)"
+        " AND date(substr(json_extract(payload, '$.published_at'), 1, 10))"
+        " = substr(json_extract(payload, '$.published_at'), 1, 10)"
+        " THEN substr(json_extract(payload, '$.published_at'), 1, 10)"
+        " ELSE NULL END"
         " WHERE published_at IS NULL"
     )
 
