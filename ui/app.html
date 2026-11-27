@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lise · app</title>
+<style>
+@font-face{font-family:"Instrument Sans";src:url("../typography/fonts/instrument-sans-500.woff2") format("woff2");font-weight:500;font-display:block}
+@font-face{font-family:"Switzer";src:url("../typography/fonts/switzer.woff2") format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:"Switzer";src:url("../typography/fonts/switzer-500.woff2") format("woff2");font-weight:500;font-display:block}
+:root{
+  --font-display:"Instrument Sans","Helvetica Neue",Arial,sans-serif;
+  --font-ui:"Switzer","Helvetica Neue",Arial,sans-serif;
+  --mono:"SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;
+}
+body[data-theme="paper"]{
+  --bg:#F4F1E8; --surface:#FBF8F0; --surface-2:#EDE7D8; --ink:#141310; --muted:#5B564C; --faint:#6B655A; --line:#D8D1C2;
+  --accent:#E8490F; --accent-ink:#B33A00; --accent-soft:#FFE0CC; --support:#1E6B4F; --refute:#A93A2A; --neutral:#7A7468; --highlight:#FFE0B8;
+}
+body[data-theme="void"]{
+  --bg:#0A0C10; --surface:#11151B; --surface-2:#181E26; --ink:#F2EFE6; --muted:#A7AEB8; --faint:#8B939E; --line:#232A33;
+  --accent:#7DB7FF; --accent-ink:#A9D0FF; --accent-soft:#16283D; --support:#8FD6B0; --refute:#FF8A6B; --neutral:#A7AEB8; --highlight:#23364D;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:13.5px;line-height:1.45;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+::selection{background:var(--accent-soft);color:var(--ink)}
+
+.app{max-width:1180px;margin:0 auto;padding:0 32px 56px}
+.top{height:52px;display:flex;align-items:center;gap:20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:20}
+.logo{font-family:var(--font-display);font-weight:500;font-size:26px;letter-spacing:-.045em;line-height:1;padding-bottom:4px}
+.logo:hover{color:var(--accent)}
+.ask{flex:1;max-width:560px;display:flex;align-items:center;gap:8px;height:32px;border:1px solid var(--line);background:var(--surface);padding:0 10px;position:relative}
+.ask:focus-within{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.ask .m{font-family:var(--mono);font-size:12px;color:var(--accent)}
+.ask input{flex:1;border:0;outline:0;background:transparent;font-size:12.5px;min-width:0}
+.ask input::placeholder{color:var(--faint)}
+.ask kbd{font-family:var(--mono);font-size:9px;color:var(--faint);border:1px solid var(--line);padding:2px 4px}
+.quiet{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:var(--muted);white-space:nowrap}
+.quiet .dot{width:5px;height:5px;border-radius:50%;background:var(--support)}
+.theme{height:28px;border:1px solid var(--line);background:transparent;padding:0 9px;font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:var(--muted)}
+.theme:hover{border-color:var(--accent);color:var(--accent)}
+
+.main{padding-top:28px}
+.hypo{border-bottom:1px solid var(--ink);padding-bottom:18px}
+.kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--muted);margin-bottom:9px}
+.kicker b{color:var(--ink);font-weight:400}
+h1{font-family:var(--font-display);font-weight:500;font-size:30px;line-height:1.12;letter-spacing:-.04em;margin:0 0 16px;max-width:72ch;text-wrap:balance}
+.hypo-row{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.versions{display:flex;align-items:center;gap:2px;border:1px solid var(--line);background:var(--surface);padding:2px}
+.versions button{height:25px;padding:0 9px;border:0;background:transparent;font-family:var(--mono);font-size:9px;color:var(--faint)}
+.versions button:hover{color:var(--ink)}
+.versions button.on{background:var(--ink);color:var(--bg);font-weight:500}
+.vhint{font-family:var(--mono);font-size:9.5px;letter-spacing:.04em;color:var(--muted);margin-left:10px;padding-right:6px}
+.stats{display:flex;align-items:baseline;gap:16px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.relfilters{display:flex;align-items:center;gap:9px}
+.relfilters button{border:1px solid var(--line);background:transparent;padding:3px 6px;font-family:var(--mono);font-size:10px;color:var(--muted);display:inline-flex;align-items:center;gap:4px}
+.relfilters button:hover{border-color:var(--faint);color:var(--ink)}
+.relfilters button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.relfilters button:hover{color:var(--ink)}
+.relfilters button.on{color:var(--ink);background:var(--surface-2);border-color:var(--ink);text-decoration:none}
+.relfilters button b{font-weight:400;color:var(--ink)}
+.relfilters i{width:5px;height:5px;border-radius:50%;display:block}
+.relfilters i.s{background:var(--support)}.relfilters i.r{background:var(--refute)}.relfilters i.n{background:var(--neutral)}
+.sup{color:var(--support)}
+.stats b{font-family:var(--mono);font-size:12px;font-weight:400;color:var(--ink)}
+.stats .delta{color:var(--support);font-family:var(--mono);font-size:10px}
+
+.diff-strip{display:none;margin-top:14px;border:1px solid var(--line);background:var(--surface);padding:9px 11px}
+body.diff .diff-strip{display:block}
+.dline{display:grid;grid-template-columns:16px 1fr;gap:6px;font-size:11.5px;line-height:1.45;padding:3px 0;color:var(--muted)}
+.dline .g{font-family:var(--mono);font-size:10px}
+.dline.del .g{color:var(--refute)}
+.dline.add .g{color:var(--support)}
+.dline.del{color:var(--refute)}
+.dline.add{color:var(--ink)}
+
+.syn{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;border-bottom:1px solid var(--line);margin:18px 0 0}
+.syn-item{padding:14px 18px 16px 0;border-right:1px solid var(--line)}
+.syn-item:nth-child(2){padding-left:18px}
+.syn-item:nth-child(3){padding-left:18px;border-right:0}
+.tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;color:var(--muted);margin-bottom:5px}
+.syn-item b{display:block;font-family:var(--font-display);font-weight:500;font-size:13.5px;line-height:1.25;letter-spacing:-.01em;margin-bottom:3px}
+.syn-item span{display:block;font-size:11px;line-height:1.4;color:var(--muted);max-width:36ch}
+.cta{margin-top:8px;height:30px;padding:0 11px;border:1px solid var(--accent);background:var(--accent);color:#0A0C10;font-size:11px;font-weight:500}
+.cta:hover{filter:brightness(.94)}
+
+.table{margin-top:20px}
+.thead{display:grid;grid-template-columns:minmax(0,1fr) 92px 104px 124px;gap:14px;padding:0 0 8px 10px;border-bottom:1px solid var(--ink);font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--muted)}
+.thead span:last-child{text-align:right}
+.row{border-bottom:1px solid var(--line);border-left:2px solid transparent;background:transparent;transition:background .1s}
+.row.support{border-left-color:var(--support)}
+.row.refute{border-left-color:var(--refute)}
+.row.neutral{border-left-color:var(--neutral)}
+.row:hover{background:var(--surface)}
+.row.sel{background:var(--surface)}
+.row-main{display:grid;grid-template-columns:minmax(0,1fr) 92px 104px 124px;gap:14px;align-items:center;padding:13px 10px;cursor:pointer}
+.claim b{display:block;font-family:var(--font-display);font-weight:500;font-size:14px;line-height:1.2;letter-spacing:-.01em;margin-bottom:3px}
+.claim span{display:block;font-size:11px;line-height:1.35;color:var(--muted);font-family:var(--mono);letter-spacing:.01em}
+.model{font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.source{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.conf{display:flex;align-items:center;gap:7px;justify-content:flex-end}
+.cbar{width:34px;height:3px;background:var(--line);position:relative;flex:none}
+.cbar i{position:absolute;left:0;top:0;bottom:0;background:var(--support)}
+.row.refute .cbar i{background:var(--refute)}
+.row.neutral .cbar i{background:var(--neutral)}
+.conf b{font-family:var(--mono);font-size:11px;font-weight:400;color:var(--ink)}
+.conf .delta{display:none;font-family:var(--mono);font-size:10.5px}
+.row .delta.pos{color:var(--support)}
+.row .delta.neg{color:var(--refute)}
+body.diff .conf b{display:none}
+body.diff .conf .cbar{display:none}
+body.diff .conf .delta{display:inline}
+body.diff .row.new .claim b::after{content:" v3";font-family:var(--mono);font-size:8px;letter-spacing:.06em;color:var(--muted);font-weight:400}
+.detail{display:none;padding:0 10px 16px 10px;background:var(--surface)}
+.row.open .detail{display:block}
+.quote{border-left:2px solid var(--accent);padding-left:11px;margin-bottom:8px}
+.quote p{font-size:13px;line-height:1.55;margin:0;color:var(--ink);max-width:86ch}
+.quote mark{background:var(--highlight);padding:0 2px}
+.meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.meta .tok{color:var(--ink)}
+.copy{border:0;background:transparent;color:var(--ink);font-family:var(--mono);font-size:10px;padding:0;text-decoration:underline;text-underline-offset:2px}
+
+.loupe{position:fixed;z-index:40;width:300px;background:var(--surface);border:1px solid var(--accent);padding:11px 12px;opacity:0;transform:translateY(4px);pointer-events:none;transition:.12s;box-shadow:0 18px 50px rgba(0,0,0,.18)}
+.loupe.show{opacity:1;transform:none}
+.loupe .lt{font-family:var(--mono);font-size:8px;letter-spacing:.08em;color:var(--faint);margin-bottom:5px;display:flex;justify-content:space-between}
+.loupe .lq{font-size:11px;line-height:1.5;color:var(--ink);margin-bottom:7px}
+.loupe .lm{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:8px;color:var(--faint);border-top:1px solid var(--line);padding-top:6px}
+.loupe .lm .tok{color:var(--ink)}
+.foot{display:flex;justify-content:space-between;gap:20px;border-top:1px solid var(--line);margin-top:22px;padding-top:10px;font-family:var(--mono);font-size:10px;letter-spacing:.03em;color:var(--muted)}
+.foot span:last-child{text-align:right}
+
+.cmds{position:fixed;z-index:30;top:52px;left:50%;transform:translateX(-50%);width:min(560px,92vw);background:var(--surface);border:1px solid var(--accent);display:none;box-shadow:0 18px 50px rgba(0,0,0,.18)}
+.cmds.show{display:block}
+.cmds button{display:flex;justify-content:space-between;width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;padding:9px 11px;font-size:11px;text-align:left;color:var(--muted)}
+.cmds button:last-child{border-bottom:0}
+.cmds button:hover{background:var(--accent-soft);color:var(--ink)}
+.cmds kbd{font-family:var(--mono);font-size:8px;color:var(--faint)}
+
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,6px);background:var(--ink);color:var(--bg);padding:8px 12px;font-family:var(--mono);font-size:9px;letter-spacing:.04em;opacity:0;transition:.15s;pointer-events:none;z-index:60}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media(max-width:900px){
+  .app{padding:0 18px 40px}
+  .syn{grid-template-columns:1fr}
+  .syn-item,.syn-item:nth-child(2),.syn-item:nth-child(3){padding:12px 0;border-right:0;border-bottom:1px solid var(--line)}
+  .syn-item:last-child{border-bottom:0}
+  .thead,.row-main{grid-template-columns:1fr 80px 100px}
+  .thead span:last-child,.row-main .conf{display:none}
+  .stats{display:none}
+  h1{font-size:24px}
+  .quiet{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body data-theme="paper">
+<div class="app">
+  <header class="top">
+    <a class="logo" href="index.html">lise</a>
+    <div class="ask"><span class="m">/</span><input id="ask" autocomplete="off" placeholder="Ask the corpus or filter claims…" aria-label="Ask or filter"><kbd>⌘K</kbd></div>
+    <div class="quiet" title="Citecheck: every quote matches its artifact at the stored offsets"><span class="dot"></span>Verified 14/14</div>
+    <button class="theme" id="theme">Paper</button>
+  </header>
+
+  <main class="main">
+    <section class="hypo">
+      <div class="kicker">H-14 · <span class="sup">SUPPORTED</span> · <b id="k-ev">14</b> EVIDENCE · ROCK INHIBITION IN RPE</div>
+      <h1 id="htitle">ROCK inhibition increases phagocytic uptake in RPE, with the effect modified by donor age.</h1>
+      <div class="hypo-row">
+        <div class="versions" id="versions"><button data-v="1">v1</button><button data-v="2">v2</button><button data-v="3" class="on">v3</button><span class="vhint">SPACE TO DIFF</span></div>
+        <div class="stats"><span class="relfilters"><button data-rel="all" class="on">All <b id="c-all">7</b></button><button data-rel="support"><i class="s"></i>Supports <b id="c-support">4</b></button><button data-rel="refute"><i class="r"></i>Refutes <b id="c-refute">2</b></button><button data-rel="neutral"><i class="n"></i>Neutral <b id="c-neutral">1</b></button></span><span><b id="stat-c">0.82</b> confidence</span><span class="delta" id="stat-d">+0.08 vs v2</span></div>
+      </div>
+      <div class="diff-strip" id="diffStrip">
+        <div class="dline del"><span class="g">−</span><span>Effect is uniform across donors.</span></div>
+        <div class="dline add"><span class="g">+</span><span>…with the effect modified by donor age (Rossi 2024 [e7]).</span></div>
+      </div>
+    </section>
+
+    <section class="syn">
+      <div class="syn-item"><div class="tag">CONTRADICTION</div><b>10 µM in vitro supports; 1 µM ex vivo does not.</b><span>Dose and model differ. This is the disagreement to resolve.</span></div>
+      <div class="syn-item"><div class="tag">MISSING BRIDGE</div><b>No dose–response in primary human RPE.</b><span>The cell-to-donor bridge is still a hypothesis, not a result.</span></div>
+      <div class="syn-item"><div class="tag">NEXT</div><b>Test 3 µM in aged donors.</b><button class="cta" id="approve">Approve run →</button></div>
+    </section>
+
+    <section class="table">
+      <div class="thead"><span>CLAIM &amp; CONDITION</span><span>MODEL</span><span>SOURCE</span><span id="confHead">CONFIDENCE</span></div>
+      <div id="rows">
+        <div class="row support sel open" data-id="e1" data-v="1" data-rel="support">
+          <div class="row-main"><div class="claim"><b>Y-27632 increases POS uptake in ARPE-19</b><span>10 µM · 6 h · ARPE-19</span></div><span class="model">in vitro</span><span class="source">Doe 2026</span><span class="conf"><span class="cbar"><i style="width:91%"></i></span><b>0.91</b><span class="delta pos">+0.05</span></span></div>
+          <div class="detail"><div class="quote"><p><mark>“ROCK inhibition with Y-27632 increased phagocytic uptake of photoreceptor outer segments by 2.4-fold after 6 h, with a half-maximal effect at 3.1 µM.”</mark></p></div><div class="meta"><span>offsets 1842–1988</span><span>doi:10.1000/rock.2026.014</span><span class="tok">token c8f2a1d9e4b7</span><span>retraction clear</span><span>run #482</span><button class="copy" data-copy="c8f2a1d9e4b7">Copy token</button></div></div>
+        </div>
+        <div class="row support" data-id="e2" data-v="1" data-rel="support">
+          <div class="row-main"><div class="claim"><b>ROCK2, not ROCK1, drives phagosome maturation</b><span>siRNA · ARPE-19</span></div><span class="model">in vitro</span><span class="source">Chen 2024</span><span class="conf"><span class="cbar"><i style="width:86%"></i></span><b>0.86</b><span class="delta pos">+0.02</span></span></div>
+          <div class="detail"><div class="quote"><p><mark>“siRNA depletion of ROCK2 accelerated phagosome maturation; ROCK1 depletion produced no measurable change.”</mark></p></div><div class="meta"><span>offsets 990–1124</span><span>doi:10.1000/rock.2024.221</span><span class="tok">token a41b7c02d9e3</span><span>retraction clear</span><span>run #482</span><button class="copy" data-copy="a41b7c02d9e3">Copy token</button></div></div>
+        </div>
+        <div class="row refute" data-id="e3" data-v="1" data-rel="refute">
+          <div class="row-main"><div class="claim"><b>No effect in primary human RPE at 1 µM</b><span>1 µM · 6 h · primary human RPE</span></div><span class="model">ex vivo</span><span class="source">Müller 2023</span><span class="conf"><span class="cbar"><i style="width:78%"></i></span><b>0.78</b><span class="delta neg">−0.03</span></span></div>
+          <div class="detail"><div class="quote"><p><mark>“At 1 µM, Y-27632 did not significantly alter POS uptake in primary human RPE monolayers (p=0.41, n=6 donors).”</mark></p></div><div class="meta"><span>offsets 2210–2344</span><span>doi:10.1000/rock.2023.077</span><span class="tok">token f27d9a1c40b8</span><span>retraction clear</span><span>run #471</span><button class="copy" data-copy="f27d9a1c40b8">Copy token</button></div></div>
+        </div>
+        <div class="row support" data-id="e4" data-v="2" data-rel="support">
+          <div class="row-main"><div class="claim"><b>Dose–response is bell-shaped</b><span>3–30 µM · ARPE-19</span></div><span class="model">in vitro</span><span class="source">Sato 2025</span><span class="conf"><span class="cbar"><i style="width:83%"></i></span><b>0.83</b><span class="delta pos">+0.01</span></span></div>
+          <div class="detail"><div class="quote"><p><mark>“Uptake peaked at 10 µM and declined at 30 µM, consistent with a bell-shaped dose–response rather than simple saturation.”</mark></p></div><div class="meta"><span>offsets 1440–1578</span><span>doi:10.1000/rock.2025.033</span><span class="tok">token b03e6f8a2d71</span><span>retraction clear</span><span>run #482</span><button class="copy" data-copy="b03e6f8a2d71">Copy token</button></div></div>
+        </div>
+        <div class="row refute" data-id="e5" data-v="3" data-rel="refute">
+          <div class="row-main"><div class="claim"><b>No functional rescue in the RPE-specific model</b><span>4 weeks · ROCK2 cKO</span></div><span class="model">in vivo</span><span class="source">Ivanova 2025</span><span class="conf"><span class="cbar"><i style="width:69%"></i></span><b>0.69</b><span class="delta neg">−0.08</span></span></div>
+          <div class="detail"><div class="quote"><p><mark>“Despite efficient ROCK2 deletion, phagocytic capacity was not rescued at 4 weeks, suggesting a developmental or compensatory mechanism.”</mark></p></div><div class="meta"><span>offsets 3120–3272</span><span>doi:10.1101/2025.04.12.612884</span><span class="tok">token d92c4b7e1a05</span><span>retraction clear</span><span>run #482</span><button class="copy" data-copy="d92c4b7e1a05">Copy token</button></div></div>
+        </div>
+        <div class="row support" data-id="e6" data-v="3" data-rel="support">
+          <div class="row-main"><div class="claim"><b>Pooled effect across 9 RPE studies</b><span>9 studies · SMD 0.74</span></div><span class="model">meta</span><span class="source">Novak 2026</span><span class="conf"><span class="cbar"><i style="width:88%"></i></span><b>0.88</b><span class="delta pos">+0.04</span></span></div>
+          <div class="detail"><div class="quote"><p><mark>“Across nine studies, ROCK inhibition was associated with a standardized mean difference of 0.74 (95% CI 0.41–1.07) in phagocytic uptake.”</mark></p></div><div class="meta"><span>offsets 860–1012</span><span>doi:10.1000/rock.2026.001</span><span class="tok">token e77a2d9c4b18</span><span>retraction clear</span><span>run #482</span><button class="copy" data-copy="e77a2d9c4b18">Copy token</button></div></div>
+        </div>
+        <div class="row neutral" data-id="e7" data-v="3" data-rel="neutral">
+          <div class="row-main"><div class="claim"><b>Donor age correlates with response magnitude</b><span>r=−0.42 · n=6 donors</span></div><span class="model">observ.</span><span class="source">Rossi 2024</span><span class="conf"><span class="cbar"><i style="width:61%"></i></span><b>0.61</b><span class="delta pos">+0.06</span></span></div>
+          <div class="detail"><div class="quote"><p><mark>“Response magnitude correlated with donor age (r = −0.42), although the study was not powered to test effect modification.”</mark></p></div><div class="meta"><span>offsets 1760–1902</span><span>doi:10.1000/rock.2024.190</span><span class="tok">token c19f5e3a7b60</span><span>retraction clear</span><span>run #476</span><button class="copy" data-copy="c19f5e3a7b60">Copy token</button></div></div>
+        </div>
+      </div>
+    </section>
+    <footer class="foot"><span>Every claim has a quote, an offset, and a token.</span><span>H-14</span></footer>
+  </main>
+</div>
+
+<div class="loupe" id="loupe"><div class="lt"><span id="l-id">e1</span><span id="l-rel">SUPPORTS</span></div><div class="lq" id="l-q"></div><div class="lm"><span id="l-off"></span><span class="tok" id="l-tok"></span></div></div>
+
+<div class="cmds" id="cmds">
+  <button data-cmd="refutes"><span>Show only refutes</span><kbd>R</kbd></button>
+  <button data-cmd="diff"><span>Compare v2 → v3</span><kbd>SPACE</kbd></button>
+  <button data-cmd="next"><span>Next: test 3 µM in aged donors</span><kbd>↵</kbd></button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const TITLES={
+  1:'ROCK inhibition increases phagocytic uptake in RPE.',
+  2:'ROCK inhibition increases phagocytic uptake in RPE, with a bell-shaped dose–response.',
+  3:'ROCK inhibition increases phagocytic uptake in RPE, with the effect modified by donor age.'
+};
+const STATS={1:['3','0.62',''],2:['9','0.74','+0.12 vs v1'],3:['14','0.82','+0.08 vs v2']};
+let version=3, sel=0, relFilter='all', toastTimer;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2200);}
+function setVersion(v){
+  version=+v;
+  $$('.versions button').forEach(b=>b.classList.toggle('on',+b.dataset.v===version));
+  $('#htitle').textContent=TITLES[version];
+  $('#k-ev').textContent=STATS[version][0];
+  $('#stat-c').textContent=STATS[version][1];
+  $('#stat-d').textContent=STATS[version][2];
+  relFilter='all';
+  $$('.relfilters button').forEach(b=>b.classList.toggle('on',b.dataset.rel==='all'));
+  $$('.row').forEach(r=>r.classList.remove('new'));
+  if(version===3)$$('.row[data-v="3"]').forEach(r=>r.classList.add('new'));
+  applyFilter();
+  const first=$$('.row').find(r=>r.style.display!=='none');
+  if(first){sel=$$('.row').indexOf(first);select(sel,false);}
+}
+function applyFilter(){
+  $$('.row').forEach(r=>{
+    const vOk=+r.dataset.v<=version;
+    const rOk=relFilter==='all'||r.dataset.rel===relFilter;
+    r.style.display=(vOk&&rOk)?'':'none';
+  });
+  updateCounts();
+}
+function updateCounts(){
+  const rows=$$('.row').filter(r=>+r.dataset.v<=version);
+  const count=rel=>rows.filter(r=>r.dataset.rel===rel).length;
+  $('#c-all').textContent=rows.length;
+  $('#c-support').textContent=count('support');
+  $('#c-refute').textContent=count('refute');
+  $('#c-neutral').textContent=count('neutral');
+}
+function select(i,open){
+  const rows=$$('.row').filter(r=>r.style.display!=='none');
+  if(!rows.length)return;
+  sel=Math.max(0,Math.min(rows.length-1,i));
+  $$('.row').forEach(r=>r.classList.remove('sel'));
+  rows[sel].classList.add('sel');
+  if(open)rows[sel].classList.toggle('open');
+  rows[sel].scrollIntoView({block:'nearest'});
+}
+$$('.versions button').forEach(b=>b.addEventListener('click',()=>setVersion(b.dataset.v)));
+$$('.relfilters button').forEach(b=>b.addEventListener('click',()=>{
+  relFilter=b.dataset.rel;
+  $$('.relfilters button').forEach(x=>x.classList.toggle('on',x===b));
+  applyFilter();
+  toast(relFilter==='all'?'Showing all visible claims':'Filtered to '+relFilter);
+}));
+$$('.row').forEach((r,i)=>{
+  r.querySelector('.row-main').addEventListener('click',()=>{select($$('.row').filter(x=>x.style.display!=='none').indexOf(r),false);r.classList.toggle('open');});
+  r.addEventListener('mouseenter',e=>{
+    if(r.classList.contains('open'))return;
+    const q=r.querySelector('.quote p')?.textContent||'';
+    const off=r.querySelector('.meta span')?.textContent||'';
+    const tok=r.querySelector('.tok')?.textContent||'';
+    $('#l-id').textContent=r.dataset.id;
+    $('#l-rel').textContent=r.dataset.rel.toUpperCase();
+    $('#l-q').textContent=q.length>170?q.slice(0,167)+'…':q;
+    $('#l-off').textContent=off;
+    $('#l-tok').textContent=tok;
+    const l=$('#loupe');l.classList.add('show');
+    let x=e.clientX+18,y=e.clientY+18;
+    if(x+300>window.innerWidth-12)x=e.clientX-318;
+    if(y+150>window.innerHeight-12)y=e.clientY-168;
+    l.style.left=x+'px';l.style.top=y+'px';
+  });
+  r.addEventListener('mousemove',e=>{
+    const l=$('#loupe');if(!l.classList.contains('show'))return;
+    let x=e.clientX+18,y=e.clientY+18;
+    if(x+300>window.innerWidth-12)x=e.clientX-318;
+    if(y+150>window.innerHeight-12)y=e.clientY-168;
+    l.style.left=x+'px';l.style.top=y+'px';
+  });
+  r.addEventListener('mouseleave',()=>$('#loupe').classList.remove('show'));
+});
+document.addEventListener('keydown',e=>{
+  if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;
+  if(e.key==='j'||e.key==='ArrowDown'){e.preventDefault();select(sel+1,false);}
+  if(e.key==='k'||e.key==='ArrowUp'){e.preventDefault();select(sel-1,false);}
+  if(e.key==='Enter'){e.preventDefault();const rows=$$('.row').filter(r=>r.style.display!=='none');rows[sel]?.classList.toggle('open');}
+  if(e.key===' '){e.preventDefault();document.body.classList.toggle('diff');$('#confHead').textContent=document.body.classList.contains('diff')?'Δ VS V2':'CONFIDENCE';toast(document.body.classList.contains('diff')?'Diff v2 → v3 · added rows marked +':'Confidence view');}
+  if(e.key==='/'){e.preventDefault();$('#ask').focus();}
+  if(e.key==='Escape'){$('#ask').blur();$('#cmds').classList.remove('show');$('#loupe').classList.remove('show');}
+});
+$('#ask').addEventListener('focus',()=>$('#cmds').classList.add('show'));
+$('#ask').addEventListener('input',e=>{
+  const q=e.target.value.toLowerCase();
+  $$('.row').forEach(r=>{
+    const visible=+r.dataset.v<=version;
+    r.style.display=(visible && r.textContent.toLowerCase().includes(q))?'':'none';
+  });
+});
+document.addEventListener('click',e=>{if(!$('#cmds').contains(e.target)&&e.target!==$('#ask'))$('#cmds').classList.remove('show');});
+$$('#cmds button').forEach(b=>b.addEventListener('click',()=>{
+  $('#cmds').classList.remove('show');$('#ask').blur();
+  if(b.dataset.cmd==='refutes'){relFilter='refute';$$('.relfilters button').forEach(x=>x.classList.toggle('on',x.dataset.rel==='refute'));applyFilter();toast('Filtered to refutes');}
+  if(b.dataset.cmd==='diff'){document.body.classList.add('diff');$('#confHead').textContent='Δ VS V2';toast('Diff v2 → v3 · added rows marked +');}
+  if(b.dataset.cmd==='next'){toast('Run #483 queued · 3 µM · aged donors · n=12');}
+}));
+$('#approve').addEventListener('click',()=>toast('Run #483 queued · 3 µM · aged donors · n=12'));
+$$('.copy').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();navigator.clipboard?.writeText(b.dataset.copy);toast('Token copied');}));
+$('#theme').addEventListener('click',()=>{
+  const next=document.body.dataset.theme==='paper'?'void':'paper';
+  document.body.dataset.theme=next;$('#theme').textContent=next==='paper'?'Paper':'Void';
+  localStorage.setItem('lise-app-theme',next);
+});
+const saved=localStorage.getItem('lise-app-theme');
+if(saved){document.body.dataset.theme=saved;$('#theme').textContent=saved==='paper'?'Paper':'Void';}
+setVersion(3);
+</script>
+</body>
+</html>

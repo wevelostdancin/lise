@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lise · one screen</title>
+<style>
+@font-face{font-family:"Instrument Sans";src:url("../typography/fonts/instrument-sans-500.woff2") format("woff2");font-weight:500;font-display:block}
+@font-face{font-family:"Switzer";src:url("../typography/fonts/switzer.woff2") format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:"Switzer";src:url("../typography/fonts/switzer-500.woff2") format("woff2");font-weight:500;font-display:block}
+:root{
+  --font-display:"Instrument Sans","Helvetica Neue",Arial,sans-serif;
+  --font-ui:"Switzer","Helvetica Neue",Arial,sans-serif;
+  --mono:"SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;
+  --bg:#F4F1E8; --surface:#FBF8F0; --ink:#141310; --muted:#5B564C; --faint:#6B655A; --line:#D8D1C2;
+  --accent:#E8490F; --support:#1E6B4F; --refute:#A93A2A; --neutral:#7A7468;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1460px;margin:0 auto;padding:44px 44px 110px}
+.kicker{display:flex;justify-content:space-between;border-bottom:1px solid var(--ink);padding-bottom:10px;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:end;padding:28px 0 30px;border-bottom:1px solid var(--line)}
+.hero .mark{font-family:var(--font-display);font-weight:500;font-size:132px;line-height:.78;letter-spacing:-.06em}
+.hero h1{font-family:var(--font-display);font-weight:500;font-size:58px;line-height:.96;letter-spacing:-.05em;margin:0 0 14px}
+.hero p{font-size:16px;line-height:1.55;color:var(--muted);max-width:54ch;margin:0}
+.hero .meta{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;color:var(--faint);line-height:1.9;margin-top:18px}
+.hero .meta b{color:var(--ink);font-weight:400}
+.shot{margin:22px 0 0;border:1px solid var(--line);background:var(--surface)}
+.shot img{display:block;width:100%;height:auto}
+.shot figcaption{display:flex;justify-content:space-between;gap:16px;padding:9px 12px;border-top:1px solid var(--line);font-family:var(--mono);font-size:9px;letter-spacing:.06em;color:var(--muted)}
+.audit{display:grid;grid-template-columns:1.1fr 1.1fr .8fr;gap:0;border-top:1px solid var(--ink);margin-top:34px}
+.audit > div{padding:18px 22px 8px 0;border-right:1px solid var(--line)}
+.audit > div:nth-child(2){padding-left:22px}
+.audit > div:nth-child(3){padding-left:22px;border-right:0}
+.audit h2{font-family:var(--font-display);font-weight:500;font-size:20px;letter-spacing:-.02em;margin:0 0 10px}
+.audit ul,.audit ol{margin:0;padding-left:16px;font-size:12px;line-height:1.55;color:var(--muted)}
+.audit li{margin-bottom:5px}
+.audit b{color:var(--ink);font-weight:500}
+.quote{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:26px;padding:24px 0;display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+.quote p{font-family:var(--font-display);font-weight:500;font-size:25px;line-height:1.2;letter-spacing:-.025em;margin:0;max-width:52ch}
+.quote span{font-family:var(--mono);font-size:9px;letter-spacing:.08em;color:var(--faint);line-height:1.8}
+.palettes{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:26px}
+.pal{border:1px solid var(--line);background:var(--surface)}
+.pal .sw{height:72px;display:flex;align-items:flex-end;justify-content:space-between;padding:12px}
+.pal .sw .w{font-family:var(--font-display);font-weight:500;font-size:24px;letter-spacing:-.04em}
+.pal .sw .bars{display:flex;gap:4px}
+.pal .sw .bars i{width:22px;height:5px;display:block}
+.pal .info{padding:9px 12px 11px;display:flex;justify-content:space-between;gap:14px;align-items:baseline}
+.pal .info b{font-family:var(--font-display);font-weight:500;font-size:13px}
+.pal .info span{font-family:var(--mono);font-size:9px;color:var(--faint);line-height:1.6;text-align:right}
+.foot{display:flex;justify-content:space-between;gap:20px;border-top:1px solid var(--line);margin-top:34px;padding-top:12px;font-family:var(--mono);font-size:9.5px;letter-spacing:.05em;color:var(--muted)}
+.foot a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+@media(max-width:980px){.hero{grid-template-columns:1fr}.hero .mark{font-size:96px}.hero h1{font-size:40px}.audit{grid-template-columns:1fr}.audit>div{border-right:0;border-bottom:1px solid var(--line);padding-left:0!important}.quote{grid-template-columns:1fr}.palettes{grid-template-columns:1fr}.wrap{padding:26px 20px 40px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker"><span>lise / final direction</span><span>27.11.2026 / after audit</span></div>
+
+  <section class="hero">
+    <div><div class="mark">lise</div><div class="meta"><b>01</b> interface<br><b>04</b> columns<br><b>02</b> themes<br><b>00</b> icons</div></div>
+    <div><h1>One screen.<br>Two themes.</h1><p>After the audit, Field and Diff are gone as standalone screens. Matrix is the product. The best mechanics of all three now live in one table: the quote on hover, the version diff on space, the next experiment at the top.</p><p style="margin-top:10px"><a href="app.html" style="font-family:var(--mono);font-size:10px;letter-spacing:.06em;border-bottom:1px solid var(--accent);color:var(--accent)">OPEN THE APP →</a></p></div>
+  </section>
+
+  <figure class="shot"><img src="app.png" alt="Lise single app"><figcaption><span>app.html · Paper</span><span>H-14 · 4 columns · one CTA</span></figcaption></figure>
+
+  <section class="audit">
+    <div><h2>Removed</h2><ul><li><b>3 modes → 1 screen.</b> Field, Matrix and Diff were three answers to one question.</li><li><b>7 columns → 4.</b> Token, ID, chevron and live telemetry left the row.</li><li><b>5 panels → 2.</b> No left stats, no right agent stream, no bottom replay.</li><li><b>3 themes → 2.</b> Paper for day, Void for night; Blueprint removed.</li><li><b>3× telemetry → 1 quiet line.</b> Citecheck, retractions and run cost are not the science.</li></ul></div>
+    <div><h2>Kept</h2><ul><li><b>Table = inspector.</b> One open row, the quote, the offsets, the token.</li><li><b>Hover quote.</b> A loupe on any closed row, no click, no modal.</li><li><b>Space to diff.</b> v2 → v3 in the hypothesis header; the confidence column switches to Δ vs v2.</li><li><b>Next experiment.</b> Contradiction, missing bridge, one CTA at the top.</li><li><b>Keyboard.</b> J/K, Enter, /, Space.</li></ul></div>
+    <div><h2>Next</h2><ol><li>Test the 5 scientist jobs with 3 researchers.</li><li>Contrast pass at 4.5:1 and 11–12 px minimum.</li><li>Connect the real store, citecheck and run manifests.</li></ol></div>
+  </section>
+
+  <section class="quote"><p>“Every thought in Lise is a verifiable version with a verbatim quote one hover away and an edit history one space away.”</p><span>THE PRINCIPLE<br>FROM THE AUDIT</span></section>
+
+  <section class="palettes">
+    <div class="pal"><div class="sw" style="background:#F4F1E8;color:#141310"><div class="w">lise</div><div class="bars"><i style="background:#E8490F"></i><i style="background:#1E6B4F"></i><i style="background:#A93A2A"></i><i style="background:#D8D1C2"></i></div></div><div class="info"><b>Paper</b><span>#F4F1E8 · #141310 · #E8490F<br>#1E6B4F · #A93A2A · #D8D1C2</span></div></div>
+    <div class="pal"><div class="sw" style="background:#0A0C10;color:#F2EFE6"><div class="w">lise</div><div class="bars"><i style="background:#7DB7FF"></i><i style="background:#8FD6B0"></i><i style="background:#FF8A6B"></i><i style="background:#232A33"></i></div></div><div class="info"><b>Void</b><span>#0A0C10 · #F2EFE6 · #7DB7FF<br>#8FD6B0 · #FF8A6B · #232A33</span></div></div>
+  </section>
+
+  <div class="foot"><span>lise — provenance-checked research memory</span><span><a href="app.html">app.html</a> · <a href="README.md">README</a></span></div>
+</div>
+</body>
+</html>
