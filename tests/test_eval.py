@@ -3,13 +3,28 @@
 from __future__ import annotations
 
 from dataclasses import asdict, replace
+from typing import Any
 
 import pytest
 
 from lise.artifacts import InMemoryArtifactStore
-from lise.eval import ANSWER_STATES, citation_fidelity, retraction_free_rate, temporal_holdout
+from lise.eval import (
+    ANSWER_STATES,
+    arena,
+    citation_fidelity,
+    retraction_free_rate,
+    temporal_holdout,
+)
 from lise.kernel import SqliteKernel
-from lise.models import Claim, CorpusEntity, Paper, ValidationError, canonical_payload
+from lise.models import (
+    FACET_KEYS,
+    Claim,
+    CorpusEntity,
+    Paper,
+    ValidationError,
+    canonical_payload,
+)
+from lise.score import GoldenCase, GoldenClaim
 from lise.service import (
     CITATION_OUTCOMES,
     add_evidence,
@@ -246,3 +261,157 @@ def test_temporal_holdout_of_an_empty_scope_has_zero_leakage(kernel: SqliteKerne
     report = temporal_holdout(kernel, [], cutoff="2024-01-01")
 
     assert report["leakage"] == {"numerator": 0, "denominator": 0, "rate": 0.0}
+
+
+# --- the arena: two runs over the same golden set ---
+
+
+_FACETS_A = {
+    "system": "gut",
+    "intervention": "rock",
+    "outcome": "phagocytosis",
+    "direction": "increase",
+    "study_type": "in_vitro",
+    "sample_size": "24",
+}
+_FACETS_B = {
+    "system": "blood",
+    "intervention": "fmt",
+    "outcome": "diversity",
+    "direction": "increase",
+    "study_type": "observational",
+    "sample_size": "100",
+}
+
+
+def _arena_case(name: str = "c1") -> GoldenCase:
+    return GoldenCase(
+        name=name,
+        paper="paper",
+        claims=(
+            GoldenClaim("ROCK inhibition raised phagocytosis", _FACETS_A),
+            GoldenClaim("FMT increased alpha diversity", _FACETS_B),
+        ),
+    )
+
+
+def _arena_production(
+    second: bool = True, *, facets_a: dict[str, str] | None = None
+) -> list[dict[str, Any]]:
+    claims: list[dict[str, Any]] = [
+        {
+            "quote": "ROCK inhibition raised phagocytosis",
+            "facets": dict(facets_a or _FACETS_A),
+        }
+    ]
+    if second:
+        claims.append(
+            {
+                "quote": "FMT increased alpha diversity",
+                "facets": dict(_FACETS_B),
+            }
+        )
+    return claims
+
+
+def test_arena_a_lazy_run_loses_to_a_full_run() -> None:
+    cases = [_arena_case()]
+    report = arena(
+        cases,
+        {
+            "full": {"c1": _arena_production()},
+            "lazy": {"c1": _arena_production(second=False)},
+        },
+    )
+
+    (pair,) = report["pairs"]
+    assert pair["cases"]["c1"]["a"] == 1.0
+    assert pair["cases"]["c1"]["b"] == 0.6667
+    assert pair["cases"]["c1"]["winner"] == "a"
+    assert pair["wins"] == {"a": 1, "b": 0, "tie": 0}
+    assert pair["micro"]["delta"] == 0.3333
+    assert report["runs"]["lazy"]["missing_cases"] == []
+
+
+def test_arena_is_antisymmetric_under_swapping_runs() -> None:
+    cases = [_arena_case()]
+    forward = arena(
+        cases,
+        {
+            "a": {"c1": _arena_production()},
+            "b": {"c1": _arena_production(second=False)},
+        },
+    )
+    backward = arena(
+        cases,
+        {
+            "a": {"c1": _arena_production(second=False)},
+            "b": {"c1": _arena_production()},
+        },
+    )
+
+    one, other = forward["pairs"][0], backward["pairs"][0]
+    assert one["wins"] == {"a": 1, "b": 0, "tie": 0}
+    assert other["wins"] == {"a": 0, "b": 1, "tie": 0}
+    assert one["micro"]["delta"] == -other["micro"]["delta"]
+    for key in one["facets"]:
+        assert one["facets"][key]["winner"] != other["facets"][key]["winner"]
+
+
+def test_arena_of_a_run_against_itself_is_all_ties() -> None:
+    cases = [_arena_case(), _arena_case("c2")]
+    production = {"c1": _arena_production(), "c2": _arena_production()}
+
+    report = arena(cases, {"a": production, "a2": production})
+
+    (pair,) = report["pairs"]
+    assert pair["wins"] == {"a": 0, "b": 0, "tie": 2}
+    assert pair["micro"] == {"a": 1.0, "b": 1.0, "winner": "tie", "delta": 0.0}
+    assert all(item["winner"] == "tie" for item in pair["facets"].values())
+    assert all(item["winner"] == "tie" for item in pair["cases"].values())
+
+
+def test_arena_reports_every_facet_key() -> None:
+    report = arena(
+        [_arena_case()],
+        {
+            "a": {"c1": _arena_production()},
+            "b": {"c1": _arena_production(facets_a={**_FACETS_A, "system": "wrong"})},
+        },
+    )
+
+    (pair,) = report["pairs"]
+    assert set(pair["facets"]) == set(FACET_KEYS)
+    assert pair["facets"]["system"]["winner"] == "a"
+    assert pair["facets"]["direction"]["winner"] == "tie"
+
+
+def test_arena_refuses_an_unknown_case_name() -> None:
+    with pytest.raises(ValidationError, match="nope"):
+        arena([_arena_case()], {"a": {"nope": []}})
+
+
+def test_arena_refuses_an_empty_golden_set() -> None:
+    with pytest.raises(ValidationError):
+        arena([], {"a": {}})
+
+
+def test_arena_lists_and_scores_a_missing_case_as_empty() -> None:
+    cases = [_arena_case(), _arena_case("c2")]
+
+    report = arena(cases, {"a": {"c1": _arena_production()}})
+
+    assert report["cases"] == ["c1", "c2"]
+    assert report["runs"]["a"]["missing_cases"] == ["c2"]
+    assert report["runs"]["a"]["cases"]["c2"] == 0.0
+
+
+def test_arena_echoes_meta() -> None:
+    report = arena(
+        [_arena_case()],
+        {"a": {"c1": _arena_production()}, "b": {"c1": _arena_production()}},
+        meta={"a": {"run_id": "run-1"}},
+    )
+
+    assert report["runs"]["a"]["meta"] == {"run_id": "run-1"}
+    assert report["runs"]["b"]["meta"] == {}

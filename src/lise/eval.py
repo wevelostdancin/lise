@@ -8,17 +8,19 @@ misleading percentage.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import date
 from typing import Any
 
 from lise.artifacts import ArtifactStore
 from lise.kernel import LiseStore
-from lise.models import EVIDENCE_RELATIONS, CorpusEntity, ValidationError, published_day
+from lise.models import EVIDENCE_RELATIONS, FACET_KEYS, CorpusEntity, ValidationError, published_day
+from lise.score import GoldenCase, score_report
 from lise.service import CITATION_OUTCOMES, citation_outcome
 
 __all__ = [
     "ANSWER_STATES",
+    "arena",
     "citation_fidelity",
     "retraction_free_rate",
     "temporal_holdout",
@@ -198,3 +200,97 @@ def temporal_holdout(
         "papers": paper_counts,
         "leakage": _rate(paper_counts["post_cutoff"], len(papers)),
     }
+
+
+_TIE_EPSILON = 1e-4
+_COUNTERS = ("correct", "wrong", "missed", "extra")
+
+
+def _micro(facets: Mapping[str, Mapping[str, int | float]]) -> float:
+    """Micro F1 over every facet value of one case or one whole run."""
+    totals = {key: sum(int(item[key]) for item in facets.values()) for key in _COUNTERS}
+    correct, wrong, missed, extra = (totals[key] for key in _COUNTERS)
+    precision_denominator = correct + wrong + extra
+    recall_denominator = correct + wrong + missed
+    precision = correct / precision_denominator if precision_denominator else 0.0
+    recall = correct / recall_denominator if recall_denominator else 0.0
+    if not precision + recall:
+        return 0.0
+    return round(2 * precision * recall / (precision + recall), 4)
+
+
+def _winner(score_a: float, score_b: float) -> str:
+    if abs(score_a - score_b) <= _TIE_EPSILON:
+        return "tie"
+    return "a" if score_a > score_b else "b"
+
+
+def arena(
+    cases: Sequence[GoldenCase],
+    runs: Mapping[str, Mapping[str, Sequence[Mapping[str, Any]]]],
+    *,
+    meta: Mapping[str, Mapping[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Compare runs on the golden set, charging each for the claims it skipped.
+
+    Every run is scored in coverage mode, so emitting one perfect claim out of
+    twenty cannot earn F1 = 1.0. Pairs are formed over the sorted run names;
+    swapping two runs' productions mirrors every winner and negates every delta.
+    """
+    if not cases:
+        raise ValidationError("arena needs at least one golden case")
+    names = [case.name for case in cases]
+    for name, production in runs.items():
+        unknown = sorted(set(production) - set(names))
+        if unknown:
+            raise ValidationError(f"arena run {name!r} cites unknown case(s): {', '.join(unknown)}")
+
+    reports: dict[str, dict[str, Any]] = {}
+    for name, production in runs.items():
+        report = score_report(cases, production, include_unmatched=True)
+        reports[name] = {
+            "cases": {entry["name"]: _micro(entry["facets"]) for entry in report["cases"]},
+            "facets": {key: counts["f1"] for key, counts in report["totals"]["facets"].items()},
+            "micro": _micro(report["totals"]["facets"]),
+            "missing_cases": [case_name for case_name in names if case_name not in production],
+            "meta": dict((meta or {}).get(name, {})),
+        }
+
+    pairs: list[dict[str, Any]] = []
+    ordered = sorted(runs)
+    for index, a in enumerate(ordered):
+        for b in ordered[index + 1 :]:
+            facets = {
+                key: {
+                    "a": reports[a]["facets"][key],
+                    "b": reports[b]["facets"][key],
+                    "winner": _winner(reports[a]["facets"][key], reports[b]["facets"][key]),
+                }
+                for key in sorted(FACET_KEYS)
+            }
+            by_case: dict[str, dict[str, Any]] = {}
+            wins = {"a": 0, "b": 0, "tie": 0}
+            for case_name in names:
+                score_a = reports[a]["cases"][case_name]
+                score_b = reports[b]["cases"][case_name]
+                winner = _winner(score_a, score_b)
+                by_case[case_name] = {"a": score_a, "b": score_b, "winner": winner}
+                wins[winner] += 1
+            score_a = reports[a]["micro"]
+            score_b = reports[b]["micro"]
+            pairs.append(
+                {
+                    "a": a,
+                    "b": b,
+                    "facets": facets,
+                    "cases": by_case,
+                    "wins": wins,
+                    "micro": {
+                        "a": score_a,
+                        "b": score_b,
+                        "winner": _winner(score_a, score_b),
+                        "delta": round(score_a - score_b, 4),
+                    },
+                }
+            )
+    return {"cases": names, "runs": reports, "pairs": pairs}
