@@ -609,9 +609,7 @@ def scenario_read_paths(tmp: Path, quick: bool) -> list[Result]:
                 meta={"cursor": cursor},
             )
         )
-        results.append(
-            measure("read", "raw SELECT id keyset, no payload", keyset_ids, repeat=5)
-        )
+        results.append(measure("read", "raw SELECT id keyset, no payload", keyset_ids, repeat=5))
         results.append(
             measure("read", "raw SELECT id offset 49900, no payload", offset_ids, repeat=5)
         )
@@ -1162,20 +1160,20 @@ def scenario_retraction(tmp: Path, quick: bool) -> list[Result]:
     finally:
         gap_cache.close()
     gap_result = Result(
-            "retraction",
-            f"check_many {papers_count} papers, {len(gap_indexes)} gaps (cold cache)",
-            "ms",
-            [gap_ms],
-            {
-                "per_paper_us": gap_ms * 1000 / papers_count,
-                "requests": sum(gap_network.calls.values()),
-                "by_host": dict(gap_network.calls),
-                "statuses": dict(Counter(verdict.status for verdict in gap_verdicts)),
-                "crossref_checked": sum(
-                    1 for verdict in gap_verdicts if "crossref" in verdict.sources_checked
-                ),
-            },
-        )
+        "retraction",
+        f"check_many {papers_count} papers, {len(gap_indexes)} gaps (cold cache)",
+        "ms",
+        [gap_ms],
+        {
+            "per_paper_us": gap_ms * 1000 / papers_count,
+            "requests": sum(gap_network.calls.values()),
+            "by_host": dict(gap_network.calls),
+            "statuses": dict(Counter(verdict.status for verdict in gap_verdicts)),
+            "crossref_checked": sum(
+                1 for verdict in gap_verdicts if "crossref" in verdict.sources_checked
+            ),
+        },
+    )
     return [
         gap_result,
         Result(
