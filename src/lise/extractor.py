@@ -125,7 +125,6 @@ class RawExtraction:
     system_fingerprint: str = ""
     prompt_tokens: int = 0
     completion_tokens: int = 0
-    cost_usd: float = 0.0
     cached: bool = False
     response_sha256: str = ""
 
