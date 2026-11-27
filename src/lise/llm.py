@@ -263,11 +263,13 @@ class OpenAiCompatibleClient:
         transport: HttpTransport | None = None,
         cache: LlmCache | None = None,
         sleep: Callable[[float], None] = time.sleep,
+        offline: bool = False,
     ) -> None:
         self._config = config
         self._transport = transport if transport is not None else UrllibTransport()
         self._cache = cache
         self._sleep = sleep
+        self._offline = offline
 
     def complete(self, prompt: ExtractionPrompt) -> RawExtraction:
         key = _cache_key(self._config, prompt)
@@ -285,6 +287,8 @@ class OpenAiCompatibleClient:
                 )
 
         url = self._config.base_url.rstrip("/") + "/chat/completions"
+        if self._offline:
+            raise self._error("answer is not cached; offline mode refuses a network call", url, 0)
         headers = {"Content-Type": "application/json"}
         if self._config.api_key:
             headers["Authorization"] = "Bearer " + self._config.api_key

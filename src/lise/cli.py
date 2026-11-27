@@ -9,6 +9,7 @@ import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict
 from pathlib import Path
+from uuid import uuid4
 
 from lise import __version__
 from lise.artifacts import FileArtifactStore
@@ -19,12 +20,15 @@ from lise.extract import (
     extract_mentions,
     load_extract_batch,
 )
+from lise.extractor import ExtractorClient, build_extraction_prompt, compile_extract_batch
 from lise.ingest.cache import HttpCache
+from lise.ingest.errors import TransportError
 from lise.ingest.http import DEFAULT_POLICIES, HttpClient
 from lise.ingest.pipeline import Ingestor
 from lise.ingest.retraction import RetractionWatcher
 from lise.ingest.sources.base import SourceAdapter
 from lise.kernel import SqliteKernel
+from lise.llm import DEFAULT_BASE_URL, LlmCache, LlmConfig, OpenAiCompatibleClient
 from lise.models import ValidationError
 from lise.resolve import contradiction_matrix
 from lise.service import citecheck, list_entities
@@ -216,6 +220,58 @@ def _cmd_extract(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_extract_claims(args: argparse.Namespace) -> int:
+    """Call a model, register its manifest, then apply the validated batch."""
+    artifacts = FileArtifactStore(args.artifacts) if args.artifacts is not None else None
+    cache_path = args.cache if args.cache is not None else Path(f"{args.db}.llm-cache.db")
+    try:
+        config = _llm_config(args)
+        with SqliteKernel(args.db) as kernel:
+            prompt = build_extraction_prompt(kernel, args.paper, artifact_store=artifacts)
+            run_id = args.run_id or "run-" + uuid4().hex[:12]
+            cache = LlmCache(cache_path)
+            try:
+                client = _build_llm_client(args, cache)
+                raw = client.complete(prompt)
+            finally:
+                cache.close()
+            batch = compile_extract_batch(
+                prompt, raw, session_id=args.session, topic_id=args.topic, run_id=run_id
+            )
+            kernel.add_run(
+                run_id,
+                model=raw.model or config.model,
+                prompt_version=prompt.prompt_version,
+                seed=str(config.seed or ""),
+                payload={
+                    "paper_id": prompt.paper_id,
+                    "prompt_tokens": raw.prompt_tokens,
+                    "completion_tokens": raw.completion_tokens,
+                    "cached": raw.cached,
+                    "response_sha256": raw.response_sha256,
+                },
+            )
+            report = apply_extract_batch(kernel, batch, artifact_store=artifacts)
+    except (ValidationError, TransportError) as exc:
+        print(f"extract-claims: {exc}", file=sys.stderr)
+        return 1
+    model = raw.model or config.model
+    result = {
+        "run_id": run_id,
+        "paper_id": prompt.paper_id,
+        "model": model,
+        "prompt_version": prompt.prompt_version,
+        "prompt_tokens": raw.prompt_tokens,
+        "completion_tokens": raw.completion_tokens,
+        "cached": raw.cached,
+        "claims": list(report.claims),
+        "mentions_written": report.mentions_written,
+        "mentions_existing": report.mentions_existing,
+    }
+    print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
+
+
 def _cmd_mentions(args: argparse.Namespace) -> int:
     """Run deterministic mention extraction over one scope and print JSON."""
     try:
@@ -246,6 +302,23 @@ def _artifacts_path(args: argparse.Namespace) -> Path:
 def _build_client(args: argparse.Namespace) -> HttpClient:
     """The HTTP client of a network command; tests replace this seam."""
     return HttpClient(contact=args.mailto or os.environ.get("LISE_MAILTO", ""))
+
+
+def _llm_config(args: argparse.Namespace) -> LlmConfig:
+    """Resolve the model, endpoint and key from flags and the environment."""
+    model = args.model or os.environ.get("LISE_LLM_MODEL", "")
+    if not model:
+        raise ValidationError("model is required: pass --model or set LISE_LLM_MODEL")
+    return LlmConfig(
+        model=model,
+        base_url=args.base_url or os.environ.get("LISE_LLM_BASE_URL", DEFAULT_BASE_URL),
+        api_key=os.environ.get("LISE_LLM_API_KEY", ""),
+    )
+
+
+def _build_llm_client(args: argparse.Namespace, cache: LlmCache) -> ExtractorClient:
+    """Build the model client of a network command; tests replace this seam."""
+    return OpenAiCompatibleClient(_llm_config(args), cache=cache, offline=args.offline)
 
 
 def _adapters(client: HttpClient, cache: HttpCache) -> dict[str, SourceAdapter]:
@@ -432,6 +505,17 @@ def build_parser() -> argparse.ArgumentParser:
     extract = add("extract", _cmd_extract)
     extract.add_argument("--input", required=True, type=Path)
     extract.add_argument("--artifacts", type=Path)
+
+    extract_claims = add("extract-claims", _cmd_extract_claims)
+    extract_claims.add_argument("--paper", required=True)
+    extract_claims.add_argument("--session", required=True)
+    extract_claims.add_argument("--topic")
+    extract_claims.add_argument("--run-id")
+    extract_claims.add_argument("--artifacts", type=Path)
+    extract_claims.add_argument("--cache", type=Path)
+    extract_claims.add_argument("--model")
+    extract_claims.add_argument("--base-url")
+    extract_claims.add_argument("--offline", action="store_true")
 
     mentions = add("mentions", _cmd_mentions)
     mentions_scope = mentions.add_mutually_exclusive_group(required=True)

@@ -1,6 +1,6 @@
 # CONTRACT.md — публичный контракт Lise
 
-Версия контракта: **0.9.0** (совпадает с `lise.__version__`).
+Версия контракта: **0.10.0** (совпадает с `lise.__version__`).
 Версия схемы БД: **5** (`lise.kernel.SCHEMA_VERSION`).
 
 Lise — независимый open-source пакет: типизированная память исследовательского
@@ -823,7 +823,6 @@ class RawExtraction:
     system_fingerprint: str = ""
     prompt_tokens: int = 0
     completion_tokens: int = 0
-    cost_usd: float = 0.0
     cached: bool = False
     response_sha256: str = ""
 
@@ -840,18 +839,18 @@ def compile_extract_batch(prompt: ExtractionPrompt, raw: RawExtraction, *,
                           lineage: Lineage | None = None) -> ExtractBatch: ...
 ```
 
-Правила шва (v0.9a, без сети):
+Правила шва:
 
 - три фазы: `build_extraction_prompt` — чистая детерминированная сборка,
-  `ExtractorClient.complete` — протокол транспорта (в этом инкременте ни одной
-  реализации и ни одного запроса), `compile_extract_batch` — детерминированное
+  `ExtractorClient.complete` — протокол транспорта (реализация — `lise.llm`),
+  `compile_extract_batch` — детерминированное
   разрешение цитат и валидация через `canonical_payload`. Результат —
   `ExtractBatch`, который применяет существующий `apply_extract_batch`: нового
   пути записи и миграции схемы нет, `SCHEMA_VERSION` остаётся 5;
 - модель никогда не возвращает смещения: она отдаёт дословную цитату, а lise
   вычисляет `quote_offsets` сам по тому тексту, который она видела. Поля
-  `RawExtraction` (model, fingerprint, токены, стоимость, cached, digest
-  ответа) — только сопровождение ответа, в домен они не попадают;
+  `RawExtraction` (model, fingerprint, токены, cached, digest ответа) — только
+  сопровождение ответа, в домен они не попадают;
 - `PROMPT_VERSION` и `SCHEMA_SHA256` — по 12 шестнадцатеричных символов.
   Первый — sha256 от системного промпта, преамбулы пользовательского сообщения
   и `response_format` (преамбула версионирована вместе с остальным материалом);
@@ -886,6 +885,85 @@ def compile_extract_batch(prompt: ExtractionPrompt, raw: RawExtraction, *,
   `lise.store`, `lise.service` и `lise.resolve`. Домен видит только
   `ExtractionPrompt` (текст, версии и сообщения), `RawExtraction` (строку JSON
   и учётные поля) и проверенный `ExtractBatch`.
+
+## lise.llm
+
+Единственный сетевой путь Lise: POST к OpenAI-совместимому chat-endpoint.
+Модуль не знает о корпусе: на входе `ExtractionPrompt`, на выходе
+`RawExtraction`. GET-слой `lise.ingest.http` со своим allow-list здесь не
+используется — у LLM-вызова отдельный POST-путь.
+
+```python
+DEFAULT_BASE_URL = "https://api.openai.com/v1"
+DEFAULT_MAX_ATTEMPTS = 3
+
+@dataclass(frozen=True)
+class LlmConfig:
+    model: str
+    base_url: str = DEFAULT_BASE_URL
+    api_key: str = ""          # исключён из repr
+    timeout: float = 60.0
+    max_attempts: int = DEFAULT_MAX_ATTEMPTS
+    temperature: float = 0.0
+    seed: int | None = None
+
+class HttpTransport(Protocol):
+    def post(self, url: str, *, headers: Mapping[str, str], body: bytes,
+             timeout: float) -> tuple[int, Mapping[str, str], bytes]: ...
+
+class UrllibTransport: ...     # реализация по умолчанию, stdlib
+
+@dataclass(frozen=True)
+class LlmCacheRow:
+    raw_json: str
+    model: str
+    system_fingerprint: str
+    prompt_tokens: int
+    completion_tokens: int
+    response_sha256: str
+
+class LlmCache:
+    def __init__(self, path: Path) -> None: ...
+    def get(self, key: str) -> LlmCacheRow | None: ...
+    def put(self, key: str, row: LlmCacheRow) -> None: ...
+    def close(self) -> None: ...
+
+class OpenAiCompatibleClient:
+    def __init__(self, config: LlmConfig, *, transport: HttpTransport | None = None,
+                 cache: LlmCache | None = None,
+                 sleep: Callable[[float], None] = time.sleep,
+                 offline: bool = False) -> None: ...
+    def complete(self, prompt: ExtractionPrompt) -> RawExtraction: ...
+```
+
+- `LlmConfig` отвергает пустую модель, base_url вне http/https, `max_attempts`
+  вне 1..10, `temperature` вне 0..2 и неположительный timeout.
+- `complete` шлёт POST на `<base_url>/chat/completions` с JSON
+  `{model, messages, temperature, seed?, response_format}` и заголовком
+  `Authorization: Bearer <key>`, если ключ задан; из ответа берутся
+  `choices[0].message.content`, `usage.prompt_tokens/completion_tokens`,
+  `model` и `system_fingerprint`. Транспорт подставляется в конструктор,
+  поэтому ответы можно проиграть в тесте без сети.
+- Редиректы не принимаются: urllib-хендлер не возвращает redirect request,
+  поэтому 30x никогда не посылает `Authorization` на другой хост и считается
+  ошибкой.
+- Ретраи — только на 429 и 5xx (500/502/503/504), пока
+  `attempt < max_attempts`; `Retry-After` соблюдается, иначе используется
+  ограниченный экспоненциальный backoff. Остальные 4xx и сетевые сбои — отказ
+  сразу с `TransportError` (url, attempts, reason).
+- Ключ кэша — sha256 канонического JSON (сортированные ключи, без пробелов) из
+  `base_url`, `model`, `prompt_version`, `schema_sha256`, sha256 от
+  `prompt.text`, `seed` и `temperature`. Кэш — SQLite WAL-таблица
+  `llm_cache(key, raw_json, model, system_fingerprint, prompt_tokens,
+  completion_tokens, response_sha256, created_at)`; попадание не делает запрос
+  и помечает результат `cached=True`.
+- `offline=True` отдаёт попадание и отказывает промах `TransportError` с
+  сообщением «answer is not cached» до всякого сетевого вызова.
+- Ключ API никогда не попадает в `repr(LlmConfig)`, сообщения об ошибках,
+  логи или строки кэша: ошибка называет статус, число попыток и короткую
+  выдержку тела с вырезанным ключом; не-JSON отвечает своим sha256, а не телом.
+- Token counts пишутся в `RawExtraction` и в манифест рана. Тарифов нет:
+  стоимость нигде не считается, поля `cost_usd` не существует.
 
 ## lise.topics
 
@@ -923,12 +1001,14 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 ## lise.cli
 
 Команда `lise` (entry point `lise.cli:main`): `init`, `topics`, `list`,
-`show`, `bibtex`, `audit`, `check`, `contradictions`, `extract`, `mentions`,
+`show`, `bibtex`, `audit`, `check`, `contradictions`, `extract`,
+`extract-claims`, `mentions`,
 `ingest`, `refresh`, `cache`, `sources`.
 У всех, кроме `sources`, обязателен `--db`; у `cache` допустим `--cache` вместо
 `--db`. Читают БД `topics`, `list`, `show`, `bibtex`, `audit`, `check`,
 `contradictions`;
-пишут — `init` (схема), `extract` (батч claim/entity/mention), `mentions`
+пишут — `init` (схема), `extract` (батч claim/entity/mention),
+`extract-claims` (вызов модели + батч + манифест рана), `mentions`
 (детерминированные рёбра `mentions`), `ingest` (сеть + корпус), `refresh`
 (сеть + корпус), `cache` (своя база кэша). Ни одна команда не придумывает
 цитаты.
@@ -961,7 +1041,22 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 `mentions` требует ровно один из `--session`/`--topic`/`--paper`, принимает
 необязательный `--run-id` и печатает `MentionReport` как JSON.
 
-Версия пакета: `lise.__version__ == "0.9.0"`. Runtime-зависимостей нет.
+`extract-claims` принимает обязательные `--paper` и `--session`, а также
+`--topic`, `--run-id`, `--artifacts DIR`, `--cache PATH`, `--model`,
+`--base-url` и `--offline`. Модель берётся из `--model` или `LISE_LLM_MODEL`
+(без неё — отказ), адрес — из `--base-url`, `LISE_LLM_BASE_URL` или
+`DEFAULT_BASE_URL`, ключ — из `LISE_LLM_API_KEY`; кэш по умолчанию
+`<db>.llm-cache.db`. Команда строит промпт по проверенному тексту статьи
+(неизвестная статья или отсутствующий артефакт — отказ до вызова модели),
+вызывает `lise.llm`, компилирует батч и **до** его применения регистрирует
+`add_run` с моделью, `prompt_version`, seed и payload
+`{paper_id, prompt_tokens, completion_tokens, cached, response_sha256}`;
+затем применяет батч и печатает JSON
+`{run_id, paper_id, model, prompt_version, prompt_tokens, completion_tokens,
+cached, claims, mentions_written, mentions_existing}`. `ValidationError` и
+`TransportError` дают `extract-claims: ...` в stderr и код возврата 1.
+
+Версия пакета: `lise.__version__ == "0.10.0"`. Runtime-зависимостей нет.
 
 ## lise.ingest — детерминированный ввод (L0)
 

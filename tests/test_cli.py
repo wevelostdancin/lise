@@ -8,7 +8,9 @@ from pathlib import Path
 import pytest
 
 from lise import __version__
+from lise.artifacts import FileArtifactStore
 from lise.cli import main
+from lise.extractor import RawExtraction
 from lise.kernel import SCHEMA_VERSION, SqliteKernel
 from lise.models import Claim, EntityNode, Paper
 from lise.service import (
@@ -334,6 +336,170 @@ def test_mentions_cli_scans_a_session(tmp_path: Path, capsys: pytest.CaptureFixt
     report = json.loads(capsys.readouterr().out)
     assert report["mentions_written"] == 1
     assert report["claims_scanned"] == 1
+
+
+def test_extract_claims_cli_writes_a_manifest_before_the_claims(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db = tmp_path / "cli.db"
+    artifacts_dir = tmp_path / "artifacts"
+    text = "ROCK inhibition raised phagocytosis in RPE cells."
+    quote = "ROCK inhibition raised phagocytosis"
+    with SqliteKernel(db) as kernel:
+        paper_id = attach_paper(
+            kernel,
+            _paper(),
+            session_id="s1",
+            artifact_store=FileArtifactStore(artifacts_dir),
+            artifact_text=text,
+        )
+
+    class FakeClient:
+        def __init__(self) -> None:
+            self.prompts: list[str] = []
+
+        def complete(self, prompt: object) -> RawExtraction:
+            self.prompts.append(str(getattr(prompt, "text", "")))
+            return RawExtraction(
+                raw_json=json.dumps(
+                    {
+                        "claims": [
+                            {
+                                "text": "ROCK inhibition raises phagocytosis",
+                                "quote": quote,
+                                "locator": "p. 1",
+                            }
+                        ]
+                    }
+                ),
+                model="fake-model",
+                prompt_tokens=13,
+                completion_tokens=7,
+                response_sha256="response-digest",
+            )
+
+    fake = FakeClient()
+    monkeypatch.setattr("lise.cli._build_llm_client", lambda args, cache: fake)
+    assert (
+        main(
+            [
+                "extract-claims",
+                "--db",
+                str(db),
+                "--paper",
+                paper_id,
+                "--session",
+                "s1",
+                "--run-id",
+                "run-cli-1",
+                "--model",
+                "fake-model",
+                "--artifacts",
+                str(artifacts_dir),
+                "--cache",
+                str(tmp_path / "llm-cache.db"),
+            ]
+        )
+        == 0
+    )
+    report = json.loads(capsys.readouterr().out)
+    assert report["run_id"] == "run-cli-1"
+    assert report["paper_id"] == paper_id
+    assert report["model"] == "fake-model"
+    assert report["prompt_tokens"] == 13
+    assert report["completion_tokens"] == 7
+    assert report["cached"] is False
+    assert len(report["claims"]) == 1
+    claim_id = report["claims"][0]
+    assert quote in fake.prompts[0]
+
+    with SqliteKernel(db) as kernel:
+        claim = kernel.corpus().get(claim_id)
+        run = kernel.get_run("run-cli-1")
+    assert claim is not None and claim.kind == "claim"
+    assert run is not None
+    assert run["payload"]["paper_id"] == paper_id
+    assert run["payload"]["prompt_tokens"] == 13
+    assert run["payload"]["completion_tokens"] == 7
+    assert run["payload"]["cached"] is False
+    assert run["payload"]["response_sha256"] == "response-digest"
+    assert run["prompt_version"] == report["prompt_version"]
+
+
+def test_extract_claims_unknown_paper_returns_one(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db):
+        pass
+    calls: list[object] = []
+
+    def refuse(*args: object) -> None:
+        calls.append(args)
+        raise AssertionError("the model must not be called for an unknown paper")
+
+    monkeypatch.setattr("lise.cli._build_llm_client", refuse)
+    assert (
+        main(
+            [
+                "extract-claims",
+                "--db",
+                str(db),
+                "--paper",
+                "nope",
+                "--session",
+                "s1",
+                "--model",
+                "m",
+            ]
+        )
+        == 1
+    )
+    err = capsys.readouterr().err
+    assert err.startswith("extract-claims: ")
+    assert "unknown paper" in err
+    assert calls == []
+
+
+def test_extract_claims_offline_cache_miss_returns_one(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "cli.db"
+    artifacts_dir = tmp_path / "artifacts"
+    with SqliteKernel(db) as kernel:
+        paper_id = attach_paper(
+            kernel,
+            _paper(),
+            session_id="s1",
+            artifact_store=FileArtifactStore(artifacts_dir),
+            artifact_text="ROCK inhibition raised phagocytosis in RPE cells.",
+        )
+    assert (
+        main(
+            [
+                "extract-claims",
+                "--db",
+                str(db),
+                "--paper",
+                paper_id,
+                "--session",
+                "s1",
+                "--model",
+                "m",
+                "--base-url",
+                "https://api.example.com/v1",
+                "--artifacts",
+                str(artifacts_dir),
+                "--cache",
+                str(tmp_path / "empty-llm-cache.db"),
+                "--offline",
+            ]
+        )
+        == 1
+    )
+    err = capsys.readouterr().err
+    assert err.startswith("extract-claims: ")
+    assert "not cached" in err
 
 
 def test_contradictions_prints_a_contradiction_and_exits_zero(

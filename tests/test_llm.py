@@ -365,6 +365,17 @@ def test_llm_cache_round_trips_and_survives_reopen(tmp_path: Path) -> None:
         reopened.close()
 
 
+def test_offline_cache_miss_raises_without_a_network_call(cache: LlmCache) -> None:
+    transport = FakeTransport()
+    client = OpenAiCompatibleClient(CONFIG, transport=transport, cache=cache, offline=True)
+
+    with pytest.raises(TransportError) as caught:
+        client.complete(_prompt())
+
+    assert "not cached" in str(caught.value)
+    assert transport.requests == []
+
+
 def test_repr_does_not_expose_the_api_key() -> None:
     representation = repr(LlmConfig(model="m", api_key="secret"))
 
