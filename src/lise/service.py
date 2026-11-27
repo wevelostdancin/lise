@@ -381,20 +381,19 @@ def add_evidence(
 
 def _verified_evidence(store: LiseStore, hypothesis_id: str) -> list[dict[str, Any]]:
     """Recheck every evidence edge and return the rendered evidence rows."""
-    corpus = _corpus(store)
-    for link in corpus.links_of(hypothesis_id):
-        if link.rel not in EVIDENCE_RELATIONS:
-            continue
-        claim = corpus.get(link.dst_id)
+    rows, claims, papers = _evidence_rows(store, hypothesis_id)
+    for item in rows:
+        claim_id = str(item["claim_id"])
+        claim = claims.get(claim_id)
         if claim is None or claim.kind != "claim":
-            raise ValidationError(f"evidence {link.dst_id} does not exist")
-        paper_id = claim.payload.get("paper_id")
-        paper = corpus.get(paper_id) if isinstance(paper_id, str) else None
+            raise ValidationError(f"evidence {claim_id} does not exist")
+        paper_id = item["paper_id"]
+        paper = papers.get(paper_id) if isinstance(paper_id, str) else None
         if paper is None or paper.kind != "paper":
-            raise ValidationError(f"evidence {link.dst_id} cites unknown paper {paper_id}")
+            raise ValidationError(f"evidence {claim_id} cites unknown paper {paper_id}")
         if paper.payload.get("is_retracted"):
-            raise ValidationError(f"evidence {link.dst_id} cites retracted paper {paper_id}")
-    return evidence_of(store, hypothesis_id)
+            raise ValidationError(f"evidence {claim_id} cites retracted paper {paper_id}")
+    return rows
 
 
 def update_hypothesis(
@@ -479,17 +478,32 @@ def hypothesis_history(store: LiseStore, hypothesis_id: str) -> list[dict[str, A
     return list(_corpus(store).hypothesis_versions(hypothesis_id))
 
 
-def evidence_of(store: LiseStore, hypothesis_id: str) -> list[dict[str, Any]]:
-    """Render the evidence edges of a hypothesis with their citation data."""
+def _evidence_rows(
+    store: LiseStore,
+    hypothesis_id: str,
+) -> tuple[list[dict[str, Any]], dict[str, CorpusEntity], dict[str, CorpusEntity]]:
+    """Read every evidence edge of a hypothesis in a bounded number of queries.
+
+    A hypothesis with a hundred evidence edges must not cost two hundred
+    queries: the claims and their papers are fetched in two batched reads.
+    """
     corpus = _corpus(store)
+    links = [link for link in corpus.links_of(hypothesis_id) if link.rel in EVIDENCE_RELATIONS]
+    if not links:
+        return [], {}, {}
+    claims = corpus.get_many([link.dst_id for link in links])
+    paper_ids: list[str] = []
+    for claim in claims.values():
+        paper_id = claim.payload.get("paper_id")
+        if isinstance(paper_id, str):
+            paper_ids.append(paper_id)
+    papers = corpus.get_many(paper_ids)
     result: list[dict[str, Any]] = []
-    for link in corpus.links_of(hypothesis_id):
-        if link.rel not in EVIDENCE_RELATIONS:
-            continue
-        claim = corpus.get(link.dst_id)
+    for link in links:
+        claim = claims.get(link.dst_id)
         claim_payload = claim.payload if claim is not None and claim.kind == "claim" else {}
         paper_id = claim_payload.get("paper_id")
-        paper = corpus.get(paper_id) if isinstance(paper_id, str) else None
+        paper = papers.get(paper_id) if isinstance(paper_id, str) else None
         paper_payload = paper.payload if paper is not None and paper.kind == "paper" else {}
         result.append(
             {
@@ -507,7 +521,12 @@ def evidence_of(store: LiseStore, hypothesis_id: str) -> list[dict[str, Any]]:
                 "artifact_sha256": paper_payload.get("artifact_sha256"),
             }
         )
-    return result
+    return result, claims, papers
+
+
+def evidence_of(store: LiseStore, hypothesis_id: str) -> list[dict[str, Any]]:
+    """Render the evidence edges of a hypothesis with their citation data."""
+    return _evidence_rows(store, hypothesis_id)[0]
 
 
 def citecheck(
@@ -521,19 +540,18 @@ def citecheck(
     With an artifact store the check goes further than resolution: the quote
     must read exactly at its offsets in the paper text.
     """
-    evidence = evidence_of(store, hypothesis_id)
+    evidence, claims, papers = _evidence_rows(store, hypothesis_id)
     problems: list[str] = []
     if not evidence:
         problems.append("the hypothesis cites no evidence")
-    corpus = _corpus(store)
     for item in evidence:
         claim_id = str(item["claim_id"])
-        claim = corpus.get(claim_id)
+        claim = claims.get(claim_id)
         if claim is None or claim.kind != "claim":
             problems.append(f"evidence {claim_id} does not exist")
             continue
         paper_id = item["paper_id"]
-        paper = corpus.get(paper_id) if isinstance(paper_id, str) else None
+        paper = papers.get(paper_id) if isinstance(paper_id, str) else None
         if paper is None or paper.kind != "paper":
             problems.append(f"evidence {claim_id} cites unknown paper {paper_id}")
             continue

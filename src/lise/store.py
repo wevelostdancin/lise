@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Protocol
@@ -113,6 +113,8 @@ class CorpusStore(Protocol):
     ) -> None: ...
 
     def get(self, entity_id: str) -> CorpusEntity | None: ...
+
+    def get_many(self, entity_ids: Sequence[str]) -> dict[str, CorpusEntity]: ...
 
     def update_payload(self, entity_id: str, payload: Mapping[str, Any]) -> None: ...
 
@@ -245,6 +247,17 @@ class SqliteCorpusStore:
                         " (scheme, value, paper_id, created_at) VALUES (?, ?, ?, ?)",
                         (scheme, value, entity_id, _now()),
                     )
+
+    def get_many(self, entity_ids: Sequence[str]) -> dict[str, CorpusEntity]:
+        """Return many entities in one query, keyed by id; unknown ids are absent."""
+        unique = list(dict.fromkeys(entity_ids))
+        if not unique:
+            return {}
+        placeholders = ", ".join("?" for _ in unique)
+        sql = f"SELECT {_COLUMNS} FROM corpus_entities AS e WHERE e.id IN ({placeholders})"
+        with self._store.locked() as conn:
+            rows = conn.execute(sql, unique).fetchall()
+        return {row["id"]: _as_entity(row) for row in rows}
 
     def find_by_dedupe_key(self, dedupe_key: str) -> CorpusEntity | None:
         """Return the entity that already owns this identity key, or None."""

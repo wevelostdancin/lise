@@ -9,10 +9,13 @@ from pathlib import Path
 import pytest
 
 from lise.kernel import SCHEMA_VERSION, V1_STATEMENTS, SqliteKernel
-from lise.models import Lineage, Paper, ValidationError, canonical_payload
+from lise.models import Claim, Lineage, Paper, ValidationError, canonical_payload
 from lise.service import (
+    add_evidence,
+    attach_claim,
     attach_paper,
     create_hypothesis,
+    evidence_of,
     hypothesis_history,
     list_entities,
     update_hypothesis,
@@ -175,6 +178,34 @@ def test_list_topics_issues_one_query(kernel: SqliteKernel) -> None:
     assert len(topics) == 5
     selects = [sql for sql in statements if sql.strip().upper().startswith("SELECT")]
     assert len(selects) == 1
+
+
+def test_evidence_reads_are_batched(kernel: SqliteKernel) -> None:
+    paper_id = attach_paper(kernel, _paper("1"), session_id="s1")
+    hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
+    for index in range(20):
+        quote = f"quote number {index}"
+        claim_id = attach_claim(
+            kernel,
+            Claim(
+                text=quote,
+                paper_id=paper_id,
+                locator=f"p.{index}",
+                quote=quote,
+                quote_offsets=(0, len(quote)),
+            ),
+            session_id="s1",
+        )
+        add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+
+    statements: list[str] = []
+    with kernel.locked() as conn:
+        conn.set_trace_callback(statements.append)
+        rows = evidence_of(kernel, hypothesis_id)
+        conn.set_trace_callback(None)
+    assert len(rows) == 20
+    selects = [sql for sql in statements if sql.strip().upper().startswith("SELECT")]
+    assert len(selects) <= 3
 
 
 def test_topic_counts_still_include_session_entities(kernel: SqliteKernel) -> None:
