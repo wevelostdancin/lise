@@ -20,7 +20,13 @@ from lise.store import Link
 __all__ = ["contradiction_matrix"]
 
 _DIRECTION = "direction"
-_COMPARABLE_FACETS = frozenset(FACET_KEYS - {_DIRECTION})
+#: Facets whose difference explains a disagreement. sample_size is reported but
+#: does not turn a pair into a scope difference on its own: it changes power,
+#: not the conditions of the effect.
+_COMPARABLE_FACETS = frozenset({"system", "intervention", "outcome", "study_type"})
+#: A verdict needs these. An unknown condition is never guessed, so a missing
+#: one is "insufficient_scope" rather than a contradiction.
+_REQUIRED_FACETS = frozenset({"system", "intervention", "outcome", _DIRECTION, "study_type"})
 _NEUTRAL = "neutral"
 _VERDICTS = (
     "contradiction",
@@ -84,15 +90,24 @@ def _classify(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
             else:
                 reason = f"facets differ: {', '.join(differs)}"
         else:
-            missing = sorted(set(a["missing_facets"]) | set(b["missing_facets"]))
+            missing = sorted(
+                (_REQUIRED_FACETS & set(a["missing_facets"]))
+                | (_REQUIRED_FACETS & set(b["missing_facets"]))
+            )
             if missing:
                 verdict = "insufficient_scope"
                 reason = f"missing facets: {', '.join(missing)}"
             else:
                 verdict = "contradiction"
-                reason = (
-                    f"same conditions, direction {a_facets[_DIRECTION]} vs {b_facets[_DIRECTION]}"
-                )
+                if a_facets[_DIRECTION] == b_facets[_DIRECTION]:
+                    reason = (
+                        f"same conditions, opposite evidence: {a['relation']} vs {b['relation']}"
+                    )
+                else:
+                    reason = (
+                        "same conditions, direction"
+                        f" {a_facets[_DIRECTION]} vs {b_facets[_DIRECTION]}"
+                    )
 
     return {
         "a": a["claim_id"],

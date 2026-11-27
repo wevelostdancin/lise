@@ -233,6 +233,39 @@ def test_one_missing_facet_is_not_a_guess(kernel: SqliteKernel) -> None:
     assert missing["missing_facets"] == ["direction"]
 
 
+def test_sample_size_alone_does_not_block_a_verdict(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
+    without_size = {key: value for key, value in _BASE_FACETS.items() if key != "sample_size"}
+    _attach_evidence(kernel, hypothesis_id, title="One", facets=without_size, relation="supports")
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={**_BASE_FACETS, "direction": "decrease"},
+        relation="refutes",
+    )
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "contradiction"
+    assert pair["differs"] == []
+
+
+def test_equal_directions_name_the_relations(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
+    _attach_evidence(
+        kernel, hypothesis_id, title="One", facets=dict(_BASE_FACETS), relation="supports"
+    )
+    _attach_evidence(
+        kernel, hypothesis_id, title="Two", facets=dict(_BASE_FACETS), relation="refutes"
+    )
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "contradiction"
+    assert "supports" in pair["reason"] and "refutes" in pair["reason"]
+
+
 def test_same_relation_agrees_even_when_facets_differ(kernel: SqliteKernel) -> None:
     hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
     _attach_evidence(
