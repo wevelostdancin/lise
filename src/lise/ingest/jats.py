@@ -478,7 +478,13 @@ class _Parser:
 
         if local == "article-title" and in_article_meta:
             self._open("title", "title", local, is_title=True)
-        elif local == "title" and any(item.name == "sec" for item in self.frames):
+        elif (
+            local == "title"
+            and any(item.name == "sec" for item in self.frames)
+            and not any(
+                item.name in ("caption", "fig", "table-wrap", "list-item") for item in self.frames
+            )
+        ):
             self._open(
                 "/".join((*frame.sec_path, "title")), "title", local, in_abstract=in_abstract
             )

@@ -21,7 +21,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
-from lise.artifacts import ArtifactStore
+from lise.artifacts import ArtifactStore, normalize_text, sha256_of
 from lise.ingest.cache import HttpCache
 from lise.ingest.errors import SourceError
 from lise.ingest.http import HttpClient
@@ -207,14 +207,26 @@ class Ingestor:
         """Ingest the identifiers, reporting each one instead of failing the run."""
         moment = now or _now()
         chosen = policy or IngestPolicy()
-        ids = _normalise(identifiers)
+        ids: list[SourceId] = []
+        invalid: list[tuple[str, str]] = []
+        seen: set[str] = set()
+        for item in identifiers:
+            try:
+                sid = item if isinstance(item, SourceId) else parse_source_id(item)
+            except ValueError as exc:
+                invalid.append((str(item), str(exc)))
+                continue
+            if sid.key in seen:
+                continue
+            seen.add(sid.key)
+            ids.append(sid)
         run = run_id or uuid4().hex
         adapters = self._ensure_adapters()
         self._store.add_run(
             run,
             payload={
                 "tool": "lise.ingest",
-                "requested": len(ids),
+                "requested": len(ids) + len(invalid),
                 "source": source or "auto",
                 "sources": sorted(adapters),
                 "policy": {
@@ -231,14 +243,15 @@ class Ingestor:
         known_ids: set[str] = set()
         for sid in ids:
             existing = corpus.resolve_paper({sid.scheme: sid.value})
-            if existing is not None and not chosen.enrich_known:
+            if existing is not None:
                 known_ids.add(sid.key)
-                items[sid.key] = IngestItem(
-                    source="local", key=sid.key, status="known", paper_id=str(existing)
-                )
-            else:
-                pending.append(sid)
-        outcomes = self._fetch(pending, adapters=adapters, source=source, moment=moment)
+                if not chosen.enrich_known:
+                    items[sid.key] = IngestItem(
+                        source="local", key=sid.key, status="known", paper_id=str(existing)
+                    )
+                    continue
+            pending.append(sid)
+        outcomes, attempts = self._fetch(pending, adapters=adapters, source=source, moment=moment)
         records = [
             outcome.record
             for _, outcome in outcomes.values()
@@ -259,6 +272,7 @@ class Ingestor:
             verdicts = dict(zip(checked_keys, checked, strict=True))
         full_texts = 0
         retractions = 0
+        full_text_digests: set[str] = set()
         for sid in pending:
             entry = outcomes.get(sid.key)
             if entry is None:
@@ -294,6 +308,7 @@ class Ingestor:
                         problem = f"full text was not attached: {exc}"
                     else:
                         text, offset_map = parsed.text, parsed.offset_map
+                        full_text_digests.add(full_text.sha256)
                         record = replace(
                             record,
                             authors=record.authors or parsed.authors,
@@ -322,6 +337,16 @@ class Ingestor:
                     problem=f"record cannot become a paper: {exc}",
                 )
                 continue
+            verdict = verdicts.get(sid.key)
+            if verdict is not None and verdict.status in ("retracted", "clean"):
+                # The first committed state must already carry the verdict: a
+                # crash between attach and apply must not leave a retracted
+                # paper looking clean and citable.
+                paper = replace(
+                    paper,
+                    is_retracted=verdict.status == "retracted",
+                    retraction_checked_at=verdict.checked_at,
+                )
             try:
                 paper_id = attach_paper(
                     self._store,
@@ -345,7 +370,6 @@ class Ingestor:
                     problem=f"attach refused: {exc}",
                 )
                 continue
-            verdict = verdicts.get(sid.key)
             if verdict is not None:
                 try:
                     RetractionWatcher(adapters).apply(
@@ -362,7 +386,10 @@ class Ingestor:
                     if verdict.status == "retracted":
                         retractions += 1
             if text is not None:
-                full_texts += 1
+                stored = self._store.corpus().get(paper_id)
+                expected = sha256_of(normalize_text(text))
+                if stored is not None and stored.payload.get("artifact_sha256") == expected:
+                    full_texts += 1
             status = "enriched" if sid.key in known_ids else "attached"
             items[sid.key] = IngestItem(
                 source=adapter_name,
@@ -372,11 +399,21 @@ class Ingestor:
                 problem=problem,
                 full_text=text is not None,
             )
-        freshness = self._write_freshness(ids, outcomes, run, moment, session_id)
+        for key, reason in invalid:
+            items[key] = IngestItem(source="", key=key, status="error", problem=reason)
+        freshness = self._write_freshness(
+            ids,
+            attempts,
+            run,
+            moment,
+            session_id,
+            known_ids=known_ids,
+            full_text_digests=full_text_digests,
+        )
         return IngestReport(
             run_id=run,
-            requested=len(ids),
-            items=tuple(items[sid.key] for sid in ids),
+            requested=len(ids) + len(invalid),
+            items=tuple(items[sid.key] for sid in ids) + tuple(items[key] for key, _ in invalid),
             full_texts=full_texts,
             retractions=retractions,
             freshness_sha256=freshness,
@@ -401,8 +438,9 @@ class Ingestor:
         adapters: Mapping[str, SourceAdapter],
         source: str | None,
         moment: datetime,
-    ) -> dict[str, tuple[str, FetchOutcome]]:
+    ) -> tuple[dict[str, tuple[str, FetchOutcome]], list[tuple[SourceId, str, FetchOutcome]]]:
         best: dict[str, tuple[str, FetchOutcome]] = {}
+        attempts: list[tuple[SourceId, str, FetchOutcome]] = []
         active = list(ids)
         depth = 0
         while active:
@@ -421,30 +459,28 @@ class Ingestor:
                     continue
                 for outcome in adapter.fetch(group, now=moment):
                     best[outcome.source_id.key] = (name, outcome)
-                    if outcome.status != "ok":
+                    attempts.append((outcome.source_id, name, outcome))
+                    if outcome.status == "not_found":
                         next_active.append(outcome.source_id)
             active = next_active
             depth += 1
-        return best
+        return best, attempts
 
     def _write_freshness(
         self,
         ids: Sequence[SourceId],
-        outcomes: Mapping[str, tuple[str, FetchOutcome]],
+        attempts: Sequence[tuple[SourceId, str, FetchOutcome]],
         run: str,
         moment: datetime,
         session_id: str,
+        *,
+        known_ids: set[str],
+        full_text_digests: set[str],
     ) -> str:
         tallies: dict[str, _SourceTally] = {}
-        for sid in ids:
-            entry = outcomes.get(sid.key)
-            name = entry[0] if entry is not None else "unrouted"
-            outcome = entry[1] if entry is not None else None
+        for _sid, name, outcome in attempts:
             tally = tallies.setdefault(name, _SourceTally())
             tally.requested += 1
-            if outcome is None:
-                tally.error += 1
-                continue
             if outcome.status == "ok":
                 tally.ok += 1
             elif outcome.status == "not_found":
@@ -453,10 +489,15 @@ class Ingestor:
                 tally.error += 1
             if outcome.record is not None and outcome.record.raw_sha256:
                 tally.digests.add(outcome.record.raw_sha256)
+        if known_ids:
+            local = tallies.setdefault("local", _SourceTally())
+            local.requested += len(known_ids)
+            local.ok += len(known_ids)
         manifest = {
             "schema": "lise.freshness/1",
             "run_id": run,
             "generated_at": moment.isoformat(),
+            "full_texts": sorted(full_text_digests),
             "sources": [
                 {
                     "source": name,

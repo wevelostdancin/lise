@@ -270,11 +270,21 @@ def attach_paper(
     """
     # Validate the record before touching any store: an invalid paper must not
     # leave an artifact row behind.
-    _payload("paper", paper)
+    validated = _payload("paper", paper)
     if artifact_map is not None and artifact_text is None:
         raise ValidationError(
             "artifact_map needs artifact_text: a map describes the text it indexes"
         )
+    corpus = _corpus(store)
+    existing = corpus.resolve_paper(canonical_identifiers(validated))
+    if existing is not None:
+        current = corpus.get(str(existing))
+        if current is not None and current.payload.get("artifact_sha256"):
+            # A known paper keeps its first artifact: enrichment never rewrites
+            # it, so storing the new text would only leave an orphan blob and a
+            # digest the corpus will never point at.
+            artifact_text = None
+            artifact_map = None
     if artifact_text is not None:
         if artifact_store is None:
             raise ValidationError("artifact_text needs an artifact store")
@@ -300,9 +310,7 @@ def attach_paper(
                 size=map_reference.bytes,
             )
     payload = _with_lineage(_payload("paper", paper), lineage, run_id)
-    corpus = _corpus(store)
     identifiers = canonical_identifiers(payload)
-    existing = corpus.resolve_paper(identifiers)
     if existing is not None:
         enriched = _enrich_paper(
             store, str(existing), payload, session_id=session_id, run_id=run_id

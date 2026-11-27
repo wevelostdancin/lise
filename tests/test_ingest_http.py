@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import threading
+import urllib.request
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -443,3 +444,52 @@ def test_transport_protocol_returns_raw_response() -> None:
 
     assert response.body == b"plain"
     assert seen[0].url.startswith(f"https://{HOST}/works")
+
+
+def test_non_finite_retry_after_falls_back_to_backoff() -> None:
+    clock = FakeClock()
+    transport = FakeTransport(responses=[raw(status=429, headers={"Retry-After": "inf"}), raw()])
+    client = make_client(transport, clock=clock)
+
+    client.get(f"https://{HOST}/works")
+
+    assert clock.sleeps == [0.5]
+
+
+def test_the_memory_cache_key_includes_request_headers() -> None:
+    def transport(request: HttpRequest) -> RawResponse:
+        accept = request.headers.get("Accept", "")
+        return raw(body=accept.encode(), url=request.url)
+
+    client = HttpClient(
+        policies=[policy()],
+        transport=transport,
+        now=lambda: NOW,
+        user_agent="test",
+    )
+
+    first = client.get(f"https://{HOST}/works", headers={"Accept": "application/json"})
+    second = client.get(f"https://{HOST}/works", headers={"Accept": "application/xml"})
+
+    assert first.body != second.body
+
+
+def test_redirect_handler_rejects_credentials_and_ports() -> None:
+    from lise.ingest.http import _AllowListRedirectHandler
+
+    handler = _AllowListRedirectHandler(frozenset({HOST}))
+    request = urllib.request.Request(f"https://{HOST}/a")
+
+    with pytest.raises(HostNotAllowed):
+        handler.redirect_request(request, None, 302, "Found", {}, f"https://user:pass@{HOST}/b")
+    with pytest.raises(HostNotAllowed):
+        handler.redirect_request(request, None, 302, "Found", {}, f"https://{HOST}:8443/b")
+
+
+def test_the_stdlib_transport_refuses_a_non_http_url_directly() -> None:
+    from lise.ingest.http import UrllibTransport
+
+    transport = UrllibTransport([HOST])
+
+    with pytest.raises(IngestError):
+        transport(HttpRequest("file:///dev/null"))

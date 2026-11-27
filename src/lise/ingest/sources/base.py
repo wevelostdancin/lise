@@ -22,7 +22,7 @@ from datetime import UTC, datetime
 from lise.ingest.cache import HttpCache
 from lise.ingest.errors import HttpNotFound, IngestError
 from lise.ingest.http import HttpClient
-from lise.ingest.records import SourceId, SourceRecord
+from lise.ingest.records import SOURCE_ID_SCHEMES, SourceId, SourceRecord
 
 __all__ = ["FetchOutcome", "FullTextPayload", "SourceAdapter"]
 
@@ -65,6 +65,10 @@ class SourceAdapter(ABC):
 
     #: The corpus source name, e.g. "openalex".
     name: str = ""
+    #: The identifier schemes this source can actually resolve. Sending the
+    #: others would waste a request and poison the cache with a false
+    #: "not found" for an item the source never supported.
+    supported_schemes: frozenset[str] = frozenset(SOURCE_ID_SCHEMES)
     #: How many identifiers one request may carry.
     batch_size: int = 50
     #: How long a fetched record stays fresh, in seconds.
@@ -91,8 +95,12 @@ class SourceAdapter(ABC):
         unique = list(dict.fromkeys(ids))
         by_key = {sid.key: sid for sid in unique}
         outcomes: dict[str, FetchOutcome] = {}
-        if self._cache is not None and unique:
-            cached = self._cache.get_many(self.name, [sid.key for sid in unique], now=moment)
+        supported = [sid for sid in unique if sid.scheme in self.supported_schemes]
+        for sid in unique:
+            if sid.scheme not in self.supported_schemes:
+                outcomes[sid.key] = FetchOutcome(sid, "not_found")
+        if self._cache is not None and supported:
+            cached = self._cache.get_many(self.name, [sid.key for sid in supported], now=moment)
             for key, entry in cached.items():
                 sid = by_key[key]
                 if entry.status == "not_found":
@@ -106,7 +114,7 @@ class SourceAdapter(ABC):
                     self._cache.delete(self.name, key)
                     continue
                 outcomes[key] = FetchOutcome(sid, "ok", record=record, cached=True)
-        missing = [sid for sid in unique if sid.key not in outcomes]
+        missing = [sid for sid in supported if sid.key not in outcomes]
         for chunk in _chunks(missing, self.batch_size):
             self._fetch_chunk(chunk, outcomes, moment)
         return [outcomes[sid.key] for sid in ids]

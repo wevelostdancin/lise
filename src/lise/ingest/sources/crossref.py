@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from urllib.parse import quote
 
+from lise.ingest.errors import HttpNotFound
 from lise.ingest.http import HttpResponse
 from lise.ingest.records import SourceId, SourceRecord
 from lise.ingest.sources.base import SourceAdapter
@@ -50,6 +51,7 @@ class CrossrefSource(SourceAdapter):
 
     name = "crossref"
     batch_size = 1
+    supported_schemes = frozenset({"doi"})
 
     def _fetch_batch(self, ids: Sequence[SourceId]) -> Mapping[str, SourceRecord]:
         records: dict[str, SourceRecord] = {}
@@ -57,7 +59,11 @@ class CrossrefSource(SourceAdapter):
             if sid.scheme != "doi":
                 continue
             url = f"https://api.crossref.org/works/{quote(sid.value, safe='')}"
-            response = self.client.get(url)
+            try:
+                response = self.client.get(url)
+            except HttpNotFound:
+                # One missing DOI must not discard the records already fetched.
+                continue
             data = response.json()
             message = data.get("message") if isinstance(data, dict) else None
             if not isinstance(message, dict):

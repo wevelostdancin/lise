@@ -513,3 +513,36 @@ def test_attach_paper_enriches_a_known_paper_with_the_map(
     payload = SqliteCorpusStore(kernel).get(first).payload
     assert payload["artifact_sha256"]
     assert payload["artifact_map_sha256"]
+
+
+def test_attach_paper_does_not_leak_a_second_artifact_for_a_known_paper(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    artifacts = FileArtifactStore(tmp_path / "artifacts")
+    first_text = "The first full text."
+    paper_id = attach_paper(
+        kernel,
+        _paper(),
+        session_id="s1",
+        artifact_store=artifacts,
+        artifact_text=first_text,
+    )
+    second_text = "A different text that cannot replace the first."
+
+    again = attach_paper(
+        kernel,
+        _paper(),
+        session_id="s2",
+        artifact_store=artifacts,
+        artifact_text=second_text,
+        artifact_map=_offset_map(second_text),
+    )
+
+    assert again == paper_id
+    payload = SqliteCorpusStore(kernel).get(paper_id).payload
+    from lise.artifacts import normalize_text, sha256_of
+
+    assert payload["artifact_sha256"] == sha256_of(normalize_text(first_text))
+    second_digest = sha256_of(normalize_text(second_text))
+    assert artifacts.has(second_digest) is False
+    assert kernel.get_artifact(second_digest) is None

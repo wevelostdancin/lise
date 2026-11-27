@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from lise.artifacts import FileArtifactStore
-from lise.ingest.errors import SourceError
+from lise.ingest.errors import HttpError, SourceError
 from lise.ingest.http import HostPolicy, HttpClient, RawResponse
 from lise.ingest.pipeline import Ingestor, IngestPolicy, ParsedFullText
 from lise.ingest.records import SourceId, SourceRecord
@@ -39,15 +39,19 @@ class StubAdapter(SourceAdapter):
         records: dict[str, SourceRecord],
         *,
         full_text: bytes | None = None,
+        failures: set[str] | None = None,
     ) -> None:
         super().__init__(make_client(), None)
         self.name = name
         self.records = records
         self.full_text = full_text
+        self.failures = failures or set()
         self.fetch_calls: list[list[str]] = []
 
     def _fetch_batch(self, ids: list[SourceId]) -> dict[str, SourceRecord]:
         self.fetch_calls.append([sid.key for sid in ids])
+        if any(sid.key in self.failures for sid in ids):
+            raise HttpError(503, "https://api.example.org/batch", attempts=2)
         return {sid.key: self.records[sid.key] for sid in ids if sid.key in self.records}
 
     def fetch_full_text(self, record: SourceRecord, *, now: Any = None) -> FullTextPayload | None:
@@ -353,3 +357,101 @@ def test_a_retraction_failure_does_not_lose_the_attached_paper(
     assert item.status == "attached"
     assert "retraction" in item.problem
     assert item.paper_id is not None
+
+
+def test_a_source_error_is_not_masked_by_a_fallback_not_found(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    openalex = StubAdapter("openalex", {}, failures={"doi:10.1000/x"})
+    crossref = StubAdapter("crossref", {})
+    ingestor, _ = build(kernel, tmp_path, {"openalex": openalex, "crossref": crossref})
+
+    report = ingestor.ingest(
+        ["doi:10.1000/x"],
+        session_id="s1",
+        policy=IngestPolicy(full_text=False, retraction_check=False),
+    )
+
+    assert report.items[0].status == "error"
+    assert "HTTP 503" in report.items[0].problem
+    assert crossref.fetch_calls == []
+
+
+def test_a_malformed_identifier_does_not_abort_the_run(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    adapter = StubAdapter("openalex", {"doi:10.1000/x": record()})
+    ingestor, _ = build(kernel, tmp_path, {"openalex": adapter})
+
+    report = ingestor.ingest(
+        ["doi:10.1000/x", "not an identifier"],
+        session_id="s1",
+        policy=IngestPolicy(full_text=False, retraction_check=False),
+    )
+
+    assert report.requested == 2
+    assert [item.status for item in report.items] == ["attached", "error"]
+    assert "cannot tell what kind of identifier" in report.items[1].problem
+
+
+def test_enrich_known_reports_enriched_and_fills_missing_fields(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    adapter = StubAdapter("openalex", {"doi:10.1000/x": record(abstract="")})
+    ingestor, _ = build(kernel, tmp_path, {"openalex": adapter})
+    plain = IngestPolicy(full_text=False, retraction_check=False)
+    first = ingestor.ingest(["doi:10.1000/x"], session_id="s1", policy=plain)
+
+    adapter.records["doi:10.1000/x"] = record(abstract="Richer abstract.")
+    second = ingestor.ingest(
+        ["doi:10.1000/x"],
+        session_id="s1",
+        policy=IngestPolicy(full_text=False, retraction_check=False, enrich_known=True),
+    )
+
+    assert second.items[0].status == "enriched"
+    assert second.items[0].paper_id == first.items[0].paper_id
+    payload = SqliteCorpusStore(kernel).get(first.items[0].paper_id).payload
+    assert payload["abstract"] == "Richer abstract."
+
+
+def test_a_retraction_failure_still_commits_the_retracted_state(
+    kernel: SqliteKernel, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    adapter = StubAdapter("openalex", {"doi:10.1000/x": record(is_retracted=True)})
+    ingestor, _ = build(kernel, tmp_path, {"openalex": adapter})
+
+    def boom(*args: Any, **kwargs: Any) -> str:
+        raise RuntimeError("watcher bug")
+
+    monkeypatch.setattr("lise.ingest.pipeline.RetractionWatcher.apply", boom)
+
+    report = ingestor.ingest(
+        ["doi:10.1000/x"], session_id="s1", policy=IngestPolicy(full_text=False)
+    )
+
+    payload = SqliteCorpusStore(kernel).get(report.items[0].paper_id).payload
+    assert payload["is_retracted"] is True
+    assert payload["retraction_checked_at"]
+    assert "retraction check failed" in report.items[0].problem
+
+
+def test_freshness_manifest_records_every_attempted_source(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    openalex = StubAdapter("openalex", {})
+    crossref = StubAdapter(
+        "crossref", {"doi:10.1000/x": record(source="crossref", source_id="10.1000/x")}
+    )
+    ingestor, artifacts = build(kernel, tmp_path, {"openalex": openalex, "crossref": crossref})
+
+    report = ingestor.ingest(
+        ["doi:10.1000/x"],
+        session_id="s1",
+        policy=IngestPolicy(full_text=False, retraction_check=False),
+    )
+
+    manifest = json.loads(artifacts.get(report.freshness_sha256))
+    by_source = {entry["source"]: entry for entry in manifest["sources"]}
+    assert by_source["openalex"]["not_found"] == 1
+    assert by_source["crossref"]["ok"] == 1

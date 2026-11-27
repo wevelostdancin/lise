@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from lise.ingest.cache import CacheEntry, HttpCache
+from lise.ingest.errors import CacheError
 
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
@@ -233,3 +234,11 @@ def test_delete_removes_one_item(cache: HttpCache) -> None:
     cache.delete("openalex", "doi:x")
 
     assert cache.get("openalex", "doi:x", now=NOW) is None
+
+
+def test_reading_a_closed_cache_raises_a_cache_error(tmp_path: Path) -> None:
+    cache = HttpCache(tmp_path / "http-cache.db")
+    cache.close()
+
+    with pytest.raises(CacheError):
+        cache.get("openalex", "doi:x")

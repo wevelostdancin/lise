@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from urllib.parse import quote
 
+from lise.ingest.errors import HttpNotFound
 from lise.ingest.http import HttpResponse
 from lise.ingest.records import SourceId, SourceRecord
 from lise.ingest.sources.base import SourceAdapter
@@ -29,6 +30,7 @@ class BioRxivSource(SourceAdapter):
 
     name = "biorxiv"
     batch_size = 1
+    supported_schemes = frozenset({"doi"})
     server = "biorxiv"
     full_text_kind = ""
 
@@ -38,7 +40,10 @@ class BioRxivSource(SourceAdapter):
             if sid.scheme != "doi":
                 continue
             url = f"https://api.biorxiv.org/details/{self.server}/{quote(sid.value, safe='')}"
-            response = self.client.get(url)
+            try:
+                response = self.client.get(url)
+            except HttpNotFound:
+                continue
             data = response.json()
             collection = data.get("collection") if isinstance(data, dict) else None
             if not isinstance(collection, list) or not collection:

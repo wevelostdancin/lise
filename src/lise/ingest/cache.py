@@ -17,10 +17,11 @@ corpus.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import sqlite3
 import threading
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -221,9 +222,17 @@ class HttpCache:
                 raise CacheError(f"cannot write cache {self._path}: {exc}") from exc
         return len(items)
 
+    @contextlib.contextmanager
+    def _guard(self) -> Iterator[None]:
+        """Turn a driver failure into the domain error the caller expects."""
+        try:
+            yield
+        except sqlite3.Error as exc:
+            raise CacheError(f"cannot read cache {self._path}: {exc}") from exc
+
     def delete(self, source: str, item_key: str) -> None:
         """Remove one item, if present."""
-        with self._lock:
+        with self._lock, self._guard():
             self._conn.execute(
                 "DELETE FROM http_cache WHERE source = ? AND item_key = ?",
                 (source, item_key),
@@ -232,7 +241,7 @@ class HttpCache:
     def purge_expired(self, *, now: datetime | None = None) -> int:
         """Delete stale rows; return how many were removed."""
         moment = now or _now()
-        with self._lock:
+        with self._lock, self._guard():
             cursor = self._conn.execute(
                 "DELETE FROM http_cache WHERE expires_at <= ?", (_iso(moment),)
             )
@@ -243,7 +252,7 @@ class HttpCache:
     def get(self, source: str, item_key: str, *, now: datetime | None = None) -> CacheEntry | None:
         """Return a fresh, intact entry, or None."""
         moment = now or _now()
-        with self._lock:
+        with self._lock, self._guard():
             row = self._conn.execute(
                 "SELECT * FROM http_cache WHERE source = ? AND item_key = ?",
                 (source, item_key),
@@ -275,7 +284,7 @@ class HttpCache:
         for start in range(0, len(unique), 500):
             chunk = unique[start : start + 500]
             placeholders = ", ".join("?" for _ in chunk)
-            with self._lock:
+            with self._lock, self._guard():
                 rows = self._conn.execute(
                     f"SELECT * FROM http_cache WHERE source = ? AND item_key IN ({placeholders})",
                     (source, *chunk),
@@ -294,7 +303,7 @@ class HttpCache:
     def stats(self, *, now: datetime | None = None) -> dict[str, int]:
         """Count entries, bytes and stale rows."""
         moment = now or _now()
-        with self._lock:
+        with self._lock, self._guard():
             row = self._conn.execute(
                 "SELECT COUNT(*) AS entries, COALESCE(SUM(LENGTH(body)), 0) AS bytes"
                 " FROM http_cache"

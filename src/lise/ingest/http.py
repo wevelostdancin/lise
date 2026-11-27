@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import threading
 import time
 import urllib.error
@@ -180,7 +181,32 @@ def _retry_after_seconds(headers: Mapping[str, str], now: datetime) -> float | N
         if when.tzinfo is None:
             when = when.replace(tzinfo=UTC)
         seconds = (when - now).total_seconds()
-    return seconds if seconds > 0 else None
+    return seconds if math.isfinite(seconds) and seconds > 0 else None
+
+
+def _validate_url(url: str, allowed_hosts: frozenset[str]) -> str:
+    """Refuse a URL that could escape the allow-list; return its host.
+
+    The same rule must hold for the first request, every redirect hop and a
+    direct transport call: scheme, credentials, host and port are all part of
+    the address, and checking only the host leaves two ways around it.
+    """
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme not in ("http", "https"):
+        raise UnsupportedScheme(parsed.scheme, url)
+    host = (parsed.hostname or "").lower()
+    if parsed.username is not None or parsed.password is not None:
+        raise HostNotAllowed(host, url)
+    if host not in allowed_hosts:
+        raise HostNotAllowed(host, url)
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise UnsupportedScheme(parsed.scheme, url) from exc
+    default_port = 443 if parsed.scheme == "https" else 80
+    if port is not None and port != default_port:
+        raise HostNotAllowed(host, url)
+    return host
 
 
 class _AllowListRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -200,12 +226,8 @@ class _AllowListRedirectHandler(urllib.request.HTTPRedirectHandler):
         headers: Any,
         newurl: str,
     ) -> urllib.request.Request | None:
+        _validate_url(newurl, self._allowed_hosts)
         parsed = urllib.parse.urlsplit(newurl)
-        host = (parsed.hostname or "").lower()
-        if parsed.scheme not in ("http", "https"):
-            raise UnsupportedScheme(parsed.scheme, newurl)
-        if host not in self._allowed_hosts:
-            raise HostNotAllowed(host, newurl)
         if req.type == "https" and parsed.scheme == "http":
             raise UnsupportedScheme("http (downgrade)", newurl)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
@@ -231,10 +253,14 @@ class UrllibTransport:
 
     def __init__(self, allowed_hosts: Iterable[str], *, max_bytes: int = DEFAULT_MAX_BYTES) -> None:
         self._max_bytes = max_bytes
-        handler = _AllowListRedirectHandler(frozenset(host.lower() for host in allowed_hosts))
+        self._allowed_hosts = frozenset(host.lower() for host in allowed_hosts)
+        handler = _AllowListRedirectHandler(self._allowed_hosts)
         self._opener = urllib.request.build_opener(handler)
 
     def __call__(self, request: HttpRequest) -> RawResponse:
+        # A direct transport call must obey the same rules as the client: the
+        # opener also knows how to read file:// URLs, and this class is public.
+        _validate_url(request.url, self._allowed_hosts)
         req = urllib.request.Request(request.url, headers=dict(request.headers), method="GET")
         try:
             with self._opener.open(req, timeout=request.timeout) as response:
@@ -306,6 +332,7 @@ class HttpClient:
         self._max_retry_after = max_retry_after
         self._retries_override = retries
         self._cache: OrderedDict[str, tuple[float, HttpResponse]] = OrderedDict()
+        self._cache_lock = threading.Lock()
         self._last_call: dict[str, float] = {}
         self._pace_locks: dict[str, threading.Lock] = {
             host: threading.Lock() for host in self._allowed_hosts
@@ -337,22 +364,30 @@ class HttpClient:
                 separator = "&" if urllib.parse.urlsplit(full_url).query else "?"
                 full_url = full_url + separator + urllib.parse.urlencode(clean)
         policy = self._policies[host]
-        key = f"{self._identity}|{full_url}"
-        if use_cache and self._cache_seconds > 0:
-            hit = self._cache.get(key)
-            if hit is not None and self._clock() < hit[0]:
-                self._cache.move_to_end(key)
-                return replace(hit[1], from_cache=True)
-        attempts_allowed = self._retries_override
-        if attempts_allowed is None:
-            attempts_allowed = policy.retries
-        attempts_allowed = max(0, attempts_allowed)
         request_headers = {
             "User-Agent": self._user_agent,
             "Accept": "application/json, application/xml, text/xml, */*",
         }
         if headers:
             request_headers.update(headers)
+        # The response depends on the request headers too: caching by URL alone
+        # would serve an XML body to a JSON caller.
+        fingerprint = hashlib.sha256(
+            json.dumps(
+                sorted((key.lower(), value) for key, value in request_headers.items())
+            ).encode()
+        ).hexdigest()[:16]
+        key = f"{self._identity}|{full_url}|{fingerprint}"
+        if use_cache and self._cache_seconds > 0:
+            with self._cache_lock:
+                hit = self._cache.get(key)
+                if hit is not None and self._clock() < hit[0]:
+                    self._cache.move_to_end(key)
+                    return replace(hit[1], from_cache=True)
+        attempts_allowed = self._retries_override
+        if attempts_allowed is None:
+            attempts_allowed = policy.retries
+        attempts_allowed = max(0, attempts_allowed)
         last_status: int | None = None
         last_retry_after: float | None = None
         last_error = "no response"
@@ -467,22 +502,7 @@ class HttpClient:
     # -- internals ------------------------------------------------------
 
     def _check_url(self, url: str) -> tuple[str, str]:
-        parsed = urllib.parse.urlsplit(url)
-        if parsed.scheme not in ("http", "https"):
-            raise UnsupportedScheme(parsed.scheme, url)
-        if parsed.username is not None or parsed.password is not None:
-            raise HostNotAllowed("", url)
-        host = (parsed.hostname or "").lower()
-        if host not in self._allowed_hosts:
-            raise HostNotAllowed(host, url)
-        try:
-            port = parsed.port
-        except ValueError as exc:
-            raise UnsupportedScheme(parsed.scheme, url) from exc
-        default_port = 443 if parsed.scheme == "https" else 80
-        if port is not None and port != default_port:
-            raise HostNotAllowed(host, url)
-        return host, url
+        return _validate_url(url, self._allowed_hosts), url
 
     def _pace(self, host: str) -> None:
         interval = self._policies[host].min_interval
@@ -501,7 +521,8 @@ class HttpClient:
     def _remember(self, key: str, response: HttpResponse) -> None:
         if self._cache_size <= 0 or self._cache_seconds <= 0:
             return
-        self._cache[key] = (self._clock() + self._cache_seconds, response)
-        self._cache.move_to_end(key)
-        while len(self._cache) > self._cache_size:
-            self._cache.popitem(last=False)
+        with self._cache_lock:
+            self._cache[key] = (self._clock() + self._cache_seconds, response)
+            self._cache.move_to_end(key)
+            while len(self._cache) > self._cache_size:
+                self._cache.popitem(last=False)

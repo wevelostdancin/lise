@@ -122,8 +122,9 @@ def identity_key(kind: str, payload: Mapping[str, Any]) -> str | None: ...
 
 Правила моделей:
 
-- paper называет хотя бы один идентификатор: `pmid`, `pmcid`, `doi` или
-  `openalex_id`; отозванная статья обязана назвать `retraction_checked_at`;
+- paper называет хотя бы один идентификатор: `pmid`, `pmcid`, `doi`,
+  `openalex_id` или `arxiv_id`; отозванная статья обязана назвать
+  `retraction_checked_at`;
 - идентификаторы нормализуются при сохранении: DOI приводится к нижнему
   регистру и теряет префикс `doi:`/`https://doi.org/`; PMCID получает префикс
   `PMC`; OpenAlex id теряет URL и переводится в верхний регистр;
@@ -795,7 +796,8 @@ def parse_jats_full_text(raw: bytes) -> ParsedFullText
 ## Правила провенанса (не ослабляются)
 
 1. Claim без `paper_id`, `locator` и `quote_offsets` — отказ.
-2. Paper без идентификатора (`pmid`, `pmcid`, `doi`, `openalex_id`) — отказ.
+2. Paper без идентификатора (`pmid`, `pmcid`, `doi`, `openalex_id`, `arxiv`) —
+   отказ.
 3. Claim, указывающий на отозванную статью, — отказ.
 4. Evidence принимает только claim; неизвестный id или неизвестный relation — отказ.
 5. Supported/refuted требуют ребра нужного relation и перепроверки отзыва статьи
@@ -835,10 +837,11 @@ def parse_jats_full_text(raw: bytes) -> ParsedFullText
 ## Идентичность и дедупликация
 
 - Канонические идентификаторы: `doi` в нижнем регистре без URL-префиксов,
-  `pmid` без префикса `PMID:`, `pmcid` с префиксом `PMC`,
-  `openalex_id` без URL в верхнем регистре.
+  `pmid` без префикса `PMID:` (URL PubMed допустим и сводится к номеру),
+  `pmcid` с префиксом `PMC` (URL PMC тоже сводится к номеру),
+  `openalex_id` без URL в верхнем регистре, `arxiv` без префикса и версии.
 - Ключ идентичности статьи — первый доступный идентификатор в порядке
-  `pmid`, `pmcid`, `doi`, `openalex_id`.
+  `pmid`, `pmcid`, `doi`, `openalex_id`, `arxiv`.
 - Ключ идентичности claim — `citation_token` плюс отпечаток утверждения
   (`claim.text`, нормализованный регистр и пробелы). Один спан может нести два
   разных факта, и это две claim, а не одна: спан адресует цитату, отпечаток

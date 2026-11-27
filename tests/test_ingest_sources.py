@@ -11,11 +11,14 @@ import hashlib
 import json
 from collections.abc import Callable
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
+from lise.ingest.cache import HttpCache
+from lise.ingest.errors import HttpNotFound
 from lise.ingest.http import HttpClient, HttpRequest, RawResponse
 from lise.ingest.records import SourceId
 from lise.ingest.sources import (
@@ -91,7 +94,7 @@ def _oa_work(**changes: Any) -> dict[str, Any]:
             {"author": {"display_name": "Ada Lovelace"}},
             {"author": {"display_name": "Alan Turing"}},
         ],
-        "abstract_inverted_index": {"Study": [0], "A": [1], "Great": [4, 2]},
+        "abstract_inverted_index": {"Study": [0], "A": [1], "Great": [2], "Result": [3]},
         "primary_location": {"license": "cc-by"},
         "best_oa_location": {"license": "cc-by-nc"},
         "open_access": {"is_oa": True, "oa_url": "https://example.org/a.pdf"},
@@ -122,7 +125,7 @@ def test_openalex_maps_work_fields_and_provenance() -> None:
     assert record.title == "A Study"
     assert record.authors == ("Ada Lovelace", "Alan Turing")
     assert record.year == 2021
-    assert record.abstract == "Study A Great Great"
+    assert record.abstract == "Study A Great Result"
     assert record.doi == "https://doi.org/10.1000/ABC"
     assert record.pmid == "https://pubmed.ncbi.nlm.nih.gov/42"
     assert record.pmcid == "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4221854"
@@ -428,7 +431,12 @@ def test_crossref_uses_one_quoted_request_per_doi_and_skips_other_schemes() -> N
 
 
 def test_crossref_missing_doi_is_absent_from_batch() -> None:
-    client, _ = _client(lambda _: _cr_body(_cr_message(DOI="10.1000/a")))
+    def responder(request: HttpRequest) -> bytes:
+        if "10.1000%2Fmissing" in request.url:
+            raise HttpNotFound(404, request.url)
+        return _cr_body(_cr_message(DOI="10.1000/a"))
+
+    client, _ = _client(responder)
 
     records = CrossrefSource(client)._fetch_batch(
         [SourceId("doi", "10.1000/a"), SourceId("doi", "10.1000/missing")]
@@ -568,7 +576,7 @@ def test_pubmed_notice_and_concern_directions() -> None:
     record = PubMedSource(client)._fetch_batch([SourceId("pmid", "42")])["pmid:42"]
 
     assert record.is_retracted is False
-    assert record.retraction_notices == ("7",)
+    assert record.retraction_notices == ()
     assert record.concern_notices == ("8",)
     assert record.correction_notices == ("9",)
 
@@ -706,16 +714,18 @@ def test_epmc_full_text_requires_open_access() -> None:
 
 
 @pytest.mark.parametrize(
-    ("kind", "retracted", "field"),
+    ("kind", "retracted", "field", "expected"),
     [
-        ("Retraction in", True, "retraction_notices"),
-        ("Retraction of", False, "retraction_notices"),
-        ("Expression of concern in", False, "concern_notices"),
-        ("Erratum in", False, "correction_notices"),
-        ("Correction", False, "correction_notices"),
+        ("Retraction in", True, "retraction_notices", ("99",)),
+        ("Retraction of", False, "retraction_notices", ()),
+        ("Expression of concern in", False, "concern_notices", ("99",)),
+        ("Erratum in", False, "correction_notices", ("99",)),
+        ("Correction", False, "correction_notices", ("99",)),
     ],
 )
-def test_epmc_comment_correction_directions(kind: str, retracted: bool, field: str) -> None:
+def test_epmc_comment_correction_directions(
+    kind: str, retracted: bool, field: str, expected: tuple[str, ...]
+) -> None:
     hit = _epmc_hit(
         commentCorrectionList={
             "commentCorrection": [{"type": kind, "id": "99", "reference": "ref"}]
@@ -726,7 +736,7 @@ def test_epmc_comment_correction_directions(kind: str, retracted: bool, field: s
     record = EuropePmcSource(client)._fetch_batch([SourceId("pmid", "42")])["pmid:42"]
 
     assert record.is_retracted is retracted
-    assert getattr(record, field) == ("99",)
+    assert getattr(record, field) == expected
     assert record.retraction_checked_at is None
 
 
@@ -887,7 +897,7 @@ def _preprint_body(*items: dict[str, Any], status: str = "ok") -> bytes:
 
 def test_biorxiv_picks_highest_version_and_cleans_abstract() -> None:
     body = _preprint_body(
-        _preprint_item(title="Old version", doi="10.1101/old", version="2", authors="Someone"),
+        _preprint_item(title="Old version", version="2", authors="Someone"),
         _preprint_item(version="3", authors="Lovelace, A; Turing, A; The Group"),
     )
     client, calls = _client(lambda _: body)
@@ -983,3 +993,43 @@ def test_fetch_turns_absent_items_into_not_found_outcomes() -> None:
     assert [outcome.status for outcome in outcomes] == ["ok", "not_found"]
     assert outcomes[0].record is not None
     assert outcomes[1].record is None
+
+
+def test_an_adapter_does_not_request_or_cache_an_unsupported_scheme(
+    tmp_path: Path,
+) -> None:
+    client, calls = _client(lambda _: _cr_body(_cr_message(DOI="10.1000/a")))
+    cache = HttpCache(tmp_path / "cache.db")
+    adapter = CrossrefSource(client, cache)
+
+    outcomes = adapter.fetch([SourceId("pmid", "42")])
+
+    assert outcomes[0].status == "not_found"
+    assert calls == []
+    assert cache.get("crossref", "pmid:42") is None
+
+
+def test_openalex_a_damaged_abstract_index_yields_no_abstract() -> None:
+    body = _oa_body(_oa_work(abstract_inverted_index={"A": [0], "B": [2]}))
+    client, _ = _client(lambda _: body)
+
+    record = OpenAlexSource(client)._fetch_batch([SourceId("doi", "10.1000/abc")])[
+        "doi:10.1000/abc"
+    ]
+
+    assert record.abstract == ""
+
+
+def test_biorxiv_a_missing_doi_does_not_discard_earlier_records() -> None:
+    def responder(request: HttpRequest) -> bytes:
+        if "10.1101%2Fmissing" in request.url:
+            raise HttpNotFound(404, request.url)
+        return _preprint_body(_preprint_item())
+
+    client, _ = _client(responder)
+
+    records = BioRxivSource(client)._fetch_batch(
+        [SourceId("doi", "10.1101/2020.01.02.123456"), SourceId("doi", "10.1101/missing")]
+    )
+
+    assert set(records) == {"doi:10.1101/2020.01.02.123456"}

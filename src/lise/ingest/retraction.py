@@ -293,24 +293,37 @@ class RetractionWatcher:
     def _signal(
         self, name: str, outcomes: Mapping[str, FetchOutcome], ids: Sequence[SourceId]
     ) -> RetractionSignal:
+        record = None
         failure: FetchOutcome | None = None
         for sid in ids:
             outcome = outcomes.get(sid.key)
             if outcome is None:
                 continue
             if outcome.status == "ok" and outcome.record is not None:
-                record = outcome.record
-                return RetractionSignal(
-                    source=name,
-                    status="retracted" if record.is_retracted else "clean",
-                    notices=record.retraction_notices,
-                    corrections=record.correction_notices,
-                    concerns=record.concern_notices,
-                )
-            if outcome.status == "error" and failure is None:
+                # A retraction on any identifier wins; a clean answer on one
+                # identifier does not excuse a failed check on another.
+                if record is None or outcome.record.is_retracted:
+                    record = outcome.record
+            elif outcome.status == "error" and failure is None:
                 failure = outcome
+        if record is not None and record.is_retracted:
+            return RetractionSignal(
+                source=name,
+                status="retracted",
+                notices=record.retraction_notices,
+                corrections=record.correction_notices,
+                concerns=record.concern_notices,
+            )
         if failure is not None:
             return RetractionSignal(source=name, status="error", problem=failure.problem)
+        if record is not None:
+            return RetractionSignal(
+                source=name,
+                status="clean",
+                notices=record.retraction_notices,
+                corrections=record.correction_notices,
+                concerns=record.concern_notices,
+            )
         return RetractionSignal(source=name, status="not_found")
 
     def _write_evidence(

@@ -33,17 +33,25 @@ def _last_path_part(value: str) -> str:
 
 
 def _abstract_from_index(index: object) -> str:
-    """Rebuild an abstract by position; OpenAlex ships words out of order."""
+    """Rebuild an abstract by position; OpenAlex ships words out of order.
+
+    A non-contiguous or duplicated position means the index is damaged. Joining
+    the words anyway would invent a sentence the paper never wrote, so such an
+    index yields no abstract instead.
+    """
     if not isinstance(index, dict):
         return ""
-    pairs: list[tuple[int, str]] = []
+    by_position: dict[int, str] = {}
     for word, positions in index.items():
         if not isinstance(word, str) or not isinstance(positions, list):
-            continue
+            return ""
         for position in positions:
-            if isinstance(position, int):
-                pairs.append((position, word))
-    return " ".join(word for _, word in sorted(pairs, key=lambda pair: (pair[0], pair[1])))
+            if not isinstance(position, int) or position < 0 or position in by_position:
+                return ""
+            by_position[position] = word
+    if not by_position or set(by_position) != set(range(len(by_position))):
+        return ""
+    return " ".join(by_position[position] for position in range(len(by_position)))
 
 
 def _year(work: Mapping[str, object]) -> int:
@@ -63,6 +71,7 @@ class OpenAlexSource(SourceAdapter):
 
     name = "openalex"
     batch_size = 50
+    supported_schemes = frozenset({"doi", "pmid", "pmcid", "openalex_id", "arxiv"})
 
     def _fetch_batch(self, ids: Sequence[SourceId]) -> Mapping[str, SourceRecord]:
         groups: dict[str, list[tuple[SourceId, str]]] = {}
@@ -139,6 +148,8 @@ class OpenAlexSource(SourceAdapter):
 
         notices: list[str] = []
         retracted = work.get("is_retracted") is True
+        # Verified against the live OpenAlex Works schema on 2026-11-27: a
+        # retracted work carries is_retracted and pull_notice_works entries.
         pulled = work.get("pull_notice_works")
         if isinstance(pulled, list):
             for notice in pulled:

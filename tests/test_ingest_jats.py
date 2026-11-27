@@ -311,3 +311,19 @@ def test_unicode_composition_is_not_reported_as_an_exact_run() -> None:
     assert document.text == "Caf\u00e9 results."
     assert document.offset_map.runs[0].exact is False
     assert document.offset_map.raw_span(0, len(document.text)) is None
+
+
+def test_a_caption_title_stays_inside_its_caption() -> None:
+    raw = (
+        b'<article><body><sec sec-type="results"><title>Results</title>'
+        b'<fig id="F1"><label>Fig. 1.</label><caption><title>Caption title.</title>'
+        b"<p>Caption body.</p></caption></fig></sec></body></article>"
+    )
+
+    document = parse_jats(raw)
+
+    assert [block.locator for block in document.offset_map.blocks] == [
+        "sec:results/title",
+        "fig:F1/caption",
+    ]
+    assert document.text == "Results\n\nFig. 1.Caption title.Caption body."

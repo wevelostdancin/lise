@@ -36,6 +36,7 @@ class ArxivSource(SourceAdapter):
 
     name = "arxiv"
     batch_size = 50
+    supported_schemes = frozenset({"arxiv"})
 
     def _fetch_batch(self, ids: Sequence[SourceId]) -> Mapping[str, SourceRecord]:
         arxiv_ids = [sid.value for sid in ids if sid.scheme == "arxiv"]

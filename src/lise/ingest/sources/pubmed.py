@@ -87,6 +87,7 @@ class PubMedSource(SourceAdapter):
 
     name = "pubmed"
     batch_size = 200
+    supported_schemes = frozenset({"pmid"})
 
     def _fetch_batch(self, ids: Sequence[SourceId]) -> Mapping[str, SourceRecord]:
         pmids = [sid.value for sid in ids if sid.scheme == "pmid"]
@@ -167,10 +168,11 @@ class PubMedSource(SourceAdapter):
             notice = text_of(_first(comment, "PMID"))
             if not notice:
                 continue
-            if kind in ("RetractionIn", "RetractionOf"):
+            if kind == "RetractionIn":
+                # "RetractionOf" means this record is the notice: its target is
+                # not a notice of this paper, so it must not enter the tuple.
                 retraction_notices.append(notice)
-                if kind == "RetractionIn":
-                    retracted = True
+                retracted = True
             elif kind == "ErratumIn":
                 correction_notices.append(notice)
             elif kind == "ExpressionOfConcernIn":

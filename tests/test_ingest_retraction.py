@@ -39,8 +39,10 @@ class StubAdapter(SourceAdapter):
         super().__init__(make_client(), None)
         self.records = records
         self.failures = failures or set()
+        self.calls: list[list[str]] = []
 
     def _fetch_batch(self, ids: list[SourceId]) -> dict[str, SourceRecord]:
+        self.calls.append([sid.key for sid in ids])
         for sid in ids:
             if sid.key in self.failures:
                 raise HttpError(503, "https://api.example.org/x", attempts=2)
@@ -272,3 +274,19 @@ def test_recheck_only_touches_papers_whose_check_is_stale(kernel: SqliteKernel) 
 
     assert report.checked == 1
     assert report.clean == 1
+
+
+def test_a_failure_on_one_identifier_blocks_a_clean_verdict() -> None:
+    stub = StubAdapter(
+        {
+            "pmid:42": record(pmid="42"),
+            "doi:10.1000/x": record(),
+        },
+        failures={"doi:10.1000/x"},
+    )
+    watcher = RetractionWatcher({"stub": stub}, sources=("stub",))
+
+    verdict = watcher.check({"pmid": "42", "doi": "10.1000/x"}, now=NOW)
+
+    assert verdict.status == "unknown"
+    assert verdict.sources_failed == ("stub",)

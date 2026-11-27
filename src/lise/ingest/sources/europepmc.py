@@ -44,6 +44,7 @@ class EuropePmcSource(SourceAdapter):
 
     name = "europepmc"
     batch_size = 25
+    supported_schemes = frozenset({"doi", "pmid", "pmcid"})
 
     def _fetch_batch(self, ids: Sequence[SourceId]) -> Mapping[str, SourceRecord]:
         supported = [sid for sid in ids if sid.scheme in ("doi", "pmid", "pmcid")]
@@ -128,10 +129,9 @@ class EuropePmcSource(SourceAdapter):
                     notice = entry.get("id")
                     if not isinstance(notice, str) or not notice:
                         continue
-                    if kind in ("Retraction in", "Retraction of"):
+                    if kind == "Retraction in":
                         retraction_notices.append(notice)
-                        if kind == "Retraction in":
-                            retracted = True
+                        retracted = True
                     elif kind in ("Erratum in", "Correction"):
                         correction_notices.append(notice)
                     elif kind == "Expression of concern in":

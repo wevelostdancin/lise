@@ -463,7 +463,7 @@ def _validate_paper(body: dict[str, Any]) -> dict[str, Any]:
         body[field] = normalize_identifier(scheme, raw) if raw is not None else None
     if not any(body[IDENTIFIER_FIELDS.get(scheme, scheme)] for scheme in IDENTIFIER_SCHEMES):
         raise ValidationError(
-            "a paper needs at least one identifier (pmid, pmcid, doi or openalex_id)"
+            "a paper needs at least one identifier (pmid, pmcid, doi, openalex_id or arxiv)"
         )
     year = body.get("year")
     if isinstance(year, bool) or not isinstance(year, int):
