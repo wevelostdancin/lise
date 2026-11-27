@@ -283,3 +283,31 @@ def test_empty_article_is_a_valid_empty_artifact() -> None:
     assert full.offset_map.blocks == ()
     assert full.offset_map.runs == ()
     assert full.offset_map.chars == 0
+
+
+def test_repeated_section_slugs_get_distinct_locators() -> None:
+    raw = (
+        b"<article><body>"
+        b'<sec sec-type="results"><p>One.</p></sec>'
+        b'<sec sec-type="results"><p>Two.</p></sec>'
+        b"</body></article>"
+    )
+
+    document = parse_jats(raw)
+
+    assert [block.locator for block in document.offset_map.blocks] == [
+        "sec:results/p:1",
+        "sec:results-2/p:1",
+    ]
+
+
+def test_unicode_composition_is_not_reported_as_an_exact_run() -> None:
+    raw = (
+        '<article><body><sec sec-type="results"><p>Cafe\u0301 results.</p></sec></body></article>'
+    ).encode()
+
+    document = parse_jats(raw)
+
+    assert document.text == "Caf\u00e9 results."
+    assert document.offset_map.runs[0].exact is False
+    assert document.offset_map.raw_span(0, len(document.text)) is None

@@ -218,6 +218,8 @@ class RetractionWatcher:
             "sources_checked": list(verdict.sources_checked),
             "sources_failed": list(verdict.sources_failed),
             "notices": list(verdict.notices),
+            "corrections": list(verdict.corrections),
+            "concerns": list(verdict.concerns),
             "disputed": verdict.disputed,
             "evidence": evidence,
         }

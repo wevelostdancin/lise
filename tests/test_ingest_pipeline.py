@@ -7,6 +7,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from lise.artifacts import FileArtifactStore
 from lise.ingest.errors import SourceError
 from lise.ingest.http import HostPolicy, HttpClient, RawResponse
@@ -330,3 +332,24 @@ def test_report_counts_add_up(kernel: SqliteKernel, tmp_path: Path) -> None:
     assert counts["requested"] == 2
     assert counts["attached"] == 1
     assert counts["not_found"] == 1
+
+
+def test_a_retraction_failure_does_not_lose_the_attached_paper(
+    kernel: SqliteKernel, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    adapter = StubAdapter("openalex", {"doi:10.1000/x": record()})
+    ingestor, _ = build(kernel, tmp_path, {"openalex": adapter})
+
+    def boom(*args: Any, **kwargs: Any) -> str:
+        raise RuntimeError("watcher bug")
+
+    monkeypatch.setattr("lise.ingest.pipeline.RetractionWatcher.apply", boom)
+
+    report = ingestor.ingest(
+        ["doi:10.1000/x"], session_id="s1", policy=IngestPolicy(full_text=False)
+    )
+
+    item = report.items[0]
+    assert item.status == "attached"
+    assert "retraction" in item.problem
+    assert item.paper_id is not None

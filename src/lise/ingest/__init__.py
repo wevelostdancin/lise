@@ -13,7 +13,7 @@ from lise.ingest.http import DEFAULT_POLICIES, HostPolicy, HttpClient, HttpRespo
 from lise.ingest.jats import FullText, JatsMetadata, parse_jats
 from lise.ingest.license import LicensePolicy, classify_license
 from lise.ingest.offsets import Block, OffsetMap, Run
-from lise.ingest.pipeline import IngestItem, IngestPolicy, IngestReport, Ingestor
+from lise.ingest.pipeline import IngestItem, Ingestor, IngestPolicy, IngestReport
 from lise.ingest.records import SourceId, SourceRecord, parse_source_id
 from lise.ingest.retraction import RetractionVerdict, RetractionWatcher
 from lise.ingest.sources import SOURCE_NAMES, build_adapter

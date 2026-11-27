@@ -347,16 +347,20 @@ class Ingestor:
                 continue
             verdict = verdicts.get(sid.key)
             if verdict is not None:
-                RetractionWatcher(adapters).apply(
-                    self._store,
-                    paper_id,
-                    verdict,
-                    session_id=session_id,
-                    artifacts=self._artifacts,
-                    run_id=run,
-                )
-                if verdict.status == "retracted":
-                    retractions += 1
+                try:
+                    RetractionWatcher(adapters).apply(
+                        self._store,
+                        paper_id,
+                        verdict,
+                        session_id=session_id,
+                        artifacts=self._artifacts,
+                        run_id=run,
+                    )
+                except Exception as exc:  # the paper is attached; report the gap
+                    problem = _with_problem(problem, f"retraction check failed: {exc}")
+                else:
+                    if verdict.status == "retracted":
+                        retractions += 1
             if text is not None:
                 full_texts += 1
             status = "enriched" if sid.key in known_ids else "attached"
@@ -485,6 +489,10 @@ class Ingestor:
             run,
         )
         return reference.sha256
+
+
+def _with_problem(existing: str, addition: str) -> str:
+    return f"{existing}; {addition}" if existing else addition
 
 
 def _normalise(identifiers: Sequence[str | SourceId]) -> list[SourceId]:

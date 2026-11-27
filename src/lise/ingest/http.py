@@ -453,6 +453,10 @@ class HttpClient:
                 results[index] = self.get(url)
             except IngestError as exc:
                 results[index] = exc
+            except Exception as exc:  # one URL must not abort the batch
+                results[index] = TransportError(
+                    url, attempts=1, reason=f"{type(exc).__name__}: {exc}"
+                )
 
         with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
             futures = [pool.submit(run, index, url) for index, url in enumerate(urls)]

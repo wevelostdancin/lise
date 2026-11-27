@@ -181,9 +181,15 @@ def _normalize_pieces(pieces: list[_Piece], raw: bytes, base: int) -> tuple[str,
         if not piece_chars:
             continue
         try:
-            exact = raw[piece.raw_start : piece.raw_end].decode("utf-8", "strict") == piece.text
+            raw_text = raw[piece.raw_start : piece.raw_end].decode("utf-8", "strict")
         except UnicodeDecodeError:
             exact = False
+        else:
+            # Compare against what was emitted, not against the source text:
+            # NFC composition or whitespace collapse rewrites the span, and a
+            # run that claims exactness for a rewritten span would let a quote
+            # pretend to be verbatim.
+            exact = raw_text == "".join(piece_chars)
         start = base + first_position[index]
         run = Run(piece.raw_start, piece.raw_end, start, start + len(piece_chars), exact)
         if runs:
@@ -431,7 +437,15 @@ class _Parser:
             self.formula_depth += 1
 
         if local == "sec":
-            slug = _slug(attrs.get("sec-type", "")) or str(parent.next("sec"))
+            base_slug = _slug(attrs.get("sec-type", ""))
+            if base_slug:
+                # Two sections may share a sec-type ("results", "results");
+                # a locator that addresses both is not a locator.
+                seen = parent.counters.get(f"sec-slug:{base_slug}", 0) + 1
+                parent.counters[f"sec-slug:{base_slug}"] = seen
+                slug = base_slug if seen == 1 else f"{base_slug}-{seen}"
+            else:
+                slug = str(parent.next("sec"))
             sec_path = (*parent.sec_path, f"sec:{slug}")
         elif local == "abstract":
             sec_path = ("abstract",)

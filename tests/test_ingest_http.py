@@ -420,6 +420,17 @@ def test_fetch_many_keeps_order_and_isolates_failures() -> None:
     assert results[0].url.endswith("/a")
 
 
+def test_fetch_many_wraps_an_unexpected_transport_error() -> None:
+    def transport(request: HttpRequest) -> RawResponse:
+        raise ValueError("a transport bug must not escape the batch")
+
+    client = HttpClient(policies=[policy()], transport=transport, now=lambda: NOW)
+
+    results = client.fetch_many([f"https://{HOST}/a"])
+
+    assert isinstance(results[0], TransportError)
+
+
 def test_transport_protocol_returns_raw_response() -> None:
     seen: list[HttpRequest] = []
 

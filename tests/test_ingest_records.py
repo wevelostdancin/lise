@@ -41,6 +41,36 @@ def test_source_id_rejects_an_unknown_scheme() -> None:
         SourceId("isbn", "123")
 
 
+def test_source_id_accepts_real_world_identifier_shapes() -> None:
+    for scheme, value in [
+        ("pmid", "9500320"),
+        ("pmcid", "4221854"),
+        ("openalex_id", "W2159974629"),
+        ("arxiv", "2101.00001"),
+        ("arxiv", "hep-th/9901001"),
+        ("arxiv", "math.GT/0309136"),
+        ("doi", "10.1016/S0140-6736(97)11096-0"),
+        ("doi", "10.1101/2020.01.01.892620"),
+    ]:
+        assert SourceId(scheme, value).value
+
+
+@pytest.mark.parametrize(
+    ("scheme", "value"),
+    [
+        ("pmid", "12a"),
+        ("pmcid", "PMCx"),
+        ("openalex_id", "W1x"),
+        ("arxiv", "not-an-id"),
+        ("doi", "10.1000/x|y"),
+        ("doi", '10.1000/x"y'),
+    ],
+)
+def test_source_id_rejects_malformed_values(scheme: str, value: str) -> None:
+    with pytest.raises(ValueError, match="malformed"):
+        SourceId(scheme, value)
+
+
 def test_parse_source_id_accepts_explicit_and_obvious_forms() -> None:
     assert parse_source_id("doi:10.1000/X").scheme == "doi"
     assert parse_source_id("10.1000/X").key == "doi:10.1000/x"

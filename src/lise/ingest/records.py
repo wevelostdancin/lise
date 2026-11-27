@@ -11,6 +11,7 @@ small enough for the 4 KiB budget.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import asdict, dataclass
 
 from lise.models import (
@@ -32,6 +33,17 @@ __all__ = [
 #: a DOI.
 SOURCE_ID_SCHEMES: tuple[str, ...] = ("doi", "pmid", "pmcid", "openalex_id", "arxiv")
 
+#: What a value may look like after normalisation. These are not just identity
+#: checks: a value goes into a query string or a filter expression, so a pipe,
+#: quote or comma in it could rewrite the request the adapter sends.
+_VALUE_PATTERNS: dict[str, re.Pattern[str]] = {
+    "doi": re.compile(r'10\.[0-9]{4,9}/[^\s"|,<>]+'),
+    "pmid": re.compile(r"[0-9]+"),
+    "pmcid": re.compile(r"PMC[0-9]+"),
+    "openalex_id": re.compile(r"W[0-9]+"),
+    "arxiv": re.compile(r"(?:[0-9]{4}\.[0-9]{4,5}|[a-z][a-z.-]*/[0-9]{7})"),
+}
+
 
 def _canonical(scheme: str, value: str) -> str:
     normalised = normalize_identifier(scheme, value)
@@ -52,7 +64,10 @@ class SourceId:
             raise ValueError(
                 f"unknown identifier scheme {self.scheme!r}: expected one of {SOURCE_ID_SCHEMES}"
             )
-        object.__setattr__(self, "value", _canonical(self.scheme, self.value))
+        canonical = _canonical(self.scheme, self.value)
+        if _VALUE_PATTERNS[self.scheme].fullmatch(canonical) is None:
+            raise ValueError(f"malformed {self.scheme} identifier {canonical!r}")
+        object.__setattr__(self, "value", canonical)
 
     @property
     def key(self) -> str:
