@@ -1,6 +1,6 @@
 # CONTRACT.md — публичный контракт Lise
 
-Версия контракта: **0.13.1** (совпадает с `lise.__version__`).
+Версия контракта: **0.14.0** (совпадает с `lise.__version__`).
 Версия схемы БД: **5** (`lise.kernel.SCHEMA_VERSION`).
 
 Lise — независимый open-source пакет: типизированная память исследовательского
@@ -1010,6 +1010,7 @@ class OpenAiCompatibleClient:
 
 ```python
 GOLDEN_VERSION = 1
+QUOTE_MATCH_MODES: tuple[str, ...] = ("exact", "contains")
 
 @dataclass(frozen=True)
 class GoldenClaim:
@@ -1024,10 +1025,12 @@ class GoldenCase:
 
 def load_golden(path: Path) -> tuple[GoldenCase, ...]: ...
 def score_case(case: GoldenCase, produced: Sequence[Mapping[str, Any]],
-               *, include_unmatched: bool = False) -> dict[str, Any]: ...
+               *, include_unmatched: bool = False, include_extra: bool = True,
+               match_quotes: str = "exact") -> dict[str, Any]: ...
 def score_report(cases: Sequence[GoldenCase],
                  produced: Mapping[str, Sequence[Mapping[str, Any]]],
-                 *, include_unmatched: bool = False) -> dict[str, Any]: ...
+                 *, include_unmatched: bool = False, include_extra: bool = True,
+                 match_quotes: str = "exact") -> dict[str, Any]: ...
 ```
 
 Формат golden — JSON-объект `{"version": 1, "cases": [...]}`; версия ровно 1,
@@ -1038,9 +1041,13 @@ def score_report(cases: Sequence[GoldenCase],
 отказ `ValidationError`. Пустой список кейсов тоже отказ: отчёт по нулю — не
 измерение.
 
-Сопоставление идёт по дословной цитате с обрезанными пробелами: ожидаемому
-claim'у берётся первый ещё не использованный произведённый claim с той же
-`quote`; каждый произведённый claim расходуется не более одного раза. Не найденный
+Сопоставление идёт по цитате с обрезанными пробелами: ожидаемому claim'у берётся
+первый ещё не использованный произведённый claim; каждый произведённый claim
+расходуется не более одного раза. Режим `match_quotes="exact"` (по умолчанию,
+поведение v0.11) требует совпадения символ в символ; `match_quotes="contains"`
+принимает более длинный или более короткий спанон, содержащий цитату: модель
+часто цитирует предложение целиком и всё равно цитирует размеченный факт.
+Неизвестный режим — `ValidationError`. Не найденный
 claim попадает в `claims.missed` и не меняет счётчики фасетов: сравнивать не с
 чем. Произведённый claim без пары попадает в `claims.extra`, и его фасеты никогда
 не считаются правильными.
@@ -1072,10 +1079,17 @@ claim попадает в `claims.missed` и не меняет счётчики 
 По умолчанию измеряются только claim'ы, которые произвели обе стороны: пропущенный
 ожидаемый claim не двигает счётчики фасетов, и лишний произведённый тоже. Режим
 `include_unmatched=True` (CLI: `score-facets --coverage`) включает их в счёт:
-фасеты ожидаемого claim'а, который никто не произвёл, идут в `missed`, фасеты
-произведённого claim'а без пары — в `extra`. Без этого режима прогон, вернувший
+фасеты ожидаемого claim'а, который никто не произвёл, идут в `missed`, а фасеты
+произведённого claim'а без пары — в `extra` (последнее отключается
+`include_extra=False`, CLI: `--no-extra`). Без этого режима прогон, вернувший
 один идеальный claim из двадцати, получает F1 = 1.0; арена и любые сравнения
 прогонов обязаны считать с ним.
+
+`--no-extra` нужен для **выборочного** golden set (реальная статья длиной 40k
+символов, где размечено 4–5 claim'ов): пропущенные ожидаемые claim'ы по-прежнему
+стоят recall'у, но лишние произведённые не считаются ошибкой, потому что их
+просто не размечали. Для исчерпывающего набора (синтетика) остаётся дефолт
+`include_extra=True`.
 
 ## lise.eval
 
@@ -1093,7 +1107,8 @@ def temporal_holdout(store, claims: Sequence[CorpusEntity], *,
                      cutoff: str) -> dict[str, Any]: ...
 def arena(cases: Sequence[GoldenCase],
           runs: Mapping[str, Mapping[str, Sequence[Mapping[str, Any]]]],
-          *, meta: Mapping[str, Mapping[str, Any]] | None = None) -> dict[str, Any]: ...
+          *, meta: Mapping[str, Mapping[str, Any]] | None = None,
+          include_extra: bool = True, match_quotes: str = "exact") -> dict[str, Any]: ...
 ```
 
 `citation_fidelity` прогоняет каждый claim через тот же вердикт, что `lise check`
@@ -1200,7 +1215,8 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 `contradictions --hypothesis ID` печатает матрицу `lise.resolve` как JSON
 (`ensure_ascii=False`, `indent=2`, `sort_keys=True`) и возвращает 1 с
 `contradictions: ...` в stderr для неизвестного id или id не-hypothesis.
-`score-facets --golden PATH --case NAME --batch PATH [--coverage]` не трогает корпус:
+`score-facets --golden PATH --case NAME --batch PATH [--coverage] [--no-extra]
+[--match-quotes {exact,contains}]` не трогает корпус:
 загружает golden, находит кейс по имени (неизвестное имя — `score-facets: ...`
 в stderr и код 1), читает батч через `lise.extract.load_extract_batch`, считает
 `score_case(case, batch.claims, include_unmatched=args.coverage)` и печатает
@@ -1210,9 +1226,9 @@ JSON-отчёт с теми же опциями `json.dumps`; любая `Valida
 
 `eval corpus --db DB (--session S | --topic T) [--artifacts DIR] [--cutoff DATE]`
 печатает JSON `{mode, scope, fidelity, retraction, temporal}`; без `--cutoff`
-секция `temporal` равна `null`. `eval arena --golden PATH --a DIR [--b DIR]`
-читает `*.json` батчи из каталогов (имя кейса — имя файла без расширения) и
-печатает отчёт арены. Обе команды печатают только JSON, без `--json`; любая
+секция `temporal` равна `null`. `eval arena --golden PATH --a DIR [--b DIR] [--no-extra]
+[--match-quotes {exact,contains}]` читает `*.json` батчи из каталогов (имя кейса —
+имя файла без расширения) и печатает отчёт арены. Обе команды печатают только JSON, без `--json`; любая
 `ValidationError` даёт `eval: ...` в stderr и код 1, отсутствующий или
 противоречивый флаг — код 2.
 
@@ -1241,7 +1257,7 @@ local:), `--session`, `--topic`, `--source`, `--cache`, `--artifacts`,
 
 `extract-claims` принимает обязательные `--paper` и `--session`, а также
 `--topic`, `--run-id`, `--artifacts DIR`, `--out PATH`, `--cache PATH`,
-`--model`, `--base-url` и `--offline`. `--out` пишет скомпилированный батч
+`--model`, `--base-url`, `--timeout SECONDS` (по умолчанию 60) и `--offline`. `--out` пишет скомпилированный батч
 (`batch.as_dict()`, тот же JSON-формат версии 1) до его применения, поэтому
 прогон можно воспроизвести и оценить через `score-facets`/`eval arena`; ошибка
 записи — `extract-claims: ...` и код 1. Модель берётся из `--model` или `LISE_LLM_MODEL`
@@ -1257,7 +1273,7 @@ local:), `--session`, `--topic`, `--source`, `--cache`, `--artifacts`,
 cached, claims, mentions_written, mentions_existing}`. `ValidationError` и
 `TransportError` дают `extract-claims: ...` в stderr и код возврата 1.
 
-Версия пакета: `lise.__version__ == "0.13.1"`. Runtime-зависимостей нет.
+Версия пакета: `lise.__version__ == "0.14.0"`. Runtime-зависимостей нет.
 
 ## lise.ingest — детерминированный ввод (L0)
 
