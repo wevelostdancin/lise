@@ -277,6 +277,7 @@ class SqliteKernel:
                     f"(supports {SCHEMA_VERSION})"
                 )
 
+            migrated = current < SCHEMA_VERSION
             for version in range(current + 1, SCHEMA_VERSION + 1):
                 for step in MIGRATIONS[version]:
                     if callable(step):
@@ -288,7 +289,13 @@ class SqliteKernel:
                 " ON CONFLICT(id) DO UPDATE SET version = excluded.version",
                 (SCHEMA_VERSION,),
             )
-            conn.execute("INSERT INTO corpus_entities_fts(corpus_entities_fts) VALUES('rebuild')")
+            if migrated:
+                # Only a migration can leave rows that predate the index. On
+                # every open a rebuild would cost O(corpus) while the triggers
+                # already keep the index current.
+                conn.execute(
+                    "INSERT INTO corpus_entities_fts(corpus_entities_fts) VALUES('rebuild')"
+                )
 
     @property
     def schema_version(self) -> int:

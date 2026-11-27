@@ -142,6 +142,11 @@ def normalize_identifier(scheme: str, value: str) -> str | None:
                 text = text[len(prefix) :]
                 break
         return text.strip().lower() or None
+    if scheme == "pmid":
+        for prefix in ("pmid:", "pmid "):
+            if lowered.startswith(prefix):
+                return text[len(prefix) :].strip() or None
+        return text
     if scheme == "pmcid":
         upper = text.upper()
         return upper if upper.startswith("PMC") else f"PMC{upper}"

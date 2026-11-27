@@ -148,3 +148,28 @@ def test_set_fact_accumulates_revisions_and_get_fact_returns_latest(
             )
         ]
     assert revisions == [1, 2]
+
+
+def test_reopening_does_not_rebuild_the_search_index(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "index.db"
+    with SqliteKernel(path):
+        pass
+
+    captured: list[str] = []
+    real_connect = sqlite3.connect
+
+    def spy(*args: object, **kwargs: object) -> sqlite3.Connection:
+        conn = real_connect(*args, **kwargs)
+        conn.set_trace_callback(captured.append)
+        return conn
+
+    monkeypatch.setattr(sqlite3, "connect", spy)
+    try:
+        with SqliteKernel(path):
+            pass
+    finally:
+        monkeypatch.setattr(sqlite3, "connect", real_connect)
+
+    assert not any("rebuild" in statement for statement in captured)

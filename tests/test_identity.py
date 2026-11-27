@@ -183,3 +183,10 @@ def test_update_payload_rekeys_a_paper_that_gained_an_identifier(kernel: SqliteK
     )
     assert corpus.find_by_dedupe_key("paper:pmid:222") is not None
     assert corpus.resolve_paper({"pmid": "222"}) == paper_id
+
+
+def test_pmid_prefix_is_normalized() -> None:
+    assert normalize_identifier("pmid", "PMID: 12345") == "12345"
+    assert normalize_identifier("pmid", "pmid 12345") == "12345"
+    assert normalize_identifier("pmid", "12345") == "12345"
+    assert normalize_identifier("pmid", "pmid-Paper") == "pmid-Paper"

@@ -250,6 +250,7 @@ class CorpusStore(Protocol):
     def link(self, src_id: str, dst_id: str, rel: str, *,
              confidence: float = 1.0, reviewer_id: str = "agent") -> None: ...
     def get(self, entity_id: str) -> CorpusEntity | None: ...
+    def get_many(self, entity_ids: Sequence[str]) -> dict[str, CorpusEntity]: ...
     def update_payload(self, entity_id: str, payload: Mapping[str, Any]) -> None: ...
     def search(self, query: str, *, kind: str | None = None,
                topic_id: str | None = None, limit: int = 20) -> list[CorpusEntity]: ...
@@ -261,6 +262,7 @@ class CorpusStore(Protocol):
     def by_topic(self, topic_id: str, *, kind: str | None = None) -> list[CorpusEntity]: ...
     def by_session(self, session_id: str) -> list[CorpusEntity]: ...
     def links_of(self, entity_id: str, *, rel: str | None = None) -> list[Link]: ...
+    def links_to(self, entity_id: str, *, rel: str | None = None) -> list[Link]: ...
     def find_by_dedupe_key(self, dedupe_key: str) -> CorpusEntity | None: ...
     def index_identifiers(self, paper_id: str, identifiers: Mapping[str, str]) -> None: ...
     def identifiers_of(self, paper_id: str) -> dict[str, str]: ...
@@ -287,6 +289,11 @@ class SqliteCorpusStore:
 - `page` — страница в порядке убывания вставки (новейшие первыми) через
   LIMIT/OFFSET; `limit <= 0` возвращает пустой список; отрицательный
   `offset` считается нулём; `count` считает ту же область без материализации;
+- область топика едина для `page`, `count` и `search`: сущности с
+  `topic_id` плюс сущности сессий, чей последний факт указывает на топик;
+  иначе счётчики `list_topics` и выдача `list_entities` расходятся;
+- `update_payload` допускает только paper и hypothesis: claim и method
+  append-only, правка цитаты на месте обошла бы проверку артефакта;
 - `dedupe_key` уникален частичным индексом: повторная вставка той же
   идентичности поднимает `sqlite3.IntegrityError`, а не создаёт дубликат;
 - `resolve_paper` ищет статью по любому из переданных канонических
@@ -376,6 +383,9 @@ class CiteCheck:
   режим мягкий, чтобы не ломать корпуса, собранные вручную;
 - `list_entities` отдаёт страницу новейших сущностей (порядок убывания
   вставки) и не выгружает область целиком;
+- `add_evidence` к закрытой гипотезе — отказ: вердикт не переписывается молча;
+- `citecheck` пересчитывает `citation_token` из статьи, смещений и цитаты:
+  подменённый в обход записи токен — проблема, а не совпадение;
 - `update_payload` держит идентичность в согласии с payload: пересчитывает
   `dedupe_key`, удаляет исчезнувшие идентификаторы и отказывает, если новый
   идентификатор уже принадлежит другой статье.
@@ -442,6 +452,11 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 10. `artifact_uri` без `artifact_sha256` — отказ; неизвестное поле lineage — отказ.
 11. `attach_paper` не создаёт вторую строку для статьи с тем же каноническим
     идентификатором: уникальный индекс базы, а не соглашение вызывающего.
+12. Claim и method неизменяемы: `update_payload` для них — отказ. Исправленная
+    цитата — новая claim, связанная с прежней, а не перезапись старой.
+13. Гипотеза в `supported` или `refuted` не принимает новых рёбер
+    доказательства: сначала `update_hypothesis(status="open")` создаёт новую
+    версию, иначе вердикт и `evidence_count` версии расходятся.
 
 Каждое правило — отказ операции, а не предупреждение; исключение
 недопустимо без явного изменения контракта.
@@ -449,7 +464,8 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 ## Идентичность и дедупликация
 
 - Канонические идентификаторы: `doi` в нижнем регистре без URL-префиксов,
-  `pmcid` с префиксом `PMC`, `openalex_id` без URL в верхнем регистре.
+  `pmid` без префикса `PMID:`, `pmcid` с префиксом `PMC`,
+  `openalex_id` без URL в верхнем регистре.
 - Ключ идентичности статьи — первый доступный идентификатор в порядке
   `pmid`, `pmcid`, `doi`, `openalex_id`; ключ идентичности claim — его
   `citation_token`. Method и hypothesis естественного ключа не имеют и не

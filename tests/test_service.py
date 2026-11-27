@@ -379,3 +379,39 @@ def test_status_change_is_audited_under_the_actor(kernel: SqliteKernel) -> None:
         ).fetchone()
     assert row is not None
     assert row["actor"] == "reviewer-1"
+
+
+def test_evidence_on_a_closed_hypothesis_is_refused(kernel: SqliteKernel) -> None:
+    _, claim_id, hypothesis_id = _chain(kernel)
+    add_evidence(kernel, hypothesis_id, claim_id, relation="supports", session_id="s1")
+    update_hypothesis(kernel, hypothesis_id, status="supported", session_id="s1")
+
+    with pytest.raises(ValidationError, match="reopen it"):
+        add_evidence(kernel, hypothesis_id, claim_id, relation="refutes", session_id="s1")
+
+
+def test_a_claim_cannot_be_rewritten_in_place(kernel: SqliteKernel) -> None:
+    _, claim_id, _ = _chain(kernel)
+    entity = SqliteCorpusStore(kernel).get(claim_id)
+    assert entity is not None
+    with pytest.raises(ValidationError, match="append-only"):
+        SqliteCorpusStore(kernel).update_payload(claim_id, entity.payload)
+
+
+def test_citecheck_detects_a_forged_citation_token(kernel: SqliteKernel) -> None:
+    import json
+
+    _, claim_id, hypothesis_id = _chain(kernel)
+    add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+    entity = SqliteCorpusStore(kernel).get(claim_id)
+    assert entity is not None
+    payload = dict(entity.payload)
+    payload["citation_token"] = "cdeadbeef000"
+    with kernel.write_transaction() as conn:
+        conn.execute(
+            "UPDATE corpus_entities SET payload = ? WHERE id = ?",
+            (json.dumps(payload, sort_keys=True), claim_id),
+        )
+    report = citecheck(kernel, hypothesis_id)
+    assert not report.ok
+    assert any("citation token does not match" in problem for problem in report.problems)

@@ -31,6 +31,7 @@ from lise.models import (
     ValidationError,
     canonical_identifiers,
     canonical_payload,
+    citation_token,
     identity_key,
 )
 
@@ -378,6 +379,12 @@ def add_evidence(
         hypothesis = corpus.get(hypothesis_id)
         if hypothesis is None or hypothesis.kind != "hypothesis":
             raise ValidationError(f"unknown hypothesis {hypothesis_id!r}")
+        status = hypothesis.payload.get("status")
+        if status in CLOSING_STATUSES:
+            raise ValidationError(
+                f"hypothesis {hypothesis_id} is {status}: reopen it before adding evidence,"
+                " otherwise the recorded verdict and its evidence count drift apart"
+            )
         claim = corpus.get(claim_id)
         if claim is None or claim.kind != "claim":
             raise ValidationError(f"evidence {claim_id!r} is not a claim")
@@ -585,6 +592,15 @@ def citecheck(
             problems.append(f"evidence {claim_id} has no citation token")
         if not item["quote_offsets"]:
             problems.append(f"evidence {claim_id} has no quote offsets")
+        offsets = item["quote_offsets"]
+        if isinstance(offsets, (list, tuple)) and len(offsets) == 2:
+            expected = citation_token(
+                str(claim.payload.get("paper_id")),
+                (int(offsets[0]), int(offsets[1])),
+                str(claim.payload.get("quote")),
+            )
+            if item["citation_token"] and item["citation_token"] != expected:
+                problems.append(f"evidence {claim_id} citation token does not match its span")
         sha = paper.payload.get("artifact_sha256")
         if not isinstance(sha, str) or not sha:
             if require_artifact:

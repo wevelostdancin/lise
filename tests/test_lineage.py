@@ -289,3 +289,16 @@ def test_v1_duplicates_do_not_break_the_migration(tmp_path: Path) -> None:
         assert unkeyed is not None
         assert unkeyed["n"] == 1
         assert kernel.corpus().find_by_dedupe_key("paper:pmid:7") is not None
+
+
+def test_topic_listing_includes_session_entities(kernel: SqliteKernel) -> None:
+    topic = create_topic(kernel, "Bound")
+    set_session_topic(kernel, "s1", topic.id)
+    session_only = attach_paper(kernel, _paper("1"), session_id="s1")
+    tagged = attach_paper(kernel, _paper("2"), session_id="s2", topic_id=topic.id)
+
+    ids = {row["id"] for row in list_entities(kernel, topic_id=topic.id, kind="paper")}
+    assert ids == {session_only, tagged}
+    assert kernel.corpus().count(topic_id=topic.id, kind="paper") == 2
+    rows = {row["id"]: row for row in list_topics(kernel)}
+    assert rows[topic.id]["papers"] == 2

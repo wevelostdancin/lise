@@ -176,3 +176,17 @@ def test_by_topic_and_by_session_keep_insertion_order(store: SqliteCorpusStore) 
     assert [entity.id for entity in store.by_topic("topic")] == [*ids, paper_id]
     assert [entity.id for entity in store.by_topic("topic", kind="method")] == ids
     assert [entity.id for entity in store.by_session("session")] == ids
+
+
+def test_links_to_walks_from_a_paper_to_its_hypotheses(store: SqliteCorpusStore) -> None:
+    paper_id = store.add_entity("paper", paper("Cited"))
+    claim_id = store.add_entity("claim", claim("Cited claim"))
+    hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
+    store.link(claim_id, paper_id, "claim_of")
+    store.link(hypothesis_id, claim_id, "supports")
+
+    claim_links = store.links_to(paper_id, rel="claim_of")
+    assert [link.src_id for link in claim_links] == [claim_id]
+    hyp_links = store.links_to(claim_id, rel="supports")
+    assert [link.src_id for link in hyp_links] == [hypothesis_id]
+    assert store.links_to(paper_id, rel="supports") == []

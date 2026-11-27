@@ -42,6 +42,22 @@ _LATEST_FACTS = (
     " )"
 )
 
+#: A topic owns the entities tagged with it and the entities of the sessions
+#: bound to it. Every reader must use this fragment, or counters and listings
+#: disagree about what the topic contains.
+_TOPIC_SCOPE = (
+    "(e.topic_id = ? OR e.session_id IN ("
+    " SELECT f.session_id FROM session_facts AS f"
+    " WHERE f.kind = 'topic_id'"
+    " AND f.revision = (SELECT MAX(g.revision) FROM session_facts AS g"
+    "                   WHERE g.session_id = f.session_id AND g.kind = f.kind)"
+    " AND json_extract(f.payload, '$.topic_id') = ?))"
+)
+
+#: Claims and methods are append-only: a quote that could be rewritten in place
+#: would carry a fresh citation token over different text.
+_IMMUTABLE_KINDS = frozenset({"claim", "method"})
+
 #: One query for every topic and its per-kind counts, so listing topics does
 #: not issue a query per topic on a corpus with hundreds of research threads.
 _TOPIC_SUMMARIES = (
@@ -152,6 +168,8 @@ class CorpusStore(Protocol):
 
     def links_of(self, entity_id: str, *, rel: str | None = None) -> list[Link]: ...
 
+    def links_to(self, entity_id: str, *, rel: str | None = None) -> list[Link]: ...
+
     def find_by_dedupe_key(self, dedupe_key: str) -> CorpusEntity | None: ...
 
     def index_identifiers(self, paper_id: str, identifiers: Mapping[str, str]) -> None: ...
@@ -236,6 +254,11 @@ class SqliteCorpusStore:
             if row is None:
                 raise ValidationError(f"unknown corpus entity {entity_id!r}")
             kind = row["kind"]
+            if kind in _IMMUTABLE_KINDS:
+                raise ValidationError(
+                    f"a {kind} is append-only: attach a new one and link it as a"
+                    " superseding record instead of rewriting the old one"
+                )
             body = canonical_payload(kind, payload)
             conn.execute(
                 "UPDATE corpus_entities SET payload = ? WHERE id = ?",
@@ -319,8 +342,8 @@ class SqliteCorpusStore:
             filters += " AND e.kind = ?"
             params.append(kind)
         if topic_id is not None:
-            filters += " AND e.topic_id = ?"
-            params.append(topic_id)
+            filters += f" AND {_TOPIC_SCOPE}"
+            params.extend((topic_id, topic_id))
         if session_id is not None:
             filters += " AND e.session_id = ?"
             params.append(session_id)
@@ -430,6 +453,36 @@ class SqliteCorpusStore:
                 " confidence = excluded.confidence, reviewer_id = excluded.reviewer_id",
                 (src_id, dst_id, rel, confidence, reviewer_id, _now()),
             )
+
+    def links_to(self, entity_id: str, *, rel: str | None = None) -> list[Link]:
+        """Return the incoming links of an entity, optionally of one relation.
+
+        The retraction cascade, the evidence matrix and the evaluation sampler
+        all walk from a paper to the hypotheses that rest on it, so the reverse
+        direction is part of the store, not a scan in the caller.
+        """
+        sql = (
+            "SELECT src_id, dst_id, rel, confidence, reviewer_id, created_at"
+            " FROM corpus_links WHERE dst_id = ?"
+        )
+        params: list[Any] = [entity_id]
+        if rel is not None:
+            sql += " AND rel = ?"
+            params.append(rel)
+        sql += " ORDER BY created_at"
+        with self._store.locked() as conn:
+            rows = conn.execute(sql, params).fetchall()
+        return [
+            Link(
+                src_id=row["src_id"],
+                dst_id=row["dst_id"],
+                rel=row["rel"],
+                confidence=row["confidence"],
+                reviewer_id=row["reviewer_id"],
+                created_at=row["created_at"],
+            )
+            for row in rows
+        ]
 
     def links_of(self, entity_id: str, *, rel: str | None = None) -> list[Link]:
         """Return the outgoing links of an entity, optionally of one relation."""
@@ -569,8 +622,8 @@ class SqliteCorpusStore:
             filters += " AND e.kind = ?"
             filter_params.append(kind)
         if topic_id is not None:
-            filters += " AND e.topic_id = ?"
-            filter_params.append(topic_id)
+            filters += f" AND {_TOPIC_SCOPE}"
+            filter_params.extend((topic_id, topic_id))
 
         if not query.strip():
             sql = (
