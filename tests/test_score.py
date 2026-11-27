@@ -357,3 +357,14 @@ def test_load_golden_names_path_for_invalid_json(tmp_path: Path) -> None:
         load_golden(path)
 
     assert str(path) in str(exc.value)
+
+
+def test_shipped_golden_seed_loads_with_verbatim_quotes() -> None:
+    path = Path(__file__).resolve().parents[1] / "bench" / "golden" / "facets.json"
+
+    cases = load_golden(path)
+
+    assert sum(len(case.claims) for case in cases) == 20
+    for case in cases:
+        for claim in case.claims:
+            assert claim.quote in case.paper

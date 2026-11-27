@@ -1,6 +1,6 @@
 # CONTRACT.md — публичный контракт Lise
 
-Версия контракта: **0.10.0** (совпадает с `lise.__version__`).
+Версия контракта: **0.11.0** (совпадает с `lise.__version__`).
 Версия схемы БД: **5** (`lise.kernel.SCHEMA_VERSION`).
 
 Lise — независимый open-source пакет: типизированная память исследовательского
@@ -965,6 +965,64 @@ class OpenAiCompatibleClient:
 - Token counts пишутся в `RawExtraction` и в манифест рана. Тарифов нет:
   стоимость нигде не считается, поля `cost_usd` не существует.
 
+## lise.score
+
+Чистый модуль измерения извлечения фасетов по golden set (эталонному набору).
+Сеть, корпус и БД не используются: на входе — JSON-файл золотого набора и
+список телес claim'ов из уже собранного `ExtractBatch`; на выходе —
+детерминированный JSON-совместимый отчёт.
+
+```python
+GOLDEN_VERSION = 1
+
+@dataclass(frozen=True)
+class GoldenClaim:
+    quote: str
+    facets: Mapping[str, str]
+
+@dataclass(frozen=True)
+class GoldenCase:
+    name: str
+    paper: str
+    claims: tuple[GoldenClaim, ...]
+
+def load_golden(path: Path) -> tuple[GoldenCase, ...]: ...
+def score_case(case: GoldenCase, produced: Sequence[Mapping[str, Any]]) -> dict[str, Any]: ...
+def score_report(cases: Sequence[GoldenCase],
+                 produced: Mapping[str, Sequence[Mapping[str, Any]]]) -> dict[str, Any]: ...
+```
+
+Формат golden — JSON-объект `{"version": 1, "cases": [...]}`; версия ровно 1,
+`cases` непустой, у каждого кейса непустое `name`, строка `paper` и непустой
+список `claims`. У каждого claim непустая `quote` и `facets` из закрытых ключей
+`FACET_KEYS`, проверенные правилами `lise.models._facets`: неизвестный ключ,
+неизвестное значение `direction`/`study_type` или слишком длинное значение —
+отказ `ValidationError`. Пустой список кейсов тоже отказ: отчёт по нулю — не
+измерение.
+
+Сопоставление идёт по дословной цитате с обрезанными пробелами: ожидаемому
+claim'у берётся первый ещё не использованный произведённый claim с той же
+`quote`; каждый произведённый claim расходуется не более одного раза. Не найденный
+claim попадает в `claims.missed` и не меняет счётчики фасетов: сравнивать не с
+чем. Произведённый claim без пары попадает в `claims.extra`, и его фасеты никогда
+не считаются правильными.
+
+Счётчики claim'ов — `expected`, `matched`, `missed`, `extra`. Для каждого из шести
+`FACET_KEYS` отчёт всегда держит все четыре счётчика: `correct`, `wrong`,
+`missed`, `extra`. Измеряется только фасет, который заявлен хотя бы одной стороной:
+оба отсутствуют — фасет не учитывается вовсе (счётчик «правильно» здесь вознаграждал
+бы модель, которая ничего не пишет); только в golden — `missed`; только в
+произведённом — `extra`; в обоих и различаются — `wrong` (одновременно ложное
+срабатывание и пропуск, но не `missed`); в обоих и равны — `correct`.
+
+`score_report` складывает счётчики кейсов и считает на каждом фасете
+`precision = correct / (correct + wrong + extra)`,
+`recall = correct / (correct + wrong + missed)`,
+`f1 = 2 * precision * recall / (precision + recall)`.
+Если знаменатель нулевой, соответствующая метрика — `0.0`, а не ошибка; значения
+округляются до четырёх знаков. Один и тот же вход даёт равный отчёт: порядок
+ключей в `facets` отсортирован, порядок кейсов — как в файле.
+
 ## lise.topics
 
 ```python
@@ -1001,11 +1059,11 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 ## lise.cli
 
 Команда `lise` (entry point `lise.cli:main`): `init`, `topics`, `list`,
-`show`, `bibtex`, `audit`, `check`, `contradictions`, `extract`,
+`show`, `bibtex`, `audit`, `check`, `contradictions`, `score-facets`, `extract`,
 `extract-claims`, `mentions`,
 `ingest`, `refresh`, `cache`, `sources`.
-У всех, кроме `sources`, обязателен `--db`; у `cache` допустим `--cache` вместо
-`--db`. Читают БД `topics`, `list`, `show`, `bibtex`, `audit`, `check`,
+У всех, кроме `sources` и `score-facets`, обязателен `--db`; у `cache` допустим
+`--cache` вместо `--db`. Читают БД `topics`, `list`, `show`, `bibtex`, `audit`, `check`,
 `contradictions`;
 пишут — `init` (схема), `extract` (батч claim/entity/mention),
 `extract-claims` (вызов модели + батч + манифест рана), `mentions`
@@ -1025,6 +1083,11 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 `contradictions --hypothesis ID` печатает матрицу `lise.resolve` как JSON
 (`ensure_ascii=False`, `indent=2`, `sort_keys=True`) и возвращает 1 с
 `contradictions: ...` в stderr для неизвестного id или id не-hypothesis.
+`score-facets --golden PATH --case NAME --batch PATH` не трогает корпус:
+загружает golden, находит кейс по имени (неизвестное имя — `score-facets: ...`
+в stderr и код 1), читает батч через `lise.extract.load_extract_batch`, считает
+`score_case(case, batch.claims)` и печатает JSON-отчёт с теми же опциями
+`json.dumps`; любая `ValidationError` даёт `score-facets: ...` в stderr и код 1.
 
 `ingest` принимает повторяемый `--id` (doi:/pmid:/pmcid:/openalex_id:/arxiv:),
 `--session`, `--topic`, `--source`, `--cache`, `--artifacts`, `--mailto`,
@@ -1056,7 +1119,7 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 cached, claims, mentions_written, mentions_existing}`. `ValidationError` и
 `TransportError` дают `extract-claims: ...` в stderr и код возврата 1.
 
-Версия пакета: `lise.__version__ == "0.10.0"`. Runtime-зависимостей нет.
+Версия пакета: `lise.__version__ == "0.11.0"`. Runtime-зависимостей нет.
 
 ## lise.ingest — детерминированный ввод (L0)
 

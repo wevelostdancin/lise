@@ -31,4 +31,4 @@ __all__ = [
     "Method",
     "Paper",
 ]
-__version__ = "0.10.0"
+__version__ = "0.11.0"

@@ -1,0 +1,264 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "rat-rock-phagocytosis",
+      "paper": "We evaluated whether pharmacological inhibition of Rho-associated kinase alters phagocytic clearance in the rat retinal pigment epithelium. Twenty-four adult albino rats received either a selective kinase inhibitor at five milligrams per kilogram or saline vehicle by daily intraperitoneal injection for fourteen days. Quantitative fluorescence microscopy of flat-mounted eyecups revealed that phagocytosis of shed photoreceptor outer segments increased by 34 percent in the inhibitor-treated group compared with vehicle controls. When dosing ceased during a seven-day washout phase, outer segment uptake returned to baseline levels across all examined retinal quadrants. Total body weight and intraocular pressure did not differ between the two experimental groups throughout the study period. In an accompanying ex vivo assay of isolated neural retinas from the same animals, dark-adapted electroretinogram amplitudes remained unchanged after acute bath application of the compound. Together, these findings indicate a reversible enhancement of pigment epithelial clearance in vivo without acute retinal toxicity.",
+      "claims": [
+        {
+          "quote": "Quantitative fluorescence microscopy of flat-mounted eyecups revealed that phagocytosis of shed photoreceptor outer segments increased by 34 percent in the inhibitor-treated group compared with vehicle controls.",
+          "facets": {
+            "system": "rat retinal pigment epithelium",
+            "intervention": "Rho-associated kinase inhibitor",
+            "outcome": "phagocytosis of shed photoreceptor outer segments",
+            "direction": "increase",
+            "study_type": "in_vivo",
+            "sample_size": "24 rats"
+          }
+        },
+        {
+          "quote": "Total body weight and intraocular pressure did not differ between the two experimental groups throughout the study period.",
+          "facets": {
+            "system": "adult albino rats",
+            "intervention": "Rho-associated kinase inhibitor",
+            "outcome": "total body weight and intraocular pressure",
+            "direction": "no_effect",
+            "study_type": "in_vivo",
+            "sample_size": "24 rats"
+          }
+        },
+        {
+          "quote": "In an accompanying ex vivo assay of isolated neural retinas from the same animals, dark-adapted electroretinogram amplitudes remained unchanged after acute bath application of the compound.",
+          "facets": {
+            "system": "isolated rat neural retinas",
+            "intervention": "acute bath application of kinase inhibitor",
+            "outcome": "dark-adapted electroretinogram amplitudes",
+            "direction": "no_effect",
+            "study_type": "ex_vivo"
+          }
+        }
+      ]
+    },
+    {
+      "name": "oncology-glioma-glutaminase-inhibition",
+      "paper": "Metabolic reprogramming toward glutamine addiction is a hallmark of high-grade astrocytoma, prompting investigation of allosteric glutaminase blockade in patient-derived cell lines. Monolayer cultures of human glioblastoma cells were exposed to graded concentrations of a small-molecule glutaminase inhibitor across four independent experiments with six technical replicates per condition. After forty-eight hours of continuous exposure, submicromolar doses reduced clonogenic survival by 58 percent relative to dimethyl sulfoxide controls. Intracellular alpha-ketoglutarate pools fell sharply within six hours of drug addition, preceding caspase activation and annexin staining. However, co-supplementation with membrane-permeable dimethyl alpha-ketoglutarate restored proliferation rates to control values despite persistent enzyme inhibition. In a parallel panel of non-malignant human astrocytes, the same drug concentrations produced no change in adenosine triphosphate content or membrane integrity. These in vitro observations demonstrate that cytostasis induced by glutaminase blockade depends specifically on tricarboxylic acid cycle anaplerosis.",
+      "claims": [
+        {
+          "quote": "After forty-eight hours of continuous exposure, submicromolar doses reduced clonogenic survival by 58 percent relative to dimethyl sulfoxide controls.",
+          "facets": {
+            "system": "human glioblastoma cells",
+            "intervention": "small-molecule glutaminase inhibitor",
+            "outcome": "clonogenic survival",
+            "direction": "decrease",
+            "study_type": "in_vitro",
+            "sample_size": "4 independent experiments"
+          }
+        },
+        {
+          "quote": "Intracellular alpha-ketoglutarate pools fell sharply within six hours of drug addition, preceding caspase activation and annexin staining.",
+          "facets": {
+            "system": "human glioblastoma cells",
+            "intervention": "glutaminase inhibitor",
+            "outcome": "intracellular alpha-ketoglutarate pools",
+            "direction": "decrease",
+            "study_type": "in_vitro"
+          }
+        },
+        {
+          "quote": "In a parallel panel of non-malignant human astrocytes, the same drug concentrations produced no change in adenosine triphosphate content or membrane integrity.",
+          "facets": {
+            "system": "non-malignant human astrocytes",
+            "intervention": "glutaminase inhibitor",
+            "outcome": "adenosine triphosphate content and membrane integrity",
+            "direction": "no_effect",
+            "study_type": "in_vitro"
+          }
+        }
+      ]
+    },
+    {
+      "name": "neurobiology-striatal-dopamine-plasticity",
+      "paper": "Corticostriatal long-term potentiation requires coordinated dopaminergic and glutamatergic signaling within medium spiny neurons of the dorsal striatum. To dissect receptor-specific contributions, acute coronal brain slices were prepared from thirty-two adolescent mice and perfused with artificial cerebrospinal fluid for whole-cell patch-clamp recordings. Bath application of a selective D1 receptor agonist during high-frequency cortical afferent stimulation increased excitatory postsynaptic current amplitudes by 46 percent over baseline after thirty minutes. Conversely, pharmacological blockade of N-methyl-D-aspartate receptors completely abolished synaptic potentiation and led to a modest depression of evoked responses. In a separate subset of slices, pairing the D1 agonist with low-frequency stimulation yielded variable synaptic outcomes, with half of the recorded neurons showing facilitation and the remainder exhibiting transient depression. Passive membrane resistance and resting potential remained stable across all recording sessions, confirming slice viability throughout the experimental protocol.",
+      "claims": [
+        {
+          "quote": "Bath application of a selective D1 receptor agonist during high-frequency cortical afferent stimulation increased excitatory postsynaptic current amplitudes by 46 percent over baseline after thirty minutes.",
+          "facets": {
+            "system": "mouse dorsal striatum medium spiny neurons",
+            "intervention": "selective D1 receptor agonist",
+            "outcome": "excitatory postsynaptic current amplitudes",
+            "direction": "increase",
+            "study_type": "ex_vivo",
+            "sample_size": "32 mice"
+          }
+        },
+        {
+          "quote": "In a separate subset of slices, pairing the D1 agonist with low-frequency stimulation yielded variable synaptic outcomes, with half of the recorded neurons showing facilitation and the remainder exhibiting transient depression.",
+          "facets": {
+            "system": "mouse corticostriatal brain slices",
+            "intervention": "D1 agonist paired with low-frequency stimulation",
+            "outcome": "synaptic plasticity outcomes",
+            "direction": "mixed",
+            "study_type": "ex_vivo"
+          }
+        }
+      ]
+    },
+    {
+      "name": "epidemiology-shift-work-hypertension",
+      "paper": "Circadian misalignment among rotating shift workers has been proposed as an independent determinant of cardiometabolic morbidity in industrial populations. We conducted a prospective observational cohort study following 4,820 full-time manufacturing employees without baseline cardiovascular disease over a median follow-up of eight years. Annual occupational health examinations recorded blood pressure, body mass index, smoking status, and validated sleep quality questionnaires. After multivariable adjustment for age, sex, body mass index, and pack-years of smoking, workers assigned to rotating night shifts for at least five years exhibited a 27 percent higher incidence of clinically diagnosed hypertension than daytime workers. In contrast, rotating shift exposure was not associated with incident hypercholesterolemia or fasting triglyceride elevation in the fully adjusted proportional hazards model. Subgroup analyses stratified by self-reported chronotype yielded inconclusive results regarding whether evening preference modifies the vascular risk of night work, owing to wide confidence intervals.",
+      "claims": [
+        {
+          "quote": "After multivariable adjustment for age, sex, body mass index, and pack-years of smoking, workers assigned to rotating night shifts for at least five years exhibited a 27 percent higher incidence of clinically diagnosed hypertension than daytime workers.",
+          "facets": {
+            "system": "full-time manufacturing employees",
+            "intervention": "rotating night shift work",
+            "outcome": "incidence of clinically diagnosed hypertension",
+            "direction": "increase",
+            "study_type": "observational",
+            "sample_size": "n=4820"
+          }
+        },
+        {
+          "quote": "In contrast, rotating shift exposure was not associated with incident hypercholesterolemia or fasting triglyceride elevation in the fully adjusted proportional hazards model.",
+          "facets": {
+            "system": "full-time manufacturing employees",
+            "intervention": "rotating night shift work",
+            "outcome": "incident hypercholesterolemia and fasting triglyceride elevation",
+            "direction": "no_effect",
+            "study_type": "observational",
+            "sample_size": "n=4820"
+          }
+        },
+        {
+          "quote": "Subgroup analyses stratified by self-reported chronotype yielded inconclusive results regarding whether evening preference modifies the vascular risk of night work, owing to wide confidence intervals.",
+          "facets": {
+            "system": "rotating shift workers",
+            "intervention": "evening chronotype stratification",
+            "outcome": "vascular risk of night work",
+            "direction": "unclear",
+            "study_type": "observational"
+          }
+        }
+      ]
+    },
+    {
+      "name": "metabolism-trehalose-hepatic-steatosis",
+      "paper": "Impaired autophagic flux contributes to lipid droplet accumulation in diet-induced nonalcoholic fatty liver disease. To test whether disaccharide-mediated autophagy induction mitigates hepatic steatosis, thirty-six male mice fed a high-fructose, high-fat diet for twelve weeks were given three percent trehalose in drinking water or plain water during the final four weeks. Oral trehalose supplementation decreased hepatic triglyceride content by 41 percent and reduced histological macrovesicular steatosis scores compared with untreated high-fat controls. Immunoblot analysis of liver homogenates confirmed a two-fold elevation in lipidated microtubule-associated protein light chain 3 levels in the trehalose group. Fasting plasma insulin concentrations and homeostatic model assessment insulin resistance indices also declined significantly after four weeks of treatment. Daily caloric intake and total body mass remained comparable between trehalose-supplemented and control mice, indicating that hepatic lipid clearance occurred independently of weight loss.",
+      "claims": [
+        {
+          "quote": "Oral trehalose supplementation decreased hepatic triglyceride content by 41 percent and reduced histological macrovesicular steatosis scores compared with untreated high-fat controls.",
+          "facets": {
+            "system": "high-fat diet mice liver",
+            "intervention": "oral trehalose supplementation",
+            "outcome": "hepatic triglyceride content and macrovesicular steatosis",
+            "direction": "decrease",
+            "study_type": "in_vivo",
+            "sample_size": "36 mice"
+          }
+        },
+        {
+          "quote": "Immunoblot analysis of liver homogenates confirmed a two-fold elevation in lipidated microtubule-associated protein light chain 3 levels in the trehalose group.",
+          "facets": {
+            "system": "mouse liver homogenates",
+            "intervention": "oral trehalose supplementation",
+            "outcome": "lipidated microtubule-associated protein light chain 3 levels",
+            "direction": "increase",
+            "study_type": "in_vivo"
+          }
+        },
+        {
+          "quote": "Daily caloric intake and total body mass remained comparable between trehalose-supplemented and control mice, indicating that hepatic lipid clearance occurred independently of weight loss.",
+          "facets": {
+            "system": "high-fat diet mice",
+            "intervention": "oral trehalose supplementation",
+            "outcome": "daily caloric intake and total body mass",
+            "direction": "no_effect",
+            "study_type": "in_vivo"
+          }
+        }
+      ]
+    },
+    {
+      "name": "cardiology-sglt2-hfpef-rct",
+      "paper": "Sodium-glucose cotransporter 2 inhibitors improve outcomes in heart failure with reduced ejection fraction, yet their short-term impact on functional capacity in preserved ejection fraction remains debated. In a double-blind randomized controlled trial, 240 outpatients with symptomatic heart failure and a left ventricular ejection fraction above 50 percent were assigned in a one-to-one ratio to once-daily oral dapagliflozin or matching placebo for twenty-four weeks. At week twenty-four, the six-minute walk distance increased by a mean of 28 meters in the active treatment arm compared with 6 meters in the placebo arm. Kansas City Cardiomyopathy Questionnaire clinical summary scores also improved significantly among patients receiving the cotransporter inhibitor. Rates of volume depletion, acute kidney injury, and hypoglycemic episodes did not differ between the two treatment groups during follow-up. These clinical trial data support functional benefit without excess renal risk over six months of therapy.",
+      "claims": [
+        {
+          "quote": "At week twenty-four, the six-minute walk distance increased by a mean of 28 meters in the active treatment arm compared with 6 meters in the placebo arm.",
+          "facets": {
+            "system": "outpatients with heart failure with preserved ejection fraction",
+            "intervention": "once-daily oral dapagliflozin",
+            "outcome": "six-minute walk distance",
+            "direction": "increase",
+            "study_type": "rct",
+            "sample_size": "240 outpatients"
+          }
+        },
+        {
+          "quote": "Rates of volume depletion, acute kidney injury, and hypoglycemic episodes did not differ between the two treatment groups during follow-up.",
+          "facets": {
+            "system": "outpatients with heart failure with preserved ejection fraction",
+            "intervention": "oral dapagliflozin",
+            "outcome": "rates of volume depletion, acute kidney injury, and hypoglycemic episodes",
+            "direction": "no_effect",
+            "study_type": "rct",
+            "sample_size": "240 outpatients"
+          }
+        }
+      ]
+    },
+    {
+      "name": "immunology-vitamin-d-sepsis-meta-analysis",
+      "paper": "Micronutrient deficiency is common among critically ill adults and has been linked to impaired innate immune responses against bacterial pathogens. We performed a systematic review and random-effects meta-analysis of fourteen randomized trials encompassing 3,150 intensive care unit patients with severe sepsis who received high-dose enteral or parenteral vitamin D3 versus placebo. Pooled analysis demonstrated that vitamin D3 administration did not alter twenty-eight-day all-cause mortality across the combined trial population. However, in a prespecified subgroup of patients with severe baseline calcidiol deficiency below twelve nanograms per milliliter, supplementation reduced duration of mechanical ventilation by 1.8 days. Secondary syntheses of circulating interleukin-6 and C-reactive protein trajectories showed heterogeneous responses across trials, with four studies reporting reductions and six reporting no change or slight elevations. Leave-one-out sensitivity analyses confirmed that no single trial drove the overall null mortality estimate.",
+      "claims": [
+        {
+          "quote": "Pooled analysis demonstrated that vitamin D3 administration did not alter twenty-eight-day all-cause mortality across the combined trial population.",
+          "facets": {
+            "system": "intensive care unit patients with severe sepsis",
+            "intervention": "high-dose vitamin D3 administration",
+            "outcome": "twenty-eight-day all-cause mortality",
+            "direction": "no_effect",
+            "study_type": "meta_analysis",
+            "sample_size": "14 trials (3,150 patients)"
+          }
+        },
+        {
+          "quote": "However, in a prespecified subgroup of patients with severe baseline calcidiol deficiency below twelve nanograms per milliliter, supplementation reduced duration of mechanical ventilation by 1.8 days.",
+          "facets": {
+            "system": "sepsis patients with severe baseline calcidiol deficiency",
+            "intervention": "vitamin D3 supplementation",
+            "outcome": "duration of mechanical ventilation",
+            "direction": "decrease",
+            "study_type": "meta_analysis"
+          }
+        }
+      ]
+    },
+    {
+      "name": "oncology-checkpoint-myocarditis-modeling",
+      "paper": "Immune checkpoint blockade can trigger fulminant autoimmune myocarditis, but the quantitative relationship between autoreactive T-cell clonal expansion and myocardial conduction delay remains poorly defined. We first documented a clinical case report of a sixty-four-year-old patient with metastatic melanoma who developed complete heart block and a 65 percent decline in left ventricular ejection fraction twelve days after combined anti-PD-1 and anti-CTLA-4 infusion. Endomyocardial biopsy revealed dense CD8-positive lymphocyte infiltration without viral genomes. To generalize the kinetics of tissue injury, we constructed a coupled ordinary differential equation model simulating effector T-cell infiltration, cytokine-mediated myocyte apoptosis, and electrical conduction velocity across a two-dimensional ventricular sheet. Bifurcation analysis of the mathematical model predicted that reducing the T-cell chemotaxis rate constant by 40 percent prevents conduction block despite ongoing antigen presentation. Whether early high-dose corticosteroid pulse therapy achieves an equivalent reduction in myocardial chemotaxis in clinical practice remains unclear from single-patient observations.",
+      "claims": [
+        {
+          "quote": "We first documented a clinical case report of a sixty-four-year-old patient with metastatic melanoma who developed complete heart block and a 65 percent decline in left ventricular ejection fraction twelve days after combined anti-PD-1 and anti-CTLA-4 infusion.",
+          "facets": {
+            "system": "patient with metastatic melanoma",
+            "intervention": "combined anti-PD-1 and anti-CTLA-4 infusion",
+            "outcome": "left ventricular ejection fraction",
+            "direction": "decrease",
+            "study_type": "case_report",
+            "sample_size": "1 patient"
+          }
+        },
+        {
+          "quote": "Bifurcation analysis of the mathematical model predicted that reducing the T-cell chemotaxis rate constant by 40 percent prevents conduction block despite ongoing antigen presentation.",
+          "facets": {
+            "system": "two-dimensional ventricular sheet model",
+            "intervention": "reducing T-cell chemotaxis rate constant by 40 percent",
+            "outcome": "myocardial conduction block",
+            "direction": "decrease",
+            "study_type": "modeling"
+          }
+        }
+      ]
+    }
+  ]
+}

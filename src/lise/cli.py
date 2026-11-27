@@ -31,6 +31,7 @@ from lise.kernel import SqliteKernel
 from lise.llm import DEFAULT_BASE_URL, LlmCache, LlmConfig, OpenAiCompatibleClient
 from lise.models import Lineage, ValidationError
 from lise.resolve import contradiction_matrix
+from lise.score import load_golden, score_case
 from lise.service import citecheck, list_entities
 from lise.store import SqliteCorpusStore
 from lise.topics import list_topics
@@ -199,6 +200,23 @@ def _cmd_contradictions(args: argparse.Namespace) -> int:
             print(f"contradictions: {exc}", file=sys.stderr)
             return 1
     print(json.dumps(matrix, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
+
+
+def _cmd_score_facets(args: argparse.Namespace) -> int:
+    """Score one golden case against a produced batch and print its JSON report."""
+    try:
+        cases = load_golden(args.golden)
+        case = next((item for item in cases if item.name == args.case), None)
+        if case is None:
+            print(f"score-facets: unknown case: {args.case}", file=sys.stderr)
+            return 1
+        batch = load_extract_batch(args.batch)
+        report = score_case(case, batch.claims)
+    except ValidationError as exc:
+        print(f"score-facets: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
     return 0
 
 
@@ -510,6 +528,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     contradictions = add("contradictions", _cmd_contradictions)
     contradictions.add_argument("--hypothesis", required=True, dest="hypothesis_id")
+
+    # A pure offline command: no corpus, hence no --db.
+    score_facets = commands.add_parser("score-facets", help="score one golden facet case")
+    score_facets.add_argument("--golden", required=True, type=Path)
+    score_facets.add_argument("--case", required=True)
+    score_facets.add_argument("--batch", required=True, type=Path)
+    score_facets.set_defaults(handler=_cmd_score_facets)
 
     extract = add("extract", _cmd_extract)
     extract.add_argument("--input", required=True, type=Path)

@@ -8,7 +8,7 @@ Lise хранит статьи, прочитанные из них утверж�
 доказательством. Через месяц после сессии можно ответить на вопросы «откуда
 это взялось?» и «какое доказательство это подтверждает?».
 
-Версия 0.10.0: схема БД v5, цитата проверяется по реальному тексту статьи,
+Версия 0.11.0: схема БД v5, цитата проверяется по реальному тексту статьи,
 корпус наполняется детерминированным сетевым инжестом (L0), граф получает
 производителя: детерминированные `mentions` и батч-контракт экстрактора,
 а фасетный экстрактор — трёхфазный шов с stdlib-транспортом и кэшем ответов.
@@ -67,6 +67,11 @@ Lise хранит статьи, прочитанные из них утверж�
   гипотезы: `agree`, `supersession`, `scope_difference`, `insufficient_scope`,
   `contradiction`; объём, время и направление решают, а недостающий фасет — отказ
   судить, не догадка; матрица только читает корпус;
+- **скоринг фасетов**: `lise.score` сверяет батч с золотым набором по дословной
+  цитате и считает `correct`/`wrong`/`missed`/`extra` плюс zero-safe
+  precision/recall/F1 только по фасетам, заявленным хотя бы одной стороной;
+  `lise score-facets --golden PATH --case NAME --batch PATH` печатает отчёт JSON
+  без сети и БД;
 - **lineage/run-манифесты**: `Lineage` (agent, model, prompt_version, tool,
   query, run_id) пишется в payload сущности; `store.add_run()`/`get_run()`
   хранят манифест запуска, а `run_id` попадает в аудит и версии гипотезы;
@@ -214,6 +219,7 @@ lise bibtex --db research.db --topic t1 --out refs.bib
 lise audit --db research.db --limit 20
 lise check --db research.db <hypothesis-id>      # JSON-отчёт citecheck, код 0/1
 lise check --db research.db --artifacts ./artifacts <hypothesis-id>   # + сверка цитат по тексту
+lise score-facets --golden bench/golden/facets.json --case pharmacology-rat-rock-clearance --batch batch.json  # без БД и сети
 lise extract --db research.db --input batch.json          # claims+entities+mentions одной транзакцией
 lise extract --db research.db --input batch.json --artifacts ./artifacts  # + сверка цитат по тексту
 lise mentions --db research.db --session s1              # детерминированные рёбра mentions
@@ -224,7 +230,7 @@ lise cache --db research.db --purge-expired                              # кэ�
 lise sources                                                             # источники и политики
 ```
 
-У всех команд, кроме `sources`, обязателен `--db`. Читают БД `topics`, `list`,
+У всех команд, кроме `sources` и `score-facets`, обязателен `--db`. Читают БД `topics`, `list`,
 `show`, `bibtex`, `audit`, `check`; пишут `init` (схема), `extract` (батч
 claim/entity/mention), `mentions` (детерминированные рёбра), `ingest` и
 `refresh` (сеть + корпус), `cache` (своя база кэша). Ни одна команда не

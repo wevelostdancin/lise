@@ -12,7 +12,7 @@ from lise.artifacts import FileArtifactStore
 from lise.cli import main
 from lise.extractor import RawExtraction
 from lise.kernel import SCHEMA_VERSION, SqliteKernel
-from lise.models import Claim, EntityNode, Paper, ValidationError
+from lise.models import FACET_KEYS, Claim, EntityNode, Paper, ValidationError
 from lise.service import (
     add_evidence,
     attach_claim,
@@ -575,3 +575,126 @@ def test_contradictions_unknown_hypothesis_returns_one(
     err = capsys.readouterr().err
     assert "contradictions:" in err
     assert "unknown hypothesis" in err
+
+
+def _score_facets_fixtures(tmp_path: Path) -> tuple[Path, Path]:
+    """Write one golden case and a produced batch that matches it exactly."""
+    quote = "ROCK inhibition raised phagocytosis in RPE cells."
+    facets = {
+        "system": "RPE cells",
+        "intervention": "ROCK inhibition",
+        "outcome": "phagocytosis",
+        "direction": "increase",
+        "study_type": "in_vitro",
+        "sample_size": "24 wells",
+    }
+    golden = tmp_path / "golden.json"
+    golden.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "cases": [
+                    {
+                        "name": "rock",
+                        "paper": "paper-1",
+                        "claims": [{"quote": quote, "facets": facets}],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    batch = tmp_path / "batch.json"
+    batch.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "session_id": "s1",
+                "claims": [
+                    {
+                        "text": quote,
+                        "paper_id": "paper-1",
+                        "locator": "p. 1",
+                        "quote": quote,
+                        "quote_offsets": [0, len(quote)],
+                        "facets": facets,
+                    }
+                ],
+                "entities": [],
+                "mentions": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    return golden, batch
+
+
+def test_score_facets_matching_batch_prints_clean_report(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    golden, batch = _score_facets_fixtures(tmp_path)
+    assert (
+        main(
+            [
+                "score-facets",
+                "--golden",
+                str(golden),
+                "--case",
+                "rock",
+                "--batch",
+                str(batch),
+            ]
+        )
+        == 0
+    )
+    report = json.loads(capsys.readouterr().out)
+    assert report["name"] == "rock"
+    assert report["claims"] == {"expected": 1, "matched": 1, "missed": 0, "extra": 0}
+    assert set(report["facets"]) == set(FACET_KEYS)
+    for counts in report["facets"].values():
+        assert counts == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
+
+
+def test_score_facets_unknown_case_returns_one(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    golden, batch = _score_facets_fixtures(tmp_path)
+    assert (
+        main(
+            [
+                "score-facets",
+                "--golden",
+                str(golden),
+                "--case",
+                "nope",
+                "--batch",
+                str(batch),
+            ]
+        )
+        == 1
+    )
+    err = capsys.readouterr().err
+    assert err.startswith("score-facets: ")
+    assert "unknown case" in err
+
+
+def test_score_facets_malformed_batch_returns_one(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    golden, batch = _score_facets_fixtures(tmp_path)
+    batch.write_text("{", encoding="utf-8")
+    assert (
+        main(
+            [
+                "score-facets",
+                "--golden",
+                str(golden),
+                "--case",
+                "rock",
+                "--batch",
+                str(batch),
+            ]
+        )
+        == 1
+    )
+    assert capsys.readouterr().err.startswith("score-facets: ")
