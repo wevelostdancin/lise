@@ -139,8 +139,8 @@ def test_v3_database_upgrades_to_provenanced_edges(tmp_path: Path) -> None:
 # tests/test_store.py
 def test_link_requires_justification_and_source(kernel: SqliteKernel) -> None:
     store = SqliteCorpusStore(kernel)
-    hypothesis = store.add_entity("hypothesis", canonical_payload("hypothesis", _hypothesis()))
-    claim = store.add_entity("claim", canonical_payload("claim", _claim_payload()))
+    hypothesis = store.add_entity("hypothesis", canonical_payload("hypothesis", {"text": "H"}))
+    claim = store.add_entity("claim", canonical_payload("claim", claim("C")))
     with pytest.raises(ValidationError, match="justification"):
         store.link(hypothesis, claim, "supports", justification="  ", source="paper-1")
     with pytest.raises(ValidationError, match="source"):
@@ -149,8 +149,8 @@ def test_link_requires_justification_and_source(kernel: SqliteKernel) -> None:
 
 def test_a_new_justification_is_a_new_version(kernel: SqliteKernel) -> None:
     store = SqliteCorpusStore(kernel)
-    hypothesis = store.add_entity("hypothesis", canonical_payload("hypothesis", _hypothesis()))
-    claim = store.add_entity("claim", canonical_payload("claim", _claim_payload()))
+    hypothesis = store.add_entity("hypothesis", canonical_payload("hypothesis", {"text": "H"}))
+    claim = store.add_entity("claim", canonical_payload("claim", claim("C")))
     store.link(hypothesis, claim, "supports", justification="first", source="paper-1")
     store.link(hypothesis, claim, "supports", justification="second", source="paper-1")
 
