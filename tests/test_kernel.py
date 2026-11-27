@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import sqlite3
+
 import pytest
 
-from atlas.kernel import SqliteKernel
-from atlas.runs import RunRecord
+from lise.kernel import SCHEMA_VERSION, SqliteKernel
+from lise.runs import RunRecord, SqliteRunRegistry
 
 
 def test_write_transaction_rolls_back_on_exception(kernel: SqliteKernel) -> None:
@@ -86,7 +88,7 @@ def test_fts5_table_and_triggers_created(kernel: SqliteKernel) -> None:
 
 
 def test_reopen_existing_database(tmp_path) -> None:
-    db_path = tmp_path / "atlas.db"
+    db_path = tmp_path / "lise.db"
     with SqliteKernel(db_path) as kernel:
         assert kernel.schema_version >= 1
         kernel.add_audit("alice", "open", "s-1", "first")
@@ -96,6 +98,25 @@ def test_reopen_existing_database(tmp_path) -> None:
             assert conn.execute("SELECT COUNT(*) FROM audit").fetchone()[0] == 1
         kernel.set_fact("s-1", "decision", {"ok": True})
         assert kernel.get_fact("s-1", "decision") == {"ok": True}
+
+
+def test_legacy_run_table_is_renamed_on_open(tmp_path) -> None:
+    db_path = tmp_path / "legacy.db"
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.execute(
+            "CREATE TABLE atlas_runs (run_id TEXT PRIMARY KEY, session_id TEXT NOT NULL,"
+            " created_at TEXT NOT NULL)"
+        )
+        conn.execute("INSERT INTO atlas_runs VALUES ('run-1', 'session-1', '2026-01-01')")
+        conn.commit()
+    finally:
+        conn.close()
+
+    with SqliteKernel(db_path) as kernel:
+        assert kernel.schema_version == SCHEMA_VERSION
+        registry = SqliteRunRegistry(kernel)
+        assert registry.find(run_id="run-1") == RunRecord(run_id="run-1", session_id="session-1")
 
 
 def test_run_registry_find(kernel: SqliteKernel, runs) -> None:

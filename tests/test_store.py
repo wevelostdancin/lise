@@ -10,9 +10,9 @@ import sqlite3
 
 import pytest
 
-from atlas.kernel import SqliteKernel
-from atlas.models import CorpusEntity, ValidationError, canonical_payload
-from atlas.store import SqliteCorpusStore
+from lise.kernel import SqliteKernel
+from lise.models import CorpusEntity, ValidationError, canonical_payload
+from lise.store import SqliteCorpusStore
 
 
 def _paper(**overrides: object) -> dict[str, object]:

@@ -5,7 +5,7 @@ them, datasets, methods, algorithms, hypotheses and experiment notes. Each
 entity is a small typed JSON payload; anything bulky (notebooks, downloads,
 PDFs) is an artifact on disk and only its path + sha256 enters the corpus.
 
-Knowledge rules, enforced here and in :mod:`atlas.service`:
+Knowledge rules, enforced here and in :mod:`lise.service`:
 
 * a claim about the world always names the paper and the locator it came from;
 * numbers in an experiment note always point at the run or artifact;
@@ -125,7 +125,7 @@ class Hypothesis:
     blocked_reason: str | None = None
     #: The statistics that decided a supported/refuted status: test, n, effect
     #: size, p-value/padj, the confounders that were checked and the negative
-    #: control (atlas.service._normalize_statistics). None while open:
+    #: control (lise.service._normalize_statistics). None while open:
     #: a conclusion without them is a guess, not knowledge.
     statistics: dict[str, Any] | None = None
 

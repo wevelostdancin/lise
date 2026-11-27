@@ -19,9 +19,9 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from atlas.kernel import AtlasStore
-from atlas.models import CorpusEntity
-from atlas.store import CorpusStore
+from lise.kernel import LiseStore
+from lise.models import CorpusEntity
+from lise.store import CorpusStore
 
 __all__ = [
     "COUNTER_KINDS",
@@ -107,7 +107,7 @@ def _topic_counts(conn: sqlite3.Connection, topic_id: str) -> dict[str, int]:
     return {counter: totals.get(kind, 0) for kind, counter in COUNTER_KINDS.items()}
 
 
-def create_topic(store: AtlasStore, title: str, question: str = "") -> Topic:
+def create_topic(store: LiseStore, title: str, question: str = "") -> Topic:
     """Create a research topic and return it.
 
     Raises:
@@ -131,7 +131,7 @@ def create_topic(store: AtlasStore, title: str, question: str = "") -> Topic:
     return topic
 
 
-def get_topic(store: AtlasStore, topic_id: str) -> Topic | None:
+def get_topic(store: LiseStore, topic_id: str) -> Topic | None:
     """One topic by id, or None when it was never created."""
     with store.locked() as conn:
         row = conn.execute(
@@ -149,7 +149,7 @@ def get_topic(store: AtlasStore, topic_id: str) -> Topic | None:
     )
 
 
-def set_topic_summary(store: AtlasStore, topic_id: str, summary: str) -> None:
+def set_topic_summary(store: LiseStore, topic_id: str, summary: str) -> None:
     """Store the closing attachment summary of one of the topic's sessions (§8.4).
 
     The topic keeps the latest summary its sessions recorded: the corpus is
@@ -163,7 +163,7 @@ def set_topic_summary(store: AtlasStore, topic_id: str, summary: str) -> None:
         )
 
 
-def set_session_topic(store: AtlasStore, session_id: str, topic_id: str) -> None:
+def set_session_topic(store: LiseStore, session_id: str, topic_id: str) -> None:
     """Point a session at a topic through the append-only ``topic_id`` fact.
 
     Raises:
@@ -175,7 +175,7 @@ def set_session_topic(store: AtlasStore, session_id: str, topic_id: str) -> None
     store.set_fact(session_id, FACT_TOPIC, {"topic_id": topic_id})
 
 
-def topic_corpus(corpus: CorpusStore, store: AtlasStore, topic_id: str) -> list[CorpusEntity]:
+def topic_corpus(corpus: CorpusStore, store: LiseStore, topic_id: str) -> list[CorpusEntity]:
     """The accumulated corpus of a topic, oldest entity first.
 
     The union of the corpora of the sessions attached to the topic and the
@@ -193,7 +193,7 @@ def topic_corpus(corpus: CorpusStore, store: AtlasStore, topic_id: str) -> list[
     return sorted(entities.values(), key=lambda entity: entity.created_at)
 
 
-def list_topics(store: AtlasStore) -> list[dict[str, Any]]:
+def list_topics(store: LiseStore) -> list[dict[str, Any]]:
     """Every topic, oldest first, with the entity counts of its corpus by kind."""
     with store.locked() as conn:
         rows = conn.execute(

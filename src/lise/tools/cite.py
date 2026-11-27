@@ -12,8 +12,8 @@ import logging
 from collections.abc import Mapping, Sequence
 from typing import Any, Protocol, runtime_checkable
 
-from atlas.store import CorpusStore
-from atlas.tools.base import (
+from lise.store import CorpusStore
+from lise.tools.base import (
     TOOL_ERROR,
     ToolArgs,
     ToolEffect,

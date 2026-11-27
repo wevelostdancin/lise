@@ -29,9 +29,9 @@ from typing import Any, Protocol, runtime_checkable
 
 import yaml
 
-from atlas.kernel import AtlasStore
-from atlas.models import Algorithm
-from atlas.store import SqliteCorpusStore
+from lise.kernel import LiseStore
+from lise.models import Algorithm
+from lise.store import SqliteCorpusStore
 
 __all__ = [
     "PIPELINE_SCRIPT",
@@ -167,7 +167,7 @@ def _sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def _algorithm(store: AtlasStore, algorithm_id: str) -> tuple[str, str | None, Algorithm]:
+def _algorithm(store: LiseStore, algorithm_id: str) -> tuple[str, str | None, Algorithm]:
     """The stored algorithm, with the artifact digest its provenance needs."""
     entity = SqliteCorpusStore(store).get(algorithm_id)
     if entity is None or entity.kind != "algorithm":
@@ -349,7 +349,7 @@ def _verified_artifact(algorithm: Algorithm, path: Path) -> bytes:
 
 
 def _promoted_script(
-    store: AtlasStore,
+    store: LiseStore,
     promotion: Promotion,
     path: Path,
     roots: Sequence[str | Path],
@@ -383,7 +383,7 @@ def _row(row: Any) -> Promotion:
 
 
 def list_proposals(
-    store: AtlasStore,
+    store: LiseStore,
     *,
     session_id: str | None = None,
     status: str | None = None,
@@ -399,7 +399,7 @@ def list_proposals(
         return [_row(row) for row in conn.execute(query, params).fetchall()]
 
 
-def get_proposal(store: AtlasStore, proposal_id: str) -> Promotion | None:
+def get_proposal(store: LiseStore, proposal_id: str) -> Promotion | None:
     """One proposal by id, or None when it was never created."""
     with store.locked() as conn:
         row = conn.execute(
@@ -409,7 +409,7 @@ def get_proposal(store: AtlasStore, proposal_id: str) -> Promotion | None:
 
 
 def create_proposal(
-    store: AtlasStore,
+    store: LiseStore,
     algorithm_id: str,
     *,
     target: PromotionTarget | str,
@@ -542,7 +542,7 @@ def _atomic_write(target: Path, content: str | bytes) -> None:
 
 
 def approve_proposal(
-    store: AtlasStore,
+    store: LiseStore,
     proposal_id: str,
     *,
     actor: str,

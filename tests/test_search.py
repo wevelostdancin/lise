@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from atlas.kernel import SqliteKernel
-from atlas.store import SqliteCorpusStore
+from lise.kernel import SqliteKernel
+from lise.store import SqliteCorpusStore
 
 
 def _paper(**overrides: object) -> dict[str, object]:
@@ -128,7 +128,7 @@ def test_search_falls_back_to_substring_when_fts_is_unavailable(
 
 
 def test_migration_backfills_fts_for_rows_of_an_older_database(tmp_path: Path) -> None:
-    path = str(tmp_path / "atlas.db")
+    path = str(tmp_path / "lise.db")
     first = SqliteKernel(path)
     claim_id = SqliteCorpusStore(first).add_entity(
         "claim", _claim("Резистентность к гербицидам связана с заменой Pro197")

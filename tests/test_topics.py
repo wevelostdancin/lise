@@ -13,9 +13,9 @@ from typing import Any
 
 import pytest
 
-from atlas.kernel import SqliteKernel
-from atlas.store import SqliteCorpusStore
-from atlas.topics import (
+from lise.kernel import SqliteKernel
+from lise.store import SqliteCorpusStore
+from lise.topics import (
     FACT_TOPIC,
     Topic,
     create_topic,

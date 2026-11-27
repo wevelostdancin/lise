@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import pytest
 
-from atlas.kernel import SqliteKernel
-from atlas.models import Algorithm, Claim, ExperimentNote, ValidationError
-from atlas.service import attach_algorithm, attach_claim, attach_experiment_note
-from atlas.store import SqliteCorpusStore
+from lise.kernel import SqliteKernel
+from lise.models import Algorithm, Claim, ExperimentNote, ValidationError
+from lise.service import attach_algorithm, attach_claim, attach_experiment_note
+from lise.store import SqliteCorpusStore
 
 
 def _paper_id(store: SqliteCorpusStore) -> str:

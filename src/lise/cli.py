@@ -1,6 +1,6 @@
-"""The atlas command line: the corpus as a runnable application.
+"""The lise command line: the corpus as a runnable application.
 
-Atlas is a library first, but a knowledge carrier also has to be openable by a
+Lise is a library first, but a knowledge carrier also has to be openable by a
 human: inspect what a session attached, list the research threads, export the
 bibliography of a topic, and read the audit journal. Every command works on one
 SQLite file and never writes anything but that file.
@@ -15,12 +15,12 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from atlas import __version__
-from atlas.kernel import SqliteKernel
-from atlas.models import CorpusEntity
-from atlas.store import SqliteCorpusStore
-from atlas.tools.cite import render_bibtex
-from atlas.topics import list_topics
+from lise import __version__
+from lise.kernel import SqliteKernel
+from lise.models import CorpusEntity
+from lise.store import SqliteCorpusStore
+from lise.tools.cite import render_bibtex
+from lise.topics import list_topics
 
 __all__ = ["main"]
 
@@ -50,7 +50,7 @@ def _entity_line(entity: CorpusEntity) -> str:
 def cmd_init(args: argparse.Namespace) -> int:
     """Create or migrate the schema and report its version."""
     with _kernel(args) as kernel:
-        print(f"atlas {__version__}: {args.db} (schema v{kernel.schema_version})")
+        print(f"lise {__version__}: {args.db} (schema v{kernel.schema_version})")
     return 0
 
 
@@ -155,10 +155,10 @@ def cmd_audit(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     """The command line: one database, six read-mostly commands."""
     parser = argparse.ArgumentParser(
-        prog="atlas",
+        prog="lise",
         description="Provenance-checked research corpus: inspect, export, audit.",
     )
-    parser.add_argument("--version", action="version", version=f"atlas {__version__}")
+    parser.add_argument("--version", action="version", version=f"lise {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     init = sub.add_parser("init", help="create or migrate the database")

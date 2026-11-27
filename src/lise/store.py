@@ -16,8 +16,8 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any, Protocol, runtime_checkable
 
-from atlas.kernel import AtlasStore
-from atlas.models import CorpusEntity, EntityKind, ValidationError, canonical_payload
+from lise.kernel import LiseStore
+from lise.models import CorpusEntity, EntityKind, ValidationError, canonical_payload
 
 __all__ = ["CorpusStore", "SqliteCorpusStore"]
 
@@ -123,12 +123,12 @@ class SqliteCorpusStore:
     """CorpusStore over the shared durable SQLite connection.
 
     Args:
-        store: The AtlasStore whose connection, lock and transactions own
+        store: The LiseStore whose connection, lock and transactions own
             the corpus tables.
 
     """
 
-    def __init__(self, store: AtlasStore) -> None:
+    def __init__(self, store: LiseStore) -> None:
         self._store = store
 
     def add_entity(

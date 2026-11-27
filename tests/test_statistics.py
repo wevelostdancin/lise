@@ -14,12 +14,12 @@ from typing import Any
 
 import pytest
 
-from atlas.kernel import SqliteKernel
-from atlas.models import ValidationError
-from atlas.service import attach_entity, list_entities, update_hypothesis
-from atlas.store import SqliteCorpusStore
-from atlas.tools.base import ToolDispatcher, ToolRegistry
-from atlas.tools.corpus import CorpusTools, CorpusUpdateHypothesisArgs
+from lise.kernel import SqliteKernel
+from lise.models import ValidationError
+from lise.service import attach_entity, list_entities, update_hypothesis
+from lise.store import SqliteCorpusStore
+from lise.tools.base import ToolDispatcher, ToolRegistry
+from lise.tools.corpus import CorpusTools, CorpusUpdateHypothesisArgs
 
 #: Every field a closing status must carry, in the order the refusal lists them.
 REQUIRED_FIELDS = [

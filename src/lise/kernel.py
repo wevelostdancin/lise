@@ -1,6 +1,6 @@
 """SQLite kernel: the durable connection, schema and lock discipline.
 
-One shared connection, guarded by one reentrant lock, is enough for atlas: the
+One shared connection, guarded by one reentrant lock, is enough for lise: the
 corpus layer is embedded and its writes are serialized. WAL keeps readers from
 blocking the writer, and check_same_thread=False lets the connection be used
 from the threads the host hands work to.
@@ -17,9 +17,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
-__all__ = ["SCHEMA_VERSION", "AtlasStore", "SqliteKernel"]
+__all__ = ["SCHEMA_VERSION", "LiseStore", "SqliteKernel"]
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 def _now() -> str:
@@ -27,9 +27,29 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
+#: Tables that carried the project's former name. Renaming them keeps a database
+#: created before the rename readable; the step is skipped once it has run.
+_LEGACY_TABLES: tuple[tuple[str, str], ...] = (("atlas_runs", "lise_runs"),)
+
+
+def _migrate_legacy_tables(conn: sqlite3.Connection) -> None:
+    """Rename tables left behind by the former project name (idempotent)."""
+    for old, new in _LEGACY_TABLES:
+        exists = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (old,)
+        ).fetchone()
+        if exists is None:
+            continue
+        taken = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (new,)
+        ).fetchone()
+        if taken is None:
+            conn.execute(f"ALTER TABLE {old} RENAME TO {new}")
+
+
 # The corpus tables and the FTS5 index/triggers are copied verbatim (apart from
 # the column comments) from the Loom project (see NOTICE). The other
-# tables are trimmed to what atlas needs. Every statement
+# tables are trimmed to what lise needs. Every statement
 # is idempotent, so reopening a database is just another init.
 _SCHEMA: tuple[str, ...] = (
     # -- audit / explore facts / run registry -------------------------------
@@ -49,7 +69,7 @@ _SCHEMA: tuple[str, ...] = (
   created_at TEXT NOT NULL,
   PRIMARY KEY (session_id, kind, revision)
 )""",
-    """CREATE TABLE IF NOT EXISTS atlas_runs (
+    """CREATE TABLE IF NOT EXISTS lise_runs (
   run_id TEXT PRIMARY KEY,
   session_id TEXT NOT NULL,
   created_at TEXT NOT NULL
@@ -128,7 +148,7 @@ END""",
 )
 
 
-class AtlasStore(Protocol):
+class LiseStore(Protocol):
     """The durable connection the corpus layer depends on."""
 
     def locked(self) -> contextlib.AbstractContextManager[sqlite3.Connection]: ...
@@ -162,6 +182,7 @@ class SqliteKernel:
     def _init_schema(self) -> None:
         """Create all tables, indexes and the FTS5 index (idempotent on reopen)."""
         with self.write_transaction() as conn:
+            _migrate_legacy_tables(conn)
             for statement in _SCHEMA:
                 conn.execute(statement)
             # An existing database may carry corpus rows added before the index
@@ -198,7 +219,7 @@ class SqliteKernel:
         with self._lock:
             if self._tx_depth > 0:
                 self._tx_depth += 1
-                savepoint = f"atlas_sp_{self._tx_depth}"
+                savepoint = f"lise_sp_{self._tx_depth}"
                 self._conn.execute(f"SAVEPOINT {savepoint}")
                 try:
                     yield self._conn

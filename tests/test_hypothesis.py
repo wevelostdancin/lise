@@ -10,18 +10,18 @@ from __future__ import annotations
 
 import pytest
 
-from atlas.kernel import SqliteKernel
-from atlas.models import ValidationError
-from atlas.runs import SqliteRunRegistry
-from atlas.service import (
+from lise.kernel import SqliteKernel
+from lise.models import ValidationError
+from lise.runs import SqliteRunRegistry
+from lise.service import (
     REL_HYPOTHESIS_EVIDENCE,
     attach_entity,
     list_entities,
     update_hypothesis,
 )
-from atlas.store import SqliteCorpusStore
-from atlas.tools.base import ToolDispatcher, ToolRegistry
-from atlas.tools.corpus import CorpusTools
+from lise.store import SqliteCorpusStore
+from lise.tools.base import ToolDispatcher, ToolRegistry
+from lise.tools.corpus import CorpusTools
 
 
 def _hypothesis(kernel: SqliteKernel, text: str = "Drought raises ABA") -> str:

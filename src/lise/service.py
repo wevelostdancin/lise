@@ -15,8 +15,8 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from atlas.kernel import AtlasStore
-from atlas.models import (
+from lise.kernel import LiseStore
+from lise.models import (
     Algorithm,
     Claim,
     EntityKind,
@@ -24,8 +24,8 @@ from atlas.models import (
     ValidationError,
     canonical_payload,
 )
-from atlas.runs import RunRegistry
-from atlas.store import SqliteCorpusStore
+from lise.runs import RunRegistry
+from lise.store import SqliteCorpusStore
 
 __all__ = [
     "CLOSING_STATUSES",
@@ -51,7 +51,7 @@ def _has_numbers(text: str) -> bool:
 
 
 def _attach(
-    store: AtlasStore,
+    store: LiseStore,
     kind: EntityKind,
     payload: Mapping[str, Any],
     *,
@@ -89,7 +89,7 @@ def _attach(
 
 
 def attach_entity(
-    store: AtlasStore,
+    store: LiseStore,
     kind: EntityKind,
     payload: Mapping[str, Any],
     *,
@@ -122,7 +122,7 @@ def attach_entity(
 
 
 def attach_claim(
-    store: AtlasStore,
+    store: LiseStore,
     claim: Claim,
     *,
     session_id: str,
@@ -155,7 +155,7 @@ def attach_claim(
 
 
 def attach_algorithm(
-    store: AtlasStore,
+    store: LiseStore,
     algorithm: Algorithm,
     *,
     session_id: str,
@@ -185,7 +185,7 @@ def attach_algorithm(
 
 
 def attach_experiment_note(
-    store: AtlasStore,
+    store: LiseStore,
     note: ExperimentNote,
     *,
     session_id: str,
@@ -332,7 +332,7 @@ def _statistics_audit(statistics: Mapping[str, Any]) -> str:
 
 
 def list_entities(
-    store: AtlasStore,
+    store: LiseStore,
     *,
     session_id: str | None = None,
     topic_id: str | None = None,
@@ -369,7 +369,7 @@ def list_entities(
     ]
 
 
-def _clean_note_exists(store: AtlasStore, session_id: str, artifact_path: str) -> bool:
+def _clean_note_exists(store: LiseStore, session_id: str, artifact_path: str) -> bool:
     """Whether this session holds a clean-run note of the same notebook artifact."""
     if not artifact_path:
         return False
@@ -385,7 +385,7 @@ def _clean_note_exists(store: AtlasStore, session_id: str, artifact_path: str) -
 
 
 def _require_clean_notebook(
-    store: AtlasStore,
+    store: LiseStore,
     entity: Any,
     session_id: str,
     *,
@@ -426,7 +426,7 @@ def _require_clean_notebook(
 
 
 def _resolve_evidence(
-    store: AtlasStore,
+    store: LiseStore,
     evidence_ids: Sequence[str],
     session_id: str,
     *,
@@ -473,7 +473,7 @@ def _resolve_evidence(
 
 
 def update_hypothesis(
-    store: AtlasStore,
+    store: LiseStore,
     hypothesis_id: str,
     *,
     status: str,
@@ -618,7 +618,7 @@ def update_hypothesis(
 
 
 def attach_notebook_run(
-    store: AtlasStore,
+    store: LiseStore,
     *,
     session_id: str,
     notebook: str,

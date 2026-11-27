@@ -2,7 +2,7 @@
 
 Spec §8.1: the corpus is the research memory of a session, and nothing enters
 it without the evidence it came from. This tool is the agent-facing seam of
-:mod:`atlas.service`: a claim names the paper and the locator of its
+:mod:`lise.service`: a claim names the paper and the locator of its
 quote, an algorithm names the artifact and its sha256, an experiment note's
 numbers point at the run or artifact that produced them.
 
@@ -22,8 +22,8 @@ from typing import Any, Literal, cast
 
 from pydantic import Field
 
-from atlas.kernel import AtlasStore
-from atlas.models import (
+from lise.kernel import LiseStore
+from lise.models import (
     ENTITY_MODELS,
     Algorithm,
     Claim,
@@ -32,16 +32,16 @@ from atlas.models import (
     ValidationError,
     canonical_payload,
 )
-from atlas.runs import RunRegistry
-from atlas.service import (
+from lise.runs import RunRegistry
+from lise.service import (
     attach_algorithm,
     attach_claim,
     attach_entity,
     attach_experiment_note,
     list_entities,
 )
-from atlas.service import update_hypothesis as update_hypothesis_status
-from atlas.tools.base import ToolArgs, ToolEffect, ToolRegistry, ToolResult, ToolSpec
+from lise.service import update_hypothesis as update_hypothesis_status
+from lise.tools.base import ToolArgs, ToolEffect, ToolRegistry, ToolResult, ToolSpec
 
 __all__ = ["CorpusAddArgs", "CorpusTools"]
 
@@ -145,7 +145,7 @@ class CorpusTools:
     def __init__(
         self,
         *,
-        store: AtlasStore,
+        store: LiseStore,
         session_id: str,
         topic_id: Callable[[], str | None] | None = None,
         runs: RunRegistry | None = None,

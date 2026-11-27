@@ -20,9 +20,9 @@ from typing import Literal
 
 from pydantic import Field
 
-from atlas.kernel import AtlasStore
-from atlas.promote import PromoteError, PromoteNotFound, PromotionRegistry, create_proposal
-from atlas.tools.base import (
+from lise.kernel import LiseStore
+from lise.promote import PromoteError, PromoteNotFound, PromotionRegistry, create_proposal
+from lise.tools.base import (
     TOOL_ERROR,
     ToolArgs,
     ToolEffect,
@@ -78,7 +78,7 @@ class PromoteTools:
     def __init__(
         self,
         *,
-        store: AtlasStore,
+        store: LiseStore,
         session_id: str,
         registry: PromotionRegistry,
         root: Mapping[str, str | Path] | str | Path,

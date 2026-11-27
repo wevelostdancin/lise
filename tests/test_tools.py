@@ -1,4 +1,4 @@
-"""Agent-facing tools over the atlas corpus (T4).
+"""Agent-facing tools over the lise corpus (T4).
 
 The tools are the seam the model actually calls: the corpus attachment rules,
 the bibliography export and the promotion proposal must hold at that seam, not
@@ -15,14 +15,14 @@ from typing import Any
 
 import pytest
 
-import atlas.tools.corpus as corpus_tool
-from atlas.kernel import AtlasStore
-from atlas.promote import PromotionRegistry
-from atlas.store import SqliteCorpusStore
-from atlas.tools.base import INVALID_ARGUMENTS, ToolDispatcher, ToolEffect, ToolRegistry
-from atlas.tools.cite import ArtifactSink, CiteTools, render_bibtex
-from atlas.tools.corpus import CorpusTools
-from atlas.tools.promote import PROMOTION_REFUSED, UNKNOWN_ALGORITHM, PromoteTools
+import lise.tools.corpus as corpus_tool
+from lise.kernel import LiseStore
+from lise.promote import PromotionRegistry
+from lise.store import SqliteCorpusStore
+from lise.tools.base import INVALID_ARGUMENTS, ToolDispatcher, ToolEffect, ToolRegistry
+from lise.tools.cite import ArtifactSink, CiteTools, render_bibtex
+from lise.tools.corpus import CorpusTools
+from lise.tools.promote import PROMOTION_REFUSED, UNKNOWN_ALGORITHM, PromoteTools
 
 SESSION = "s-tools"
 STATISTICS: dict[str, Any] = {
@@ -35,7 +35,7 @@ STATISTICS: dict[str, Any] = {
 }
 
 
-def _corpus_tools(kernel: AtlasStore, **kwargs: Any) -> tuple[CorpusTools, ToolRegistry]:
+def _corpus_tools(kernel: LiseStore, **kwargs: Any) -> tuple[CorpusTools, ToolRegistry]:
     registry = ToolRegistry()
     tools = CorpusTools(store=kernel, session_id=SESSION, **kwargs)
     tools.register(registry)
@@ -52,7 +52,7 @@ def _add(registry: ToolRegistry, kind: str, **args: Any) -> str:
 # --- corpus_add: every kind, and every provenance refusal --------------------
 
 
-def test_corpus_add_attaches_every_kind(kernel: AtlasStore, store: SqliteCorpusStore) -> None:
+def test_corpus_add_attaches_every_kind(kernel: LiseStore, store: SqliteCorpusStore) -> None:
     _, registry = _corpus_tools(kernel)
     paper_id = _add(
         registry,
@@ -97,7 +97,7 @@ def test_corpus_add_attaches_every_kind(kernel: AtlasStore, store: SqliteCorpusS
 
 
 def test_corpus_add_accepts_flat_aliases_and_keeps_the_session(
-    kernel: AtlasStore, store: SqliteCorpusStore
+    kernel: LiseStore, store: SqliteCorpusStore
 ) -> None:
     _, registry = _corpus_tools(kernel)
     claim_id = _add(
@@ -138,7 +138,7 @@ def test_corpus_add_accepts_flat_aliases_and_keeps_the_session(
     ],
 )
 def test_corpus_add_refuses_a_provenance_break(
-    kernel: AtlasStore, kind: str, args: dict[str, Any]
+    kernel: LiseStore, kind: str, args: dict[str, Any]
 ) -> None:
     _, registry = _corpus_tools(kernel)
     result = ToolDispatcher().run(registry.get("corpus_add"), {"kind": kind, **args})
@@ -147,7 +147,7 @@ def test_corpus_add_refuses_a_provenance_break(
     assert result.error and result.error.startswith("corpus_add:")
 
 
-def test_corpus_add_refuses_an_unknown_kind_in_the_handler(kernel: AtlasStore) -> None:
+def test_corpus_add_refuses_an_unknown_kind_in_the_handler(kernel: LiseStore) -> None:
     """A direct handler call still refuses an unknown kind (never a crash)."""
     tools, _ = _corpus_tools(kernel)
     result = tools.add({"kind": "not_a_kind", "payload": {}})
@@ -157,7 +157,7 @@ def test_corpus_add_refuses_an_unknown_kind_in_the_handler(kernel: AtlasStore) -
 # --- corpus_list -------------------------------------------------------------
 
 
-def test_corpus_list_filters_by_kind_and_topic(kernel: AtlasStore) -> None:
+def test_corpus_list_filters_by_kind_and_topic(kernel: LiseStore) -> None:
     tools, registry = _corpus_tools(kernel)
     paper_id = _add(
         registry,
@@ -189,7 +189,7 @@ def test_corpus_list_filters_by_kind_and_topic(kernel: AtlasStore) -> None:
 
 
 def test_update_hypothesis_records_validated_statistics(
-    kernel: AtlasStore, store: SqliteCorpusStore
+    kernel: LiseStore, store: SqliteCorpusStore
 ) -> None:
     _, registry = _corpus_tools(kernel)
     hypothesis_id = _add(
@@ -218,7 +218,7 @@ def test_update_hypothesis_records_validated_statistics(
     assert stored.payload["links"] == [note_id]
 
 
-def test_update_hypothesis_refuses_a_close_without_statistics(kernel: AtlasStore) -> None:
+def test_update_hypothesis_refuses_a_close_without_statistics(kernel: LiseStore) -> None:
     _, registry = _corpus_tools(kernel)
     hypothesis_id = _add(
         registry, "hypothesis", payload={"text": "Drought changes roots", "status": "open"}
@@ -241,7 +241,7 @@ def test_update_hypothesis_refuses_a_close_without_statistics(kernel: AtlasStore
 
 
 def test_update_hypothesis_forwards_runs_from_the_constructor(
-    kernel: AtlasStore, monkeypatch: pytest.MonkeyPatch
+    kernel: LiseStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The tool owns the registry; the service must see it on every update."""
 
@@ -252,7 +252,7 @@ def test_update_hypothesis_forwards_runs_from_the_constructor(
 
     seen: dict[str, Any] = {}
 
-    def fake_update(store: AtlasStore, hypothesis_id: str, **kwargs: Any) -> dict[str, Any]:
+    def fake_update(store: LiseStore, hypothesis_id: str, **kwargs: Any) -> dict[str, Any]:
         seen.update(kwargs)
         return {"status": kwargs["status"], "evidence": [], "links": []}
 
@@ -308,7 +308,7 @@ def test_render_bibtex_balances_braces_and_unique_keys() -> None:
 
 
 def test_bibtex_export_renders_and_writes_to_the_sink(
-    kernel: AtlasStore, store: SqliteCorpusStore
+    kernel: LiseStore, store: SqliteCorpusStore
 ) -> None:
     _, corpus_registry = _corpus_tools(kernel)
     _add(
@@ -370,7 +370,7 @@ class SkillTarget:
 SKILL_CONTENT = "---\nname: demo\ndescription: a demo skill\n---\n# Demo\n"
 
 
-def _promote_registry(kernel: AtlasStore, root: Path) -> ToolRegistry:
+def _promote_registry(kernel: LiseStore, root: Path) -> ToolRegistry:
     targets = PromotionRegistry()
     targets.register(SkillTarget())
     registry = ToolRegistry()
@@ -389,7 +389,7 @@ def _algorithm_id(registry: ToolRegistry, *, sha256: str = "c" * 64) -> str:
     )
 
 
-def test_promote_tool_creates_a_pending_proposal(kernel: AtlasStore, tmp_path: Path) -> None:
+def test_promote_tool_creates_a_pending_proposal(kernel: LiseStore, tmp_path: Path) -> None:
     corpus_registry = ToolRegistry()
     CorpusTools(store=kernel, session_id=SESSION).register(corpus_registry)
     algorithm_id = _algorithm_id(corpus_registry)
@@ -422,7 +422,7 @@ def test_promote_tool_creates_a_pending_proposal(kernel: AtlasStore, tmp_path: P
 
 
 def test_promote_tool_reports_unknown_algorithm_and_target(
-    kernel: AtlasStore, tmp_path: Path
+    kernel: LiseStore, tmp_path: Path
 ) -> None:
     corpus_registry = ToolRegistry()
     CorpusTools(store=kernel, session_id=SESSION).register(corpus_registry)
@@ -453,7 +453,7 @@ def test_promote_tool_reports_unknown_algorithm_and_target(
     assert unknown_target.ok is False and unknown_target.error_code == PROMOTION_REFUSED
 
 
-def test_all_tools_register_with_read_effect(kernel: AtlasStore, store: SqliteCorpusStore) -> None:
+def test_all_tools_register_with_read_effect(kernel: LiseStore, store: SqliteCorpusStore) -> None:
     registry = ToolRegistry()
     CorpusTools(store=kernel, session_id=SESSION).register(registry)
     CiteTools(corpus=store, session_id=SESSION).register(registry)

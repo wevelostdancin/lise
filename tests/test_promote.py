@@ -17,10 +17,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-import atlas.promote as promote_module
-from atlas.kernel import SqliteKernel
-from atlas.models import Algorithm
-from atlas.promote import (
+import lise.promote as promote_module
+from lise.kernel import SqliteKernel
+from lise.models import Algorithm
+from lise.promote import (
     PromoteError,
     PromoteNotFound,
     PromoteStateError,
@@ -31,7 +31,7 @@ from atlas.promote import (
     get_proposal,
     list_proposals,
 )
-from atlas.service import attach_algorithm
+from lise.service import attach_algorithm
 
 SLUG = "maize-drought-score"
 ARTIFACT = "artifacts/maize_drought_score.py"
