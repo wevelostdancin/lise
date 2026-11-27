@@ -902,6 +902,34 @@ def test_expire_edges_of_closes_the_papers_edges(kernel: SqliteKernel) -> None:
     assert "closed 2 edges" in _expire_audit(kernel)
 
 
+def test_expire_edges_of_closes_the_evidence_edge_it_asserted(kernel: SqliteKernel) -> None:
+    paper_id, claim_id, hypothesis_id = _dated_chain(kernel, "2020-04-04")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        justification="the claim supports it",
+        session_id="s1",
+    )
+
+    closed = expire_edges_of(kernel, paper_id, day="2026-02-01", session_id="s1")
+
+    assert closed == 2
+    versions = kernel.corpus().link_versions(hypothesis_id, claim_id, "supports")
+    assert [(version.version, version.valid_to) for version in versions] == [
+        (1, None),
+        (2, "2026-02-01"),
+    ]
+    assert kernel.corpus().links_of(hypothesis_id, rel="supports", as_of="2026-02-01") == []
+
+
+def test_expire_edges_of_refuses_a_day_before_the_paper(kernel: SqliteKernel) -> None:
+    paper_id, _, _ = _dated_chain(kernel, "2020-04-04")
+
+    with pytest.raises(ValidationError, match="must not precede"):
+        expire_edges_of(kernel, paper_id, day="2019-12-31", session_id="s1")
+
+
 def test_expire_edges_of_is_idempotent(kernel: SqliteKernel) -> None:
     paper_id, claim_id, _ = _dated_chain(kernel)
     node, method = attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")

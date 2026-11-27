@@ -718,9 +718,9 @@ def expire_edges_of(
     """Close every latest edge this paper asserted, as of `day`.
 
     The paper's claims are found through their claim_of edges; each claim's
-    outgoing edges and the claim_of edges themselves are re-asserted with
-    valid_to=day, so the append-only store records a new version rather than
-    rewriting history. Already-closed edges are left alone. A legacy edge with
+    outgoing edges, the claim_of edges themselves and the evidence edges that
+    name this paper as their source are re-asserted with valid_to=day, so the
+    append-only store records a new version rather than rewriting history. Already-closed edges are left alone. A legacy edge with
     no usable justification or source cannot be re-asserted: it is counted in
     the audit detail and left untouched. Returns the number of edges closed.
     """
@@ -735,12 +735,23 @@ def expire_edges_of(
 
         edges: list[Link] = []
         seen: set[tuple[str, str, str]] = set()
+
+        def collect(edge: Link) -> None:
+            key = (edge.src_id, edge.dst_id, edge.rel)
+            if key not in seen:
+                seen.add(key)
+                edges.append(edge)
+
         for claim_of in corpus.links_to(paper_id, rel=REL_CLAIM_PAPER):
-            for edge in (*corpus.links_of(claim_of.src_id), claim_of):
-                key = (edge.src_id, edge.dst_id, edge.rel)
-                if key not in seen:
-                    seen.add(key)
-                    edges.append(edge)
+            claim_id = claim_of.src_id
+            collect(claim_of)
+            for edge in corpus.links_of(claim_id):
+                collect(edge)
+            # An evidence edge points at the claim and names this paper as its
+            # source; a claim cited by another paper keeps that paper's edge.
+            for edge in corpus.links_to(claim_id):
+                if edge.source in (None, paper_id):
+                    collect(edge)
 
         closed = 0
         skipped: list[str] = []

@@ -422,6 +422,32 @@ def test_v5_upgrade_backfills_legacy_rows_via_claim_of(tmp_path: Path) -> None:
     ]
 
 
+def test_v5_upgrade_backfills_legacy_evidence_via_the_claim(tmp_path: Path) -> None:
+    path = tmp_path / "evidence.db"
+    conn = _legacy_db(path)
+    try:
+        _paper(conn, "p1", "2021-07-08")
+        _claim(conn, "c1")
+        conn.execute(
+            "INSERT INTO corpus_entities (id, kind, created_at, payload)"
+            " VALUES ('h1', 'hypothesis', 'now', '{}')"
+        )
+        _legacy_link(conn, "c1", "p1", "claim_of")
+        _legacy_link(conn, "h1", "c1", "supports")
+        _promote_to_v4(conn)
+    finally:
+        conn.close()
+
+    with SqliteKernel(path) as upgraded, upgraded.locked() as check:
+        rows = check.execute(
+            "SELECT src_id, rel, valid_from FROM corpus_links ORDER BY rel"
+        ).fetchall()
+    assert [(row["src_id"], row["rel"], row["valid_from"]) for row in rows] == [
+        ("c1", "claim_of", "2021-07-08"),
+        ("h1", "supports", "2021-07-08"),
+    ]
+
+
 def test_v5_upgrade_leaves_unknown_dates_null(tmp_path: Path) -> None:
     path = tmp_path / "undated.db"
     conn = _legacy_db(path)
