@@ -192,9 +192,10 @@ def _cmd_extract(args: argparse.Namespace) -> int:
     except ValidationError as exc:
         print(f"extract: {exc}", file=sys.stderr)
         return 1
+    artifacts = FileArtifactStore(args.artifacts) if args.artifacts is not None else None
     with SqliteKernel(args.db) as kernel:
         try:
-            report = apply_extract_batch(kernel, batch)
+            report = apply_extract_batch(kernel, batch, artifact_store=artifacts)
         except ValidationError as exc:
             print(f"extract: {exc}", file=sys.stderr)
             return 1
@@ -414,6 +415,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     extract = add("extract", _cmd_extract)
     extract.add_argument("--input", required=True, type=Path)
+    extract.add_argument("--artifacts", type=Path)
 
     mentions = add("mentions", _cmd_mentions)
     mentions_scope = mentions.add_mutually_exclusive_group(required=True)

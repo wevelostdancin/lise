@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from lise.artifacts import InMemoryArtifactStore
 from lise.extract import (
     MIN_MENTION_NAME_CHARS,
     BatchReport,
@@ -413,3 +414,22 @@ def test_an_ambiguous_longer_name_shadows_a_shorter_prefix(kernel: SqliteKernel)
         },
     )
     assert rock not in _mention_targets(kernel, claim)
+
+
+def test_apply_extract_batch_verifies_quotes_against_an_artifact(kernel: SqliteKernel) -> None:
+    artifacts = InMemoryArtifactStore()
+    text = "TP53 rises under ROCK inhibition"
+    paper_id = attach_paper(
+        kernel, _paper(), session_id="s1", artifact_store=artifacts, artifact_text=text
+    )
+    payload = _batch_payload(paper_id)
+    payload["claims"][0]["text"] = "TP53 rises"
+    payload["claims"][0]["quote"] = text
+    payload["claims"][0]["quote_offsets"] = [0, len(text)]
+    batch = parse_extract_batch(payload)
+
+    with pytest.raises(ValidationError, match="artifact"):
+        apply_extract_batch(kernel, batch)
+
+    report = apply_extract_batch(kernel, batch, artifact_store=artifacts)
+    assert report.mentions_written == 1

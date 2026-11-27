@@ -14,6 +14,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from lise.artifacts import ArtifactStore
 from lise.kernel import LiseStore
 from lise.models import (
     LINEAGE_FIELDS,
@@ -588,7 +589,12 @@ def _effective_lineage(
     )
 
 
-def apply_extract_batch(store: LiseStore, batch: ExtractBatch) -> BatchReport:
+def apply_extract_batch(
+    store: LiseStore,
+    batch: ExtractBatch,
+    *,
+    artifact_store: ArtifactStore | None = None,
+) -> BatchReport:
     """Apply one validated batch in one transaction; a failure writes nothing."""
     corpus = store.corpus()
     claim_ids: list[str] = []
@@ -606,6 +612,7 @@ def apply_extract_batch(store: LiseStore, batch: ExtractBatch) -> BatchReport:
                     topic_id=batch.topic_id,
                     lineage=_effective_lineage(body, batch.lineage, batch.run_id),
                     run_id=batch.run_id,
+                    artifact_store=artifact_store,
                 )
             )
         for body in batch.entities:
