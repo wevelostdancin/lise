@@ -16,7 +16,8 @@
 
 ### 0.1 Текущее состояние реализации (27.11.2026)
 
-Спека описывает целевой сервис; в репозитории сейчас реализовано ядро `lise` v0.3.0:
+Спека описывает целевой сервис; в репозитории сейчас реализовано ядро `lise`
+v0.4.0 и детерминированный L0-инжест:
 
 - есть: SQLite-ядро (WAL, одна транзакция на прикрепление, append-only аудит
   и версии гипотез), 4 типизированные сущности (paper, claim, method,
@@ -33,9 +34,16 @@
   `list_entities(limit, offset)` и `list_topics` одним запросом; lineage
   (agent/model/prompt/tool/query/run) и манифест рана (`corpus_runs`, `run_id`
   в audit и версиях гипотез);
-- нет: сетевого инжеста (L0), проверки отзыва через API, Temporal Novelty
-  Auditor, claim graph с рейтингами и внешними KG, durable очереди, песочниц,
-  eval-арен, FastAPI, web UI, OpenTelemetry. Human-gated promotion удалён.
+- L0-инжест (§7.5 шаг 2): HTTP-клиент с точным allow-list хостов, per-host
+  pacing, Retry-After, лимитом ответа и проверкой redirect; постоянный per-item
+  кэш с digest и TTL; адаптеры OpenAlex, Crossref, PubMed, Europe PMC, arXiv,
+  bioRxiv/medRxiv; нормализация JATS в канонический текст с картой
+  «сырые байты → смещения»; license-aware гейт; трёхзначный watcher отзывов с
+  evidence-артефактом и audit; freshness-манифест рана; CLI `ingest`/`refresh`/
+  `cache`/`sources`;
+- нет: PDF/HTML-парсера полного текста, Unpaywall, Temporal Novelty Auditor,
+  claim graph с рейтингами и внешними KG, durable очереди, песочниц, eval-арен,
+  FastAPI, web UI, OpenTelemetry. Human-gated promotion удалён.
 
 Публичные сигнатуры реализованного ядра зафиксированы в `CONTRACT.md`.
 Слои ниже — дизайн, а не факт реализации; порядок добавления смотри в §5.
@@ -236,7 +244,7 @@ Semantic Scholar API — CC BY-NC, поэтому в open-source продукт�
 | Слой из §2 | Статус | Что реализовано / чего нет |
 |---|---|---|
 | **L1 Evidence Store (ядро)** | **~75% (v0.2.0)** | Есть SQLite+FTS5, модели, `citation_token`, `citecheck`, топики, BibTeX, CLI. Нет верификации среза по файлу артефакта, дедупа на записи и гибридного векторного поиска (Qdrant). |
-| **L0 Ingestion & Freshness** | **0%** | Нет HTTP-фетчера с per-host pacing, кэшем и лимитами; нет адаптеров OpenAlex / Europe PMC / PubMed / Crossref / Unpaywall; нет парсинга полного текста (JATS XML / GROBID / PDF-to-markdown с сохранением символьных карт смещений). |
+| **L0 Ingestion & Freshness** | **~80%** | Есть HTTP-клиент с allow-list, pacing, Retry-After, лимитом ответа, redirect-проверкой и LRU; per-item кэш с digest/TTL; адаптеры OpenAlex, Crossref, PubMed, Europe PMC, arXiv, bioRxiv/medRxiv; JATS-нормализация с картой смещений и артефактом; licence gate; watcher отзывов (3-значный вердикт, evidence, audit); freshness-манифест; CLI. Нет: Unpaywall, PDF/HTML-парсера, отдельного контура коррекций (corrections/concerns собираются в evidence, но статус статьи не меняют). |
 | **L2 Claim Graph** | **~15%** | Есть базовые рёбра `claim_of` и `supports`/`refutes`/`neutral` в `corpus_links`. Нет канонических узлов сущностей/концептов, темпоральных границ ребра (`valid_from`/`valid_to`) и разрешения противоречий. |
 | **L3 Swarm Orchestration** | **0%** | Нет durable-очереди с lease/idempotency, нет spend ledger, нет ролей агентов, нет Elo/Glicko-2 турнира с двойным order-swapped судьёй. |
 | **L4 Tools & Sandbox** | **0%** | Нет реестра инструментов со строгой схемой и изолированного контейнера для исполнения кода. |
@@ -358,7 +366,21 @@ X повышает фагоцитоз (в клетках мыши, in vitro, п�
      `knowledge_cutoff`, seed, spend budget) и привязку `run_id` к аудиту и
      версиям гипотез.
 
-#### Шаг 2. L0 Ingestion & Retraction Engine (детерминированный ввод без LLM)
+#### Шаг 2. L0 Ingestion & Retraction Engine (детерминированный ввод без LLM) — ВЫПОЛНЕНО 27.11.2026
+
+Статус: закрыто в v0.4.0 (тесты проходят 407). Реализовано: HTTP-клиент с
+allow-list и проверкой redirect, per-host pacing, Retry-After (секунды и
+HTTP-date), лимит 8 MiB с чтением под лимитом, LRU 256/900 c; постоянный
+per-item кэш `(source, item_key)` с digest, TTL и негативными ответами;
+адаптеры OpenAlex (батч по схеме), Crossref (`updated-by`), PubMed (`efetch`,
+направление `RetractionIn`), Europe PMC (`commentCorrectionList`, JATS OA),
+arXiv (Atom, версии снимаются), bioRxiv/medRxiv (версии, licence); JATS →
+канонический текст с locator-картой и артефактом смещений; license-aware гейт;
+трёхзначный watcher отзывов (clean невозможен при сбое источника) с evidence
+и audit; freshness-манифест; CLI `ingest`/`refresh`/`cache`/`sources`.
+Осталось на следующий шаг: Unpaywall, PDF/HTML-парсер с картой смещений,
+отдельный контур коррекций (сейчас corrections/concerns фиксируются в evidence,
+но не меняют статус статьи), Temporal Novelty Auditor (шаг 3).
 
 1. **Единый HTTP-клиент с политиками** (§2, L0): per-host rate limiter,
    Retry-After, контент-хэширование ответов, строгий allow-list доменов (защита от
@@ -455,15 +477,18 @@ X повышает фагоцитоз (в клетках мыши, in vitro, п�
 Не блокеры L1 и не повод переделывать ядро; зафиксированы как план, чтобы
 следующий слой не строили на неверной предпосылке.
 
-1. **Карта raw → normalized offsets — первый артефакт L0-инжеста.** Смещения
-   считаются по нормализованному тексту (NFC, LF); для PDF/JATS карта смещений
-   должна сохраняться как артефакт под digest, иначе валидная цитата из сырого
-   текста не найдёт свой спан.
+1. **Карта raw → normalized offsets — первый артефакт L0-инжеста.** ВЫПОЛНЕНО
+   в v0.4.0: `OffsetMap` (schema `lise.fulltext/1`, normalizer `lise.jats/1`)
+   хранит блоки с locator и смещениями, runs «сырые байты → символы» с флагом
+   exact и digest обеих сторон; карта кладётся отдельным артефактом, её digest
+   пишется в `Paper.artifact_map_sha256`; `raw_span` отказывается угадывать
+   внутри multibyte-символа.
 2. **Фасеты claim до массового извлечения — схема готова.** §7.4.Б требует system /
    intervention / outcome-direction / study_type / sample_size; если их не
    писать в claim с первого инжеста, ретрофит означает повторную оплату
    извлечения по всему корпусу. Схема готова: Claim.facets с закрытыми ключами
-   и словарями direction/study_type; ждёт экстрактора в L0.
+   и словарями direction/study_type; L0-инжест их пока не заполняет: это
+   задача LLM-экстрактора следующего шага (L0 остаётся детерминированным).
 3. **Схема v3 одним пакетом: append-only рёбра, темпоральный срез, удаление.**
    `corpus_links` апсертится по PK (src_id, dst_id, rel) и не хранит `run_id`,
    поэтому два судьи на одном ребре затирают друг друга, а состояние графа на
@@ -542,6 +567,16 @@ per-host pacing 428 ms (1.6×, только за счёт разных хост�
 10% новых: ключ по пачке — 50 запросов и 10 000 скачанных записей, ключ по
 элементу — 25 запросов и 4 323 записи. Поток: вычесть известное из локального
 кэша, запросить недостающее одной пачкой, разложить ответ по каноническим id.
+
+**Реализовано в v0.4.0.** Кэш — отдельная SQLite-база `(source, item_key)` с
+`synchronous=NORMAL` (это кэш, а не корпус: потеря записи означает повторный
+запрос, не потерю знания), хранит нормализованную запись источника вместе с
+`raw_sha256` исходного ответа; сырой JATS кэшируется отдельно под
+`(source:fulltext, pmcid)`. TTL: метаданные 7 дней, негативный ответ 1 день,
+полный текст 30 дней. Digest проверяется на чтении, повреждённая запись
+считается промахом. Батч-запросы адаптеров: OpenAlex 50, PubMed 200,
+Europe PMC 25, arXiv 50; Crossref и bioRxiv — по одному DOI, потому что
+батч-эндпоинта у них нет.
 
 **Чего не делать.** Не настраивать FTS (0.3 ms на селективном запросе; 78 ms —
 только когда запрос совпадает со всем корпусом). Не вводить keyset-пагинацию
