@@ -252,7 +252,8 @@ def _cmd_extract_claims(args: argparse.Namespace) -> int:
                 },
             )
             report = apply_extract_batch(kernel, batch, artifact_store=artifacts)
-    except (ValidationError, TransportError) as exc:
+    except (TransportError, ValueError) as exc:
+        # ValidationError and a bad LlmConfig are both ValueErrors.
         print(f"extract-claims: {exc}", file=sys.stderr)
         return 1
     model = raw.model or config.model
