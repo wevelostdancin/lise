@@ -469,6 +469,7 @@ def resolve_entity(
     A CURIE owns its node; a name may point at one node, or at several, in which
     case the candidates are returned for a human rather than guessed at.
     """
+    entity_type = entity_type.casefold()
     if entity_type not in ENTITY_TYPES:
         raise ValidationError(
             f"unknown entity type {entity_type!r}: expected one of {sorted(ENTITY_TYPES)}"
@@ -649,6 +650,11 @@ def link_mention(
         raise ValidationError(
             f"unknown resolve_method {resolve_method!r}: expected one of {sorted(RESOLVE_METHODS)}"
         )
+    if isinstance(confidence, bool) or not isinstance(confidence, (int, float)):
+        raise ValidationError(f"confidence {confidence!r} must be a number in 0.0..1.0")
+    value = float(confidence)
+    if not 0.0 <= value <= 1.0:
+        raise ValidationError(f"confidence {confidence!r} is outside 0.0..1.0")
     corpus = _corpus(store)
     with store.write_transaction():
         entity = corpus.get(entity_id)
@@ -671,7 +677,7 @@ def link_mention(
             REL_CLAIM_ENTITY,
             justification=reason,
             source=paper_id,
-            confidence=confidence,
+            confidence=value,
             reviewer_id=reviewer,
             run_id=run_id,
             resolve_method=resolve_method,
@@ -689,7 +695,7 @@ def link_mention(
         "relation": REL_CLAIM_ENTITY,
         "resolve_method": resolve_method,
         "justification": reason,
-        "confidence": confidence,
+        "confidence": value,
         "reviewer": reviewer,
     }
 

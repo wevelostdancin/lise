@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
 import pytest
 
-from lise.kernel import SqliteKernel
+from lise.kernel import DuplicateKeyError, SqliteKernel
 from lise.models import Claim, EntityNode, Paper, ValidationError, canonical_payload
 from lise.service import (
     EntityConflictError,
@@ -220,3 +223,49 @@ def test_topic_summaries_count_entities(kernel: SqliteKernel) -> None:
     attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1", topic_id=topic.id)
     (row,) = [row for row in list_topics(kernel) if row["id"] == topic.id]
     assert row["entities"] == 1
+
+
+def test_resolve_entity_casefolds_the_type_like_attach_entity(kernel: SqliteKernel) -> None:
+    node, _ = attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
+    assert resolve_entity(kernel, entity_type="GENE", label="TP53") == EntityResolution(
+        node, "label", ()
+    )
+
+
+def test_link_mention_refuses_a_non_numeric_confidence(kernel: SqliteKernel) -> None:
+    _, claim_id = _claim_and_hypothesis(kernel)
+    node, _ = attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
+    with pytest.raises(ValidationError, match="confidence"):
+        link_mention(
+            kernel, claim_id, node, resolve_method="label", confidence="1.0", session_id="s1"
+        )
+
+
+def test_attach_entity_recovers_from_a_resolution_race(
+    kernel: SqliteKernel, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    corpus = kernel.corpus()
+    original = corpus.add_entity
+    calls = 0
+
+    def racer(kind: str, payload: Mapping[str, Any], **kwargs: Any) -> str:
+        nonlocal calls
+        calls += 1
+        # The competing writer stored the node without our alias; it is durable
+        # before the error, so the recovery branch can re-resolve it for real.
+        slim = {key: value for key, value in payload.items() if key != "aliases"}
+        node = original(kind, slim, **kwargs)
+        with kernel.locked() as conn:
+            conn.commit()
+        raise DuplicateKeyError(f"entity {node} already exists")
+
+    monkeypatch.setattr(corpus, "add_entity", racer)
+    node, method = attach_entity(
+        kernel, EntityNode(type="gene", label="TP53", aliases=("p53",)), session_id="s1"
+    )
+    monkeypatch.setattr(corpus, "add_entity", original)
+
+    assert calls == 1
+    assert method == "label"
+    assert SqliteCorpusStore(kernel).names_of_entity(node) == ["p53", "tp53"]
+    assert SqliteCorpusStore(kernel).count(kind="entity") == 1
