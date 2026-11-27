@@ -759,6 +759,7 @@ def expire_edges_of(
                 confidence=edge.confidence,
                 reviewer_id=edge.reviewer_id,
                 resolve_method=edge.resolve_method,
+                run_id=run_id,
                 valid_from=edge.valid_from,
                 valid_to=valid_to,
             )

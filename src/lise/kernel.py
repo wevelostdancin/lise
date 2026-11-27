@@ -321,7 +321,8 @@ SELECT l.src_id, l.dst_id, l.rel, l.version, l.confidence, l.reviewer_id,
          (SELECT p.published_at FROM corpus_links AS co
             JOIN corpus_entities AS p ON p.id = co.dst_id
           WHERE co.src_id = l.src_id AND co.rel = 'claim_of'
-            AND p.published_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+            AND p.published_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+          ORDER BY co.version DESC LIMIT 1),
          CASE WHEN l.rel = 'claim_of'
               THEN (SELECT p.published_at FROM corpus_entities AS p
                      WHERE p.id = l.src_id
