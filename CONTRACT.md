@@ -1,6 +1,6 @@
 # CONTRACT.md — публичный контракт Lise
 
-Версия контракта: **0.11.0** (совпадает с `lise.__version__`).
+Версия контракта: **0.13.0** (совпадает с `lise.__version__`).
 Версия схемы БД: **5** (`lise.kernel.SCHEMA_VERSION`).
 
 Lise — независимый open-source пакет: типизированная память исследовательского
@@ -25,12 +25,15 @@ EntityKind = Literal["paper", "claim", "method", "hypothesis", "entity"]
 MAX_PAYLOAD_BYTES = 4096
 MAX_QUOTE_CHARS = 2000
 MAX_ABSTRACT_CHARS = 3000
-SOURCE_KINDS: frozenset[str]
+SOURCE_KINDS: frozenset[str]   # pubmed, europepmc, openalex, crossref, biorxiv,
+                               # medrxiv, unpaywall, arxiv, manual, local_file
 ALLOWED_USE: frozenset[str]
 HYPOTHESIS_STATUSES: frozenset[str]  # open, supported, refuted, blocked
 EVIDENCE_RELATIONS: frozenset[str]   # supports, refutes, neutral
-IDENTIFIER_SCHEMES: tuple[str, ...]  # pmid, pmcid, doi, openalex_id, arxiv
-IDENTIFIER_FIELDS: dict[str, str]   # scheme -> payload field; arxiv -> arxiv_id
+IDENTIFIER_SCHEMES: tuple[str, ...]  # pmid, pmcid, doi, openalex_id, arxiv, local
+IDENTIFIER_FIELDS: dict[str, str]   # scheme -> payload field; arxiv -> arxiv_id,
+                                    # local -> local_id
+LOCAL_ID_PATTERN: re.Pattern[str]   # [a-z0-9][a-z0-9._-]{0,63}
 LINEAGE_FIELDS: tuple[str, ...]      # agent, model, prompt_version, tool, query, run_id
 FACET_KEYS: frozenset[str]           # system, intervention, outcome, direction,
                                      # study_type, sample_size
@@ -78,6 +81,7 @@ class Paper:
     artifact_uri: str = ""
     lineage: Lineage | None = None
     arxiv_id: str | None = None
+    local_id: str | None = None
     artifact_map_sha256: str | None = None
 
 @dataclass(frozen=True)
@@ -149,8 +153,12 @@ def canonical_entity_names(payload: Mapping[str, Any]) -> tuple[str, ...]: ...
 Правила моделей:
 
 - paper называет хотя бы один идентификатор: `pmid`, `pmcid`, `doi`,
-  `openalex_id` или `arxiv_id`; отозванная статья обязана назвать
+  `openalex_id`, `arxiv_id` или `local_id`; отозванная статья обязана назвать
   `retraction_checked_at`;
+- `local_id` — ручной идентификатор статьи без DOI/PMID: короткий slug по
+  `LOCAL_ID_PATTERN`, приводится к нижнему регистру, префикс `local:` снимается.
+  Локальная статья, у которой нет внешнего идентификатора, обязана объявить
+  `artifact_sha256`: текст — единственное доказательство, что она существует;
 - идентификаторы нормализуются при сохранении: DOI приводится к нижнему
   регистру и теряет префикс `doi:`/`https://doi.org/`; PMCID получает префикс
   `PMC`; OpenAlex id теряет URL и переводится в верхний регистр;
@@ -507,6 +515,16 @@ def citecheck(store, hypothesis_id: str, *,
               artifact_store: ArtifactStore | None = None,
               require_artifact: bool = False,
               require_edge_provenance: bool = False) -> CiteCheck: ...
+CITATION_OUTCOMES: tuple[str, ...]  # verified, unknown_paper, retracted_paper,
+                                    # token_mismatch, offset_mismatch,
+                                    # no_artifact_declared, artifact_unchecked,
+                                    # artifact_missing, artifact_digest_mismatch
+def citation_outcome(claim: CorpusEntity, paper: CorpusEntity | None, *,
+                     label: str = "claim",
+                     artifact_store: ArtifactStore | None = None,
+                     require_artifact: bool = False,
+                     text_cache: MutableMapping[str, tuple[str, str] | None] | None = None,
+                     ) -> tuple[str, tuple[str, ...]]: ...
 def list_entities(store, *, session_id: str | None = None,
                   topic_id: str | None = None, kind: str | None = None,
                   limit: int = 50, offset: int = 0,
@@ -535,6 +553,10 @@ class CiteCheck:
 - сущность, связи и аудит фиксируются одной транзакцией;
 - `attach_paper` с `artifact_text` кладёт текст в хранилище, регистрирует
   артефакт в кернеле и привязывает digest и URI к статье;
+- локальная статья (только `local_id`, без внешнего идентификатора) не меняет
+  текст: повторный `attach_paper` с другим `artifact_text` — отказ до записи
+  артефакта, а не тихая подмена; у внешней статьи по-прежнему побеждает первый
+  артефакт;
 - `attach_paper(..., artifact_map=...)` требует `artifact_text` и хранилище:
   карта сериализуется канонически (sort_keys, компактный JSON), кладётся
   отдельным артефактом и её digest пишется в `artifact_map_sha256`; карта без
@@ -547,6 +569,13 @@ class CiteCheck:
   `None`, если статья артефакта не объявила. Статья с digest без стора,
   отсутствующий артефакт и несовпадение digest — отказ. Этот же текст видят
   `_verify_claim`, `citecheck` и построитель промпта в `lise.extractor`;
+- `citation_outcome` — один вердикт на одну цитату: (код исхода, все причины).
+  Код — первый отказ в порядке `unknown_paper`, `retracted_paper`,
+  `token_mismatch`, `offset_mismatch`, `no_artifact_declared`,
+  `artifact_unchecked`, `artifact_missing`, `artifact_digest_mismatch`; причины
+  копятся в том же порядке. Им пользуются и `citecheck` (`label="evidence"`), и
+  `lise.eval.citation_fidelity`, поэтому проверка гипотезы и проверка eval не
+  расходятся; `text_cache` читает и хеширует артефакт один раз на прогон;
 - `attach_paper` возвращает существующий id, если статья уже известна по любому
   каноническому идентификатору; гонка двух вставок разрешается уникальным
   индексом, проигравший получает id победителя;
@@ -712,6 +741,7 @@ class ExtractBatch:
     topic_id: str | None = None
     run_id: str | None = None
     lineage: Lineage | None = None
+    def as_dict(self) -> dict[str, Any]: ...  # батч версии 1, читается parse_extract_batch
 
 @dataclass(frozen=True)
 class BatchReport:
@@ -987,9 +1017,11 @@ class GoldenCase:
     claims: tuple[GoldenClaim, ...]
 
 def load_golden(path: Path) -> tuple[GoldenCase, ...]: ...
-def score_case(case: GoldenCase, produced: Sequence[Mapping[str, Any]]) -> dict[str, Any]: ...
+def score_case(case: GoldenCase, produced: Sequence[Mapping[str, Any]],
+               *, include_unmatched: bool = False) -> dict[str, Any]: ...
 def score_report(cases: Sequence[GoldenCase],
-                 produced: Mapping[str, Sequence[Mapping[str, Any]]]) -> dict[str, Any]: ...
+                 produced: Mapping[str, Sequence[Mapping[str, Any]]],
+                 *, include_unmatched: bool = False) -> dict[str, Any]: ...
 ```
 
 Формат golden — JSON-объект `{"version": 1, "cases": [...]}`; версия ровно 1,
@@ -1022,6 +1054,67 @@ claim попадает в `claims.missed` и не меняет счётчики 
 Если знаменатель нулевой, соответствующая метрика — `0.0`, а не ошибка; значения
 округляются до четырёх знаков. Один и тот же вход даёт равный отчёт: порядок
 ключей в `facets` отсортирован, порядок кейсов — как в файле.
+
+По умолчанию измеряются только claim'ы, которые произвели обе стороны: пропущенный
+ожидаемый claim не двигает счётчики фасетов, и лишний произведённый тоже. Режим
+`include_unmatched=True` (CLI: `score-facets --coverage`) включает их в счёт:
+фасеты ожидаемого claim'а, который никто не произвёл, идут в `missed`, фасеты
+произведённого claim'а без пары — в `extra`. Без этого режима прогон, вернувший
+один идеальный claim из двадцати, получает F1 = 1.0; арена и любые сравнения
+прогонов обязаны считать с ним.
+
+## lise.eval
+
+Детерминированный офлайновый слой качества: читает строки, уже лежащие в корпусе,
+или батчи на диске; не пишет, не зовёт модель и не ходит в сеть. Каждая доля несёт
+числитель и знаменатель, при нулевом знаменателе `rate == 0.0`.
+
+```python
+ANSWER_STATES: tuple[str, ...] = ("clean", "unchecked", "exposed")
+
+def citation_fidelity(store, claims: Sequence[CorpusEntity], *,
+                      artifact_store: ArtifactStore | None = None) -> dict[str, Any]: ...
+def retraction_free_rate(store, hypotheses: Sequence[CorpusEntity]) -> dict[str, Any]: ...
+def temporal_holdout(store, claims: Sequence[CorpusEntity], *,
+                     cutoff: str) -> dict[str, Any]: ...
+def arena(cases: Sequence[GoldenCase],
+          runs: Mapping[str, Mapping[str, Sequence[Mapping[str, Any]]]],
+          *, meta: Mapping[str, Mapping[str, Any]] | None = None) -> dict[str, Any]: ...
+```
+
+`citation_fidelity` прогоняет каждый claim через тот же вердикт, что `lise check`
+(`lise.service.citation_outcome`), поэтому проверка корпуса и проверка eval не
+расходятся. Отчёт: `claims`, `papers` (уникальные `paper_id`), `verified`
+(`numerator`/`denominator`/`rate`), `outcomes` (все коды `CITATION_OUTCOMES`,
+включая нулевые) и `problems` с `claim_id`, кодом и текстом. Неизвестная статья —
+исход `unknown_paper`, а не исключение; непереданный `artifact_store` —
+`artifact_unchecked`, то есть «не проверено», а не «проверено».
+
+`retraction_free_rate`: «ответ» — гипотеза и её рёбра доказательства. Цитируемая
+статья `clean` только если `is_retracted` ложно **и** `retraction_checked_at`
+непусто; иначе `unchecked` (правило 14: отсутствие проверки — не «чисто»). Любая
+отозванная статья делает ответ `exposed`, и это старше `unchecked`. Отчёт:
+`answers`, `clean`, `unchecked`, `exposed`, `no_evidence` (гипотеза без рёбер —
+не ответ), `share_without_retracted` = (`clean + unchecked`) / `answers`,
+`verified_clean_rate` = `clean / answers`, списки `exposed_answers` и
+`unchecked_answers`. Локальная статья без сетевого идентификатора всегда
+`unchecked`: её отзыв никто не проверял.
+
+`temporal_holdout`: день статьи — `published_day(payload)`; `day < cutoff` —
+`pre_cutoff`, `day >= cutoff` — `post_cutoff` (день cutoff уже утечка), нет
+дня — `undated`, и такая статья никогда не считается pre. `leakage` — доля
+claim'ов, цитирующих post-cutoff статьи (одна поздняя статья, процитированная
+дважды, течёт дважды). `cutoff` не в формате `YYYY-MM-DD` — `ValidationError`.
+
+`arena` сравнивает прогоны на golden set: `runs[name][case_name]` — произведённые
+claim'ы. Каждый прогон считается в coverage-режиме
+(`score_report(..., include_unmatched=True)`), поэтому один идеальный claim из
+двадцати не даёт F1 = 1.0. `runs` держит micro-F1 по фасетам, F1 каждого фасета,
+счётчики claim'ов и `missing_cases`; `pairs` — по каждой паре: F1 по фасетам, по
+кейсам и micro с `winner` и `delta`; ничья при `abs(diff) <= 1e-4`. Обмен A и B
+зеркалит отчёт (победы меняются местами, `delta` меняет знак), A против A — все
+ничьи. Неизвестное имя кейса — `ValidationError`; отсутствующий кейс считается
+пустой продукцией и попадает в `missing_cases`.
 
 ## lise.topics
 
@@ -1059,12 +1152,12 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 ## lise.cli
 
 Команда `lise` (entry point `lise.cli:main`): `init`, `topics`, `list`,
-`show`, `bibtex`, `audit`, `check`, `contradictions`, `score-facets`, `extract`,
-`extract-claims`, `mentions`,
+`show`, `bibtex`, `audit`, `check`, `contradictions`, `score-facets`, `eval`,
+`extract`, `extract-claims`, `mentions`,
 `ingest`, `refresh`, `cache`, `sources`.
-У всех, кроме `sources` и `score-facets`, обязателен `--db`; у `cache` допустим
-`--cache` вместо `--db`. Читают БД `topics`, `list`, `show`, `bibtex`, `audit`, `check`,
-`contradictions`;
+У всех, кроме `sources`, `score-facets` и `eval arena`, обязателен `--db`; у `cache`
+допустим `--cache` вместо `--db`. Читают БД `topics`, `list`, `show`, `bibtex`, `audit`,
+`check`, `contradictions`, `eval corpus`;
 пишут — `init` (схема), `extract` (батч claim/entity/mention),
 `extract-claims` (вызов модели + батч + манифест рана), `mentions`
 (детерминированные рёбра `mentions`), `ingest` (сеть + корпус), `refresh`
@@ -1083,17 +1176,35 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 `contradictions --hypothesis ID` печатает матрицу `lise.resolve` как JSON
 (`ensure_ascii=False`, `indent=2`, `sort_keys=True`) и возвращает 1 с
 `contradictions: ...` в stderr для неизвестного id или id не-hypothesis.
-`score-facets --golden PATH --case NAME --batch PATH` не трогает корпус:
+`score-facets --golden PATH --case NAME --batch PATH [--coverage]` не трогает корпус:
 загружает golden, находит кейс по имени (неизвестное имя — `score-facets: ...`
 в stderr и код 1), читает батч через `lise.extract.load_extract_batch`, считает
-`score_case(case, batch.claims)` и печатает JSON-отчёт с теми же опциями
-`json.dumps`; любая `ValidationError` даёт `score-facets: ...` в stderr и код 1.
+`score_case(case, batch.claims, include_unmatched=args.coverage)` и печатает
+JSON-отчёт с теми же опциями `json.dumps`; любая `ValidationError` даёт
+`score-facets: ...` в stderr и код 1. Без `--coverage` действует режим v0.11:
+измеряются только claim'ы, которые произвели обе стороны.
 
-`ingest` принимает повторяемый `--id` (doi:/pmid:/pmcid:/openalex_id:/arxiv:),
-`--session`, `--topic`, `--source`, `--cache`, `--artifacts`, `--mailto`,
-`--no-full-text`, `--no-retraction-check`, `--allow-non-commercial`,
-`--enrich-known`, `--json`; код возврата 1, если хотя бы один item — `error`.
-Пути по умолчанию: кэш `<db>.http-cache.db`, артефакты `<db>.artifacts/`.
+`eval corpus --db DB (--session S | --topic T) [--artifacts DIR] [--cutoff DATE]`
+печатает JSON `{mode, scope, fidelity, retraction, temporal}`; без `--cutoff`
+секция `temporal` равна `null`. `eval arena --golden PATH --a DIR [--b DIR]`
+читает `*.json` батчи из каталогов (имя кейса — имя файла без расширения) и
+печатает отчёт арены. Обе команды печатают только JSON, без `--json`; любая
+`ValidationError` даёт `eval: ...` в stderr и код 1, отсутствующий или
+противоречивый флаг — код 2.
+
+`ingest` принимает повторяемый `--id` (doi:/pmid:/pmcid:/openalex_id:/arxiv:/
+local:), `--session`, `--topic`, `--source`, `--cache`, `--artifacts`,
+`--mailto`, `--no-full-text`, `--no-retraction-check`,
+`--allow-non-commercial`, `--enrich-known`, `--json`; код возврата 1, если хотя
+бы один item — `error`. Пути по умолчанию: кэш `<db>.http-cache.db`, артефакты
+`<db>.artifacts/`.
+
+`ingest --file PATH --id local:SLUG --title T --author A [--author A2] --year Y
+[--license L] [--published-at D]` импортирует локальный UTF-8 текст без сети:
+ровно один `--id` схемы `local`, обязательные `--title`/`--author`/`--year`,
+несовместимость с `--source`, `--enrich-known` и `--no-full-text` (код 2 и
+`ingest: ...` в stderr), `--id local:...` без `--file` — тоже код 2. Клиент
+сети в этом режиме не создаётся; нечитаемый файл — код 1.
 `refresh` принимает `--session`, `--max-age-days`, `--limit`, `--cache`,
 `--artifacts`, `--mailto`, `--json`.
 `cache` принимает `--cache`/`--db`, `--purge-expired`, `--json`.
@@ -1105,8 +1216,11 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 необязательный `--run-id` и печатает `MentionReport` как JSON.
 
 `extract-claims` принимает обязательные `--paper` и `--session`, а также
-`--topic`, `--run-id`, `--artifacts DIR`, `--cache PATH`, `--model`,
-`--base-url` и `--offline`. Модель берётся из `--model` или `LISE_LLM_MODEL`
+`--topic`, `--run-id`, `--artifacts DIR`, `--out PATH`, `--cache PATH`,
+`--model`, `--base-url` и `--offline`. `--out` пишет скомпилированный батч
+(`batch.as_dict()`, тот же JSON-формат версии 1) до его применения, поэтому
+прогон можно воспроизвести и оценить через `score-facets`/`eval arena`; ошибка
+записи — `extract-claims: ...` и код 1. Модель берётся из `--model` или `LISE_LLM_MODEL`
 (без неё — отказ), адрес — из `--base-url`, `LISE_LLM_BASE_URL` или
 `DEFAULT_BASE_URL`, ключ — из `LISE_LLM_API_KEY`; кэш по умолчанию
 `<db>.llm-cache.db`. Команда строит промпт по проверенному тексту статьи
@@ -1119,7 +1233,7 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 cached, claims, mentions_written, mentions_existing}`. `ValidationError` и
 `TransportError` дают `extract-claims: ...` в stderr и код возврата 1.
 
-Версия пакета: `lise.__version__ == "0.11.0"`. Runtime-зависимостей нет.
+Версия пакета: `lise.__version__ == "0.13.0"`. Runtime-зависимостей нет.
 
 ## lise.ingest — детерминированный ввод (L0)
 
@@ -1228,7 +1342,8 @@ class HttpCache:
 ### lise.ingest.records
 
 ```python
-SOURCE_ID_SCHEMES = ("doi", "pmid", "pmcid", "openalex_id", "arxiv")
+SOURCE_ID_SCHEMES = ("doi", "pmid", "pmcid", "openalex_id", "arxiv", "local")
+NETWORK_ID_SCHEMES: tuple[str, ...]   # SOURCE_ID_SCHEMES without "local"
 class SourceId: scheme, value
     @property key -> str          # "doi:10.1000/x"
 def parse_source_id(text: str) -> SourceId
@@ -1247,7 +1362,10 @@ class SourceRecord: source, source_id, title, authors, year, abstract, doi, pmid
 Правила записей:
 
 - `SourceId` нормализует значение своим нормализатором; неизвестная схема —
-  ValueError; `parse_source_id` угадывает схему только по однозначной форме;
+  ValueError; `parse_source_id` угадывает схему только по однозначной форме:
+  `local:` требует явного префикса, голый slug схемой не считается;
+- `local` — схема без сети: адаптеры объявляют `NETWORK_ID_SCHEMES` и такой
+  идентификатор не резолвят; текст приходит из файла, а не из источника;
 - `paper()` отказывает записи без названия, автора, года и внешнего
   идентификатора: такая запись не доказательство;
 - флаг отзыва источника не переносится в Paper: `is_retracted` и
@@ -1408,7 +1526,9 @@ class RetractionWatcher:
   артефакт честно говорит, чем вердикт подтверждён; чистая статья не стоит
   запроса Crossref, цена — отзыв, известный только Crossref, для статьи,
   которую батч-источник назвал чистой, не увиден;
-- `recheck` берёт только статьи с устаревшей или отсутствующей проверкой.
+- `recheck` берёт только статьи с устаревшей или отсутствующей проверкой, и
+  пропускает статьи без сетевого идентификатора (локальные): у них нет источника,
+  который можно спросить, а вечный «due» вытеснял бы реальные статьи под `--limit`.
 
 ### lise.ingest.pipeline
 
@@ -1417,6 +1537,7 @@ DEFAULT_ROUTES = {"doi": ("openalex", "crossref"), "pmid": ("pubmed", "europepmc
                   "pmcid": ("europepmc", "pubmed"), "openalex_id": ("openalex",),
                   "arxiv": ("arxiv", "openalex")}
 class ParsedFullText: text, offset_map, authors, title, license, published_at
+class LocalText: identifier, text, title, authors, year, license="", published_at=""
 class IngestPolicy: allow_non_commercial=False, full_text=True,
                     retraction_check=True, enrich_known=False
 class IngestItem: source, key, status, paper_id, problem, full_text
@@ -1425,10 +1546,12 @@ class IngestReport: run_id, requested, items, full_texts, retractions,
     def counts(self) -> dict[str, int]: ...
     def as_dict(self) -> dict[str, Any]: ...
 class Ingestor:
-    def __init__(self, store, artifacts, *, client, cache=None, adapters=None,
+    def __init__(self, store, artifacts, *, client=None, cache=None, adapters=None,
                  full_text_parser=None): ...
     def ingest(self, identifiers, *, session_id, topic_id=None, source=None,
                run_id=None, policy=None, now=None) -> IngestReport: ...
+    def ingest_local(self, entries, *, session_id, topic_id=None, run_id=None,
+                     policy=None, now=None) -> IngestReport: ...
 def parse_jats_full_text(raw: bytes) -> ParsedFullText
 ```
 
@@ -1453,12 +1576,25 @@ def parse_jats_full_text(raw: bytes) -> ParsedFullText
   полных текстов и локальные попадания; проверка отзыва пишет свой
   evidence-артефакт и audit, а не freshness-манифест;
 - `Ingestor` не ходит в сеть, если адаптеры переданы явно; это шов для тестов.
+  `client=None` допустим только для `ingest_local`: сетевой `ingest` без клиента —
+  `ValueError` до любого фетча;
+- `ingest_local` не зовёт сеть и не выдумывает метаданные: заголовок, авторы и год
+  приходят от вызывающего. Текст нормализуется, кладётся артефактом, а digest
+  пишется в `artifact_sha256` до `attach_paper`; карта смещений не нужна, потому
+  что сырой текст и есть канонический. Повторный импорт того же `local_id` с тем
+  же текстом — `known`, с другим — `error` (старый артефакт не перезаписывается);
+  неизвестная схема, пустой текст и NC-лицензия без `allow_non_commercial` дают
+  `error`/`skipped`, а не статью;
+- freshness-манифест локального прогона несёт единственный источник `local_file`
+  с digest'ами текстов и `requested == ok`; run-манифест пишет
+  `"tool": "lise.ingest.local"`; проверка отзыва не выполняется, и статья остаётся
+  `unchecked`, а не «чистой»;
 
 ## Правила провенанса (не ослабляются)
 
 1. Claim без `paper_id`, `locator` и `quote_offsets` — отказ.
-2. Paper без идентификатора (`pmid`, `pmcid`, `doi`, `openalex_id`, `arxiv`) —
-   отказ.
+2. Paper без идентификатора (`pmid`, `pmcid`, `doi`, `openalex_id`, `arxiv`,
+   `local`) — отказ.
 3. Claim, указывающий на отозванную статью, — отказ.
 4. Evidence принимает только claim; неизвестный id или неизвестный relation — отказ.
 5. Supported/refuted требуют ребра нужного relation и перепроверки отзыва статьи
@@ -1523,6 +1659,9 @@ def parse_jats_full_text(raw: bytes) -> ParsedFullText
     новая версия с `valid_to`, прежняя остаётся в `link_versions`.
 30. Неизвестный `published_at` даёт `valid_from = NULL`, а не сегодняшнюю дату:
     такое ребро остаётся видимым без `as_of`, но не входит ни в один срез.
+31. Локальная статья без внешнего идентификатора обязана объявить
+    `artifact_sha256`: текст — её единственное доказательство. Повторный импорт
+    другого текста под тем же `local_id` — отказ, а не тихая подмена артефакта.
 
 Каждое правило — отказ операции, а не предупреждение; исключение
 недопустимо без явного изменения контракта.
@@ -1532,9 +1671,12 @@ def parse_jats_full_text(raw: bytes) -> ParsedFullText
 - Канонические идентификаторы: `doi` в нижнем регистре без URL-префиксов,
   `pmid` без префикса `PMID:` (URL PubMed допустим и сводится к номеру),
   `pmcid` с префиксом `PMC` (URL PMC тоже сводится к номеру),
-  `openalex_id` без URL в верхнем регистре, `arxiv` без префикса и версии.
+  `openalex_id` без URL в верхнем регистре, `arxiv` без префикса и версии,
+  `local` — slug в нижнем регистре без префикса `local:`.
 - Ключ идентичности статьи — первый доступный идентификатор в порядке
-  `pmid`, `pmcid`, `doi`, `openalex_id`, `arxiv`.
+  `pmid`, `pmcid`, `doi`, `openalex_id`, `arxiv`, `local`. Внешний
+  идентификатор всегда сильнее ручного: статья с DOI и `local_id` дедуплицируется
+  по DOI.
 - Ключ идентичности claim — `citation_token` плюс отпечаток утверждения
   (`claim.text`, нормализованный регистр и пробелы). Один спан может нести два
   разных факта, и это две claim, а не одна: спан адресует цитату, отпечаток
