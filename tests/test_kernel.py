@@ -11,7 +11,7 @@ from lise.kernel import SCHEMA_VERSION, SchemaError, SqliteKernel
 
 
 def test_fresh_schema_reports_current_version(kernel: SqliteKernel) -> None:
-    assert SCHEMA_VERSION == 3
+    assert SCHEMA_VERSION == 4
     assert kernel.schema_version == SCHEMA_VERSION
     with kernel.locked() as conn:
         tables = {
@@ -173,3 +173,7 @@ def test_reopening_does_not_rebuild_the_search_index(
         monkeypatch.setattr(sqlite3, "connect", real_connect)
 
     assert not any("rebuild" in statement for statement in captured)
+
+
+def test_schema_version_is_four() -> None:
+    assert SCHEMA_VERSION == 4

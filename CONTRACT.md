@@ -1,11 +1,12 @@
 # CONTRACT.md — публичный контракт Lise
 
-Версия контракта: **0.4.0** (совпадает с `lise.__version__`).
-Версия схемы БД: **3** (`lise.kernel.SCHEMA_VERSION`).
+Версия контракта: **0.5.0** (совпадает с `lise.__version__`).
+Версия схемы БД: **4** (`lise.kernel.SCHEMA_VERSION`).
 
 Lise — независимый open-source пакет: типизированная память исследовательского
 корпуса по научной литературе. Корпус хранит статьи, прочитанные из них
-утверждения, методы и гипотезы вместе с доказательством каждого утверждения.
+утверждения, методы, гипотезы и канонические сущности вместе с доказательством
+каждого утверждения.
 Ничто не попадает в корпус без провенанса.
 
 Runtime-зависимостей нет: только стандартная библиотека Python 3.11+.
@@ -20,7 +21,7 @@ Runtime-зависимостей нет: только стандартная б�
 ```python
 from typing import Literal
 
-EntityKind = Literal["paper", "claim", "method", "hypothesis"]
+EntityKind = Literal["paper", "claim", "method", "hypothesis", "entity"]
 MAX_PAYLOAD_BYTES = 4096
 MAX_QUOTE_CHARS = 2000
 MAX_ABSTRACT_CHARS = 3000
@@ -37,6 +38,13 @@ EFFECT_DIRECTIONS: frozenset[str]    # increase, decrease, no_effect, mixed, unc
 STUDY_TYPES: frozenset[str]          # rct, in_vivo, in_vitro, ex_vivo, observational,
                                      # case_report, meta_analysis, review, modeling
 MAX_FACET_CHARS = 200
+ENTITY_TYPES: frozenset[str]         # gene, protein, chemical, disease, phenotype,
+                                     # pathway, cell_type, anatomy, organism, dataset, concept
+RESOLVE_METHODS: frozenset[str]       # curie, label, alias, manual
+MAX_ENTITY_NAME_CHARS = 200
+MAX_ENTITY_ALIASES = 16
+MAX_CURIE_CHARS = 128
+MAX_ENTITY_SOURCE_CHARS = 200
 
 class ValidationError(ValueError): ...
 
@@ -100,6 +108,16 @@ class Hypothesis:
     lineage: Lineage | None = None
 
 @dataclass(frozen=True)
+class EntityNode:
+    type: str
+    label: str
+    curie: str | None = None
+    aliases: tuple[str, ...] = ()
+    source: str = "manual"
+    license: str = ""
+    lineage: Lineage | None = None
+
+@dataclass(frozen=True)
 class CorpusEntity:
     id: str
     kind: str
@@ -114,6 +132,9 @@ def citation_token(paper_id: str, offsets: tuple[int, int], quote: str) -> str: 
 def normalize_identifier(scheme: str, value: str) -> str | None: ...
 def canonical_identifiers(payload: Mapping[str, Any]) -> dict[str, str]: ...
 def identity_key(kind: str, payload: Mapping[str, Any]) -> str | None: ...
+def normalize_entity_name(value: str) -> str: ...
+def normalize_curie(value: str) -> str: ...
+def canonical_entity_names(payload: Mapping[str, Any]) -> tuple[str, ...]: ...
 ```
 
 `canonical_payload` — единственная точка проверки формы, правил провенанса и
@@ -146,6 +167,21 @@ def identity_key(kind: str, payload: Mapping[str, Any]) -> str | None: ...
 - `facets` — закрытые ключи `FACET_KEYS`; `direction` и `study_type` проверяются по
   своим словарям и приводятся к нижнему регистру, остальные значения — свободный
   текст до `MAX_FACET_CHARS`; неизвестный ключ или значение — отказ;
+- entity называет `type` из закрытого словаря `ENTITY_TYPES` (регистр не важен),
+  непустой `label` до `MAX_ENTITY_NAME_CHARS`, до `MAX_ENTITY_ALIASES` алиасов,
+  канонический `curie` и непустой `source` до `MAX_ENTITY_SOURCE_CHARS`;
+  `EntityNode.source` по умолчанию `"manual"`, но в сохранённом payload поле
+  обязательно; `license` — строка до 200 символов;
+- сохранённые `label` и `aliases` держат исходное написание (пробелы по краям
+  обрезаются); для сопоставления имена нормализуются: NFKC, сжатие пробелов,
+  casefold; внутренняя пунктуация сохраняется, поэтому `IL-6` и `IL6` — разные
+  имена. `canonical_entity_names` возвращает нормализованные label и алиасы
+  в этом порядке без дубликатов; алиас, совпавший с label после нормализации,
+  отбрасывается;
+- CURIE нормализуется как `PREFIX:REF`: префикс в верхний регистр, ссылка
+  сохраняется как есть; `https://identifiers.org/` и повторённый префикс
+  отбрасываются; длина не больше `MAX_CURIE_CHARS`, пустой `PREFIX` или `REF` —
+  отказ `ValidationError`;
 - payload одной сущности не больше `MAX_PAYLOAD_BYTES` (4 KiB, UTF-8), lineage
   входит в этот бюджет.
 
@@ -204,7 +240,7 @@ class FileArtifactStore:
 ## lise.kernel
 
 ```python
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 class SchemaError(RuntimeError): ...
 
@@ -250,7 +286,13 @@ class SqliteKernel:
 в одной транзакции, с обратным заполнением `dedupe_key` и `paper_identifiers` и
 без удаления строк. Версия 3 пересобирает `corpus_links` в append-only таблицу,
 где старые рёбра становятся версией 1, и добавляет `corpus_entities.published_at`
-с обратным заполнением из payload. Повторная инициализация текущей схемы не
+с обратным заполнением из payload. Версия 4 добавляет sidecar-таблицу
+`corpus_entity_names(type, name, node_id, created_at)` с первичным ключом
+`(type, name)` и индексом по `node_id`, три колонки `corpus_links` —
+`justification`, `source`, `resolve_method` — и BEFORE INSERT-триггер
+`corpus_links_require_provenance`: ребро без непустых `justification` и `source`
+отвергается. Строки v3 остаются с NULL-провенансом: миграция метаданная, без
+пересборки таблицы и без бэкфилла. Повторная инициализация текущей схемы не
 меняет результат.
 
 ## lise.store
@@ -265,6 +307,9 @@ class Link:
     created_at: str
     version: int = 1
     run_id: str | None = None
+    justification: str | None = None
+    source: str | None = None
+    resolve_method: str | None = None
 
 class CorpusStore(Protocol):
     def add_entity(self, kind: EntityKind, payload: Mapping[str, Any], *,
@@ -272,8 +317,10 @@ class CorpusStore(Protocol):
                    dedupe_key: str | None = None,
                    run_id: str | None = None) -> str: ...
     def link(self, src_id: str, dst_id: str, rel: str, *,
+             justification: str, source: str,
              confidence: float = 1.0, reviewer_id: str = "agent",
-             run_id: str | None = None) -> None: ...
+             run_id: str | None = None,
+             resolve_method: str | None = None) -> None: ...
     def get(self, entity_id: str) -> CorpusEntity | None: ...
     def get_many(self, entity_ids: Sequence[str]) -> dict[str, CorpusEntity]: ...
     def update_payload(self, entity_id: str, payload: Mapping[str, Any]) -> None: ...
@@ -296,6 +343,9 @@ class CorpusStore(Protocol):
     def index_identifiers(self, paper_id: str, identifiers: Mapping[str, str]) -> None: ...
     def identifiers_of(self, paper_id: str) -> dict[str, str]: ...
     def resolve_paper(self, identifiers: Mapping[str, str]) -> str | None: ...
+    def find_entities_by_names(self, entity_type: str,
+                               names: Sequence[str]) -> dict[str, str]: ...
+    def names_of_entity(self, node_id: str) -> list[str]: ...
     def add_hypothesis_version(self, hypothesis_id: str, *, version: int,
                                status: str, note: str | None,
                                evidence_count: int, actor: str,
@@ -334,13 +384,28 @@ class SqliteCorpusStore:
   иначе счётчики `list_topics`, выдача `list_entities` и экспорт BibTeX расходятся;
 - дубликат идентичности поднимает доменную `DuplicateKeyError`, а не исключение
   драйвера: сервисный слой не знает, SQLite под ним или Postgres;
-- `update_payload` допускает только paper и hypothesis: claim и method
-  append-only, правка цитаты на месте обошла бы проверку артефакта;
-- ребро append-only и версионируется: повторный `link` с теми же
-  `confidence`/`reviewer_id`/`run_id` ничего не пишет, любое другое состояние
-  добавляет версию + 1; `links_of`/`links_to` отдают только последнюю версию
-  каждого ребра, `link_versions` — всю историю; `UPDATE`/`DELETE` по
-  `corpus_links` отвергаются триггерами БД, а не соглашением;
+- `update_payload` допускает paper, hypothesis и entity: claim и method
+  append-only, правка цитаты на месте обошла бы проверку артефакта; для entity
+  пересчитывается `dedupe_key` (в том числе сброс в NULL, если CURIE исчез),
+  а индекс имён перестраивается заново;
+- ребро append-only и версионируется: повторный `link` с тем же состоянием —
+  `confidence`/`reviewer_id`/`run_id`/`justification`/`source`/
+  `resolve_method` — ничего не пишет, любое другое состояние добавляет версию
+  + 1; `links_of`/`links_to` отдают только последнюю версию каждого ребра,
+  `link_versions` — всю историю; `UPDATE`/`DELETE` по `corpus_links` отвергаются
+  триггерами БД, а не соглашением;
+- `justification` и `source` в `link` обязательны (keyword-only): оба
+  обрезаются и должны быть непустыми, иначе `ValidationError`; лимиты — 2000 и
+  200 символов соответственно. Пустое ребро не может попасть в БД даже
+  в обход стора: триггер `corpus_links_require_provenance` отвергает вставку;
+- `add_entity` для `entity` индексирует нормализованные label и алиасы в
+  `corpus_entity_names`; имя, уже принадлежащее другому узлу того же `type`,
+  поднимает `DuplicateKeyError` с id владельца. При `update_payload` тот же
+  конфликт превращается в `ValidationError`, тоже называющую владельца;
+- `find_entities_by_names(entity_type, names)` ищет по уже нормализованным
+  именам и возвращает только найденные пары `name -> node_id` (имя без
+  нормализации не совпадёт); `names_of_entity(node_id)` отдаёт нормализованные
+  имена узла в отсортированном порядке.
 - `dedupe_key` уникален частичным индексом: повторная вставка той же
   идентичности поднимает `sqlite3.IntegrityError`, а не создаёт дубликат;
 - `resolve_paper` ищет статью по любому из переданных канонических
@@ -353,7 +418,18 @@ class SqliteCorpusStore:
 
 ```python
 REL_CLAIM_PAPER = "claim_of"
+REL_CLAIM_ENTITY = "mentions"
 CLOSING_STATUSES = frozenset({"supported", "refuted"})
+
+class EntityConflictError(ValidationError):
+    candidates: tuple[str, ...]
+    def __init__(self, message: str, candidates: tuple[str, ...]) -> None: ...
+
+@dataclass(frozen=True)
+class EntityResolution:
+    entity_id: str | None
+    method: str | None
+    candidates: tuple[str, ...]
 
 def attach_paper(store, paper: Paper, *, session_id: str,
                  topic_id: str | None = None, audit: str = "",
@@ -377,8 +453,21 @@ def create_hypothesis(store, text: str, *, session_id: str,
                       run_id: str | None = None) -> str: ...
 def add_evidence(store, hypothesis_id: str, claim_id: str, *,
                  relation: str = "supports", confidence: float = 1.0,
-                 reviewer: str = "agent", session_id: str,
+                 reviewer: str = "agent", justification: str,
+                 session_id: str,
                  audit: str = "", run_id: str | None = None) -> dict[str, Any]: ...
+def resolve_entity(store, *, entity_type: str, label: str,
+                   curie: str | None = None,
+                   aliases: Sequence[str] = ()) -> EntityResolution: ...
+def attach_entity(store, entity: EntityNode, *, session_id: str,
+                  topic_id: str | None = None, audit: str = "",
+                  lineage: Lineage | None = None,
+                  run_id: str | None = None) -> tuple[str, str]: ...
+def link_mention(store, claim_id: str, entity_id: str, *,
+                 resolve_method: str, justification: str | None = None,
+                 confidence: float = 1.0, reviewer: str = "agent",
+                 session_id: str, audit: str = "",
+                 run_id: str | None = None) -> dict[str, Any]: ...
 def update_hypothesis(store, hypothesis_id: str, *, status: str,
                       note: str | None = None, blocked_reason: str | None = None,
                       session_id: str, actor: str = "agent",
@@ -387,7 +476,8 @@ def hypothesis_history(store, hypothesis_id: str) -> list[dict[str, Any]]: ...
 def evidence_of(store, hypothesis_id: str) -> list[dict[str, Any]]: ...
 def citecheck(store, hypothesis_id: str, *,
               artifact_store: ArtifactStore | None = None,
-              require_artifact: bool = False) -> CiteCheck: ...
+              require_artifact: bool = False,
+              require_edge_provenance: bool = False) -> CiteCheck: ...
 def list_entities(store, *, session_id: str | None = None,
                   topic_id: str | None = None, kind: str | None = None,
                   limit: int = 50, offset: int = 0,
@@ -453,7 +543,45 @@ class CiteCheck:
   подменённый в обход записи токен — проблема, а не совпадение;
 - `update_payload` держит идентичность в согласии с payload: пересчитывает
   `dedupe_key`, удаляет исчезнувшие идентификаторы и отказывает, если новый
-  идентификатор уже принадлежит другой статье.
+  идентификатор уже принадлежит другой статье;
+- `resolve_entity` ничего не пишет и даёт один детерминированный ответ. Тип
+  нормализуется регистром, имена — `normalize_entity_name`, CURIE —
+  `normalize_curie`; неизвестный `entity_type` — `ValidationError`. Семь
+  случаев:
+
+  | CURIE | имена | `EntityResolution` |
+  |---|---|---|
+  | известен | имена не указывают на другие узлы (совпадений может не быть) | `(узел, "curie", ())` |
+  | известен | хотя бы одно имя указывает на другой узел | `(None, None, sorted(все владельцы))` — конфликт |
+  | новый | имя уже принадлежит узлу | `(None, None, sorted(владельцы))` — конфликт: новый CURIE не захватывает узел, известный только по имени |
+  | новый | совпадений по именам нет | `(None, None, ())` — новый узел |
+  | отсутствует | ровно один владелец | `(узел, "label", ())`, если нормализованный label совпадает с сохранённым, иначе `(узел, "alias", ())` |
+  | отсутствует | совпадений нет | `(None, None, ())` — новый узел |
+  | отсутствует | владельцев несколько | `(None, None, sorted(владельцы))` — конфликт |
+
+  Конфликт — `EntityConflictError` с `candidates`; решение принимает человек,
+  а не эвристика;
+- `attach_entity` переиспользует найденный узел и возвращает `(entity_id,
+  method)` (`curie`, `label` или `alias`). При совпадении только по алиасу,
+  но с новым label, он поднимает `EntityConflictError((node_id,))`: чужой
+  алиас не может молча переименовать узел. Гейт снимается человеком через
+  `update_payload`, который переиндексирует имена и сбрасывает устаревший
+  `dedupe_key`. Дозаполнение узла не перезаписывает уже заполненные `source`,
+  `license` и `lineage`;
+- `link_mention` принимает `resolve_method` только из `RESOLVE_METHODS`,
+  цель обязана быть entity, источник — claim. `justification` по умолчанию —
+  дословная `quote` claim, `source` выводится из `paper_id` claim и не
+  принимается от вызывающего: упоминание не может сослаться на чужую статью.
+  Повтор того же ребра — no-op, изменение обоснования или способа резолва
+  добавляет версию. Связь пишется с relation `mentions`;
+- `add_evidence(..., justification=...)` обязателен и не может быть пустым;
+  `source` ребра выводится из статьи, на которую ссылается claim. `evidence_of`
+  отдаёт по строке на текущую версию ребра, включая `justification`, `source`,
+  `resolve_method`, `version` и `run_id`;
+- `citecheck(..., require_edge_provenance=True)` дополнительно помечает рёбра
+  без `justification` или `source`; несовпадение `source` ребра и статьи claim
+  — проблема и в мягком режиме. По умолчанию проверка остаётся читаемой на
+  мигрированных корпусах, где старые рёбра несут NULL-провенанс.
 
 ## lise.topics
 
@@ -500,9 +628,12 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 `list` принимает `--topic`, `--session`, `--kind`, `--limit`, `--published-before`
 и один из `--offset`/`--before-id`: вторым флагом листают по курсору, не
 пересчитывая префикс.
+`lise list --kind entity` печатает в строке `label` сущности; `lise topics`
+показывает счётчик `entities=N` (для ненулевого счётчика).
 `check` печатает JSON-отчёт `citecheck` и возвращает 0 или 1; с `--artifacts DIR`
 цитаты проверяются по файловому хранилищу артефактов, а `--require-artifacts`
-включает строгий режим.
+включает строгий режим. `--require-edge-provenance` дополнительно требует
+обоснование и источник у каждого ребра доказательства.
 
 `ingest` принимает повторяемый `--id` (doi:/pmid:/pmcid:/openalex_id:/arxiv:),
 `--session`, `--topic`, `--source`, `--cache`, `--artifacts`, `--mailto`,
@@ -514,7 +645,7 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 `cache` принимает `--cache`/`--db`, `--purge-expired`, `--json`.
 `sources` печатает реестр адаптеров и политики хостов, `--json` — машиночитаемо.
 
-Версия пакета: `lise.__version__ == "0.4.0"`. Runtime-зависимостей нет.
+Версия пакета: `lise.__version__ == "0.5.0"`. Runtime-зависимостей нет.
 
 ## lise.ingest — детерминированный ввод (L0)
 
@@ -886,6 +1017,22 @@ def parse_jats_full_text(raw: bytes) -> ParsedFullText
     без явного `allow_non_commercial`; `unknown` не считается open.
 19. Инжест идемпотентен: известная статья не перезаписывается и повторно не
     фетчится (кроме `enrich_known`); ошибка одного item не отменяет остальные.
+20. Каждое новое ребро `corpus_links` несёт непустые `justification` и `source`:
+    триггер `corpus_links_require_provenance` отвергает вставку без них,
+    пустой текст обоснования — отказ, а не предупреждение.
+21. Изменённые `justification`, `source` или `resolve_method` — новое состояние
+    того же ребра: `link` добавляет версию + 1, прежняя запись остаётся в
+    `link_versions`.
+22. Унаследованные от v3 строки с NULL-провенансом остаются видимыми, но
+    никогда не считаются обоснованными: `citecheck(...,
+    require_edge_provenance=True)` помечает такие рёбра; мягкий режим по
+    умолчанию лишь сохраняет читаемость старых корпусов.
+23. Неоднозначное имя или несовпадение CURIE и имени — `EntityConflictError`
+    со списком `candidates`; решение принимает человек через `update_payload`,
+    а не эвристика резолва.
+24. `valid_from`/`valid_to` намеренно отсутствуют в схеме v4: гранулярность
+    (дата публикации, срок действия утверждения или время инжеста) ещё не
+    выбрана; колонки появятся отдельным решением в v5.
 
 Каждое правило — отказ операции, а не предупреждение; исключение
 недопустимо без явного изменения контракта.
@@ -905,6 +1052,14 @@ def parse_jats_full_text(raw: bytes) -> ParsedFullText
   дедуплицируются.
 - `paper_identifiers` хранит все идентификаторы статьи: статья находится по
   любому из них, даже если ключом стала другая схема.
+- Ключ идентичности entity — только CURIE: `entity:{type}:{curie}`, где тип
+  приведён к нижнему регистру, а CURIE нормализован. Имя (label или алиас)
+  не даёт автоматической идентичности: два разных CURIE с одним label — два
+  узла, а один CURIE с новым label — тот же узел;
+- нормализованные имена уникальны в пределах `type`: таблица
+  `corpus_entity_names` имеет первичный ключ `(type, name)`. Одно и то же
+  имя под разными `type` остаётся двумя узлами; сохранённые написания в
+  payload не меняются;
 - Строки, созданные до схемы v2, получают ключи при миграции; при дубликатах
   ключ достаётся первой строке, остальные остаются без ключа до ручного
   слияния — ничего не удаляется автоматически.
@@ -923,14 +1078,18 @@ def parse_jats_full_text(raw: bytes) -> ParsedFullText
 
 ## Миграция схемы
 
-- `SCHEMA_VERSION = 3`; версия хранится в `schema_meta`.
+- `SCHEMA_VERSION = 4`; версия хранится в `schema_meta`.
 - База версии 1 открывается и мигрирует на месте: добавляются `dedupe_key`,
   `run_id`, `paper_identifiers`, `corpus_artifacts`, `corpus_runs` и колонки
   `run_id` в `audit` и `corpus_hypothesis_versions`.
 - База версии 2 мигрирует до 3 тем же путём: `corpus_links` пересобирается в
   append-only таблицу с версиями (старые рёбра становятся версией 1), а
-  `corpus_entities.published_at` заполняется из payload; путь v1 → v3
-  выполняется одним проходом без промежуточного открытия.
+  `corpus_entities.published_at` заполняется из payload;
+- версия 3 мигрирует в 4 одним проходом: добавляется `corpus_entity_names`,
+  колонки `justification`/`source`/`resolve_method` у `corpus_links` и
+  триггер обязательной провенанса. Пересборки таблицы и бэкфилла нет: старые
+  рёбра остаются с NULL. Путь v1 → v4 и v2 → v4 выполняется одним проходом
+  без промежуточного открытия.
 - Миграция идемпотентна и транзакционна: сбой откатывает её целиком.
 - База новее пакета и база 0.1 отвергаются `SchemaError`.
 

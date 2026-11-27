@@ -11,6 +11,7 @@ from lise.models import (
     ENTITY_MODELS,
     Claim,
     CorpusEntity,
+    EntityNode,
     Hypothesis,
     Lineage,
     Method,
@@ -22,6 +23,7 @@ __all__ = [
     "ArtifactRef",
     "Claim",
     "CorpusEntity",
+    "EntityNode",
     "FileArtifactStore",
     "Hypothesis",
     "InMemoryArtifactStore",
@@ -29,4 +31,4 @@ __all__ = [
     "Method",
     "Paper",
 ]
-__version__ = "0.4.0"
+__version__ = "0.5.0"

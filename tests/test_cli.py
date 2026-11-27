@@ -10,10 +10,11 @@ import pytest
 from lise import __version__
 from lise.cli import main
 from lise.kernel import SCHEMA_VERSION, SqliteKernel
-from lise.models import Claim, Paper
+from lise.models import Claim, EntityNode, Paper
 from lise.service import (
     add_evidence,
     attach_claim,
+    attach_entity,
     attach_paper,
     create_hypothesis,
     update_hypothesis,
@@ -52,12 +53,16 @@ def test_topics_prints_topic_and_counts(tmp_path: Path, capsys: pytest.CaptureFi
         set_session_topic(kernel, "s1", topic.id)
         paper_id = attach_paper(kernel, _paper(), session_id="s1", topic_id=topic.id)
         attach_claim(kernel, _claim(paper_id), session_id="s1", topic_id=topic.id)
+        attach_entity(
+            kernel, EntityNode(type="gene", label="TP53"), session_id="s1", topic_id=topic.id
+        )
     assert main(["topics", "--db", str(db)]) == 0
     out = capsys.readouterr().out
     assert topic.id[:12] in out
     assert "My topic" in out
     assert "papers=1" in out
     assert "claims=1" in out
+    assert "entities=1" in out
 
 
 def test_topics_empty_database(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -210,7 +215,14 @@ def test_check_returns_zero_with_supported_chain(
         paper_id = attach_paper(kernel, _paper(), session_id="s1")
         claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
         hypothesis_id = create_hypothesis(kernel, "A hypothesis", session_id="s1")
-        add_evidence(kernel, hypothesis_id, claim_id, relation="supports", session_id="s1")
+        add_evidence(
+            kernel,
+            hypothesis_id,
+            claim_id,
+            relation="supports",
+            session_id="s1",
+            justification="the claim supports the hypothesis",
+        )
         update_hypothesis(kernel, hypothesis_id, status="supported", session_id="s1")
     assert main(["check", "--db", str(db), hypothesis_id]) == 0
     report = json.loads(capsys.readouterr().out)
@@ -227,6 +239,19 @@ def test_check_unknown_hypothesis_returns_one(
     assert "unknown hypothesis: nope" in capsys.readouterr().err
 
 
+def test_check_accepts_require_edge_provenance(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db) as kernel:
+        hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
+
+    assert main(["check", "--db", str(db), hypothesis_id]) == 1
+    assert "the hypothesis cites no evidence" in json.loads(capsys.readouterr().out)["problems"]
+    assert main(["check", "--db", str(db), "--require-edge-provenance", hypothesis_id]) == 1
+    assert "the hypothesis cites no evidence" in json.loads(capsys.readouterr().out)["problems"]
+
+
 def test_check_require_artifacts_fails_when_no_artifact_was_checked(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -235,7 +260,21 @@ def test_check_require_artifacts_fails_when_no_artifact_was_checked(
         paper_id = attach_paper(kernel, _paper(), session_id="s1")
         claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
         hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
-        add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+        add_evidence(
+            kernel,
+            hypothesis_id,
+            claim_id,
+            session_id="s1",
+            justification="the claim supports the hypothesis",
+        )
 
     assert main(["check", "--db", str(db), hypothesis_id]) == 0
     assert main(["check", "--db", str(db), "--require-artifacts", hypothesis_id]) == 1
+
+
+def test_list_shows_an_entity_label(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db) as kernel:
+        attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
+    assert main(["list", "--db", str(db), "--kind", "entity", "--session", "s1"]) == 0
+    assert "TP53" in capsys.readouterr().out

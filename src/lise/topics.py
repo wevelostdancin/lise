@@ -35,6 +35,7 @@ COUNTER_KINDS = {
     "claim": "claims",
     "method": "methods",
     "hypothesis": "hypotheses",
+    "entity": "entities",
 }
 
 

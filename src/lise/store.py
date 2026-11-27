@@ -26,6 +26,7 @@ from lise.models import (
     CorpusEntity,
     EntityKind,
     ValidationError,
+    canonical_entity_names,
     canonical_identifiers,
     canonical_payload,
     identity_key,
@@ -159,6 +160,9 @@ class Link:
     created_at: str
     version: int = 1
     run_id: str | None = None
+    justification: str | None = None
+    source: str | None = None
+    resolve_method: str | None = None
 
 
 def _as_link(row: sqlite3.Row) -> Link:
@@ -172,6 +176,9 @@ def _as_link(row: sqlite3.Row) -> Link:
         created_at=row["created_at"],
         version=row["version"],
         run_id=row["run_id"],
+        justification=row["justification"],
+        source=row["source"],
+        resolve_method=row["resolve_method"],
     )
 
 
@@ -195,9 +202,12 @@ class CorpusStore(Protocol):
         dst_id: str,
         rel: str,
         *,
+        justification: str,
+        source: str,
         confidence: float = 1.0,
         reviewer_id: str = "agent",
         run_id: str | None = None,
+        resolve_method: str | None = None,
     ) -> None: ...
 
     def get(self, entity_id: str) -> CorpusEntity | None: ...
@@ -254,6 +264,10 @@ class CorpusStore(Protocol):
     def identifiers_of(self, paper_id: str) -> dict[str, str]: ...
 
     def resolve_paper(self, identifiers: Mapping[str, str]) -> str | None: ...
+
+    def find_entities_by_names(self, entity_type: str, names: Sequence[str]) -> dict[str, str]: ...
+
+    def names_of_entity(self, node_id: str) -> list[str]: ...
 
     def add_hypothesis_version(
         self,
@@ -324,6 +338,10 @@ class SqliteCorpusStore:
                         _published_at_value(body),
                     ),
                 )
+                if kind == "entity":
+                    self._write_entity_names(
+                        conn, entity_id, body["type"], canonical_entity_names(body)
+                    )
         except sqlite3.IntegrityError as exc:
             # The store translates the driver error, so the service does not
             # have to know whether it runs on SQLite or on Postgres.
@@ -363,10 +381,18 @@ class SqliteCorpusStore:
                     entity_id,
                 ),
             )
+            if kind == "entity":
+                conn.execute("DELETE FROM corpus_entity_names WHERE node_id = ?", (entity_id,))
+                try:
+                    self._write_entity_names(
+                        conn, entity_id, body["type"], canonical_entity_names(body)
+                    )
+                except DuplicateKeyError as exc:
+                    raise ValidationError(str(exc)) from exc
             if kind == "paper":
                 self._replace_identifiers(conn, entity_id, canonical_identifiers(body))
             key = identity_key(kind, body)
-            if key is not None:
+            if key is not None or kind == "entity":
                 current = conn.execute(
                     "SELECT dedupe_key FROM corpus_entities WHERE id = ?", (entity_id,)
                 ).fetchone()
@@ -419,6 +445,54 @@ class SqliteCorpusStore:
                 raise ValidationError(
                     f"identifier {scheme}:{value} already belongs to another paper"
                 ) from exc
+
+    def _write_entity_names(
+        self,
+        conn: sqlite3.Connection,
+        node_id: str,
+        entity_type: str,
+        names: Sequence[str],
+    ) -> None:
+        """Index every normalized name, refusing one owned by another node."""
+        for name in names:
+            owner = conn.execute(
+                "SELECT node_id FROM corpus_entity_names WHERE type = ? AND name = ?",
+                (entity_type, name),
+            ).fetchone()
+            if owner is not None and owner["node_id"] != node_id:
+                raise DuplicateKeyError(
+                    f"entity name {name!r} already belongs to {owner['node_id']}"
+                )
+            conn.execute(
+                "INSERT INTO corpus_entity_names (type, name, node_id, created_at)"
+                " VALUES (?, ?, ?, ?) ON CONFLICT(type, name) DO NOTHING",
+                (entity_type, name, node_id, _now()),
+            )
+
+    def find_entities_by_names(self, entity_type: str, names: Sequence[str]) -> dict[str, str]:
+        """Return the node id of each normalized name that is indexed."""
+        unique = list(dict.fromkeys(names))
+        found: dict[str, str] = {}
+        for start in range(0, len(unique), _GET_MANY_CHUNK):
+            chunk = unique[start : start + _GET_MANY_CHUNK]
+            placeholders = ", ".join("?" for _ in chunk)
+            sql = (
+                "SELECT name, node_id FROM corpus_entity_names"
+                f" WHERE type = ? AND name IN ({placeholders})"
+            )
+            with self._store.locked() as conn:
+                rows = conn.execute(sql, (entity_type, *chunk)).fetchall()
+            found.update({row["name"]: row["node_id"] for row in rows})
+        return found
+
+    def names_of_entity(self, node_id: str) -> list[str]:
+        """Return the normalized names owned by one node, sorted."""
+        with self._store.locked() as conn:
+            rows = conn.execute(
+                "SELECT name FROM corpus_entity_names WHERE node_id = ? ORDER BY name",
+                (node_id,),
+            ).fetchall()
+        return [row["name"] for row in rows]
 
     def find_by_dedupe_key(self, dedupe_key: str) -> CorpusEntity | None:
         """Return the entity that already owns this identity key, or None."""
@@ -579,22 +653,32 @@ class SqliteCorpusStore:
         dst_id: str,
         rel: str,
         *,
+        justification: str,
+        source: str,
         confidence: float = 1.0,
         reviewer_id: str = "agent",
         run_id: str | None = None,
+        resolve_method: str | None = None,
     ) -> None:
         """Append a version of one link when its state changes.
 
-        Re-asserting the same confidence, reviewer and run is a no-op, so the
-        idempotent service calls stay idempotent; anything else is a new fact
-        about the same edge and gets the next version. Missing endpoints raise
-        IntegrityError.
+        Re-asserting the same state is a no-op, so idempotent service calls stay
+        idempotent; a changed justification, source or resolve method is a new
+        fact about the same edge and gets the next version. Missing endpoints
+        raise IntegrityError.
         """
         if not math.isfinite(confidence) or not 0.0 <= confidence <= 1.0:
             raise ValidationError(f"confidence {confidence!r} is outside 0.0..1.0")
+        reason = justification.strip()
+        if not reason or len(reason) > 2000:
+            raise ValidationError(f"justification {justification!r} must be 1..2000 characters")
+        origin = source.strip()
+        if not origin or len(origin) > 200:
+            raise ValidationError(f"source {source!r} must be 1..200 characters")
         with self._store.write_transaction() as conn:
             current = conn.execute(
-                "SELECT version, confidence, reviewer_id, run_id FROM corpus_links"
+                "SELECT version, confidence, reviewer_id, run_id,"
+                " justification, source, resolve_method FROM corpus_links"
                 " WHERE src_id = ? AND dst_id = ? AND rel = ?"
                 " ORDER BY version DESC LIMIT 1",
                 (src_id, dst_id, rel),
@@ -604,14 +688,30 @@ class SqliteCorpusStore:
                 and current["confidence"] == confidence
                 and current["reviewer_id"] == reviewer_id
                 and current["run_id"] == run_id
+                and current["justification"] == reason
+                and current["source"] == origin
+                and current["resolve_method"] == resolve_method
             ):
                 return
             version = int(current["version"]) + 1 if current is not None else 1
             conn.execute(
                 "INSERT INTO corpus_links"
-                " (src_id, dst_id, rel, version, confidence, reviewer_id, run_id, created_at)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (src_id, dst_id, rel, version, confidence, reviewer_id, run_id, _now()),
+                " (src_id, dst_id, rel, version, confidence, reviewer_id, run_id, created_at,"
+                " justification, source, resolve_method)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    src_id,
+                    dst_id,
+                    rel,
+                    version,
+                    confidence,
+                    reviewer_id,
+                    run_id,
+                    _now(),
+                    reason,
+                    origin,
+                    resolve_method,
+                ),
             )
 
     def links_to(self, entity_id: str, *, rel: str | None = None) -> list[Link]:
@@ -623,7 +723,8 @@ class SqliteCorpusStore:
         """
         sql = (
             f"SELECT l.src_id, l.dst_id, l.rel, l.confidence, l.reviewer_id,"
-            f" l.created_at, l.version, l.run_id FROM corpus_links AS l"
+            f" l.created_at, l.version, l.run_id, l.justification, l.source,"
+            f" l.resolve_method FROM corpus_links AS l"
             f" WHERE l.dst_id = ? AND {_LATEST_VERSION}"
         )
         params: list[Any] = [entity_id]
@@ -639,7 +740,8 @@ class SqliteCorpusStore:
         """Return the outgoing links of an entity, latest version of each."""
         sql = (
             f"SELECT l.src_id, l.dst_id, l.rel, l.confidence, l.reviewer_id,"
-            f" l.created_at, l.version, l.run_id FROM corpus_links AS l"
+            f" l.created_at, l.version, l.run_id, l.justification, l.source,"
+            f" l.resolve_method FROM corpus_links AS l"
             f" WHERE l.src_id = ? AND {_LATEST_VERSION}"
         )
         params: list[Any] = [entity_id]
@@ -656,7 +758,7 @@ class SqliteCorpusStore:
         with self._store.locked() as conn:
             rows = conn.execute(
                 "SELECT src_id, dst_id, rel, confidence, reviewer_id, created_at,"
-                " version, run_id FROM corpus_links"
+                " version, run_id, justification, source, resolve_method FROM corpus_links"
                 " WHERE src_id = ? AND dst_id = ? AND rel = ? ORDER BY version",
                 (src_id, dst_id, rel),
             ).fetchall()

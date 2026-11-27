@@ -15,46 +15,59 @@ Two rules are enforced here and nowhere else:
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from typing import Any
 
 from lise.artifacts import ArtifactStore, check_quote, normalize_text, sha256_of
 from lise.kernel import DuplicateKeyError, LiseStore
 from lise.models import (
+    ENTITY_TYPES,
     EVIDENCE_RELATIONS,
     HYPOTHESIS_STATUSES,
     IDENTIFIER_SCHEMES,
+    RESOLVE_METHODS,
     Claim,
     CorpusEntity,
+    EntityNode,
     Lineage,
     Method,
     Paper,
     ValidationError,
+    canonical_entity_names,
     canonical_identifiers,
     canonical_payload,
     citation_token,
     identity_key,
+    normalize_curie,
+    normalize_entity_name,
 )
 
 __all__ = [
     "CLOSING_STATUSES",
     "EVIDENCE_RELATIONS",
     "HYPOTHESIS_STATUSES",
+    "REL_CLAIM_ENTITY",
     "REL_CLAIM_PAPER",
     "CiteCheck",
+    "EntityConflictError",
+    "EntityResolution",
     "add_evidence",
     "attach_claim",
+    "attach_entity",
     "attach_method",
     "attach_paper",
     "citecheck",
     "create_hypothesis",
     "evidence_of",
     "hypothesis_history",
+    "link_mention",
     "list_entities",
+    "resolve_entity",
     "update_hypothesis",
 ]
 
+REL_CLAIM_ENTITY = "mentions"
 REL_CLAIM_PAPER = "claim_of"
 CLOSING_STATUSES = frozenset({"supported", "refuted"})
 
@@ -76,6 +89,23 @@ class CiteCheck:
             "problems": list(self.problems),
             "evidence": [dict(item) for item in self.evidence],
         }
+
+
+class EntityConflictError(ValidationError):
+    """Resolution found several nodes or a CURIE/name mismatch: a human decides."""
+
+    def __init__(self, message: str, candidates: tuple[str, ...]) -> None:
+        super().__init__(message)
+        self.candidates = candidates
+
+
+@dataclass(frozen=True)
+class EntityResolution:
+    """One deterministic answer to "which node is this name?"."""
+
+    entity_id: str | None
+    method: str | None
+    candidates: tuple[str, ...]
 
 
 def _corpus(store: LiseStore) -> Any:
@@ -385,7 +415,14 @@ def attach_claim(
                 dedupe_key=key,
                 run_id=run_id,
             )
-            corpus.link(entity_id, claim.paper_id, REL_CLAIM_PAPER, run_id=run_id)
+            corpus.link(
+                entity_id,
+                claim.paper_id,
+                REL_CLAIM_PAPER,
+                justification=claim.quote,
+                source=claim.paper_id,
+                run_id=run_id,
+            )
             store.add_audit(
                 "agent", "attach_claim", session_id, audit or f"claim {entity_id}", run_id
             )
@@ -396,6 +433,272 @@ def attach_claim(
             raise
         return str(existing.id)
     return entity_id
+
+
+def _entity_conflict(
+    entity_type: str, label: str, candidates: tuple[str, ...]
+) -> EntityConflictError:
+    """The shared human-gate error for a name that points at several nodes."""
+    ids = ", ".join(candidates)
+    return EntityConflictError(
+        f"entity {entity_type} {label!r} needs a human decision: candidates: {ids}", candidates
+    )
+
+
+def _resolve_body(store: LiseStore, body: Mapping[str, Any]) -> EntityResolution:
+    """Resolve the canonical payload of an incoming entity."""
+    return resolve_entity(
+        store,
+        entity_type=str(body["type"]),
+        label=str(body["label"]),
+        curie=body.get("curie"),
+        aliases=body.get("aliases") or (),
+    )
+
+
+def resolve_entity(
+    store: LiseStore,
+    *,
+    entity_type: str,
+    label: str,
+    curie: str | None = None,
+    aliases: Sequence[str] = (),
+) -> EntityResolution:
+    """Resolve one name and optional CURIE to a node, without writing.
+
+    A CURIE owns its node; a name may point at one node, or at several, in which
+    case the candidates are returned for a human rather than guessed at.
+    """
+    entity_type = entity_type.casefold()
+    if entity_type not in ENTITY_TYPES:
+        raise ValidationError(
+            f"unknown entity type {entity_type!r}: expected one of {sorted(ENTITY_TYPES)}"
+        )
+    normalized_label = normalize_entity_name(label)
+    names = [normalized_label]
+    for alias in aliases:
+        name = normalize_entity_name(alias)
+        if name not in names:
+            names.append(name)
+    normalized_curie = normalize_curie(curie) if curie is not None else None
+
+    corpus = _corpus(store)
+    curie_owner: str | None = None
+    if normalized_curie is not None:
+        key = identity_key("entity", {"type": entity_type, "curie": normalized_curie})
+        owner = corpus.find_by_dedupe_key(key)
+        if owner is not None:
+            curie_owner = owner.id
+    by_name = corpus.find_entities_by_names(entity_type, names)
+    owners = set(by_name.values())
+
+    if curie_owner is not None:
+        others = owners - {curie_owner}
+        if others:
+            return EntityResolution(None, None, tuple(sorted({curie_owner, *others})))
+        return EntityResolution(curie_owner, "curie", ())
+
+    if normalized_curie is not None:
+        # A new CURIE cannot take over a node that is only known by name.
+        return EntityResolution(None, None, tuple(sorted(owners)))
+
+    if not owners:
+        return EntityResolution(None, None, ())
+    if len(owners) > 1:
+        return EntityResolution(None, None, tuple(sorted(owners)))
+
+    owner_id = next(iter(owners))
+    node = corpus.get(owner_id)
+    stored_label = node.payload.get("label") if node is not None else None
+    method = (
+        "label"
+        if isinstance(stored_label, str) and normalize_entity_name(stored_label) == normalized_label
+        else "alias"
+    )
+    return EntityResolution(owner_id, method, ())
+
+
+def _merge_entity(
+    store: LiseStore,
+    corpus: Any,
+    resolution: EntityResolution,
+    incoming: Mapping[str, Any],
+    *,
+    session_id: str,
+    audit: str,
+    run_id: str | None,
+) -> tuple[str, str]:
+    """Enrich a matched node, never overwriting the provenance already stored."""
+    node_id = str(resolution.entity_id)
+    label = str(incoming["label"])
+    if resolution.method == "alias" and normalize_entity_name(label) not in corpus.names_of_entity(
+        node_id
+    ):
+        # A hit on somebody else's alias cannot silently rename that node: the
+        # new label and the alias may name two different things.
+        raise EntityConflictError(
+            f"entity {incoming['type']} {label!r} would rename node {node_id}: a human decides",
+            (node_id,),
+        )
+    node = corpus.get(node_id)
+    if node is None:
+        raise ValidationError(f"resolved entity {node_id} no longer exists")
+    merged = dict(node.payload)
+    aliases = list(merged.get("aliases") or ())
+    seen = set(canonical_entity_names(merged))
+    for name in (*(incoming.get("aliases") or ()), label):
+        normalized = normalize_entity_name(name)
+        if normalized in seen:
+            continue
+        seen.add(normalized)
+        aliases.append(name)
+    merged["aliases"] = aliases
+    for field in ("source", "license", "lineage"):
+        if not merged.get(field) and incoming.get(field):
+            merged[field] = incoming[field]
+    body = canonical_payload("entity", merged)
+    if body != node.payload:
+        corpus.update_payload(node_id, body)
+    store.add_audit(
+        "agent", "attach_entity", session_id, audit or f"entity {node_id} reused", run_id
+    )
+    return node_id, str(resolution.method)
+
+
+def attach_entity(
+    store: LiseStore,
+    entity: EntityNode,
+    *,
+    session_id: str,
+    topic_id: str | None = None,
+    audit: str = "",
+    lineage: Lineage | None = None,
+    run_id: str | None = None,
+) -> tuple[str, str]:
+    """Attach one entity node, reusing a resolved node when there is one."""
+    body = canonical_payload("entity", _with_lineage(_payload("entity", entity), lineage, run_id))
+    corpus = _corpus(store)
+    entity_type = str(body["type"])
+    label = str(body["label"])
+    try:
+        with store.write_transaction():
+            resolution = _resolve_body(store, body)
+            if resolution.candidates:
+                raise _entity_conflict(entity_type, label, resolution.candidates)
+            if resolution.entity_id is not None:
+                return _merge_entity(
+                    store,
+                    corpus,
+                    resolution,
+                    body,
+                    session_id=session_id,
+                    audit=audit,
+                    run_id=run_id,
+                )
+            entity_id = corpus.add_entity(
+                "entity",
+                body,
+                topic_id=topic_id,
+                session_id=session_id,
+                dedupe_key=identity_key("entity", body),
+                run_id=run_id,
+            )
+            store.add_audit(
+                "agent", "attach_entity", session_id, audit or f"entity {entity_id}", run_id
+            )
+            return entity_id, "curie" if body["curie"] else "label"
+    except DuplicateKeyError as exc:
+        # A concurrent writer won the dedupe race: resolve its row once more.
+        resolution = _resolve_body(store, body)
+        if resolution.candidates:
+            raise _entity_conflict(entity_type, label, resolution.candidates) from exc
+        if resolution.entity_id is None:
+            raise
+        with store.write_transaction():
+            return _merge_entity(
+                store,
+                corpus,
+                resolution,
+                body,
+                session_id=session_id,
+                audit=audit,
+                run_id=run_id,
+            )
+
+
+def link_mention(
+    store: LiseStore,
+    claim_id: str,
+    entity_id: str,
+    *,
+    resolve_method: str,
+    justification: str | None = None,
+    confidence: float = 1.0,
+    reviewer: str = "agent",
+    session_id: str,
+    audit: str = "",
+    run_id: str | None = None,
+) -> dict[str, Any]:
+    """Link a claim to the entity its text mentions, with the edge's provenance.
+
+    The justification defaults to the claim's quote and the source to its paper;
+    neither is taken from the caller, so a mention cannot cite a foreign paper.
+    Re-asserting the same edge is a no-op; a changed justification or resolve
+    method appends a version.
+    """
+    if resolve_method not in RESOLVE_METHODS:
+        raise ValidationError(
+            f"unknown resolve_method {resolve_method!r}: expected one of {sorted(RESOLVE_METHODS)}"
+        )
+    if isinstance(confidence, bool) or not isinstance(confidence, (int, float)):
+        raise ValidationError(f"confidence {confidence!r} must be a number in 0.0..1.0")
+    value = float(confidence)
+    if not 0.0 <= value <= 1.0:
+        raise ValidationError(f"confidence {confidence!r} is outside 0.0..1.0")
+    corpus = _corpus(store)
+    with store.write_transaction():
+        entity = corpus.get(entity_id)
+        if entity is None or entity.kind != "entity":
+            raise ValidationError(f"mention target {entity_id!r} is not an entity")
+        claim = corpus.get(claim_id)
+        if claim is None or claim.kind != "claim":
+            raise ValidationError(f"mention {claim_id!r} is not a claim")
+        reason = (
+            justification if justification is not None else str(claim.payload.get("quote") or "")
+        ).strip()
+        if not reason:
+            raise ValidationError("link_mention needs a justification")
+        paper_id = claim.payload.get("paper_id")
+        if not isinstance(paper_id, str) or not paper_id:
+            raise ValidationError(f"mention {claim_id!r} cites unknown paper {paper_id}")
+        _live_paper(store, paper_id, owner=f"claim {claim_id}")
+        corpus.link(
+            claim_id,
+            entity_id,
+            REL_CLAIM_ENTITY,
+            justification=reason,
+            source=paper_id,
+            confidence=value,
+            reviewer_id=reviewer,
+            run_id=run_id,
+            resolve_method=resolve_method,
+        )
+        store.add_audit(
+            "agent",
+            "link_mention",
+            session_id,
+            audit or f"mention {entity_id} in {claim_id} by {resolve_method}",
+            run_id,
+        )
+    return {
+        "claim_id": claim_id,
+        "entity_id": entity_id,
+        "relation": REL_CLAIM_ENTITY,
+        "resolve_method": resolve_method,
+        "justification": reason,
+        "confidence": value,
+        "reviewer": reviewer,
+    }
 
 
 def attach_method(
@@ -473,6 +776,7 @@ def add_evidence(
     relation: str = "supports",
     confidence: float = 1.0,
     reviewer: str = "agent",
+    justification: str,
     session_id: str,
     audit: str = "",
     run_id: str | None = None,
@@ -487,6 +791,9 @@ def add_evidence(
     value = float(confidence)
     if not 0.0 <= value <= 1.0:
         raise ValidationError(f"confidence {confidence!r} is outside 0.0..1.0")
+    reason = justification.strip()
+    if not reason:
+        raise ValidationError("add_evidence needs a justification")
 
     with store.write_transaction():
         corpus = _corpus(store)
@@ -510,6 +817,8 @@ def add_evidence(
             hypothesis_id,
             claim_id,
             relation,
+            justification=reason,
+            source=paper_id,
             confidence=value,
             reviewer_id=reviewer,
             run_id=run_id,
@@ -527,6 +836,7 @@ def add_evidence(
         "relation": relation,
         "confidence": value,
         "reviewer": reviewer,
+        "justification": reason,
     }
 
 
@@ -665,6 +975,9 @@ def _evidence_rows(
                 "created_at": link.created_at,
                 "version": link.version,
                 "run_id": link.run_id,
+                "justification": link.justification,
+                "source": link.source,
+                "resolve_method": link.resolve_method,
                 "citation_token": claim_payload.get("citation_token"),
                 "paper_id": paper_id,
                 "paper_title": paper_payload.get("title"),
@@ -688,11 +1001,14 @@ def citecheck(
     *,
     artifact_store: ArtifactStore | None = None,
     require_artifact: bool = False,
+    require_edge_provenance: bool = False,
 ) -> CiteCheck:
     """Check that every evidence edge still resolves to a citable claim.
 
     With an artifact store the check goes further than resolution: the quote
-    must read exactly at its offsets in the paper text.
+    must read exactly at its offsets in the paper text. Stricter callers can
+    also require every edge to carry a justification and a source; legacy v3
+    edges have neither, so the default stays readable on migrated corpora.
     """
     evidence, claims, papers = _evidence_rows(store, hypothesis_id)
     problems: list[str] = []
@@ -716,6 +1032,16 @@ def citecheck(
             continue
         if paper.payload.get("is_retracted"):
             problems.append(f"evidence {claim_id} cites retracted paper {paper_id}")
+        source = item["source"]
+        if source is not None and source != paper_id:
+            problems.append(
+                f"evidence {claim_id} edge source {source} does not match its paper {paper_id}"
+            )
+        if require_edge_provenance:
+            if not item["justification"]:
+                problems.append(f"evidence {claim_id} edge has no justification")
+            if not source:
+                problems.append(f"evidence {claim_id} edge has no source")
         if not item["citation_token"]:
             problems.append(f"evidence {claim_id} has no citation token")
         if not item["quote_offsets"]:

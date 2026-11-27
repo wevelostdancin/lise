@@ -30,6 +30,7 @@ _COUNT_FIELDS = {
     "claim": "claims",
     "method": "methods",
     "hypothesis": "hypotheses",
+    "entity": "entities",
 }
 
 
@@ -78,7 +79,7 @@ def _cmd_list(args: argparse.Namespace) -> int:
         payload = row.get("payload")
         body = ""
         if isinstance(payload, Mapping):
-            for key in ("title", "text", "description"):
+            for key in ("title", "text", "description", "label"):
                 if payload.get(key):
                     body = str(payload[key])
                     break
@@ -171,6 +172,7 @@ def _cmd_check(args: argparse.Namespace) -> int:
             args.hypothesis_id,
             artifact_store=artifacts,
             require_artifact=args.require_artifacts,
+            require_edge_provenance=args.require_edge_provenance,
         )
     print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
     return 0 if report.ok else 1
@@ -371,6 +373,7 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("hypothesis_id")
     check.add_argument("--artifacts", type=Path)
     check.add_argument("--require-artifacts", action="store_true")
+    check.add_argument("--require-edge-provenance", action="store_true")
 
     ingest = add("ingest", _cmd_ingest)
     ingest.add_argument("--id", action="append", required=True, dest="id")

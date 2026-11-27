@@ -159,7 +159,13 @@ def _hypothesis_with_claim(
 ) -> tuple[str, str]:
     claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", artifact_store=artifacts)
     hypothesis_id = create_hypothesis(kernel, "H?", session_id="s1")
-    add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        session_id="s1",
+        justification="the claim supports the hypothesis",
+    )
     return hypothesis_id, claim_id
 
 
@@ -287,7 +293,13 @@ def test_citecheck_rejects_text_that_does_not_hash_to_the_declared_sha(
         artifact_store=real,
     )
     hypothesis_id = create_hypothesis(kernel, "H?", session_id="s1")
-    add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        session_id="s1",
+        justification="the claim supports the hypothesis",
+    )
     lying = _LyingArtifactStore(sha, served)
     report = citecheck(kernel, hypothesis_id, artifact_store=lying)
     assert report.ok is False
@@ -431,7 +443,13 @@ def test_domain_operations_run_against_a_protocol_only_store(kernel: SqliteKerne
         artifact_store=artifacts,
     )
     hypothesis_id = create_hypothesis(facade, "H?", session_id="s1")
-    add_evidence(facade, hypothesis_id, claim_id, session_id="s1")
+    add_evidence(
+        facade,
+        hypothesis_id,
+        claim_id,
+        session_id="s1",
+        justification="the claim supports the hypothesis",
+    )
     update_hypothesis(facade, hypothesis_id, status="supported", session_id="s1")
     attach_method(facade, Method("m", paper_id, "p.2"), session_id="s1")
     assert [row["version"] for row in hypothesis_history(facade, hypothesis_id)] == [1, 2]
@@ -619,7 +637,14 @@ def test_run_id_reaches_all_audited_writes_and_versions(kernel: SqliteKernel) ->
     paper_id = attach_paper(kernel, _paper("run-audit"), session_id="s1", run_id="run-A")
     claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", run_id="run-B")
     hypothesis_id = create_hypothesis(kernel, "H?", session_id="s1", run_id="run-C")
-    add_evidence(kernel, hypothesis_id, claim_id, session_id="s1", run_id="run-D")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        session_id="s1",
+        run_id="run-D",
+        justification="the claim supports the hypothesis",
+    )
     update_hypothesis(kernel, hypothesis_id, status="open", session_id="s1", run_id="run-E")
     with kernel.locked() as conn:
         rows = conn.execute(

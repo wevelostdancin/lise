@@ -7,8 +7,8 @@ from typing import Any
 
 import pytest
 
-from lise.kernel import SqliteKernel
-from lise.models import ValidationError
+from lise.kernel import DuplicateKeyError, SqliteKernel
+from lise.models import ValidationError, canonical_payload, identity_key
 from lise.store import SqliteCorpusStore
 from lise.topics import create_topic
 
@@ -81,28 +81,98 @@ def test_update_payload_of_missing_entity_is_refused(store: SqliteCorpusStore) -
         store.update_payload("missing", paper("Any title"))
 
 
+def test_link_requires_justification_and_source(kernel: SqliteKernel) -> None:
+    store = SqliteCorpusStore(kernel)
+    hypothesis_id = store.add_entity("hypothesis", canonical_payload("hypothesis", {"text": "H"}))
+    claim_id = store.add_entity("claim", canonical_payload("claim", claim("C")))
+    with pytest.raises(ValidationError, match="justification"):
+        store.link(hypothesis_id, claim_id, "supports", justification="  ", source="paper-1")
+    with pytest.raises(ValidationError, match="source"):
+        store.link(hypothesis_id, claim_id, "supports", justification="why", source="")
+
+
+def test_a_new_justification_is_a_new_version(kernel: SqliteKernel) -> None:
+    store = SqliteCorpusStore(kernel)
+    hypothesis_id = store.add_entity("hypothesis", canonical_payload("hypothesis", {"text": "H"}))
+    claim_id = store.add_entity("claim", canonical_payload("claim", claim("C")))
+    store.link(hypothesis_id, claim_id, "supports", justification="first", source="paper-1")
+    store.link(hypothesis_id, claim_id, "supports", justification="second", source="paper-1")
+
+    store.link(hypothesis_id, claim_id, "supports", justification="second", source="paper-2")
+    store.link(
+        hypothesis_id,
+        claim_id,
+        "supports",
+        justification="second",
+        source="paper-2",
+        resolve_method="name-index",
+    )
+
+    versions = store.link_versions(hypothesis_id, claim_id, "supports")
+    assert [link.version for link in versions] == [1, 2, 3, 4]
+    assert [link.justification for link in versions] == ["first", "second", "second", "second"]
+    assert [link.source for link in versions] == ["paper-1", "paper-1", "paper-2", "paper-2"]
+    assert [link.resolve_method for link in versions] == [None, None, None, "name-index"]
+
+
 def test_link_refuses_a_confidence_outside_the_unit_interval(
     store: SqliteCorpusStore,
 ) -> None:
     hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
     claim_id = store.add_entity("claim", claim("C"))
     with pytest.raises(ValidationError, match="confidence"):
-        store.link(hypothesis_id, claim_id, "supports", confidence=float("nan"))
+        store.link(
+            hypothesis_id,
+            claim_id,
+            "supports",
+            confidence=float("nan"),
+            justification="the claim supports the hypothesis",
+            source="p1",
+        )
     with pytest.raises(ValidationError, match="confidence"):
-        store.link(hypothesis_id, claim_id, "supports", confidence=1.5)
+        store.link(
+            hypothesis_id,
+            claim_id,
+            "supports",
+            confidence=1.5,
+            justification="the claim supports the hypothesis",
+            source="p1",
+        )
 
 
 def test_link_to_missing_entity_raises_integrity_error(store: SqliteCorpusStore) -> None:
     entity_id = store.add_entity("paper", paper("Endpoint"))
     with pytest.raises(sqlite3.IntegrityError):
-        store.link(entity_id, "missing", "supports")
+        store.link(
+            entity_id,
+            "missing",
+            "supports",
+            justification="the claim supports the hypothesis",
+            source="p1",
+        )
 
 
 def test_repeated_link_updates_confidence(store: SqliteCorpusStore) -> None:
     hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
     claim_id = store.add_entity("claim", claim("C"))
-    store.link(hypothesis_id, claim_id, "supports", confidence=0.2, reviewer_id="agent")
-    store.link(hypothesis_id, claim_id, "supports", confidence=0.9, reviewer_id="human")
+    store.link(
+        hypothesis_id,
+        claim_id,
+        "supports",
+        confidence=0.2,
+        reviewer_id="agent",
+        justification="the claim supports the hypothesis",
+        source="p1",
+    )
+    store.link(
+        hypothesis_id,
+        claim_id,
+        "supports",
+        confidence=0.9,
+        reviewer_id="human",
+        justification="the claim supports the hypothesis",
+        source="p1",
+    )
 
     links = store.links_of(hypothesis_id)
     assert len(links) == 1
@@ -114,8 +184,24 @@ def test_repeated_link_updates_confidence(store: SqliteCorpusStore) -> None:
 def test_link_appends_a_version_when_the_state_changes(store: SqliteCorpusStore) -> None:
     hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
     claim_id = store.add_entity("claim", claim("C"))
-    store.link(hypothesis_id, claim_id, "supports", confidence=0.2, reviewer_id="agent")
-    store.link(hypothesis_id, claim_id, "supports", confidence=0.9, reviewer_id="human")
+    store.link(
+        hypothesis_id,
+        claim_id,
+        "supports",
+        confidence=0.2,
+        reviewer_id="agent",
+        justification="the claim supports the hypothesis",
+        source="p1",
+    )
+    store.link(
+        hypothesis_id,
+        claim_id,
+        "supports",
+        confidence=0.9,
+        reviewer_id="human",
+        justification="the claim supports the hypothesis",
+        source="p1",
+    )
 
     versions = store.link_versions(hypothesis_id, claim_id, "supports")
     assert [link.version for link in versions] == [1, 2]
@@ -129,8 +215,24 @@ def test_link_appends_a_version_when_the_state_changes(store: SqliteCorpusStore)
 def test_repeating_the_same_link_adds_no_version(store: SqliteCorpusStore) -> None:
     hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
     claim_id = store.add_entity("claim", claim("C"))
-    store.link(hypothesis_id, claim_id, "supports", confidence=0.5, reviewer_id="agent")
-    store.link(hypothesis_id, claim_id, "supports", confidence=0.5, reviewer_id="agent")
+    store.link(
+        hypothesis_id,
+        claim_id,
+        "supports",
+        confidence=0.5,
+        reviewer_id="agent",
+        justification="the claim supports the hypothesis",
+        source="p1",
+    )
+    store.link(
+        hypothesis_id,
+        claim_id,
+        "supports",
+        confidence=0.5,
+        reviewer_id="agent",
+        justification="the claim supports the hypothesis",
+        source="p1",
+    )
 
     assert len(store.link_versions(hypothesis_id, claim_id, "supports")) == 1
 
@@ -138,8 +240,22 @@ def test_repeating_the_same_link_adds_no_version(store: SqliteCorpusStore) -> No
 def test_a_new_run_id_is_a_new_version(store: SqliteCorpusStore) -> None:
     hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
     claim_id = store.add_entity("claim", claim("C"))
-    store.link(hypothesis_id, claim_id, "supports", run_id="run-1")
-    store.link(hypothesis_id, claim_id, "supports", run_id="run-2")
+    store.link(
+        hypothesis_id,
+        claim_id,
+        "supports",
+        run_id="run-1",
+        justification="the claim supports the hypothesis",
+        source="p1",
+    )
+    store.link(
+        hypothesis_id,
+        claim_id,
+        "supports",
+        run_id="run-2",
+        justification="the claim supports the hypothesis",
+        source="p1",
+    )
 
     assert [link.run_id for link in store.link_versions(hypothesis_id, claim_id, "supports")] == [
         "run-1",
@@ -152,7 +268,13 @@ def test_links_are_append_only_in_the_database(
 ) -> None:
     hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
     claim_id = store.add_entity("claim", claim("C"))
-    store.link(hypothesis_id, claim_id, "supports")
+    store.link(
+        hypothesis_id,
+        claim_id,
+        "supports",
+        justification="the claim supports the hypothesis",
+        source="p1",
+    )
     with pytest.raises(sqlite3.DatabaseError, match="append-only"), kernel.locked() as conn:
         conn.execute("UPDATE corpus_links SET confidence = 0.1")
     with pytest.raises(sqlite3.DatabaseError, match="append-only"), kernel.locked() as conn:
@@ -163,8 +285,20 @@ def test_links_of_filters_by_rel(store: SqliteCorpusStore) -> None:
     hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
     claim_id = store.add_entity("claim", claim("C"))
     paper_id = store.add_entity("paper", paper("P"))
-    store.link(hypothesis_id, claim_id, "supports")
-    store.link(hypothesis_id, paper_id, "refutes")
+    store.link(
+        hypothesis_id,
+        claim_id,
+        "supports",
+        justification="the claim supports the hypothesis",
+        source="p1",
+    )
+    store.link(
+        hypothesis_id,
+        paper_id,
+        "refutes",
+        justification="the claim supports the hypothesis",
+        source="p1",
+    )
 
     assert len(store.links_of(hypothesis_id)) == 2
     supporting = store.links_of(hypothesis_id, rel="supports")
@@ -312,8 +446,20 @@ def test_links_to_walks_from_a_paper_to_its_hypotheses(store: SqliteCorpusStore)
     paper_id = store.add_entity("paper", paper("Cited"))
     claim_id = store.add_entity("claim", claim("Cited claim"))
     hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
-    store.link(claim_id, paper_id, "claim_of")
-    store.link(hypothesis_id, claim_id, "supports")
+    store.link(
+        claim_id,
+        paper_id,
+        "claim_of",
+        justification="the claim quotes this paper",
+        source="paper_id",
+    )
+    store.link(
+        hypothesis_id,
+        claim_id,
+        "supports",
+        justification="the claim supports the hypothesis",
+        source="p1",
+    )
 
     claim_links = store.links_to(paper_id, rel="claim_of")
     assert [link.src_id for link in claim_links] == [claim_id]
@@ -325,3 +471,85 @@ def test_links_to_walks_from_a_paper_to_its_hypotheses(store: SqliteCorpusStore)
 def test_get_many_handles_more_ids_than_one_statement_allows(store: SqliteCorpusStore) -> None:
     ids = [f"missing-{index}" for index in range(1200)]
     assert store.get_many(ids) == {}
+
+
+def test_add_entity_registers_its_names(kernel: SqliteKernel) -> None:
+    store = SqliteCorpusStore(kernel)
+    node = store.add_entity(
+        "entity",
+        canonical_payload("entity", {"type": "gene", "label": "TP53", "aliases": ["p53"]}),
+    )
+    assert store.names_of_entity(node) == ["p53", "tp53"]
+    assert store.find_entities_by_names("gene", ["tp53", "missing"]) == {"tp53": node}
+    assert store.find_entities_by_names("disease", ["tp53"]) == {}
+
+
+def test_the_same_name_is_refused_under_one_type(kernel: SqliteKernel) -> None:
+    store = SqliteCorpusStore(kernel)
+    store.add_entity("entity", canonical_payload("entity", {"type": "gene", "label": "TP53"}))
+    with pytest.raises(DuplicateKeyError, match="name"):
+        store.add_entity("entity", canonical_payload("entity", {"type": "gene", "label": "tp53"}))
+
+
+def test_a_name_conflict_rolls_back_the_whole_entity(kernel: SqliteKernel) -> None:
+    store = SqliteCorpusStore(kernel)
+    store.add_entity("entity", canonical_payload("entity", {"type": "gene", "label": "TP53"}))
+    before = store.count(kind="entity")
+    with pytest.raises(DuplicateKeyError):
+        store.add_entity(
+            "entity",
+            canonical_payload("entity", {"type": "gene", "label": "BRCA1", "aliases": ["tp53"]}),
+        )
+    assert store.count(kind="entity") == before
+    assert store.find_entities_by_names("gene", ["brca1"]) == {}
+
+
+def test_update_payload_replaces_entity_names(kernel: SqliteKernel) -> None:
+    store = SqliteCorpusStore(kernel)
+    node = store.add_entity(
+        "entity",
+        canonical_payload("entity", {"type": "gene", "label": "TP53", "aliases": ["p53"]}),
+    )
+    store.update_payload(
+        node, canonical_payload("entity", {"type": "gene", "label": "TP53", "aliases": ["TRP53"]})
+    )
+    assert store.names_of_entity(node) == ["tp53", "trp53"]
+    store.add_entity("entity", canonical_payload("entity", {"type": "gene", "label": "p53"}))
+
+
+def test_update_payload_name_conflict_names_the_owner_and_rolls_back(kernel: SqliteKernel) -> None:
+    store = SqliteCorpusStore(kernel)
+    node = store.add_entity(
+        "entity", canonical_payload("entity", {"type": "gene", "label": "TP53"})
+    )
+    other = store.add_entity(
+        "entity", canonical_payload("entity", {"type": "gene", "label": "BRCA1"})
+    )
+    original = store.get(node)
+    assert original is not None
+    with pytest.raises(ValidationError, match="already belongs to") as excinfo:
+        store.update_payload(
+            node,
+            canonical_payload("entity", {"type": "gene", "label": "New", "aliases": ["brca1"]}),
+        )
+    assert other in str(excinfo.value)
+    updated = store.get(node)
+    assert updated is not None
+    assert updated.payload == original.payload
+    assert store.names_of_entity(node) == ["tp53"]
+
+
+def test_update_payload_syncs_the_curie_key_in_both_directions(kernel: SqliteKernel) -> None:
+    store = SqliteCorpusStore(kernel)
+    payload = canonical_payload("entity", {"type": "gene", "label": "TP53", "curie": "HGNC:11998"})
+    key = identity_key("entity", payload)
+    node = store.add_entity("entity", payload, dedupe_key=key)
+    assert store.find_by_dedupe_key(key) is not None
+
+    store.update_payload(node, canonical_payload("entity", {"type": "gene", "label": "TP53"}))
+    assert store.find_by_dedupe_key(key) is None
+
+    store.update_payload(node, payload)
+    found = store.find_by_dedupe_key(key)
+    assert found is not None
+    assert found.id == node

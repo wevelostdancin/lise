@@ -137,7 +137,13 @@ def test_citecheck_verifies_the_artifact(kernel: SqliteKernel) -> None:
     paper_id, _ = _paper_with_text(kernel, store)
     claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", artifact_store=store)
     hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
-    add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        session_id="s1",
+        justification="the claim supports the hypothesis",
+    )
     update_hypothesis(kernel, hypothesis_id, status="supported", session_id="s1")
 
     assert citecheck(kernel, hypothesis_id, artifact_store=store).ok
@@ -148,7 +154,13 @@ def test_citecheck_reports_an_unchecked_artifact(kernel: SqliteKernel) -> None:
     paper_id, sha = _paper_with_text(kernel, store)
     claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", artifact_store=store)
     hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
-    add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        session_id="s1",
+        justification="the claim supports the hypothesis",
+    )
 
     report = citecheck(kernel, hypothesis_id)
     assert not report.ok
@@ -160,7 +172,13 @@ def test_citecheck_reports_a_missing_artifact(kernel: SqliteKernel) -> None:
     paper_id, _sha = _paper_with_text(kernel, store)
     claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", artifact_store=store)
     hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
-    add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        session_id="s1",
+        justification="the claim supports the hypothesis",
+    )
 
     report = citecheck(kernel, hypothesis_id, artifact_store=InMemoryArtifactStore())
     assert any("is missing" in problem for problem in report.problems)
@@ -187,7 +205,13 @@ def test_citecheck_reports_a_tampered_artifact(kernel: SqliteKernel) -> None:
     paper_id, sha = _paper_with_text(kernel, store)
     claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", artifact_store=store)
     hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
-    add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        session_id="s1",
+        justification="the claim supports the hypothesis",
+    )
 
     tampered = _TamperedStore("X" * len(TEXT))
     report = citecheck(kernel, hypothesis_id, artifact_store=tampered)
@@ -204,7 +228,13 @@ def test_file_store_works_end_to_end(kernel: SqliteKernel, tmp_path: object) -> 
     )
     claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", artifact_store=store)
     hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
-    add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        session_id="s1",
+        justification="the claim supports the hypothesis",
+    )
     assert citecheck(kernel, hypothesis_id, artifact_store=store).ok
 
 
@@ -212,7 +242,13 @@ def test_citecheck_can_require_a_checked_artifact(kernel: SqliteKernel) -> None:
     paper_id = attach_paper(kernel, PAPER, session_id="s1")
     claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
     hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
-    add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        session_id="s1",
+        justification="the claim supports the hypothesis",
+    )
 
     # Legacy mode: a paper without an artifact is not a failure by itself.
     assert citecheck(kernel, hypothesis_id).ok
