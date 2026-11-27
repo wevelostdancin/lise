@@ -1,6 +1,6 @@
 # CONTRACT.md — публичный контракт Lise
 
-Версия контракта: **0.7.0** (совпадает с `lise.__version__`).
+Версия контракта: **0.8.0** (совпадает с `lise.__version__`).
 Версия схемы БД: **5** (`lise.kernel.SCHEMA_VERSION`).
 
 Lise — независимый open-source пакет: типизированная память исследовательского
@@ -622,6 +622,48 @@ class CiteCheck:
   — проблема и в мягком режиме. По умолчанию проверка остаётся читаемой на
   мигрированных корпусах, где старые рёбра несут NULL-провенанс.
 
+## lise.resolve
+
+```python
+def contradiction_matrix(store, hypothesis_id: str) -> dict[str, Any]: ...
+```
+
+`contradiction_matrix` — читаемая модель противоречий гипотезы: по её evidence-рёбрам
+и фасетам claim'ов она для каждой пары называет причину разногласия. Возвращаемый dict:
+
+```python
+{
+    "hypothesis_id": str,
+    "claims": [  # сортируются по claim_id
+        {"claim_id": str, "paper_id": str | None, "relation": str, "confidence": float,
+         "valid_from": str | None, "valid_to": str | None,
+         "facets": dict[str, str], "missing_facets": list[str]},
+    ],
+    "pairs": [  # сортируются по (a, b), по одной записи на неупорядоченную пару
+        {"a": str, "b": str, "verdict": str, "differs": list[str], "reason": str},
+    ],
+    "summary": {"contradiction": int, "scope_difference": int, "supersession": int,
+                "insufficient_scope": int, "agree": int},  # все пять ключей всегда
+}
+```
+
+Вердикты применяются по порядку, побеждает первое правило:
+
+1. `agree` — одинаковое relation или хотя бы одно из рёбер `neutral`;
+2. `supersession` — ровно одно ребро закрыто (`valid_to` не NULL) и его `valid_from`
+   раньше, чем у открытого: старое утверждение замещено, а не опровергнуто;
+3. `scope_difference` — сравнимый фасет есть в обоих claim'ах и различается:
+   `system`, `intervention`, `outcome`, `study_type`; `differs` — эти ключи;
+4. `insufficient_scope` — в любом claim'е нет `system`, `intervention`, `outcome`,
+   `direction` или `study_type`; `sample_size` сообщается в `missing_facets`, но
+   никогда не служит причиной отказа судить;
+5. `contradiction` — те же условия, противоположные доказательства; `reason` называет
+   оба значения `direction`.
+
+Функция только читает корпус: не пишет сущности, рёбра, версии и аудит, не меняет
+схему. Вердикт — read model, сохранять его — отдельное решение. Пустая матрица не
+выдаётся: неизвестный id и id не-hypothesis дают `ValidationError`.
+
 ## lise.extract
 
 ```python
@@ -778,10 +820,11 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 ## lise.cli
 
 Команда `lise` (entry point `lise.cli:main`): `init`, `topics`, `list`,
-`show`, `bibtex`, `audit`, `check`, `extract`, `mentions`, `ingest`,
-`refresh`, `cache`, `sources`.
+`show`, `bibtex`, `audit`, `check`, `contradictions`, `extract`, `mentions`,
+`ingest`, `refresh`, `cache`, `sources`.
 У всех, кроме `sources`, обязателен `--db`; у `cache` допустим `--cache` вместо
-`--db`. Читают БД `topics`, `list`, `show`, `bibtex`, `audit`, `check`;
+`--db`. Читают БД `topics`, `list`, `show`, `bibtex`, `audit`, `check`,
+`contradictions`;
 пишут — `init` (схема), `extract` (батч claim/entity/mention), `mentions`
 (детерминированные рёбра `mentions`), `ingest` (сеть + корпус), `refresh`
 (сеть + корпус), `cache` (своя база кэша). Ни одна команда не придумывает
@@ -796,6 +839,9 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 цитаты проверяются по файловому хранилищу артефактов, а `--require-artifacts`
 включает строгий режим. `--require-edge-provenance` дополнительно требует
 обоснование и источник у каждого ребра доказательства.
+`contradictions --hypothesis ID` печатает матрицу `lise.resolve` как JSON
+(`ensure_ascii=False`, `indent=2`, `sort_keys=True`) и возвращает 1 с
+`contradictions: ...` в stderr для неизвестного id или id не-hypothesis.
 
 `ingest` принимает повторяемый `--id` (doi:/pmid:/pmcid:/openalex_id:/arxiv:),
 `--session`, `--topic`, `--source`, `--cache`, `--artifacts`, `--mailto`,
@@ -812,7 +858,7 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 `mentions` требует ровно один из `--session`/`--topic`/`--paper`, принимает
 необязательный `--run-id` и печатает `MentionReport` как JSON.
 
-Версия пакета: `lise.__version__ == "0.7.0"`. Runtime-зависимостей нет.
+Версия пакета: `lise.__version__ == "0.8.0"`. Runtime-зависимостей нет.
 
 ## lise.ingest — детерминированный ввод (L0)
 

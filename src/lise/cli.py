@@ -26,6 +26,7 @@ from lise.ingest.retraction import RetractionWatcher
 from lise.ingest.sources.base import SourceAdapter
 from lise.kernel import SqliteKernel
 from lise.models import ValidationError
+from lise.resolve import contradiction_matrix
 from lise.service import citecheck, list_entities
 from lise.store import SqliteCorpusStore
 from lise.topics import list_topics
@@ -183,6 +184,18 @@ def _cmd_check(args: argparse.Namespace) -> int:
         )
     print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
     return 0 if report.ok else 1
+
+
+def _cmd_contradictions(args: argparse.Namespace) -> int:
+    """Print the contradiction matrix of one hypothesis as JSON."""
+    with SqliteKernel(args.db) as kernel:
+        try:
+            matrix = contradiction_matrix(kernel, args.hypothesis_id)
+        except ValidationError as exc:
+            print(f"contradictions: {exc}", file=sys.stderr)
+            return 1
+    print(json.dumps(matrix, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
 
 
 def _cmd_extract(args: argparse.Namespace) -> int:
@@ -412,6 +425,9 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("--artifacts", type=Path)
     check.add_argument("--require-artifacts", action="store_true")
     check.add_argument("--require-edge-provenance", action="store_true")
+
+    contradictions = add("contradictions", _cmd_contradictions)
+    contradictions.add_argument("--hypothesis", required=True, dest="hypothesis_id")
 
     extract = add("extract", _cmd_extract)
     extract.add_argument("--input", required=True, type=Path)

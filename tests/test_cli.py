@@ -27,7 +27,7 @@ def _paper(title: str = "Study", pmid: str = "1") -> Paper:
     return Paper(title=title, authors=("Ada",), year=2024, pmid=pmid)
 
 
-def _claim(paper_id: str) -> Claim:
+def _claim(paper_id: str, facets: dict[str, str] | None = None) -> Claim:
     """A valid claim quoting the first sentence of a source."""
     quote = "The result is clear."
     return Claim(
@@ -36,6 +36,7 @@ def _claim(paper_id: str) -> Claim:
         locator="p. 1",
         quote=quote,
         quote_offsets=(0, len(quote)),
+        facets=facets,
     )
 
 
@@ -333,3 +334,56 @@ def test_mentions_cli_scans_a_session(tmp_path: Path, capsys: pytest.CaptureFixt
     report = json.loads(capsys.readouterr().out)
     assert report["mentions_written"] == 1
     assert report["claims_scanned"] == 1
+
+
+def test_contradictions_prints_a_contradiction_and_exits_zero(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "cli.db"
+    facets = {
+        "system": "rat",
+        "intervention": "ROCK inhibition",
+        "outcome": "phagocytosis",
+        "study_type": "in_vivo",
+    }
+    with SqliteKernel(db) as kernel:
+        hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
+        for pmid, relation, direction in (
+            ("1", "supports", "increase"),
+            ("2", "refutes", "decrease"),
+        ):
+            paper_id = attach_paper(kernel, _paper(pmid=pmid), session_id="s1")
+            claim_id = attach_claim(
+                kernel,
+                _claim(paper_id, {**facets, "direction": direction}),
+                session_id="s1",
+            )
+            add_evidence(
+                kernel,
+                hypothesis_id,
+                claim_id,
+                relation=relation,
+                session_id="s1",
+                justification="the claim bears on the hypothesis",
+            )
+
+    assert main(["contradictions", "--db", str(db), "--hypothesis", hypothesis_id]) == 0
+    out = capsys.readouterr().out
+    assert "contradiction" in out
+    report = json.loads(out)
+    assert report["hypothesis_id"] == hypothesis_id
+    assert len(report["pairs"]) == 1
+    assert report["pairs"][0]["verdict"] == "contradiction"
+    assert report["summary"]["contradiction"] == 1
+
+
+def test_contradictions_unknown_hypothesis_returns_one(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db):
+        pass
+    assert main(["contradictions", "--db", str(db), "--hypothesis", "nope"]) == 1
+    err = capsys.readouterr().err
+    assert "contradictions:" in err
+    assert "unknown hypothesis" in err
