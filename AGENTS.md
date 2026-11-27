@@ -1,14 +1,31 @@
 # AGENTS.md — atlas
 
+Provenance-checked research corpus library (typed entities, hypothesis rules, promotion).
+Python 3.11+, uv, no runtime services.
+
 ## Окружение
-- Python: uv + .python-version, venv в .venv. Глобальный pip install запрещён.
-- Зависимости: uv add <pkg> (обновляет pyproject.toml и uv.lock).
+
+- Зависимости: `uv sync --extra dev`.
+- Глобальный `pip install` запрещён; `.venv` не коммитится.
+- В песочнице: `UV_CACHE_DIR="$PWD/.uv-cache" uv sync --extra dev`.
 
 ## Проверки перед «готово»
 
-    uv run ruff check .
-    uv run pytest -q
+```bash
+uv run ruff check src tests
+uv run ruff format --check src tests
+uv run mypy src
+uv run pytest tests/ -q
+```
 
 ## Правила
-- Lock-файл (uv.lock) коммитится — окружение воспроизводимо.
-- Секреты — только в .env (он в .gitignore).
+
+- **Контракт важнее вкуса**: публичные сигнатуры описаны в `CONTRACT.md`; менять их —
+  отдельное решение, а не побочный эффект правки.
+- **Никаких импортов из loom.** Atlas самостоятельный пакет; хост зависит от atlas, не наоборот.
+- **Правила провенанса не ослаблять.** Claim без paper+locator, algorithm без sha256,
+  experiment_note с числами без run/artifact, supported-гипотеза без статистики —
+  всё это отказ, а не предупреждение. Тест на каждое правило обязателен.
+- **Миграции идемпотентны.** Новая колонка — новая версия схемы, а не ALTER наугад.
+- **Bulk data — в артефакты.** Payload ≤ 4 KiB, проверяется в `canonical_payload`.
+- Коммиты — conventional commits, английский: `feat(service): …`.
