@@ -1219,7 +1219,8 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 [--match-quotes {exact,contains}]` не трогает корпус:
 загружает golden, находит кейс по имени (неизвестное имя — `score-facets: ...`
 в stderr и код 1), читает батч через `lise.extract.load_extract_batch`, считает
-`score_case(case, batch.claims, include_unmatched=args.coverage)` и печатает
+`score_case(case, batch.claims, include_unmatched=args.coverage,
+include_extra=args.include_extra, match_quotes=args.match_quotes)` и печатает
 JSON-отчёт с теми же опциями `json.dumps`; любая `ValidationError` даёт
 `score-facets: ...` в stderr и код 1. Без `--coverage` действует режим v0.11:
 измеряются только claim'ы, которые произвели обе стороны.
