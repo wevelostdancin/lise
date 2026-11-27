@@ -365,3 +365,19 @@ def test_canonical_entity_names_are_normalized_and_ordered() -> None:
         "entity", {"type": "gene", "label": "TP53", "aliases": ["p53", "TRP53"]}
     )
     assert canonical_entity_names(body) == ("tp53", "p53", "trp53")
+
+
+def test_entity_payload_preserves_label_and_alias_spelling() -> None:
+    body = canonical_payload(
+        "entity",
+        {"type": "gene", "label": "TP53", "aliases": ["p53", "P53", "TRP53"]},
+    )
+    assert body["label"] == "TP53"
+    assert body["aliases"] == ["p53", "TRP53"]
+    assert canonical_entity_names(body) == ("tp53", "p53", "trp53")
+
+
+def test_entity_identity_casefolds_the_type() -> None:
+    assert identity_key("entity", {"type": "GENE", "curie": "hgnc:11998"}) == (
+        "entity:gene:HGNC:11998"
+    )

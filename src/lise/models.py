@@ -355,7 +355,10 @@ def identity_key(kind: str, payload: Mapping[str, Any]) -> str | None:
     if kind == "entity":
         curie = payload.get("curie")
         if isinstance(curie, str) and curie.strip():
-            return f"entity:{payload.get('type')}:{normalize_curie(curie)}"
+            entity_type = payload.get("type")
+            if isinstance(entity_type, str):
+                entity_type = entity_type.strip().casefold()
+            return f"entity:{entity_type}:{normalize_curie(curie)}"
     return None
 
 
@@ -717,7 +720,8 @@ def _validate_entity(body: dict[str, Any]) -> dict[str, Any]:
         raise ValidationError(
             f"unknown entity type {raw_type!r}: expected one of {sorted(ENTITY_TYPES)}"
         )
-    label = normalize_entity_name(_text(body.get("label"), "label", limit=MAX_ENTITY_NAME_CHARS))
+    label = _text(body.get("label"), "label", limit=MAX_ENTITY_NAME_CHARS)
+    normalized_label = normalize_entity_name(label)
     raw_curie = _optional_text(body.get("curie"))
     curie = normalize_curie(raw_curie) if raw_curie is not None else None
     aliases = body.get("aliases")
@@ -730,13 +734,14 @@ def _validate_entity(body: dict[str, Any]) -> dict[str, Any]:
             f"aliases has {len(aliases)} entries; the limit is {MAX_ENTITY_ALIASES}"
         )
     clean_aliases: list[str] = []
-    seen = {label}
+    seen = {normalized_label}
     for alias in aliases:
-        name = normalize_entity_name(_text(alias, "alias", limit=MAX_ENTITY_NAME_CHARS))
+        raw = _text(alias, "alias", limit=MAX_ENTITY_NAME_CHARS)
+        name = normalize_entity_name(raw)
         if name in seen:
             continue
         seen.add(name)
-        clean_aliases.append(name)
+        clean_aliases.append(raw)
     source = _text(body.get("source"), "source", limit=MAX_ENTITY_SOURCE_CHARS)
     license_value = body.get("license") or ""
     if not isinstance(license_value, str):
