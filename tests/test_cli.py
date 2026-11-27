@@ -596,7 +596,7 @@ def _score_facets_fixtures(tmp_path: Path) -> tuple[Path, Path]:
                 "cases": [
                     {
                         "name": "rock",
-                        "paper": "paper-1",
+                        "paper": f"In this study, {quote} Cells were cultured.",
                         "claims": [{"quote": quote, "facets": facets}],
                     }
                 ],

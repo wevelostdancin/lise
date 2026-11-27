@@ -44,10 +44,13 @@ def _write_golden(tmp_path: Path, payload: dict[str, Any]) -> Path:
 def _raw_case(
     name: str = "c1",
     claims: list[dict[str, Any]] | None = None,
+    paper: str | None = None,
 ) -> dict[str, Any]:
     if claims is None:
         claims = [{"quote": _QUOTE_A, "facets": {"system": "gut"}}]
-    return {"name": name, "paper": "paper-1", "claims": claims}
+    if paper is None:
+        paper = f"{_QUOTE_A}. {_QUOTE_B}. {_QUOTE_C}."
+    return {"name": name, "paper": paper, "claims": claims}
 
 
 def _payload(cases: list[dict[str, Any]], version: int = GOLDEN_VERSION) -> dict[str, Any]:
@@ -135,6 +138,32 @@ def test_score_case_extra_claim_never_counts_its_facets() -> None:
     # Only the matched pair is counted, and only for facets either side claims:
     # the extra claim's direction facet adds no extra or wrong.
     assert report["facets"]["direction"] == {"correct": 0, "wrong": 0, "missed": 0, "extra": 0}
+
+
+def test_two_expected_claims_with_one_quote_consume_the_match_once() -> None:
+    case = _case(
+        claims=(
+            _claim(_QUOTE_A, {"system": "gut"}),
+            _claim(_QUOTE_A, {"system": "gut"}),
+        )
+    )
+
+    report = score_case(case, [_produced(_QUOTE_A, {"system": "gut"})])
+
+    assert report["claims"] == {"expected": 2, "matched": 1, "missed": 1, "extra": 0}
+    assert report["facets"]["system"] == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
+
+
+def test_two_produced_claims_with_one_quote_are_matched_and_extra() -> None:
+    case = _case(claims=(_claim(_QUOTE_A, {"system": "gut"}),))
+
+    report = score_case(
+        case,
+        [_produced(_QUOTE_A, {"system": "gut"}), _produced(_QUOTE_A, {"system": "gut"})],
+    )
+
+    assert report["claims"] == {"expected": 1, "matched": 1, "missed": 0, "extra": 1}
+    assert report["facets"]["system"] == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
 
 
 def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
@@ -269,6 +298,20 @@ def test_load_golden_refuses_empty_case_name(tmp_path: Path, name: str) -> None:
         load_golden(path)
 
 
+def test_load_golden_refuses_duplicate_case_names(tmp_path: Path) -> None:
+    path = _write_golden(tmp_path, _payload([_raw_case(name="dup"), _raw_case(name="dup")]))
+
+    with pytest.raises(ValidationError, match="duplicate case"):
+        load_golden(path)
+
+
+def test_load_golden_refuses_a_quote_outside_its_paper(tmp_path: Path) -> None:
+    path = _write_golden(tmp_path, _payload([_raw_case(paper="a paper that quotes nothing")]))
+
+    with pytest.raises(ValidationError, match="not a substring"):
+        load_golden(path)
+
+
 def test_load_golden_refuses_empty_claims(tmp_path: Path) -> None:
     path = _write_golden(tmp_path, _payload([_raw_case(claims=[])]))
 
@@ -336,7 +379,7 @@ def test_load_golden_normalizes_facets_through_models_rules(tmp_path: Path) -> N
     (case,) = load_golden(path)
 
     assert case.name == "c1"
-    assert case.paper == "paper-1"
+    assert _QUOTE_A in case.paper
     assert case.claims[0].facets == {"direction": "increase", "study_type": "rct", "system": "gut"}
 
 

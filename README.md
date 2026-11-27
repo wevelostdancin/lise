@@ -219,7 +219,7 @@ lise bibtex --db research.db --topic t1 --out refs.bib
 lise audit --db research.db --limit 20
 lise check --db research.db <hypothesis-id>      # JSON-отчёт citecheck, код 0/1
 lise check --db research.db --artifacts ./artifacts <hypothesis-id>   # + сверка цитат по тексту
-lise score-facets --golden bench/golden/facets.json --case pharmacology-rat-rock-clearance --batch batch.json  # без БД и сети
+lise score-facets --golden bench/golden/facets.json --case rat-rock-phagocytosis --batch batch.json  # без БД и сети
 lise extract --db research.db --input batch.json          # claims+entities+mentions одной транзакцией
 lise extract --db research.db --input batch.json --artifacts ./artifacts  # + сверка цитат по тексту
 lise mentions --db research.db --session s1              # детерминированные рёбра mentions

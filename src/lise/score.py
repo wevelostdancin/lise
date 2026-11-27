@@ -103,7 +103,21 @@ def load_golden(path: Path) -> tuple[GoldenCase, ...]:
     raw_cases = data.get("cases")
     if not isinstance(raw_cases, (list, tuple)) or not raw_cases:
         raise ValidationError(f"{source}: cases must be a non-empty list")
-    return tuple(_parse_case(item, index, source) for index, item in enumerate(raw_cases))
+    cases = tuple(_parse_case(item, index, source) for index, item in enumerate(raw_cases))
+    names = [case.name for case in cases]
+    duplicated = sorted({name for name in names if names.count(name) > 1})
+    if duplicated:
+        raise ValidationError(f"{source}: duplicate case name(s) {', '.join(duplicated)}")
+    for case in cases:
+        if not case.paper:
+            continue
+        for claim in case.claims:
+            if claim.quote.strip() not in case.paper:
+                raise ValidationError(
+                    f"{source}: case {case.name!r} quote is not a substring of its paper:"
+                    f" {claim.quote.strip()[:60]!r}"
+                )
+    return cases
 
 
 def _counters() -> dict[str, int]:
@@ -111,7 +125,11 @@ def _counters() -> dict[str, int]:
 
 
 def score_case(case: GoldenCase, produced: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """Compare one produced batch against one golden case, consuming each claim once."""
+    """Compare one produced batch against one golden case, consuming each claim once.
+
+    Produced facets are expected already canonical (a claim body loaded from an
+    extract batch); this function compares them as they are.
+    """
     facets = {key: _counters() for key in sorted(FACET_KEYS)}
     claims = {key: 0 for key in _CLAIM_COUNTERS}
     claims["expected"] = len(case.claims)
