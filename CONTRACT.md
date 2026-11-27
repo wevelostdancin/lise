@@ -1,7 +1,7 @@
 # CONTRACT.md — публичный контракт Lise
 
-Версия контракта: **0.6.0** (совпадает с `lise.__version__`).
-Версия схемы БД: **4** (`lise.kernel.SCHEMA_VERSION`).
+Версия контракта: **0.7.0** (совпадает с `lise.__version__`).
+Версия схемы БД: **5** (`lise.kernel.SCHEMA_VERSION`).
 
 Lise — независимый open-source пакет: типизированная память исследовательского
 корпуса по научной литературе. Корпус хранит статьи, прочитанные из них
@@ -128,6 +128,7 @@ class CorpusEntity:
 
 def payload_size(payload: Mapping[str, Any]) -> int: ...
 def canonical_payload(kind: str, payload: Mapping[str, Any]) -> dict[str, Any]: ...
+def published_day(body: Mapping[str, Any]) -> str | None: ...
 def citation_token(paper_id: str, offsets: tuple[int, int], quote: str) -> str: ...
 def normalize_identifier(scheme: str, value: str) -> str | None: ...
 def canonical_identifiers(payload: Mapping[str, Any]) -> dict[str, str]: ...
@@ -140,6 +141,10 @@ def canonical_entity_names(payload: Mapping[str, Any]) -> tuple[str, ...]: ...
 `canonical_payload` — единственная точка проверки формы, правил провенанса и
 размера payload. Возвращает канонический JSON-совместимый dict; при нарушении
 правил или превышении бюджета бросает `ValidationError`.
+
+`published_day(body)` возвращает день из `published_at` payload в форме
+`YYYY-MM-DD` (время суток отбрасывается) или `None`, если даты нет или она не
+является календарной; сегодняшняя дата не подставляется.
 
 Правила моделей:
 
@@ -240,7 +245,7 @@ class FileArtifactStore:
 ## lise.kernel
 
 ```python
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 class SchemaError(RuntimeError): ...
 
@@ -310,6 +315,8 @@ class Link:
     justification: str | None = None
     source: str | None = None
     resolve_method: str | None = None
+    valid_from: str | None = None
+    valid_to: str | None = None
 
 class CorpusStore(Protocol):
     def add_entity(self, kind: EntityKind, payload: Mapping[str, Any], *,
@@ -320,7 +327,9 @@ class CorpusStore(Protocol):
              justification: str, source: str,
              confidence: float = 1.0, reviewer_id: str = "agent",
              run_id: str | None = None,
-             resolve_method: str | None = None) -> None: ...
+             resolve_method: str | None = None,
+             valid_from: str | None = None,
+             valid_to: str | None = None) -> None: ...
     def get(self, entity_id: str) -> CorpusEntity | None: ...
     def get_many(self, entity_ids: Sequence[str]) -> dict[str, CorpusEntity]: ...
     def update_payload(self, entity_id: str, payload: Mapping[str, Any]) -> None: ...
@@ -336,8 +345,10 @@ class CorpusStore(Protocol):
               published_before: str | None = None) -> int: ...
     def by_topic(self, topic_id: str, *, kind: str | None = None) -> list[CorpusEntity]: ...
     def by_session(self, session_id: str) -> list[CorpusEntity]: ...
-    def links_of(self, entity_id: str, *, rel: str | None = None) -> list[Link]: ...
-    def links_to(self, entity_id: str, *, rel: str | None = None) -> list[Link]: ...
+    def links_of(self, entity_id: str, *, rel: str | None = None,
+                 as_of: str | None = None) -> list[Link]: ...
+    def links_to(self, entity_id: str, *, rel: str | None = None,
+                 as_of: str | None = None) -> list[Link]: ...
     def link_versions(self, src_id: str, dst_id: str, rel: str) -> list[Link]: ...
     def find_by_dedupe_key(self, dedupe_key: str) -> CorpusEntity | None: ...
     def index_identifiers(self, paper_id: str, identifiers: Mapping[str, str]) -> None: ...
@@ -391,10 +402,21 @@ class SqliteCorpusStore:
   а индекс имён перестраивается заново;
 - ребро append-only и версионируется: повторный `link` с тем же состоянием —
   `confidence`/`reviewer_id`/`run_id`/`justification`/`source`/
-  `resolve_method` — ничего не пишет, любое другое состояние добавляет версию
-  + 1; `links_of`/`links_to` отдают только последнюю версию каждого ребра,
-  `link_versions` — всю историю; `UPDATE`/`DELETE` по `corpus_links` отвергаются
-  триггерами БД, а не соглашением;
+  `resolve_method`/`valid_from`/`valid_to` — ничего не пишет, любое другое
+  состояние добавляет версию + 1; `links_of`/`links_to` отдают только последнюю
+  версию каждого ребра, `link_versions` — всю историю; `UPDATE`/`DELETE` по
+  `corpus_links` отвергаются триггерами БД, а не соглашением;
+- `valid_from` и `valid_to` у `Link` и в `link` — даты `YYYY-MM-DD`, каждая может
+  быть `NULL` (неизвестное начало или открытое ребро). `_day` пропускает только
+  `None` и настоящую календарную дату длиной ровно 10 символов; `2026-13-01`,
+  `2026-1-1` и `valid_to < valid_from` — отказ `ValidationError`. Обе границы
+  входят в сравнение состояния, поэтому изменение любой из них добавляет версию;
+- `as_of` в `links_of`/`links_to` проходит ту же проверку `_day` и оставляет
+  только рёбра с `valid_from IS NOT NULL AND valid_from <= as_of AND
+  (valid_to IS NULL OR valid_to > as_of)` — полуоткрытый интервал
+  `[valid_from, valid_to)`: в день закрытия ребро уже не видно. Ребро без
+  `valid_from` не входит ни в один исторический срез, но остаётся в выдаче без
+  `as_of`;
 - `justification` и `source` в `link` обязательны (keyword-only): оба
   обрезаются и должны быть непустыми, иначе `ValidationError`; лимиты — 2000 и
   200 символов соответственно. Пустое ребро не может попасть в БД даже
@@ -459,6 +481,8 @@ def add_evidence(store, hypothesis_id: str, claim_id: str, *,
                  reviewer: str = "agent", justification: str,
                  session_id: str,
                  audit: str = "", run_id: str | None = None) -> dict[str, Any]: ...
+def expire_edges_of(store, paper_id: str, *, day: str, session_id: str,
+                    run_id: str | None = None, audit: str = "") -> int: ...
 def resolve_entity(store, *, entity_type: str, label: str,
                    curie: str | None = None,
                    aliases: Sequence[str] = ()) -> EntityResolution: ...
@@ -581,6 +605,16 @@ class CiteCheck:
   `source` ребра выводится из статьи, на которую ссылается claim. `evidence_of`
   отдаёт по строке на текущую версию ребра, включая `justification`, `source`,
   `resolve_method`, `version` и `run_id`;
+- `link_mention`, `attach_claim` и `add_evidence` датируют своё ребро днём
+  публикации статьи (`published_day(paper.payload)` → `valid_from`); статья без
+  пригодной даты даёт `NULL`, а не сегодняшний день;
+- `expire_edges_of(store, paper_id, *, day, session_id, run_id=None, audit="")`
+  закрывает все актуальные рёбра, которые статья утвердила: её `claim_of` и
+  исходящие рёбра её claim'ов. Каждое закрытие — новая версия с `valid_to=day`,
+  прежний провенанс, confidence, reviewer и resolve_method сохраняются; уже
+  закрытые рёбра пропускаются, повтор вызова идемпотентен. Рёбра без
+  `justification`/`source` не замалчиваются: они перечисляются в detail аудита.
+  Возвращает число закрытых рёбер; `day` проверяется как ISO-дата;
 - `citecheck(..., require_edge_provenance=True)` дополнительно помечает рёбра
   без `justification` или `source`; несовпадение `source` ребра и статьи claim
   — проблема и в мягком режиме. По умолчанию проверка остаётся читаемой на
@@ -1161,9 +1195,9 @@ def parse_jats_full_text(raw: bytes) -> ParsedFullText
 23. Неоднозначное имя или несовпадение CURIE и имени — `EntityConflictError`
     со списком `candidates`; решение принимает человек через `update_payload`,
     а не эвристика резолва.
-24. `valid_from`/`valid_to` намеренно отсутствуют в схеме v4: гранулярность
-    (дата публикации, срок действия утверждения или время инжеста) ещё не
-    выбрана; колонки появятся отдельным решением в v5.
+24. `valid_from`/`valid_to` намеренно отсутствовали в схеме v4: гранулярность
+    (дата публикации, срок действия утверждения или время инжеста) тогда ещё
+    не была выбрана; в v5 выбор сделан — день публикации (правила 29–30).
 25. Производитель графа монотонен: существующее ребро `mentions` не
     переписывается и не версионируется ни `extract_mentions`, ни
     `apply_extract_batch`; повторный прогон считает его в
@@ -1176,6 +1210,10 @@ def parse_jats_full_text(raw: bytes) -> ParsedFullText
 28. Батч экстрактора — одна транзакция: claim, entity, рёбра и аудит либо
     фиксируются вместе, либо не фиксируются вовсе; неизвестный ключ,
     версия не 1, выход индекса за границу или повтор пары — отказ.
+29. Временна́я граница ребра никогда не переписывается на месте: закрытие —
+    новая версия с `valid_to`, прежняя остаётся в `link_versions`.
+30. Неизвестный `published_at` даёт `valid_from = NULL`, а не сегодняшнюю дату:
+    такое ребро остаётся видимым без `as_of`, но не входит ни в один срез.
 
 Каждое правило — отказ операции, а не предупреждение; исключение
 недопустимо без явного изменения контракта.
@@ -1221,7 +1259,7 @@ def parse_jats_full_text(raw: bytes) -> ParsedFullText
 
 ## Миграция схемы
 
-- `SCHEMA_VERSION = 4`; версия хранится в `schema_meta`.
+- `SCHEMA_VERSION = 5`; версия хранится в `schema_meta`.
 - База версии 1 открывается и мигрирует на месте: добавляются `dedupe_key`,
   `run_id`, `paper_identifiers`, `corpus_artifacts`, `corpus_runs` и колонки
   `run_id` в `audit` и `corpus_hypothesis_versions`.
@@ -1233,6 +1271,11 @@ def parse_jats_full_text(raw: bytes) -> ParsedFullText
   триггер обязательной провенанса. Пересборки таблицы и бэкфилла нет: старые
   рёбра остаются с NULL. Путь v1 → v4 и v2 → v4 выполняется одним проходом
   без промежуточного открытия.
+- версия 4 мигрирует в 5 одним проходом: `corpus_links` пересобирается с
+  колонками `valid_from`/`valid_to` (CHECK формата `YYYY-MM-DD` и
+  `valid_to >= valid_from`), `valid_from` бэкфиллится из `published_at` статьи-
+  источника, иначе из статьи по `claim_of`; невалидная дата остаётся `NULL`,
+  индекс и триггеры append-only воссоздаются.
 - Миграция идемпотентна и транзакционна: сбой откатывает её целиком.
 - База новее пакета и база 0.1 отвергаются `SchemaError`.
 
