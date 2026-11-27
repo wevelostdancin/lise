@@ -1,0 +1,69 @@
+{
+  "env": {
+    "python": "3.13.18",
+    "sqlite": "3.54.1",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "cpu_count": 8,
+    "commit": "3cb974d"
+  },
+  "mode": "full",
+  "results": [
+    {
+      "scenario": "retraction",
+      "name": "check_many 500 papers, 100 gaps (cold cache)",
+      "unit": "ms",
+      "n": 1,
+      "min": 179.6230420000029,
+      "median": 179.6230420000029,
+      "mean": 179.6230420000029,
+      "p95": 179.6230420000029,
+      "max": 179.6230420000029,
+      "per_paper_us": 359.2460840000058,
+      "requests": 183,
+      "by_host": {
+        "api.openalex.org": 40,
+        "eutils.ncbi.nlm.nih.gov": 3,
+        "www.ebi.ac.uk": 40,
+        "api.crossref.org": 100
+      },
+      "statuses": {
+        "clean": 500
+      },
+      "crossref_checked": 100
+    },
+    {
+      "scenario": "retraction",
+      "name": "check_many 500 papers (cold cache)",
+      "unit": "ms",
+      "n": 1,
+      "min": 190.95341599995663,
+      "median": 190.95341599995663,
+      "mean": 190.95341599995663,
+      "p95": 190.95341599995663,
+      "max": 190.95341599995663,
+      "per_paper_us": 381.90683199991327,
+      "requests": 83,
+      "by_host": {
+        "api.openalex.org": 40,
+        "eutils.ncbi.nlm.nih.gov": 3,
+        "www.ebi.ac.uk": 40
+      }
+    },
+    {
+      "scenario": "retraction",
+      "name": "check_many 500 papers (warm cache)",
+      "unit": "ms",
+      "n": 1,
+      "min": 58.40283299994553,
+      "median": 58.40283299994553,
+      "mean": 58.40283299994553,
+      "p95": 58.40283299994553,
+      "max": 58.40283299994553,
+      "per_paper_us": 116.80566599989106,
+      "statuses": {
+        "clean": 500
+      }
+    }
+  ]
+}

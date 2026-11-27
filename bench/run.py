@@ -914,9 +914,17 @@ def _openalex_work(doi: str) -> dict[str, Any]:
 class FakeNetwork:
     """A transport that answers with real response shapes and counts calls."""
 
-    def __init__(self, jats: bytes, *, retracted: bool = False) -> None:
+    def __init__(
+        self,
+        jats: bytes,
+        *,
+        retracted: bool = False,
+        missing: frozenset[str] = frozenset(),
+    ) -> None:
         self.jats = jats
         self.retracted = retracted
+        #: Identifiers the batched sources do not know; Crossref still does.
+        self.missing = missing
         self.calls: Counter[str] = Counter()
 
     def __call__(self, request: HttpRequest) -> RawResponse:
@@ -926,7 +934,8 @@ class FakeNetwork:
         query = parse_qs(parts.query, keep_blank_values=True)
         self.calls[host] += 1
         if host == "eutils.ncbi.nlm.nih.gov":
-            ids = (query.get("id") or [""])[0].split(",")
+            ids = [value for value in (query.get("id") or [""])[0].split(",") if value]
+            ids = [value for value in ids if value not in self.missing]
             return RawResponse(
                 200,
                 {"Content-Type": "text/xml"},
@@ -944,6 +953,11 @@ class FakeNetwork:
                 hits.append(self._epmc_hit(pmcid=pmcid))
             for doi in re.findall(r'DOI:"([^"]+)"', search):
                 hits.append(self._epmc_hit(doi=doi))
+            hits = [
+                hit
+                for hit in hits
+                if not {hit.get("id"), hit.get("doi"), hit.get("pmid")} & self.missing
+            ]
             body = json.dumps({"hitCount": len(hits), "resultList": {"result": hits}}).encode()
             return RawResponse(200, {"Content-Type": "application/json"}, body, request.url)
         if host == "www.ebi.ac.uk" and path.endswith("/fullTextXML"):
@@ -951,7 +965,11 @@ class FakeNetwork:
         if host == "api.openalex.org":
             filter_value = (query.get("filter") or [""])[0]
             values = filter_value.split(":", 1)[-1].split("|") if filter_value else []
-            works = [_openalex_work(value) for value in values if value.startswith("10.")]
+            works = [
+                _openalex_work(value)
+                for value in values
+                if value.startswith("10.") and value not in self.missing
+            ]
             body = json.dumps({"meta": {"count": len(works)}, "results": works}).encode()
             return RawResponse(200, {"Content-Type": "application/json"}, body, request.url)
         if host == "api.crossref.org":
@@ -1104,7 +1122,38 @@ def scenario_retraction(tmp: Path, quick: bool) -> list[Result]:
             warm_ms = (time.perf_counter() - warm_started) * 1000
     finally:
         cache.close()
+    gap_indexes = list(range(0, papers_count, 5))
+    missing = frozenset(
+        [f"10.5555/retract.{index}" for index in gap_indexes]
+        + [str(500000 + index) for index in gap_indexes]
+    )
+    gap_network = FakeNetwork(jats, missing=missing)
+    gap_client = HttpClient(policies=policies, transport=gap_network, contact="bench@example.org")
+    gap_cache = HttpCache(tmp / "retraction-gap-cache.db")
+    try:
+        adapters = {name: build_adapter(name, gap_client, gap_cache) for name in SOURCE_NAMES}
+        gap_started = time.perf_counter()
+        gap_verdicts = RetractionWatcher(adapters).check_many(identifiers)
+        gap_ms = (time.perf_counter() - gap_started) * 1000
+    finally:
+        gap_cache.close()
+    gap_result = Result(
+            "retraction",
+            f"check_many {papers_count} papers, {len(gap_indexes)} gaps (cold cache)",
+            "ms",
+            [gap_ms],
+            {
+                "per_paper_us": gap_ms * 1000 / papers_count,
+                "requests": sum(gap_network.calls.values()),
+                "by_host": dict(gap_network.calls),
+                "statuses": dict(Counter(verdict.status for verdict in gap_verdicts)),
+                "crossref_checked": sum(
+                    1 for verdict in gap_verdicts if "crossref" in verdict.sources_checked
+                ),
+            },
+        )
     return [
+        gap_result,
         Result(
             "retraction",
             f"check_many {papers_count} papers (cold cache)",

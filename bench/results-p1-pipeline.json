@@ -1,0 +1,72 @@
+{
+  "env": {
+    "python": "3.13.18",
+    "sqlite": "3.54.1",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "cpu_count": 8,
+    "commit": "feb64a6"
+  },
+  "mode": "full",
+  "results": [
+    {
+      "scenario": "pipeline",
+      "name": "ingest 400 papers (metadata only)",
+      "unit": "us/paper",
+      "n": 1,
+      "min": 602.3327100001552,
+      "median": 602.3327100001552,
+      "mean": 602.3327100001552,
+      "p95": 602.3327100001552,
+      "max": 602.3327100001552,
+      "papers": 400,
+      "full_texts": 0,
+      "attached": 400,
+      "requests": 9,
+      "requests_by_host": {
+        "eutils.ncbi.nlm.nih.gov": 1,
+        "www.ebi.ac.uk": 8
+      }
+    },
+    {
+      "scenario": "pipeline",
+      "name": "ingest 400 papers (metadata + JATS)",
+      "unit": "us/paper",
+      "n": 1,
+      "min": 2268.4105224999485,
+      "median": 2268.4105224999485,
+      "mean": 2268.4105224999485,
+      "p95": 2268.4105224999485,
+      "max": 2268.4105224999485,
+      "papers": 400,
+      "full_texts": 200,
+      "attached": 400,
+      "requests": 209,
+      "requests_by_host": {
+        "eutils.ncbi.nlm.nih.gov": 1,
+        "www.ebi.ac.uk": 208
+      },
+      "peak_bytes": 4987361
+    },
+    {
+      "scenario": "pipeline",
+      "name": "ingest 400 papers (metadata + JATS + retraction)",
+      "unit": "us/paper",
+      "n": 1,
+      "min": 3007.663230000048,
+      "median": 3007.663230000048,
+      "mean": 3007.663230000048,
+      "p95": 3007.663230000048,
+      "max": 3007.663230000048,
+      "papers": 400,
+      "full_texts": 200,
+      "attached": 400,
+      "requests": 245,
+      "requests_by_host": {
+        "eutils.ncbi.nlm.nih.gov": 1,
+        "www.ebi.ac.uk": 224,
+        "api.openalex.org": 20
+      }
+    }
+  ]
+}

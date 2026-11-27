@@ -24,7 +24,7 @@ given. Results live in [RESULTS.md](RESULTS.md).
 | jats | JATS to canonical text with the offset map: parse, raw_span, map JSON round-trip, peak memory |
 | cache | persistent HTTP cache: per-item writes vs batched put_many, hits/misses, get_many, purge, bytes |
 | pipeline | full L0 ingest over a fake network: metadata only vs metadata+JATS vs +retraction, requests per paper, peak memory |
-| retraction | RetractionWatcher.check_many on a corpus with a cold and a warm cache, requests per host |
+| retraction | RetractionWatcher.check_many on a corpus with a cold and a warm cache, a mixed run where some papers are missing from the batched sources, requests per host |
 | concurrency | four threads sharing one kernel vs separate kernels on one WAL database |
 | prototypes | candidate optimisations on copies: synchronous mode, batched cache writes, memoized artifacts |
 
