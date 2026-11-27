@@ -621,7 +621,7 @@ def _cmd_sources(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Build the lise parser; only sources and score-facets need no --db."""
+    """Build the lise parser; only sources, score-facets and eval arena need no --db."""
     parser = argparse.ArgumentParser(prog="lise", description="Provenance-checked research corpus")
     commands = parser.add_subparsers(dest="command", required=True)
 

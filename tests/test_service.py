@@ -757,6 +757,92 @@ def test_attach_paper_refuses_to_swap_a_local_papers_text(
     assert kernel.get_artifact(swapped) is None
 
 
+def test_attach_paper_derives_a_local_digest_from_its_text(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    artifacts = FileArtifactStore(tmp_path / "artifacts")
+    text = "The only text this local paper will ever have."
+
+    paper_id = attach_paper(
+        kernel,
+        Paper(title="Local", authors=("A",), year=2024, local_id="case-3", source="local_file"),
+        session_id="s1",
+        artifact_store=artifacts,
+        artifact_text=text,
+    )
+
+    digest = sha256_of(normalize_text(text))
+    payload = SqliteCorpusStore(kernel).get(paper_id).payload
+    assert payload["artifact_sha256"] == digest
+    assert artifacts.has(digest) is True
+
+
+def test_a_local_paper_cannot_declare_a_digest_the_store_does_not_hold(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    artifacts = FileArtifactStore(tmp_path / "artifacts")
+    ghost = Paper(
+        title="Ghost",
+        authors=("A",),
+        year=2024,
+        local_id="ghost",
+        artifact_sha256="a" * 64,
+    )
+
+    with pytest.raises(ValidationError, match="text in the artifact store"):
+        attach_paper(kernel, ghost, session_id="s1", artifact_store=artifacts)
+    with pytest.raises(ValidationError, match="text in the artifact store"):
+        attach_paper(kernel, ghost, session_id="s1")
+
+
+def test_a_local_paper_refuses_a_conflicting_digest_without_a_text(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    artifacts = FileArtifactStore(tmp_path / "artifacts")
+    text = "The first local text, which must not be replaced."
+    digest = sha256_of(normalize_text(text))
+    paper_id = attach_paper(
+        kernel,
+        Paper(
+            title="Local",
+            authors=("A",),
+            year=2024,
+            local_id="case-4",
+            artifact_sha256=digest,
+        ),
+        session_id="s1",
+        artifact_store=artifacts,
+        artifact_text=text,
+    )
+
+    with pytest.raises(ValidationError, match="new local id"):
+        attach_paper(
+            kernel,
+            Paper(
+                title="Local",
+                authors=("A",),
+                year=2024,
+                local_id="case-4",
+                artifact_sha256="b" * 64,
+            ),
+            session_id="s1",
+        )
+
+    again = attach_paper(
+        kernel,
+        Paper(
+            title="Local",
+            authors=("A",),
+            year=2024,
+            local_id="case-4",
+            artifact_sha256=digest,
+        ),
+        session_id="s1",
+    )
+    assert again == paper_id
+    assert SqliteCorpusStore(kernel).get(paper_id).payload["artifact_sha256"] == digest
+
+
 def test_enrich_leaves_an_owned_arxiv_id_for_a_human_gate(kernel: SqliteKernel) -> None:
     first = attach_paper(
         kernel, Paper(title="A", authors=("A",), year=2024, pmid="1"), session_id="s1"

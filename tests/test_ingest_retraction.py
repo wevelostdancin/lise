@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from lise.artifacts import FileArtifactStore
+from lise.artifacts import FileArtifactStore, normalize_text, sha256_of
 from lise.ingest.errors import HttpError
 from lise.ingest.http import HostPolicy, HttpClient, RawResponse
 from lise.ingest.records import SourceId, SourceRecord
@@ -328,11 +328,13 @@ def test_recheck_only_touches_papers_whose_check_is_stale(kernel: SqliteKernel) 
 
 
 def test_recheck_skips_a_local_paper_that_has_no_network_id(
-    kernel: SqliteKernel,
+    kernel: SqliteKernel, tmp_path: Path
 ) -> None:
     stale_id = attach_paper(
         kernel, paper(title="Stale", doi="10.1000/stale", pmid="43"), session_id="s1"
     )
+    artifacts = FileArtifactStore(tmp_path / "artifacts")
+    text = "A local text that the store must hold."
     attach_paper(
         kernel,
         paper(
@@ -341,9 +343,11 @@ def test_recheck_skips_a_local_paper_that_has_no_network_id(
             pmid=None,
             local_id="case-1",
             source="local_file",
-            artifact_sha256="a" * 64,
+            artifact_sha256=sha256_of(normalize_text(text)),
         ),
         session_id="s1",
+        artifact_store=artifacts,
+        artifact_text=text,
     )
     watcher = RetractionWatcher(
         {"openalex": StubAdapter({"doi:10.1000/stale": record(doi="10.1000/stale")})}

@@ -324,6 +324,11 @@ def attach_paper(
     artifact_text the text is stored content-addressed, registered in the
     corpus and bound to the paper, so its quotes can be verified later.
     """
+    # A local paper's text is its only evidence, so its digest comes from the
+    # text the caller brought: demanding that every caller precompute it would
+    # make the natural call fail.
+    if artifact_text is not None and not paper.artifact_sha256:
+        paper = replace(paper, artifact_sha256=sha256_of(normalize_text(artifact_text)))
     # Validate the record before touching any store: an invalid paper must not
     # leave an artifact row behind.
     validated = _payload("paper", paper)
@@ -337,10 +342,16 @@ def attach_paper(
         current = corpus.get(str(existing))
         if current is not None:
             known_ids = canonical_identifiers(current.payload)
-            if "local" in known_ids and set(known_ids) == {"local"} and artifact_text is not None:
+            if "local" in known_ids and set(known_ids) == {"local"}:
                 declared = current.payload.get("artifact_sha256")
-                incoming = sha256_of(normalize_text(artifact_text))
-                if declared != incoming:
+                # Either the text or the declared digest may carry the claim;
+                # both must agree with the text already attached.
+                incoming = (
+                    sha256_of(normalize_text(artifact_text))
+                    if artifact_text is not None
+                    else validated.get("artifact_sha256")
+                )
+                if isinstance(incoming, str) and incoming and declared != incoming:
                     raise ValidationError(
                         f"local paper {existing} already has text digest {declared};"
                         " import the new text under a new local id"
@@ -377,6 +388,15 @@ def attach_paper(
             )
     payload = _with_lineage(_payload("paper", paper), lineage, run_id)
     identifiers = canonical_identifiers(payload)
+    if existing is None and set(identifiers) == {"local"}:
+        # A local id names no fetchable source: if its text is not in the store,
+        # nothing in the corpus can prove the paper exists.
+        digest = payload.get("artifact_sha256")
+        if not isinstance(digest, str) or artifact_store is None or not artifact_store.has(digest):
+            raise ValidationError(
+                "a local paper needs its text in the artifact store:"
+                " pass artifact_text and the store that holds it"
+            )
     if existing is not None:
         enriched = _enrich_paper(
             store, str(existing), payload, session_id=session_id, run_id=run_id
