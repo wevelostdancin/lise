@@ -99,6 +99,54 @@ def test_repeated_link_updates_confidence(store: SqliteCorpusStore) -> None:
     assert links[0].reviewer_id == "human"
 
 
+def test_link_appends_a_version_when_the_state_changes(store: SqliteCorpusStore) -> None:
+    hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
+    claim_id = store.add_entity("claim", claim("C"))
+    store.link(hypothesis_id, claim_id, "supports", confidence=0.2, reviewer_id="agent")
+    store.link(hypothesis_id, claim_id, "supports", confidence=0.9, reviewer_id="human")
+
+    versions = store.link_versions(hypothesis_id, claim_id, "supports")
+    assert [link.version for link in versions] == [1, 2]
+    assert [link.confidence for link in versions] == [0.2, 0.9]
+    current = store.links_of(hypothesis_id, rel="supports")
+    assert len(current) == 1
+    assert current[0].confidence == pytest.approx(0.9)
+    assert current[0].version == 2
+
+
+def test_repeating_the_same_link_adds_no_version(store: SqliteCorpusStore) -> None:
+    hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
+    claim_id = store.add_entity("claim", claim("C"))
+    store.link(hypothesis_id, claim_id, "supports", confidence=0.5, reviewer_id="agent")
+    store.link(hypothesis_id, claim_id, "supports", confidence=0.5, reviewer_id="agent")
+
+    assert len(store.link_versions(hypothesis_id, claim_id, "supports")) == 1
+
+
+def test_a_new_run_id_is_a_new_version(store: SqliteCorpusStore) -> None:
+    hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
+    claim_id = store.add_entity("claim", claim("C"))
+    store.link(hypothesis_id, claim_id, "supports", run_id="run-1")
+    store.link(hypothesis_id, claim_id, "supports", run_id="run-2")
+
+    assert [link.run_id for link in store.link_versions(hypothesis_id, claim_id, "supports")] == [
+        "run-1",
+        "run-2",
+    ]
+
+
+def test_links_are_append_only_in_the_database(
+    store: SqliteCorpusStore, kernel: SqliteKernel
+) -> None:
+    hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
+    claim_id = store.add_entity("claim", claim("C"))
+    store.link(hypothesis_id, claim_id, "supports")
+    with pytest.raises(sqlite3.DatabaseError, match="append-only"), kernel.locked() as conn:
+        conn.execute("UPDATE corpus_links SET confidence = 0.1")
+    with pytest.raises(sqlite3.DatabaseError, match="append-only"), kernel.locked() as conn:
+        conn.execute("DELETE FROM corpus_links")
+
+
 def test_links_of_filters_by_rel(store: SqliteCorpusStore) -> None:
     hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
     claim_id = store.add_entity("claim", claim("C"))

@@ -11,8 +11,8 @@ from lise.kernel import SCHEMA_VERSION, SchemaError, SqliteKernel
 
 
 def test_fresh_schema_reports_current_version(kernel: SqliteKernel) -> None:
-    assert SCHEMA_VERSION == 2
-    assert kernel.schema_version == 2
+    assert SCHEMA_VERSION == 3
+    assert kernel.schema_version == SCHEMA_VERSION
     with kernel.locked() as conn:
         tables = {
             row["name"]

@@ -673,7 +673,7 @@ def _v1_database(
     conn.close()
 
 
-def test_v1_to_v2_migration_keeps_rows_audits_and_versions(tmp_path: Path) -> None:
+def test_v1_migration_keeps_rows_audits_and_versions(tmp_path: Path) -> None:
     path = tmp_path / "legacy.db"
     paper_payload = {
         "title": "Legacy",
@@ -701,7 +701,7 @@ def test_v1_to_v2_migration_keeps_rows_audits_and_versions(tmp_path: Path) -> No
         versions=[("h1", 1, "open")],
     )
     with SqliteKernel(path) as kernel:
-        assert kernel.schema_version == SCHEMA_VERSION == 2
+        assert kernel.schema_version == SCHEMA_VERSION
         corpus = kernel.corpus()
         assert corpus.get("p1") is not None
         assert corpus.get("c1") is not None

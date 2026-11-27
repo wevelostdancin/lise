@@ -26,7 +26,7 @@ __all__ = [
     "SqliteKernel",
 ]
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 #: One step of a migration: a statement, or Python work the SQL cannot express.
 MigrationStep = str | Callable[[sqlite3.Connection], None]
@@ -203,7 +203,54 @@ V2_STATEMENTS: tuple[MigrationStep, ...] = (
     _backfill_v2,
 )
 
-MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {1: V1_STATEMENTS, 2: V2_STATEMENTS}
+# Schema v3 makes a link a fact with a history: a later judgement appends a
+# version instead of overwriting the one before it, and the database itself
+# refuses to rewrite or drop a row.
+V3_STATEMENTS: tuple[MigrationStep, ...] = (
+    """CREATE TABLE corpus_links_v3 (
+  src_id TEXT NOT NULL REFERENCES corpus_entities(id),
+  dst_id TEXT NOT NULL REFERENCES corpus_entities(id),
+  rel TEXT NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),
+  confidence REAL NOT NULL DEFAULT 1.0 CHECK (confidence >= 0.0 AND confidence <= 1.0),
+  reviewer_id TEXT NOT NULL DEFAULT 'agent',
+  run_id TEXT,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (src_id, dst_id, rel, version)
+)""",
+    """INSERT INTO corpus_links_v3
+  (src_id, dst_id, rel, version, confidence, reviewer_id, run_id, created_at)
+SELECT src_id, dst_id, rel, 1, confidence, reviewer_id, NULL, created_at
+FROM corpus_links""",
+    "DROP TABLE corpus_links",
+    "ALTER TABLE corpus_links_v3 RENAME TO corpus_links",
+    """CREATE INDEX IF NOT EXISTS idx_corpus_links_dst
+  ON corpus_links (dst_id, src_id, rel, version)""",
+    """CREATE TRIGGER IF NOT EXISTS corpus_links_no_update
+BEFORE UPDATE ON corpus_links BEGIN
+  SELECT RAISE(ABORT, 'corpus_links is append-only: update');
+END""",
+    """CREATE TRIGGER IF NOT EXISTS corpus_links_no_delete
+BEFORE DELETE ON corpus_links BEGIN
+  SELECT RAISE(ABORT, 'corpus_links is append-only: delete');
+END""",
+    """CREATE TRIGGER IF NOT EXISTS corpus_links_no_duplicate_version
+BEFORE INSERT ON corpus_links
+WHEN EXISTS (
+  SELECT 1 FROM corpus_links
+  WHERE src_id = NEW.src_id AND dst_id = NEW.dst_id AND rel = NEW.rel
+    AND version = NEW.version
+)
+BEGIN
+  SELECT RAISE(ABORT, 'corpus_links is append-only: version exists');
+END""",
+)
+
+MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {
+    1: V1_STATEMENTS,
+    2: V2_STATEMENTS,
+    3: V3_STATEMENTS,
+}
 
 
 class LiseStore(Protocol):

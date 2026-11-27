@@ -311,7 +311,11 @@ def test_topic_counts_still_include_session_entities(kernel: SqliteKernel) -> No
 # -- schema migration -----------------------------------------------------
 
 
-def _v1_database(path: Path, rows: list[tuple[str, str, dict[str, object]]]) -> None:
+def _v1_database(
+    path: Path,
+    rows: list[tuple[str, str, dict[str, object]]],
+    links: list[tuple[str, str, str]] | None = None,
+) -> None:
     """Build a schema v1 database the way lise 0.2 left it."""
     conn = sqlite3.connect(path)
     for statement in V1_STATEMENTS:
@@ -323,6 +327,13 @@ def _v1_database(path: Path, rows: list[tuple[str, str, dict[str, object]]]) -> 
             " (id, kind, topic_id, session_id, created_at, payload)"
             " VALUES (?, ?, NULL, 's1', '2026-01-01T00:00:00+00:00', ?)",
             (entity_id, kind, json.dumps(payload, sort_keys=True)),
+        )
+    for src_id, dst_id, rel in links or []:
+        conn.execute(
+            "INSERT INTO corpus_links"
+            " (src_id, dst_id, rel, confidence, reviewer_id, created_at)"
+            " VALUES (?, ?, ?, 1.0, 'agent', '2026-01-01T00:00:00+00:00')",
+            (src_id, dst_id, rel),
         )
     conn.commit()
     conn.close()
@@ -373,6 +384,38 @@ def test_v1_database_is_migrated_and_backfilled(tmp_path: Path) -> None:
         }
         assert corpus.find_by_dedupe_key(identity_key("claim", legacy_claim)) is not None
         assert corpus.get("claim-1") is not None
+
+
+def test_v1_links_migrate_as_version_one(tmp_path: Path) -> None:
+    path = tmp_path / "legacy.db"
+    _v1_database(
+        path,
+        [
+            ("paper-1", "paper", {"title": "Legacy", "authors": ["A"], "year": 2020, "pmid": "1"}),
+            (
+                "claim-1",
+                "claim",
+                {
+                    "text": "Legacy claim",
+                    "paper_id": "paper-1",
+                    "locator": "p.1",
+                    "quote": "q",
+                    "quote_offsets": [0, 1],
+                },
+            ),
+        ],
+        links=[("claim-1", "paper-1", "claim_of")],
+    )
+    with SqliteKernel(path) as kernel:
+        corpus = kernel.corpus()
+        assert kernel.schema_version == SCHEMA_VERSION
+        current = corpus.links_of("claim-1", rel="claim_of")
+        assert [(link.dst_id, link.version, link.run_id) for link in current] == [
+            ("paper-1", 1, None)
+        ]
+        assert [
+            link.version for link in corpus.link_versions("claim-1", "paper-1", "claim_of")
+        ] == [1]
 
 
 def test_v1_duplicates_do_not_break_the_migration(tmp_path: Path) -> None:

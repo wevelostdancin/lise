@@ -114,9 +114,15 @@ def _as_entity(row: sqlite3.Row) -> CorpusEntity:
     )
 
 
+_LATEST_VERSION = (
+    "l.version = (SELECT MAX(v.version) FROM corpus_links AS v"
+    " WHERE v.src_id = l.src_id AND v.dst_id = l.dst_id AND v.rel = l.rel)"
+)
+
+
 @dataclass(frozen=True)
 class Link:
-    """One directed relation between two corpus entities."""
+    """One version of a directed relation between two corpus entities."""
 
     src_id: str
     dst_id: str
@@ -124,6 +130,22 @@ class Link:
     confidence: float
     reviewer_id: str
     created_at: str
+    version: int = 1
+    run_id: str | None = None
+
+
+def _as_link(row: sqlite3.Row) -> Link:
+    """Turn a link row into its typed value."""
+    return Link(
+        src_id=row["src_id"],
+        dst_id=row["dst_id"],
+        rel=row["rel"],
+        confidence=row["confidence"],
+        reviewer_id=row["reviewer_id"],
+        created_at=row["created_at"],
+        version=row["version"],
+        run_id=row["run_id"],
+    )
 
 
 class CorpusStore(Protocol):
@@ -148,6 +170,7 @@ class CorpusStore(Protocol):
         *,
         confidence: float = 1.0,
         reviewer_id: str = "agent",
+        run_id: str | None = None,
     ) -> None: ...
 
     def get(self, entity_id: str) -> CorpusEntity | None: ...
@@ -191,6 +214,8 @@ class CorpusStore(Protocol):
     def links_of(self, entity_id: str, *, rel: str | None = None) -> list[Link]: ...
 
     def links_to(self, entity_id: str, *, rel: str | None = None) -> list[Link]: ...
+
+    def link_versions(self, src_id: str, dst_id: str, rel: str) -> list[Link]: ...
 
     def find_by_dedupe_key(self, dedupe_key: str) -> CorpusEntity | None: ...
 
@@ -492,72 +517,84 @@ class SqliteCorpusStore:
         *,
         confidence: float = 1.0,
         reviewer_id: str = "agent",
+        run_id: str | None = None,
     ) -> None:
-        """Insert or update one link. Missing endpoints raise IntegrityError."""
+        """Append a version of one link when its state changes.
+
+        Re-asserting the same confidence, reviewer and run is a no-op, so the
+        idempotent service calls stay idempotent; anything else is a new fact
+        about the same edge and gets the next version. Missing endpoints raise
+        IntegrityError.
+        """
         with self._store.write_transaction() as conn:
+            current = conn.execute(
+                "SELECT version, confidence, reviewer_id, run_id FROM corpus_links"
+                " WHERE src_id = ? AND dst_id = ? AND rel = ?"
+                " ORDER BY version DESC LIMIT 1",
+                (src_id, dst_id, rel),
+            ).fetchone()
+            if (
+                current is not None
+                and current["confidence"] == confidence
+                and current["reviewer_id"] == reviewer_id
+                and current["run_id"] == run_id
+            ):
+                return
+            version = int(current["version"]) + 1 if current is not None else 1
             conn.execute(
                 "INSERT INTO corpus_links"
-                " (src_id, dst_id, rel, confidence, reviewer_id, created_at)"
-                " VALUES (?, ?, ?, ?, ?, ?)"
-                " ON CONFLICT(src_id, dst_id, rel) DO UPDATE SET"
-                " confidence = excluded.confidence, reviewer_id = excluded.reviewer_id",
-                (src_id, dst_id, rel, confidence, reviewer_id, _now()),
+                " (src_id, dst_id, rel, version, confidence, reviewer_id, run_id, created_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (src_id, dst_id, rel, version, confidence, reviewer_id, run_id, _now()),
             )
 
     def links_to(self, entity_id: str, *, rel: str | None = None) -> list[Link]:
-        """Return the incoming links of an entity, optionally of one relation.
+        """Return the incoming links of an entity, latest version of each.
 
         The retraction cascade, the evidence matrix and the evaluation sampler
         all walk from a paper to the hypotheses that rest on it, so the reverse
         direction is part of the store, not a scan in the caller.
         """
         sql = (
-            "SELECT src_id, dst_id, rel, confidence, reviewer_id, created_at"
-            " FROM corpus_links WHERE dst_id = ?"
+            f"SELECT l.src_id, l.dst_id, l.rel, l.confidence, l.reviewer_id,"
+            f" l.created_at, l.version, l.run_id FROM corpus_links AS l"
+            f" WHERE l.dst_id = ? AND {_LATEST_VERSION}"
         )
         params: list[Any] = [entity_id]
         if rel is not None:
-            sql += " AND rel = ?"
+            sql += " AND l.rel = ?"
             params.append(rel)
-        sql += " ORDER BY created_at"
+        sql += " ORDER BY l.created_at"
         with self._store.locked() as conn:
             rows = conn.execute(sql, params).fetchall()
-        return [
-            Link(
-                src_id=row["src_id"],
-                dst_id=row["dst_id"],
-                rel=row["rel"],
-                confidence=row["confidence"],
-                reviewer_id=row["reviewer_id"],
-                created_at=row["created_at"],
-            )
-            for row in rows
-        ]
+        return [_as_link(row) for row in rows]
 
     def links_of(self, entity_id: str, *, rel: str | None = None) -> list[Link]:
-        """Return the outgoing links of an entity, optionally of one relation."""
+        """Return the outgoing links of an entity, latest version of each."""
         sql = (
-            "SELECT src_id, dst_id, rel, confidence, reviewer_id, created_at"
-            " FROM corpus_links WHERE src_id = ?"
+            f"SELECT l.src_id, l.dst_id, l.rel, l.confidence, l.reviewer_id,"
+            f" l.created_at, l.version, l.run_id FROM corpus_links AS l"
+            f" WHERE l.src_id = ? AND {_LATEST_VERSION}"
         )
         params: list[Any] = [entity_id]
         if rel is not None:
-            sql += " AND rel = ?"
+            sql += " AND l.rel = ?"
             params.append(rel)
-        sql += " ORDER BY created_at"
+        sql += " ORDER BY l.created_at"
         with self._store.locked() as conn:
             rows = conn.execute(sql, params).fetchall()
-        return [
-            Link(
-                src_id=row["src_id"],
-                dst_id=row["dst_id"],
-                rel=row["rel"],
-                confidence=row["confidence"],
-                reviewer_id=row["reviewer_id"],
-                created_at=row["created_at"],
-            )
-            for row in rows
-        ]
+        return [_as_link(row) for row in rows]
+
+    def link_versions(self, src_id: str, dst_id: str, rel: str) -> list[Link]:
+        """Return every version of one link, oldest first."""
+        with self._store.locked() as conn:
+            rows = conn.execute(
+                "SELECT src_id, dst_id, rel, confidence, reviewer_id, created_at,"
+                " version, run_id FROM corpus_links"
+                " WHERE src_id = ? AND dst_id = ? AND rel = ? ORDER BY version",
+                (src_id, dst_id, rel),
+            ).fetchall()
+        return [_as_link(row) for row in rows]
 
     # -- hypothesis versions ---------------------------------------------
 

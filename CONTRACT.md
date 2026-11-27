@@ -248,7 +248,9 @@ class SqliteKernel:
 Миграции: БД lise 0.1 (таблица `schema_version`) отвергается `SchemaError`; БД
 новее пакета отвергается `SchemaError`; БД версии 1 мигрирует на месте до версии 2
 в одной транзакции, с обратным заполнением `dedupe_key` и `paper_identifiers` и
-без удаления строк. Повторная инициализация текущей схемы не меняет результат.
+без удаления строк. Версия 3 пересобирает `corpus_links` в append-only таблицу,
+где старые рёбра становятся версией 1. Повторная инициализация текущей схемы не
+меняет результат.
 
 ## lise.store
 
@@ -260,6 +262,8 @@ class Link:
     confidence: float
     reviewer_id: str
     created_at: str
+    version: int = 1
+    run_id: str | None = None
 
 class CorpusStore(Protocol):
     def add_entity(self, kind: EntityKind, payload: Mapping[str, Any], *,
@@ -267,7 +271,8 @@ class CorpusStore(Protocol):
                    dedupe_key: str | None = None,
                    run_id: str | None = None) -> str: ...
     def link(self, src_id: str, dst_id: str, rel: str, *,
-             confidence: float = 1.0, reviewer_id: str = "agent") -> None: ...
+             confidence: float = 1.0, reviewer_id: str = "agent",
+             run_id: str | None = None) -> None: ...
     def get(self, entity_id: str) -> CorpusEntity | None: ...
     def get_many(self, entity_ids: Sequence[str]) -> dict[str, CorpusEntity]: ...
     def update_payload(self, entity_id: str, payload: Mapping[str, Any]) -> None: ...
@@ -282,6 +287,7 @@ class CorpusStore(Protocol):
     def by_session(self, session_id: str) -> list[CorpusEntity]: ...
     def links_of(self, entity_id: str, *, rel: str | None = None) -> list[Link]: ...
     def links_to(self, entity_id: str, *, rel: str | None = None) -> list[Link]: ...
+    def link_versions(self, src_id: str, dst_id: str, rel: str) -> list[Link]: ...
     def find_by_dedupe_key(self, dedupe_key: str) -> CorpusEntity | None: ...
     def index_identifiers(self, paper_id: str, identifiers: Mapping[str, str]) -> None: ...
     def identifiers_of(self, paper_id: str) -> dict[str, str]: ...
@@ -320,6 +326,11 @@ class SqliteCorpusStore:
   драйвера: сервисный слой не знает, SQLite под ним или Postgres;
 - `update_payload` допускает только paper и hypothesis: claim и method
   append-only, правка цитаты на месте обошла бы проверку артефакта;
+- ребро append-only и версионируется: повторный `link` с теми же
+  `confidence`/`reviewer_id`/`run_id` ничего не пишет, любое другое состояние
+  добавляет версию + 1; `links_of`/`links_to` отдают только последнюю версию
+  каждого ребра, `link_versions` — всю историю; `UPDATE`/`DELETE` по
+  `corpus_links` отвергаются триггерами БД, а не соглашением;
 - `dedupe_key` уникален частичным индексом: повторная вставка той же
   идентичности поднимает `sqlite3.IntegrityError`, а не создаёт дубликат;
 - `resolve_paper` ищет статью по любому из переданных канонических
