@@ -1,0 +1,324 @@
+"""Tests for the read-only contradiction matrix over one hypothesis."""
+
+from __future__ import annotations
+
+import pytest
+
+from lise.kernel import SqliteKernel
+from lise.models import FACET_KEYS, Claim, Paper, ValidationError
+from lise.resolve import contradiction_matrix
+from lise.service import (
+    add_evidence,
+    attach_claim,
+    attach_paper,
+    create_hypothesis,
+    expire_edges_of,
+)
+
+_BASE_FACETS: dict[str, str] = {
+    "system": "rat",
+    "intervention": "ROCK inhibition",
+    "outcome": "phagocytosis",
+    "direction": "increase",
+    "study_type": "in_vivo",
+    "sample_size": "12",
+}
+
+
+def _paper(title: str, published_at: str) -> Paper:
+    return Paper(
+        title=title,
+        authors=("Doe J",),
+        year=2024,
+        pmid=f"pmid-{title}",
+        published_at=published_at,
+    )
+
+
+def _claim(paper_id: str, facets: dict[str, str] | None) -> Claim:
+    quote = "ROCK inhibition raised phagocytosis"
+    return Claim(
+        text="ROCK inhibition raises phagocytosis",
+        paper_id=paper_id,
+        locator="p.3:fig2",
+        quote=quote,
+        quote_offsets=(100, 100 + len(quote)),
+        facets=facets,
+    )
+
+
+def _attach_evidence(
+    kernel: SqliteKernel,
+    hypothesis_id: str,
+    *,
+    title: str,
+    facets: dict[str, str] | None,
+    relation: str = "supports",
+    published_at: str = "2024-01-01",
+) -> tuple[str, str]:
+    paper_id = attach_paper(kernel, _paper(title, published_at), session_id="s1")
+    claim_id = attach_claim(kernel, _claim(paper_id, facets), session_id="s1")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        relation=relation,
+        justification="the claim bears on the question",
+        session_id="s1",
+    )
+    return paper_id, claim_id
+
+
+def test_matrix_shape_is_sorted_and_summary_counts_every_verdict(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
+    _, first = _attach_evidence(
+        kernel, hypothesis_id, title="One", facets=dict(_BASE_FACETS), relation="supports"
+    )
+    _, second = _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={**_BASE_FACETS, "direction": "decrease"},
+        relation="refutes",
+    )
+
+    matrix = contradiction_matrix(kernel, hypothesis_id)
+
+    assert set(matrix) == {"hypothesis_id", "claims", "pairs", "summary"}
+    assert matrix["hypothesis_id"] == hypothesis_id
+    assert [claim["claim_id"] for claim in matrix["claims"]] == sorted([first, second])
+    for claim in matrix["claims"]:
+        assert set(claim) == {
+            "claim_id",
+            "paper_id",
+            "relation",
+            "confidence",
+            "valid_from",
+            "valid_to",
+            "facets",
+            "missing_facets",
+        }
+        assert claim["paper_id"] is not None
+        assert claim["confidence"] == 1.0
+        assert claim["valid_from"] == "2024-01-01"
+        assert claim["valid_to"] is None
+        assert claim["missing_facets"] == []
+    by_id = {claim["claim_id"]: claim for claim in matrix["claims"]}
+    assert by_id[first]["relation"] == "supports"
+    assert by_id[second]["relation"] == "refutes"
+    assert by_id[first]["facets"]["direction"] == "increase"
+    assert by_id[second]["facets"]["direction"] == "decrease"
+    assert matrix["summary"] == {
+        "contradiction": 1,
+        "scope_difference": 0,
+        "supersession": 0,
+        "insufficient_scope": 0,
+        "agree": 0,
+    }
+
+
+def test_opposite_directions_under_same_facets_are_a_contradiction(
+    kernel: SqliteKernel,
+) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
+    _, first = _attach_evidence(
+        kernel, hypothesis_id, title="One", facets=dict(_BASE_FACETS), relation="supports"
+    )
+    _, second = _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={**_BASE_FACETS, "direction": "decrease"},
+        relation="refutes",
+    )
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert (pair["a"], pair["b"]) == tuple(sorted([first, second]))
+    assert set(pair) == {"a", "b", "verdict", "differs", "reason"}
+    assert pair["verdict"] == "contradiction"
+    assert pair["differs"] == []
+    assert "increase" in pair["reason"] and "decrease" in pair["reason"]
+    assert pair["reason"]
+
+
+def test_differing_study_type_is_a_scope_difference(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
+    _attach_evidence(
+        kernel, hypothesis_id, title="One", facets=dict(_BASE_FACETS), relation="supports"
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={**_BASE_FACETS, "study_type": "in_vitro"},
+        relation="refutes",
+    )
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "scope_difference"
+    assert pair["differs"] == ["study_type"]
+    assert "study_type" in pair["reason"]
+
+
+def test_earlier_closed_edge_supersedes_the_later_open_edge(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
+    early_paper, early_claim = _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Earlier",
+        facets={**_BASE_FACETS, "direction": "decrease"},
+        relation="refutes",
+        published_at="2024-01-01",
+    )
+    _, _ = _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Later",
+        facets=dict(_BASE_FACETS),
+        relation="supports",
+        published_at="2025-01-01",
+    )
+    expire_edges_of(kernel, early_paper, day="2024-06-01", session_id="s1")
+
+    matrix = contradiction_matrix(kernel, hypothesis_id)
+
+    (pair,) = matrix["pairs"]
+    assert pair["verdict"] == "supersession"
+    assert pair["differs"] == []
+    assert "2024-01-01" in pair["reason"] and "2025-01-01" in pair["reason"]
+    assert pair["reason"]
+    closed = next(claim for claim in matrix["claims"] if claim["claim_id"] == early_claim)
+    assert (closed["valid_from"], closed["valid_to"]) == ("2024-01-01", "2024-06-01")
+
+
+def test_claims_without_facets_are_insufficient_and_name_the_missing_keys(
+    kernel: SqliteKernel,
+) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
+    _attach_evidence(kernel, hypothesis_id, title="One", facets=None, relation="supports")
+    _attach_evidence(kernel, hypothesis_id, title="Two", facets=None, relation="refutes")
+
+    matrix = contradiction_matrix(kernel, hypothesis_id)
+
+    (pair,) = matrix["pairs"]
+    assert pair["verdict"] == "insufficient_scope"
+    assert "missing facets" in pair["reason"]
+    for claim in matrix["claims"]:
+        assert claim["facets"] == {}
+        assert claim["missing_facets"] == sorted(FACET_KEYS)
+
+
+def test_one_missing_facet_is_not_a_guess(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
+    partial = {key: value for key, value in _BASE_FACETS.items() if key != "direction"}
+    _, first = _attach_evidence(
+        kernel, hypothesis_id, title="One", facets=partial, relation="supports"
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets=dict(_BASE_FACETS),
+        relation="refutes",
+    )
+
+    matrix = contradiction_matrix(kernel, hypothesis_id)
+
+    (pair,) = matrix["pairs"]
+    assert pair["verdict"] == "insufficient_scope"
+    assert "direction" in pair["reason"]
+    missing = next(claim for claim in matrix["claims"] if claim["claim_id"] == first)
+    assert missing["missing_facets"] == ["direction"]
+
+
+def test_same_relation_agrees_even_when_facets_differ(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
+    _attach_evidence(
+        kernel, hypothesis_id, title="One", facets=dict(_BASE_FACETS), relation="supports"
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={**_BASE_FACETS, "study_type": "in_vitro"},
+        relation="supports",
+    )
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "agree"
+    assert pair["reason"]
+
+
+def test_neutral_evidence_never_contradicts(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
+    _attach_evidence(
+        kernel, hypothesis_id, title="One", facets=dict(_BASE_FACETS), relation="neutral"
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={**_BASE_FACETS, "direction": "decrease"},
+        relation="refutes",
+    )
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "agree"
+    assert pair["reason"]
+
+
+def test_single_evidence_edge_has_no_pairs_and_zero_summary(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
+    _attach_evidence(kernel, hypothesis_id, title="Only", facets=dict(_BASE_FACETS))
+
+    matrix = contradiction_matrix(kernel, hypothesis_id)
+
+    assert len(matrix["claims"]) == 1
+    assert matrix["pairs"] == []
+    assert set(matrix["summary"].values()) == {0}
+
+
+def test_unknown_hypothesis_id_is_refused(kernel: SqliteKernel) -> None:
+    with pytest.raises(ValidationError) as error:
+        contradiction_matrix(kernel, "missing")
+
+    assert "missing" in str(error.value)
+
+
+def test_non_hypothesis_id_is_refused(kernel: SqliteKernel) -> None:
+    paper_id = attach_paper(kernel, _paper("One", "2024-01-01"), session_id="s1")
+    claim_id = attach_claim(kernel, _claim(paper_id, dict(_BASE_FACETS)), session_id="s1")
+
+    with pytest.raises(ValidationError) as error:
+        contradiction_matrix(kernel, claim_id)
+
+    assert claim_id in str(error.value)
+
+
+def test_matrix_is_deterministic(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
+    _attach_evidence(
+        kernel, hypothesis_id, title="One", facets=dict(_BASE_FACETS), relation="supports"
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={**_BASE_FACETS, "direction": "decrease"},
+        relation="refutes",
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Three",
+        facets={**_BASE_FACETS, "study_type": "in_vitro"},
+        relation="neutral",
+    )
+
+    assert contradiction_matrix(kernel, hypothesis_id) == contradiction_matrix(
+        kernel, hypothesis_id
+    )
