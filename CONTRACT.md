@@ -650,15 +650,16 @@ def contradiction_matrix(store, hypothesis_id: str) -> dict[str, Any]: ...
 Вердикты применяются по порядку, побеждает первое правило:
 
 1. `agree` — одинаковое relation или хотя бы одно из рёбер `neutral`;
-2. `supersession` — ровно одно ребро закрыто (`valid_to` не NULL) и его `valid_from`
-   раньше, чем у открытого: старое утверждение замещено, а не опровергнуто;
+2. `supersession` — ровно одно ребро закрыто (`valid_to` не NULL), у обоих
+   известен `valid_from`, и у закрытого он раньше, чем у открытого: старое
+   утверждение замещено, а не опровергнуто;
 3. `scope_difference` — сравнимый фасет есть в обоих claim'ах и различается:
    `system`, `intervention`, `outcome`, `study_type`; `differs` — эти ключи;
 4. `insufficient_scope` — в любом claim'е нет `system`, `intervention`, `outcome`,
    `direction` или `study_type`; `sample_size` сообщается в `missing_facets`, но
    никогда не служит причиной отказа судить;
-5. `contradiction` — те же условия, противоположные доказательства; `reason` называет
-   оба значения `direction`.
+5. `contradiction` — те же условия, противоположные доказательства; `reason`
+   называет оба значения `direction`, а при одинаковом `direction` — оба relation.
 
 Функция только читает корпус: не пишет сущности, рёбра, версии и аудит, не меняет
 схему. Вердикт — read model, сохранять его — отдельное решение. Пустая матрица не
