@@ -245,7 +245,7 @@ Semantic Scholar API — CC BY-NC, поэтому в open-source продукт�
 |---|---|---|
 | **L1 Evidence Store (ядро)** | **~75% (v0.2.0)** | Есть SQLite+FTS5, модели, `citation_token`, `citecheck`, топики, BibTeX, CLI. Нет верификации среза по файлу артефакта, дедупа на записи и гибридного векторного поиска (Qdrant). |
 | **L0 Ingestion & Freshness** | **~80%** | Есть HTTP-клиент с allow-list, pacing, Retry-After, лимитом ответа, redirect-проверкой и LRU; per-item кэш с digest/TTL; адаптеры OpenAlex, Crossref, PubMed, Europe PMC, arXiv, bioRxiv/medRxiv; JATS-нормализация с картой смещений и артефактом; licence gate; watcher отзывов (3-значный вердикт, evidence, audit); freshness-манифест; CLI. Нет: Unpaywall, PDF/HTML-парсера, отдельного контура коррекций (corrections/concerns собираются в evidence, но статус статьи не меняют). |
-| **L2 Claim Graph** | **~15%** | Есть базовые рёбра `claim_of` и `supports`/`refutes`/`neutral` в `corpus_links`. Нет канонических узлов сущностей/концептов, темпоральных границ ребра (`valid_from`/`valid_to`) и разрешения противоречий. |
+| **L2 Claim Graph** | **Частично (v0.5.0)** | Есть базовые рёбра `claim_of` и `supports`/`refutes`/`neutral` в `corpus_links`; канонические узлы entity с CURIE-идентичностью и нормализованными именами (`corpus_entity_names`), детерминированный резолв (`resolve_entity`, `attach_entity`, `link_mention`), рёбра `mentions` с обязательными `justification`/`source`, версионированием и Human-in-the-loop гейтом на конфликтах. Нет темпоральных границ (`valid_from`/`valid_to` — гранулярность не выбрана, их нет и в схеме v4), embedding/LLM-резолва, внешних KG и разрешения противоречий. |
 | **L3 Swarm Orchestration** | **0%** | Нет durable-очереди с lease/idempotency, нет spend ledger, нет ролей агентов, нет Elo/Glicko-2 турнира с двойным order-swapped судьёй. |
 | **L4 Tools & Sandbox** | **0%** | Нет реестра инструментов со строгой схемой и изолированного контейнера для исполнения кода. |
 | **L5 Evaluation Arena** | **0%** | Нет оффлайн-бенчмарков (`citation_fidelity`, `novelty_stability`, temporal held-out). |
@@ -505,6 +505,18 @@ arXiv (Atom, версии снимаются), bioRxiv/medRxiv (версии, li
    правила заново.
 5. **Доменный `DuplicateKeyError` вместо `sqlite3.IntegrityError`** в
    сервисном слое: иначе обещанная подмена бэкенда неполна.
+6. **L2-инкремент: канонические узлы и обоснованные рёбра.** ВЫПОЛНЕНО в
+   v0.5.0 (схема v4): `EntityNode`, CURIE-идентичность
+   `entity:{type}:{curie}`, индекс нормализованных имён `corpus_entity_names`,
+   детерминированный `resolve_entity`, `attach_entity` и `link_mention`
+   (`mentions`) с обязательными `justification`/`source` на каждом новом
+   ребре (триггер БД) и версией при их изменении; конфликт имён или CURIE —
+   `EntityConflictError` с кандидатами, решение принимает человек через
+   `update_payload`. Темпоральные границы `valid_from`/`valid_to` **намеренно
+   отложены**: не выбрана гранулярность (дата публикации, срок действия
+   утверждения или время инжеста), поэтому v4 не добавляет колонок — v5
+   сможет выбрать без мёртвого поля. Embedding-кандидаты и внешние KG ждут
+   экстрактора, которому они нужны.
 
 ### 7.8 Производительность и подготовка L0 (проверено 27.11.2026)
 
