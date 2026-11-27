@@ -8,6 +8,8 @@ Lise хранит статьи, прочитанные из них утверж�
 доказательством. Через месяц после сессии можно ответить на вопросы «откуда
 это взялось?» и «какое доказательство это подтверждает?».
 
+Версия 0.3.0: схема БД v2, цитата проверяется по реальному тексту статьи.
+
 ## Чем отличается
 
 Обычная заметка о литературе теряет источник. В Lise утверждение имеет
@@ -19,7 +21,20 @@ Lise хранит статьи, прочитанные из них утверж�
   выдуманный идентификатор не попадёт в отчёт;
 - **проверка отзыва статьи**: claim к отозванной статье отклоняется, а при
   закрытии гипотезы отзыв перепроверяется;
-- **история гипотезы append-only**: каждая смена статуса — новая версия.
+- **история гипотезы append-only**: каждая смена статуса — новая версия;
+- **артефакты**: полный текст живёт вне БД в sha256-адресуемом сторе
+  (`FileArtifactStore`, `InMemoryArtifactStore`); `attach_paper(..., artifact_text=...)`
+  связывает статью с текстом, а `attach_claim(..., artifact_store=...)` и
+  `citecheck(..., artifact_store=...)` проверяют, что цитата дословно читается
+  по своим смещениям — подменённый текст той же длины отклоняется;
+- **дедупликация**: повторный `attach_paper` той же статьи по DOI/PMID
+  (включая URL и регистр) возвращает тот же `paper_id`; повторная цитата
+  распознаётся по детерминированному `citation_token`;
+- **lineage/run-манифесты**: `Lineage` (agent, model, prompt_version, tool,
+  query, run_id) пишется в payload сущности; `store.add_run()`/`get_run()`
+  хранят манифест запуска, а `run_id` попадает в аудит и версии гипотезы;
+- **пагинация**: `list_entities(..., limit=, offset=)` и `CorpusStore.page/count`
+  читают по одной странице newest-first, не загружая весь корпус.
 
 Гипотеза становится supported/refuted только при наличии ребра нужного relation
 и перепроверки отзыва; blocked всегда несёт причину.
@@ -38,24 +53,68 @@ Runtime-зависимостей нет: только стандартная б�
 ## Быстрый старт
 
 ```python
+import json
+import tempfile
+from pathlib import Path
+
+from lise.artifacts import FileArtifactStore
 from lise.kernel import SqliteKernel
-from lise.models import Claim, Paper
+from lise.models import Claim, Lineage, Paper, ValidationError
 from lise.service import (
     add_evidence, attach_claim, attach_paper, citecheck,
     create_hypothesis, update_hypothesis,
 )
 
-with SqliteKernel("research.db") as store:
-    paper = attach_paper(store, Paper("Title", ("Doe J",), 2026, pmid="12345678"), session_id="s1")
-    claim = attach_claim(store, Claim(
-        "ROCK inhibition raises phagocytosis", paper, "p.3:fig2",
-        "ROCK inhibition raised phagocytosis", (812, 847),
-    ), session_id="s1")
-    hyp = create_hypothesis(store, "ROCK inhibition helps RPE", session_id="s1")
-    add_evidence(store, hyp, claim, relation="supports", session_id="s1")
-    update_hypothesis(store, hyp, status="supported", session_id="s1")
-    print(citecheck(store, hyp).as_dict())
+TEXT = "ROCK inhibition raised phagocytosis in RPE cells. The effect was dose dependent."
+QUOTE = TEXT[:35]
+
+with tempfile.TemporaryDirectory(prefix="lise-") as tmp:
+    artifacts = FileArtifactStore(Path(tmp) / "artifacts")
+    with SqliteKernel(Path(tmp) / "research.db") as store:
+        store.add_run("run-1", model="m-1", prompt_version="p7")
+        lineage = Lineage(agent="scout", run_id="run-1")
+        paper = Paper(
+            "ROCK inhibition in the retinal pigment epithelium",
+            ("Doe J",), 2026, doi="10.1000/rock", lineage=lineage,
+        )
+        paper_id = attach_paper(
+            store, paper, session_id="s1", artifact_store=artifacts,
+            artifact_text=TEXT, run_id="run-1",
+        )
+        # Тот же DOI в другой записи — тот же paper_id.
+        assert paper_id == attach_paper(
+            store,
+            Paper(paper.title, paper.authors, 2026, doi="https://doi.org/10.1000/ROCK"),
+            session_id="s2",
+        )
+
+        def claim_for(quote: str) -> Claim:
+            return Claim(
+                "ROCK inhibition raises phagocytosis", paper_id, "p.3:fig2",
+                quote, (0, len(quote)), lineage=lineage,
+            )
+
+        claim_id = attach_claim(
+            store, claim_for(QUOTE), session_id="s1", artifact_store=artifacts,
+        )
+        forged = "ROCK inhibition RAISED phagocytosis"  # та же длина, другой текст
+        try:
+            attach_claim(store, claim_for(forged), session_id="s1", artifact_store=artifacts)
+        except ValidationError as exc:
+            print("rejected:", exc)
+        else:
+            raise AssertionError("hallucinated citation was accepted")
+
+        hyp = create_hypothesis(
+            store, "ROCK inhibition helps RPE", session_id="s1", run_id="run-1",
+        )
+        add_evidence(store, hyp, claim_id, relation="supports", session_id="s1")
+        update_hypothesis(store, hyp, status="supported", session_id="s1", run_id="run-1")
+        print(json.dumps(citecheck(store, hyp, artifact_store=artifacts).as_dict(), indent=2))
 ```
+
+Полный исполняемый вариант: [examples/quickstart.py](examples/quickstart.py).
+Запуск: `UV_CACHE_DIR="$PWD/.uv-cache" uv run python examples/quickstart.py`.
 
 ## Командная строка
 
