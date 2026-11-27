@@ -8,19 +8,44 @@ human or an earlier run -- is never rewritten or versioned by the producer.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-from dataclasses import dataclass
+import json
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any
 
 from lise.kernel import LiseStore
-from lise.models import CorpusEntity, ValidationError, normalize_entity_name
-from lise.service import REL_CLAIM_ENTITY, REL_CLAIM_PAPER, link_mention
+from lise.models import (
+    LINEAGE_FIELDS,
+    RESOLVE_METHODS,
+    Claim,
+    CorpusEntity,
+    EntityNode,
+    Lineage,
+    ValidationError,
+    canonical_payload,
+    normalize_entity_name,
+)
+from lise.service import (
+    REL_CLAIM_ENTITY,
+    REL_CLAIM_PAPER,
+    attach_claim,
+    attach_entity,
+    link_mention,
+)
 
 __all__ = [
+    "EXTRACT_VERSION",
     "MIN_MENTION_NAME_CHARS",
+    "BatchReport",
+    "ExtractBatch",
     "MentionReport",
+    "MentionRequest",
     "MentionScope",
+    "apply_extract_batch",
     "extract_mentions",
+    "load_extract_batch",
+    "parse_extract_batch",
 ]
 
 #: A shorter name is too ambiguous to match deterministically: "IL" is a word,
@@ -176,7 +201,8 @@ def _claims_in_scope(store: LiseStore, scope: MentionScope) -> list[CorpusEntity
             raise ValidationError(f"unknown paper {scope.paper_id!r} in mention scope")
         links = corpus.links_to(scope.paper_id, rel=REL_CLAIM_PAPER)
         found = corpus.get_many([link.src_id for link in links])
-        return sorted(found.values(), key=lambda entity: (entity.created_at, entity.id))
+        paper_claims = [entity for entity in found.values() if entity.kind == "claim"]
+        return sorted(paper_claims, key=lambda entity: (entity.created_at, entity.id))
 
     claims: list[CorpusEntity] = []
     before_id: str | None = None
@@ -286,4 +312,344 @@ def extract_mentions(
         skipped=tuple(skipped),
         ambiguous=tuple(ambiguous_rows),
         mentions=tuple(written_rows),
+    )
+
+
+#: The only batch contract version this package understands.
+EXTRACT_VERSION = 1
+
+_BATCH_KEYS = frozenset(
+    {"version", "session_id", "topic_id", "run_id", "lineage", "claims", "entities", "mentions"}
+)
+_MENTION_KEYS = frozenset({"claim", "entity", "resolve_method", "confidence"})
+
+
+@dataclass(frozen=True)
+class MentionRequest:
+    """One mention asserted by an extractor batch."""
+
+    claim_index: int
+    entity_index: int
+    resolve_method: str = "alias"
+    confidence: float = 1.0
+
+
+@dataclass(frozen=True)
+class ExtractBatch:
+    """A validated claims + entities + mentions package."""
+
+    session_id: str
+    claims: tuple[Mapping[str, Any], ...]
+    entities: tuple[Mapping[str, Any], ...]
+    mentions: tuple[MentionRequest, ...]
+    topic_id: str | None = None
+    run_id: str | None = None
+    lineage: Lineage | None = None
+
+
+@dataclass(frozen=True)
+class BatchReport:
+    """What one batch wrote, reusing and leaving existing mentions alone."""
+
+    session_id: str
+    run_id: str | None
+    claims: tuple[str, ...]
+    entities: tuple[str, ...]
+    mentions: tuple[dict[str, Any], ...]
+    mentions_written: int
+    mentions_existing: int
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return a JSON-friendly report."""
+        return {
+            "session_id": self.session_id,
+            "run_id": self.run_id,
+            "claims": list(self.claims),
+            "entities": list(self.entities),
+            "mentions": [dict(item) for item in self.mentions],
+            "mentions_written": self.mentions_written,
+            "mentions_existing": self.mentions_existing,
+        }
+
+
+def _mapping(value: object, field: str) -> Mapping[str, Any]:
+    if not isinstance(value, Mapping):
+        raise ValidationError(f"{field} must be an object")
+    return value
+
+
+def _batch_list(value: object, field: str) -> Sequence[Any]:
+    if not isinstance(value, (list, tuple)):
+        raise ValidationError(f"{field} must be a list")
+    return value
+
+
+def _required_text(value: object, field: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValidationError(f"{field} must be a non-empty string")
+    return value.strip()
+
+
+def _optional_text(value: object, field: str) -> str | None:
+    if value is None:
+        return None
+    return _required_text(value, field)
+
+
+def _parse_lineage(value: object) -> Lineage | None:
+    if value is None:
+        return None
+    raw = _mapping(value, "lineage")
+    unknown = set(raw) - set(LINEAGE_FIELDS)
+    if unknown:
+        raise ValidationError(f"unknown lineage field(s) {', '.join(sorted(unknown))}")
+    record: dict[str, str] = {}
+    for key, item in raw.items():
+        if item is None:
+            continue
+        if not isinstance(item, str):
+            raise ValidationError(f"lineage field {key!r} must be a string")
+        if item.strip():
+            record[key] = item.strip()
+    return Lineage(
+        agent=record.get("agent", ""),
+        model=record.get("model", ""),
+        prompt_version=record.get("prompt_version", ""),
+        tool=record.get("tool", ""),
+        query=record.get("query", ""),
+        run_id=record.get("run_id", ""),
+    )
+
+
+def _parse_claim(raw: object, index: int) -> dict[str, Any]:
+    try:
+        return canonical_payload("claim", _mapping(raw, "claim"))
+    except ValidationError as exc:
+        raise ValidationError(f"batch claims[{index}]: {exc}") from exc
+
+
+def _parse_entity(raw: object, index: int) -> dict[str, Any]:
+    try:
+        return canonical_payload("entity", _mapping(raw, "entity"))
+    except ValidationError as exc:
+        raise ValidationError(f"batch entities[{index}]: {exc}") from exc
+
+
+def _index(value: object, field: str, count: int) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValidationError(f"{field} index must be an integer")
+    if not 0 <= value < count:
+        raise ValidationError(f"{field} index {value} is out of range 0..{count - 1}")
+    return value
+
+
+def _parse_mention(raw: object, index: int, claim_count: int, entity_count: int) -> MentionRequest:
+    try:
+        body = _mapping(raw, "mention")
+        unknown = set(body) - _MENTION_KEYS
+        if unknown:
+            raise ValidationError(f"unknown key(s) {', '.join(sorted(unknown))}")
+        claim_index = _index(body.get("claim"), "claim", claim_count)
+        entity_index = _index(body.get("entity"), "entity", entity_count)
+        resolve_method = body.get("resolve_method", "alias")
+        if not isinstance(resolve_method, str) or resolve_method not in RESOLVE_METHODS:
+            raise ValidationError(
+                f"unknown resolve_method {resolve_method!r}: "
+                f"expected one of {sorted(RESOLVE_METHODS)}"
+            )
+        confidence = body.get("confidence", 1.0)
+        if isinstance(confidence, bool) or not isinstance(confidence, (int, float)):
+            raise ValidationError("confidence must be a number in 0.0..1.0")
+        value = float(confidence)
+        if not 0.0 <= value <= 1.0:
+            raise ValidationError("confidence must be a number in 0.0..1.0")
+    except ValidationError as exc:
+        raise ValidationError(f"batch mentions[{index}]: {exc}") from exc
+    return MentionRequest(claim_index, entity_index, resolve_method, value)
+
+
+def _reject_duplicate_mentions(mentions: Sequence[MentionRequest]) -> None:
+    seen: set[tuple[int, int]] = set()
+    for request in mentions:
+        pair = (request.claim_index, request.entity_index)
+        if pair in seen:
+            raise ValidationError(f"batch: duplicate claim/entity pair {pair}")
+        seen.add(pair)
+
+
+def parse_extract_batch(data: object) -> ExtractBatch:
+    """Validate a version-1 extractor package without touching the store."""
+    if not isinstance(data, Mapping):
+        raise ValidationError("batch must be a JSON object")
+    unknown = set(data) - _BATCH_KEYS
+    if unknown:
+        raise ValidationError(f"batch: unknown key(s) {', '.join(sorted(unknown))}")
+    version = data.get("version")
+    if isinstance(version, bool) or not isinstance(version, int) or version != EXTRACT_VERSION:
+        raise ValidationError(f"batch: version must be {EXTRACT_VERSION}")
+    session_id = _required_text(data.get("session_id"), "batch session_id")
+    topic_id = _optional_text(data.get("topic_id"), "batch topic_id")
+    run_id = _optional_text(data.get("run_id"), "batch run_id")
+    try:
+        lineage = _parse_lineage(data.get("lineage"))
+    except ValidationError as exc:
+        raise ValidationError(f"batch lineage: {exc}") from exc
+    raw_claims = _batch_list(data.get("claims"), "batch claims")
+    raw_entities = _batch_list(data.get("entities"), "batch entities")
+    raw_mentions = _batch_list(data.get("mentions"), "batch mentions")
+    claims = tuple(_parse_claim(raw, index) for index, raw in enumerate(raw_claims))
+    entities = tuple(_parse_entity(raw, index) for index, raw in enumerate(raw_entities))
+    mentions = tuple(
+        _parse_mention(raw, index, len(claims), len(entities))
+        for index, raw in enumerate(raw_mentions)
+    )
+    _reject_duplicate_mentions(mentions)
+    return ExtractBatch(
+        session_id=session_id,
+        claims=claims,
+        entities=entities,
+        mentions=mentions,
+        topic_id=topic_id,
+        run_id=run_id,
+        lineage=lineage,
+    )
+
+
+def load_extract_batch(path: Path) -> ExtractBatch:
+    """Read and validate one UTF-8 JSON batch file."""
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ValidationError(f"batch file {path}: {exc}") from exc
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValidationError(f"batch file {path}: {exc}") from exc
+    return parse_extract_batch(data)
+
+
+def _lineage_from_payload(value: object) -> Lineage | None:
+    if not isinstance(value, Mapping):
+        return None
+    return _parse_lineage(dict(value))
+
+
+def _claim_from_body(body: Mapping[str, Any]) -> Claim:
+    facets = body.get("facets")
+    offsets = body["quote_offsets"]
+    start, end = int(offsets[0]), int(offsets[1])
+    return Claim(
+        text=str(body["text"]),
+        paper_id=str(body["paper_id"]),
+        locator=str(body["locator"]),
+        quote=str(body["quote"]),
+        quote_offsets=(start, end),
+        citation_token=str(body.get("citation_token") or ""),
+        lineage=_lineage_from_payload(body.get("lineage")),
+        facets=dict(facets) if isinstance(facets, Mapping) else None,
+    )
+
+
+def _entity_from_body(body: Mapping[str, Any]) -> EntityNode:
+    aliases = body.get("aliases")
+    curie = body.get("curie")
+    return EntityNode(
+        type=str(body["type"]),
+        label=str(body["label"]),
+        curie=str(curie) if isinstance(curie, str) else None,
+        aliases=tuple(str(item) for item in aliases) if isinstance(aliases, (list, tuple)) else (),
+        source=str(body.get("source") or "manual"),
+        license=str(body.get("license") or ""),
+        lineage=_lineage_from_payload(body.get("lineage")),
+    )
+
+
+def _effective_lineage(
+    body: Mapping[str, Any], batch_lineage: Lineage | None, run_id: str | None
+) -> Lineage | None:
+    """Batch lineage is a default; per-payload lineage wins field by field."""
+    record: dict[str, str] = {}
+    if batch_lineage is not None:
+        record.update({key: value for key, value in asdict(batch_lineage).items() if value})
+    payload_lineage = body.get("lineage")
+    if isinstance(payload_lineage, Mapping):
+        record.update({str(key): str(value) for key, value in payload_lineage.items() if value})
+    if run_id:
+        record["run_id"] = run_id
+    if not record:
+        return None
+    return Lineage(
+        agent=record.get("agent", ""),
+        model=record.get("model", ""),
+        prompt_version=record.get("prompt_version", ""),
+        tool=record.get("tool", ""),
+        query=record.get("query", ""),
+        run_id=record.get("run_id", ""),
+    )
+
+
+def apply_extract_batch(store: LiseStore, batch: ExtractBatch) -> BatchReport:
+    """Apply one validated batch in one transaction; a failure writes nothing."""
+    corpus = store.corpus()
+    claim_ids: list[str] = []
+    entity_ids: list[str] = []
+    mention_rows: list[dict[str, Any]] = []
+    existing = 0
+
+    with store.write_transaction():
+        for body in batch.claims:
+            claim_ids.append(
+                attach_claim(
+                    store,
+                    _claim_from_body(body),
+                    session_id=batch.session_id,
+                    topic_id=batch.topic_id,
+                    lineage=_effective_lineage(body, batch.lineage, batch.run_id),
+                    run_id=batch.run_id,
+                )
+            )
+        for body in batch.entities:
+            entity_id, _ = attach_entity(
+                store,
+                _entity_from_body(body),
+                session_id=batch.session_id,
+                topic_id=batch.topic_id,
+                lineage=_effective_lineage(body, batch.lineage, batch.run_id),
+                run_id=batch.run_id,
+            )
+            entity_ids.append(entity_id)
+        for request in batch.mentions:
+            claim_id = claim_ids[request.claim_index]
+            entity_id = entity_ids[request.entity_index]
+            current = {link.dst_id for link in corpus.links_of(claim_id, rel=REL_CLAIM_ENTITY)}
+            if entity_id in current:
+                existing += 1
+                continue
+            mention_rows.append(
+                link_mention(
+                    store,
+                    claim_id,
+                    entity_id,
+                    resolve_method=request.resolve_method,
+                    confidence=request.confidence,
+                    session_id=batch.session_id,
+                    run_id=batch.run_id,
+                )
+            )
+        store.add_audit(
+            "agent",
+            "extract_batch",
+            batch.session_id,
+            f"{len(claim_ids)} claims, {len(entity_ids)} entities, {len(mention_rows)} mentions",
+            batch.run_id,
+        )
+
+    return BatchReport(
+        session_id=batch.session_id,
+        run_id=batch.run_id,
+        claims=tuple(claim_ids),
+        entities=tuple(entity_ids),
+        mentions=tuple(mention_rows),
+        mentions_written=len(mention_rows),
+        mentions_existing=existing,
     )

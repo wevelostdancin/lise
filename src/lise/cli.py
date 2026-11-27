@@ -13,12 +13,19 @@ from pathlib import Path
 from lise import __version__
 from lise.artifacts import FileArtifactStore
 from lise.bibtex import export_bibtex
+from lise.extract import (
+    MentionScope,
+    apply_extract_batch,
+    extract_mentions,
+    load_extract_batch,
+)
 from lise.ingest.cache import HttpCache
 from lise.ingest.http import DEFAULT_POLICIES, HttpClient
 from lise.ingest.pipeline import Ingestor
 from lise.ingest.retraction import RetractionWatcher
 from lise.ingest.sources.base import SourceAdapter
 from lise.kernel import SqliteKernel
+from lise.models import ValidationError
 from lise.service import citecheck, list_entities
 from lise.store import SqliteCorpusStore
 from lise.topics import list_topics
@@ -176,6 +183,36 @@ def _cmd_check(args: argparse.Namespace) -> int:
         )
     print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
     return 0 if report.ok else 1
+
+
+def _cmd_extract(args: argparse.Namespace) -> int:
+    """Apply one extractor batch and print its JSON report."""
+    try:
+        batch = load_extract_batch(args.input)
+    except ValidationError as exc:
+        print(f"extract: {exc}", file=sys.stderr)
+        return 1
+    with SqliteKernel(args.db) as kernel:
+        try:
+            report = apply_extract_batch(kernel, batch)
+        except ValidationError as exc:
+            print(f"extract: {exc}", file=sys.stderr)
+            return 1
+    print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
+
+
+def _cmd_mentions(args: argparse.Namespace) -> int:
+    """Run deterministic mention extraction over one scope and print JSON."""
+    try:
+        scope = MentionScope(session_id=args.session, topic_id=args.topic, paper_id=args.paper)
+        with SqliteKernel(args.db) as kernel:
+            report = extract_mentions(kernel, scope, run_id=args.run_id)
+    except ValidationError as exc:
+        print(f"mentions: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
 
 
 def _cache_path(args: argparse.Namespace) -> Path:
@@ -374,6 +411,16 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("--artifacts", type=Path)
     check.add_argument("--require-artifacts", action="store_true")
     check.add_argument("--require-edge-provenance", action="store_true")
+
+    extract = add("extract", _cmd_extract)
+    extract.add_argument("--input", required=True, type=Path)
+
+    mentions = add("mentions", _cmd_mentions)
+    mentions_scope = mentions.add_mutually_exclusive_group(required=True)
+    mentions_scope.add_argument("--session")
+    mentions_scope.add_argument("--topic")
+    mentions_scope.add_argument("--paper")
+    mentions.add_argument("--run-id")
 
     ingest = add("ingest", _cmd_ingest)
     ingest.add_argument("--id", action="append", required=True, dest="id")

@@ -2,15 +2,29 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import asdict, replace
+from pathlib import Path
+from typing import Any
 
 import pytest
 
-from lise.extract import MIN_MENTION_NAME_CHARS, MentionScope, extract_mentions
+from lise.extract import (
+    MIN_MENTION_NAME_CHARS,
+    BatchReport,
+    ExtractBatch,
+    MentionRequest,
+    MentionScope,
+    apply_extract_batch,
+    extract_mentions,
+    load_extract_batch,
+    parse_extract_batch,
+)
 from lise.kernel import SqliteKernel
 from lise.models import Claim, EntityNode, Paper, ValidationError, canonical_payload
-from lise.service import attach_claim, attach_entity, attach_paper
+from lise.service import attach_claim, attach_entity, attach_paper, link_mention
 from lise.store import SqliteCorpusStore
+from lise.topics import create_topic
 
 _QUOTE = "ROCK inhibition raised phagocytosis in TP53-mutant cells"
 
@@ -175,3 +189,227 @@ def test_extract_mentions_covers_a_synthetic_corpus(kernel: SqliteKernel) -> Non
 def test_mention_scope_refuses_two_scopes(kernel: SqliteKernel) -> None:
     with pytest.raises(ValidationError, match="one scope"):
         MentionScope(session_id="s1", topic_id="t1")
+
+
+def _batch_payload(paper_id: str, **overrides: Any) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "version": 1,
+        "session_id": "s1",
+        "run_id": "run-1",
+        "lineage": {"agent": "extractor"},
+        "claims": [
+            {
+                "text": "ROCK inhibition raises phagocytosis",
+                "paper_id": paper_id,
+                "locator": "p.3:fig2",
+                "quote": _QUOTE,
+                "quote_offsets": [0, len(_QUOTE)],
+            }
+        ],
+        "entities": [{"type": "gene", "label": "TP53", "source": "extractor"}],
+        "mentions": [{"claim": 0, "entity": 0}],
+    }
+    payload.update(overrides)
+    return payload
+
+
+def test_apply_extract_batch_creates_claims_entities_and_mentions(kernel: SqliteKernel) -> None:
+    paper_id = attach_paper(kernel, _paper(), session_id="s1")
+    batch = parse_extract_batch(_batch_payload(paper_id))
+
+    report = apply_extract_batch(kernel, batch)
+
+    assert isinstance(report, BatchReport)
+    assert len(report.claims) == 1 and len(report.entities) == 1
+    assert report.mentions_written == 1
+    claim = kernel.corpus().get(report.claims[0])
+    assert claim is not None and claim.kind == "claim"
+    assert claim.payload["facets"] is None
+    assert claim.payload["lineage"]["run_id"] == "run-1"
+    assert claim.payload["lineage"]["agent"] == "extractor"
+    assert _mention_targets(kernel, report.claims[0]) == {report.entities[0]}
+    assert report.as_dict()["mentions_existing"] == 0
+
+
+def test_a_failed_batch_rolls_back_every_claim(kernel: SqliteKernel) -> None:
+    paper_id = attach_paper(kernel, _paper(), session_id="s1")
+    payload = _batch_payload(paper_id)
+    payload["claims"].append(
+        {
+            "text": "orphan",
+            "paper_id": "missing-paper",
+            "locator": "p.1",
+            "quote": "orphan quote",
+            "quote_offsets": [0, 12],
+        }
+    )
+    batch = parse_extract_batch(payload)
+    before = (kernel.corpus().count(kind="claim"), kernel.corpus().count(kind="entity"))
+
+    with pytest.raises(ValidationError, match="unknown paper"):
+        apply_extract_batch(kernel, batch)
+
+    assert (kernel.corpus().count(kind="claim"), kernel.corpus().count(kind="entity")) == before
+    assert [row["action"] for row in kernel.audit_page(20)].count("extract_batch") == 0
+
+
+def test_a_failed_batch_rolls_back_every_entity(kernel: SqliteKernel) -> None:
+    paper_id = attach_paper(kernel, _paper(), session_id="s1")
+    payload = _batch_payload(paper_id)
+    payload["entities"] = [
+        {"type": "gene", "label": "TP53", "source": "extractor"},
+        {"type": "gene", "label": "BRCA1", "aliases": ["tp53"], "source": "extractor"},
+    ]
+    payload["mentions"] = []
+    batch = parse_extract_batch(payload)
+    before = kernel.corpus().count(kind="entity")
+
+    with pytest.raises(ValidationError):
+        apply_extract_batch(kernel, batch)
+
+    assert kernel.corpus().count(kind="entity") == before
+
+
+def test_a_batch_does_not_version_an_existing_mention(kernel: SqliteKernel) -> None:
+    paper_id = attach_paper(kernel, _paper(), session_id="s1")
+    first = apply_extract_batch(kernel, parse_extract_batch(_batch_payload(paper_id)))
+    second = apply_extract_batch(
+        kernel, parse_extract_batch(_batch_payload(paper_id, run_id="run-2"))
+    )
+    assert (first.mentions_written, first.mentions_existing) == (1, 0)
+    assert (second.mentions_written, second.mentions_existing) == (0, 1)
+    assert len(kernel.corpus().link_versions(first.claims[0], first.entities[0], "mentions")) == 1
+
+
+def test_parse_extract_batch_refuses_unknown_keys_and_bad_indices() -> None:
+    with pytest.raises(ValidationError, match="unknown key"):
+        parse_extract_batch(
+            {
+                "version": 1,
+                "session_id": "s1",
+                "claims": [],
+                "entities": [],
+                "mentions": [],
+                "extra": 1,
+            }
+        )
+    out_of_range = _batch_payload("paper-1", entities=[], mentions=[{"claim": 0, "entity": 0}])
+    with pytest.raises(ValidationError, match="entity index"):
+        parse_extract_batch(out_of_range)
+    duplicate = _batch_payload("paper-1")
+    duplicate["mentions"] = [{"claim": 0, "entity": 0}, {"claim": 0, "entity": 0}]
+    with pytest.raises(ValidationError, match="duplicate"):
+        parse_extract_batch(duplicate)
+
+
+def test_load_extract_batch_reads_a_json_file(tmp_path: Path) -> None:
+    path = tmp_path / "batch.json"
+    path.write_text(json.dumps(_batch_payload("paper-1")), encoding="utf-8")
+    batch = load_extract_batch(path)
+    assert isinstance(batch, ExtractBatch)
+    assert batch.mentions == (MentionRequest(claim_index=0, entity_index=0),)
+
+
+def test_extract_mentions_preserves_an_existing_manual_edge(kernel: SqliteKernel) -> None:
+    paper_id = attach_paper(kernel, _paper(), session_id="s1")
+    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+    tp53, _ = attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
+    link_mention(
+        kernel,
+        claim_id,
+        tp53,
+        resolve_method="manual",
+        justification="curated by a human",
+        confidence=0.7,
+        session_id="s1",
+    )
+
+    report = extract_mentions(kernel, MentionScope(session_id="s1"))
+
+    assert (report.mentions_written, report.mentions_existing) == (0, 1)
+    (version,) = kernel.corpus().link_versions(claim_id, tp53, "mentions")
+    assert version.version == 1
+    assert version.resolve_method == "manual"
+    assert version.justification == "curated by a human"
+    assert version.confidence == 0.7
+
+
+def test_extract_mentions_supports_paper_topic_and_whole_corpus_scopes(
+    kernel: SqliteKernel,
+) -> None:
+    paper = attach_paper(kernel, _paper("pmid-1"), session_id="s1")
+    claim = attach_claim(kernel, _claim(paper), session_id="s1")
+    attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
+    topic = create_topic(kernel, "Topic")
+    topic_paper = attach_paper(kernel, _paper("pmid-2"), session_id="s2", topic_id=topic.id)
+    topic_claim = attach_claim(kernel, _claim(topic_paper), session_id="s2", topic_id=topic.id)
+
+    paper_report = extract_mentions(kernel, MentionScope(paper_id=paper))
+    assert paper_report.claims_scanned == 1
+    assert _mention_targets(kernel, claim) != set()
+
+    topic_report = extract_mentions(kernel, MentionScope(topic_id=topic.id))
+    assert topic_report.claims_scanned == 1
+    assert _mention_targets(kernel, topic_claim) != set()
+
+    all_report = extract_mentions(kernel, MentionScope())
+    assert all_report.claims_scanned == 2
+    assert all_report.mentions_written == 0
+    assert all_report.mentions_existing == 2
+
+    with pytest.raises(ValidationError, match="unknown paper"):
+        extract_mentions(kernel, MentionScope(paper_id="missing"))
+
+
+def test_extract_mentions_pages_across_batches(
+    kernel: SqliteKernel, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    paper = attach_paper(kernel, _paper(), session_id="s1")
+    claims = [
+        attach_claim(kernel, _claim(paper, quote=f"TP53 number {index}"), session_id="s1")
+        for index in range(5)
+    ]
+    attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
+    monkeypatch.setattr("lise.extract._PAGE_SIZE", 2)
+
+    report = extract_mentions(kernel, MentionScope(session_id="s1"))
+
+    assert report.claims_scanned == 5
+    assert report.mentions_written == 5
+    assert all(_mention_targets(kernel, claim_id) for claim_id in claims)
+
+
+def test_extract_mentions_handles_punctuation_edged_names(kernel: SqliteKernel) -> None:
+    paper = attach_paper(kernel, _paper(), session_id="s1")
+    claim = attach_claim(
+        kernel, _claim(paper, quote="CD4+ T cells and xCD4+ noise"), session_id="s1"
+    )
+    cd4, _ = attach_entity(kernel, EntityNode(type="cell_type", label="CD4+"), session_id="s1")
+
+    extract_mentions(kernel, MentionScope(session_id="s1"))
+
+    assert _mention_targets(kernel, claim) == {cd4}
+
+
+def test_an_ambiguous_longer_name_shadows_a_shorter_prefix(kernel: SqliteKernel) -> None:
+    paper = attach_paper(kernel, _paper(), session_id="s1")
+    claim = attach_claim(kernel, _claim(paper, quote="ROCK pathway activation"), session_id="s1")
+    rock, _ = attach_entity(kernel, EntityNode(type="chemical", label="ROCK"), session_id="s1")
+    protein, _ = attach_entity(
+        kernel, EntityNode(type="protein", label="ROCK pathway"), session_id="s1"
+    )
+    pathway, _ = attach_entity(
+        kernel, EntityNode(type="pathway", label="ROCK pathway"), session_id="s1"
+    )
+
+    report = extract_mentions(kernel, MentionScope(session_id="s1"))
+
+    assert _mention_targets(kernel, claim) == set()
+    assert report.ambiguous == (
+        {
+            "claim_id": claim,
+            "name": "rock pathway",
+            "candidates": sorted((protein, pathway)),
+        },
+    )
+    assert rock not in _mention_targets(kernel, claim)

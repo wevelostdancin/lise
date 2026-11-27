@@ -278,3 +278,58 @@ def test_list_shows_an_entity_label(tmp_path: Path, capsys: pytest.CaptureFixtur
         attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
     assert main(["list", "--db", str(db), "--kind", "entity", "--session", "s1"]) == 0
     assert "TP53" in capsys.readouterr().out
+
+
+def test_extract_cli_imports_a_batch(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db) as kernel:
+        paper_id = attach_paper(kernel, _paper(), session_id="s1")
+    batch_path = tmp_path / "batch.json"
+    batch_path.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "session_id": "s1",
+                "claims": [
+                    {
+                        "text": "The result is clear.",
+                        "paper_id": paper_id,
+                        "locator": "p. 1",
+                        "quote": "The result is clear.",
+                        "quote_offsets": [0, 20],
+                    }
+                ],
+                "entities": [{"type": "concept", "label": "result", "source": "extractor"}],
+                "mentions": [{"claim": 0, "entity": 0}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert main(["extract", "--db", str(db), "--input", str(batch_path)]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["mentions_written"] == 1
+    assert len(report["claims"]) == 1
+
+
+def test_extract_cli_refuses_malformed_json(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db):
+        pass
+    batch_path = tmp_path / "batch.json"
+    batch_path.write_text("{", encoding="utf-8")
+    assert main(["extract", "--db", str(db), "--input", str(batch_path)]) == 1
+    assert "extract:" in capsys.readouterr().err
+
+
+def test_mentions_cli_scans_a_session(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db) as kernel:
+        paper_id = attach_paper(kernel, _paper(), session_id="s1")
+        attach_claim(kernel, _claim(paper_id), session_id="s1")
+        attach_entity(kernel, EntityNode(type="concept", label="result"), session_id="s1")
+    assert main(["mentions", "--db", str(db), "--session", "s1"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["mentions_written"] == 1
+    assert report["claims_scanned"] == 1
