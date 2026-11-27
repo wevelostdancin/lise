@@ -20,7 +20,7 @@ from datetime import UTC, datetime
 from typing import Any, Protocol
 from uuid import uuid4
 
-from lise.kernel import LiseStore
+from lise.kernel import DuplicateKeyError, LiseStore
 from lise.models import (
     CorpusEntity,
     EntityKind,
@@ -33,6 +33,9 @@ from lise.models import (
 __all__ = ["CorpusStore", "Link", "SqliteCorpusStore"]
 
 _COLUMNS = "e.id, e.kind, e.topic_id, e.session_id, e.created_at, e.payload"
+
+#: SQLite builds differ on the parameter limit; batches stay well under it.
+_GET_MANY_CHUNK = 500
 _TOKEN = re.compile(r"\w+")
 _LATEST_FACTS = (
     "SELECT f.session_id AS session_id, f.payload AS payload FROM session_facts AS f"
@@ -61,16 +64,25 @@ _IMMUTABLE_KINDS = frozenset({"claim", "method"})
 #: One query for every topic and its per-kind counts, so listing topics does
 #: not issue a query per topic on a corpus with hundreds of research threads.
 _TOPIC_SUMMARIES = (
-    "SELECT t.id AS id, t.title AS title, t.question AS question,"
-    " t.created_at AS created_at, e.kind AS kind, COUNT(DISTINCT e.id) AS n"
-    " FROM corpus_topics AS t"
-    " LEFT JOIN session_facts AS f ON f.kind = 'topic_id'"
+    "WITH latest AS ("
+    " SELECT f.session_id AS session_id,"
+    " json_extract(f.payload, '$.topic_id') AS topic_id"
+    " FROM session_facts AS f"
+    " WHERE f.kind = 'topic_id'"
     " AND f.revision = (SELECT MAX(g.revision) FROM session_facts AS g"
-    "                   WHERE g.session_id = f.session_id AND g.kind = f.kind)"
-    " AND json_extract(f.payload, '$.topic_id') = t.id"
-    " LEFT JOIN corpus_entities AS e"
-    " ON e.topic_id = t.id OR e.session_id = f.session_id"
-    " GROUP BY t.id, e.kind"
+    "                   WHERE g.session_id = f.session_id AND g.kind = f.kind)),"
+    " membership AS ("
+    " SELECT e.id AS entity_id, e.kind AS kind, e.topic_id AS topic_id"
+    " FROM corpus_entities AS e WHERE e.topic_id IS NOT NULL"
+    " UNION"
+    " SELECT e.id, e.kind, l.topic_id FROM corpus_entities AS e"
+    " JOIN latest AS l ON l.session_id = e.session_id"
+    " WHERE l.topic_id IS NOT NULL)"
+    " SELECT t.id AS id, t.title AS title, t.question AS question,"
+    " t.created_at AS created_at, m.kind AS kind, COUNT(DISTINCT m.entity_id) AS n"
+    " FROM corpus_topics AS t"
+    " LEFT JOIN membership AS m ON m.topic_id = t.id"
+    " GROUP BY t.id, m.kind"
     " ORDER BY t.created_at, t.id"
 )
 
@@ -228,13 +240,20 @@ class SqliteCorpusStore:
         entity_id = uuid4().hex
         text = json.dumps(body, ensure_ascii=False, sort_keys=True)
         key = dedupe_key if dedupe_key is not None else None
-        with self._store.write_transaction() as conn:
-            conn.execute(
-                "INSERT INTO corpus_entities"
-                " (id, kind, topic_id, session_id, created_at, payload, dedupe_key, run_id)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (entity_id, kind, topic_id, session_id, _now(), text, key, run_id),
-            )
+        try:
+            with self._store.write_transaction() as conn:
+                conn.execute(
+                    "INSERT INTO corpus_entities"
+                    " (id, kind, topic_id, session_id, created_at, payload, dedupe_key, run_id)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (entity_id, kind, topic_id, session_id, _now(), text, key, run_id),
+                )
+        except sqlite3.IntegrityError as exc:
+            # The store translates the driver error, so the service does not
+            # have to know whether it runs on SQLite or on Postgres.
+            raise DuplicateKeyError(
+                f"an entity with this identity already exists: {key or kind}"
+            ) from exc
         return entity_id
 
     def get(self, entity_id: str) -> CorpusEntity | None:
@@ -287,11 +306,15 @@ class SqliteCorpusStore:
         unique = list(dict.fromkeys(entity_ids))
         if not unique:
             return {}
-        placeholders = ", ".join("?" for _ in unique)
-        sql = f"SELECT {_COLUMNS} FROM corpus_entities AS e WHERE e.id IN ({placeholders})"
-        with self._store.locked() as conn:
-            rows = conn.execute(sql, unique).fetchall()
-        return {row["id"]: _as_entity(row) for row in rows}
+        found: dict[str, CorpusEntity] = {}
+        for start in range(0, len(unique), _GET_MANY_CHUNK):
+            chunk = unique[start : start + _GET_MANY_CHUNK]
+            placeholders = ", ".join("?" for _ in chunk)
+            sql = f"SELECT {_COLUMNS} FROM corpus_entities AS e WHERE e.id IN ({placeholders})"
+            with self._store.locked() as conn:
+                rows = conn.execute(sql, chunk).fetchall()
+            found.update({row["id"]: _as_entity(row) for row in rows})
+        return found
 
     def _replace_identifiers(
         self,
@@ -684,9 +707,9 @@ class SqliteCorpusStore:
         return conn.execute(sql, (query, *filter_params, limit)).fetchall()
 
     def by_topic(self, topic_id: str, *, kind: str | None = None) -> list[CorpusEntity]:
-        """Return a topic's entities in insertion order."""
-        sql = f"SELECT {_COLUMNS} FROM corpus_entities AS e WHERE e.topic_id = ?"
-        params: list[Any] = [topic_id]
+        """Return a topic's entities in insertion order, with the shared scope."""
+        sql = f"SELECT {_COLUMNS} FROM corpus_entities AS e WHERE {_TOPIC_SCOPE}"
+        params: list[Any] = [topic_id, topic_id]
         if kind is not None:
             sql += " AND e.kind = ?"
             params.append(kind)

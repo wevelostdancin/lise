@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import sqlite3
 from dataclasses import replace
 
 import pytest
 
-from lise.kernel import SqliteKernel
+from lise.artifacts import InMemoryArtifactStore
+from lise.kernel import DuplicateKeyError, SqliteKernel
 from lise.models import (
     Claim,
     Paper,
@@ -70,8 +70,13 @@ def test_identity_key_of_a_paper_uses_its_best_identifier() -> None:
     assert identity_key("paper", {"doi": "10.1/A"}) == "paper:doi:10.1/a"
 
 
-def test_identity_key_of_a_claim_is_the_citation_token() -> None:
-    assert identity_key("claim", {"citation_token": "cabc"}) == "claim:cabc"
+def test_identity_key_of_a_claim_binds_the_span_and_the_assertion() -> None:
+    one = identity_key("claim", {"citation_token": "cabc", "text": "ROCK raises it"})
+    two = identity_key("claim", {"citation_token": "cabc", "text": "ROCK lowers it"})
+    three = identity_key("claim", {"citation_token": "cabc", "text": "  ROCK   raises it "})
+    assert one is not None and one.startswith("claim:cabc:")
+    assert one != two
+    assert one == three
     assert identity_key("claim", {}) is None
 
 
@@ -97,7 +102,7 @@ def test_the_database_refuses_a_second_row_for_the_same_paper(kernel: SqliteKern
     paper_id = attach_paper(kernel, _paper(), session_id="s1")
     entity = kernel.corpus().get(paper_id)
     assert entity is not None
-    with pytest.raises(sqlite3.IntegrityError):
+    with pytest.raises(DuplicateKeyError):
         kernel.corpus().add_entity(
             "paper",
             canonical_payload(
@@ -190,3 +195,39 @@ def test_pmid_prefix_is_normalized() -> None:
     assert normalize_identifier("pmid", "pmid 12345") == "12345"
     assert normalize_identifier("pmid", "12345") == "12345"
     assert normalize_identifier("pmid", "pmid-Paper") == "pmid-Paper"
+
+
+def test_attach_paper_enriches_a_known_paper(kernel: SqliteKernel) -> None:
+    store = InMemoryArtifactStore()
+    first = attach_paper(kernel, _paper(doi="10.1000/enrich"), session_id="s1")
+    second = attach_paper(
+        kernel,
+        _paper(doi="10.1000/enrich", pmid="777"),
+        session_id="s2",
+        artifact_store=store,
+        artifact_text="Full text of the paper.",
+    )
+    assert first == second
+    entity = kernel.corpus().get(first)
+    assert entity is not None
+    assert entity.payload["pmid"] == "777"
+    assert entity.payload["artifact_sha256"]
+    assert kernel.corpus().find_by_dedupe_key("paper:pmid:777") is not None
+    assert kernel.corpus().resolve_paper({"pmid": "777"}) == first
+
+
+def test_two_assertions_on_one_span_are_two_claims(kernel: SqliteKernel) -> None:
+    paper_id = attach_paper(kernel, _paper(doi="10.1000/two"), session_id="s1")
+    quote = "ROCK raised phagocytosis and reduced apoptosis."
+    first = attach_claim(
+        kernel,
+        Claim("ROCK raises phagocytosis", paper_id, "p1", quote, (0, len(quote))),
+        session_id="s1",
+    )
+    second = attach_claim(
+        kernel,
+        Claim("ROCK lowers apoptosis", paper_id, "p1", quote, (0, len(quote))),
+        session_id="s1",
+    )
+    assert first != second
+    assert len(list_entities(kernel, kind="claim")) == 2

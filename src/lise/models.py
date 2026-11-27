@@ -26,15 +26,19 @@ from typing import Any, Literal
 
 __all__ = [
     "ALLOWED_USE",
+    "EFFECT_DIRECTIONS",
     "ENTITY_MODELS",
     "EVIDENCE_RELATIONS",
+    "FACET_KEYS",
     "HYPOTHESIS_STATUSES",
     "IDENTIFIER_SCHEMES",
     "LINEAGE_FIELDS",
     "MAX_ABSTRACT_CHARS",
+    "MAX_FACET_CHARS",
     "MAX_PAYLOAD_BYTES",
     "MAX_QUOTE_CHARS",
     "SOURCE_KINDS",
+    "STUDY_TYPES",
     "Claim",
     "CorpusEntity",
     "EntityKind",
@@ -61,6 +65,34 @@ MAX_QUOTE_CHARS = 2000
 
 #: An abstract is stored for retrieval, not for full-text search of the article.
 MAX_ABSTRACT_CHARS = 3000
+
+#: Structured context of a claim: what was done, in what system, with what result.
+#: The Contradiction & Scope Resolver and the blind facet judge read these, so
+#: the keys are closed and the two vocabularies are enforced.
+FACET_KEYS = frozenset(
+    {"system", "intervention", "outcome", "direction", "study_type", "sample_size"}
+)
+
+#: How the outcome moved. "unclear" is honest, not a synonym for "no_effect".
+EFFECT_DIRECTIONS = frozenset({"increase", "decrease", "no_effect", "mixed", "unclear"})
+
+#: What kind of study produced the claim. Lab data is out of scope by design.
+STUDY_TYPES = frozenset(
+    {
+        "rct",
+        "in_vivo",
+        "in_vitro",
+        "ex_vivo",
+        "observational",
+        "case_report",
+        "meta_analysis",
+        "review",
+        "modeling",
+    }
+)
+
+#: One facet value: a condition or a model, not a paragraph.
+MAX_FACET_CHARS = 200
 
 #: Where a paper record came from. "manual" is a hand-entered record.
 SOURCE_KINDS = frozenset(
@@ -170,6 +202,17 @@ def canonical_identifiers(payload: Mapping[str, Any]) -> dict[str, str]:
     return identifiers
 
 
+def _claim_fingerprint(text: str) -> str:
+    """A stable fingerprint of the assertion, not of the text it was read from.
+
+    One sentence often carries two facts; two agents may read the same span and
+    state different claims. The span identifies the quote, the fingerprint
+    identifies the assertion, and both are needed to tell them apart.
+    """
+    normalized = " ".join(text.split()).casefold()
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:16]
+
+
 def identity_key(kind: str, payload: Mapping[str, Any]) -> str | None:
     """The key that decides whether two entities are the same knowledge.
 
@@ -183,9 +226,45 @@ def identity_key(kind: str, payload: Mapping[str, Any]) -> str | None:
         return None
     if kind == "claim":
         token = payload.get("citation_token")
-        if isinstance(token, str) and token:
-            return f"claim:{token}"
+        text = payload.get("text")
+        if isinstance(token, str) and token and isinstance(text, str):
+            return f"claim:{token}:{_claim_fingerprint(text)}"
     return None
+
+
+def _facets(value: object) -> dict[str, str] | None:
+    """Validate the structured context of a claim against its closed vocabulary."""
+    if value is None:
+        return None
+    if not isinstance(value, Mapping):
+        raise ValidationError("facets must be a mapping of facet keys")
+    clean: dict[str, str] = {}
+    for key, item in value.items():
+        if key not in FACET_KEYS:
+            raise ValidationError(f"unknown facet {key!r}: expected one of {sorted(FACET_KEYS)}")
+        if item is None:
+            continue
+        if not isinstance(item, str):
+            raise ValidationError("facet values must be strings")
+        text = item.strip()
+        if not text:
+            continue
+        if key in {"direction", "study_type"}:
+            text = text.lower()
+        if len(text) > MAX_FACET_CHARS:
+            raise ValidationError(
+                f"facet {key!r} is {len(text)} characters; the limit is {MAX_FACET_CHARS}"
+            )
+        clean[key] = text
+    if "direction" in clean and clean["direction"] not in EFFECT_DIRECTIONS:
+        raise ValidationError(
+            f"unknown direction {clean['direction']!r}: expected one of {sorted(EFFECT_DIRECTIONS)}"
+        )
+    if "study_type" in clean and clean["study_type"] not in STUDY_TYPES:
+        raise ValidationError(
+            f"unknown study_type {clean['study_type']!r}: expected one of {sorted(STUDY_TYPES)}"
+        )
+    return clean or None
 
 
 def _lineage(value: object) -> dict[str, str] | None:
@@ -262,6 +341,10 @@ class Claim:
     citation_token: str = ""
     #: Who read this claim out of the paper, with which model and prompt.
     lineage: Lineage | None = None
+    #: Structured context: system, intervention, outcome, direction, study_type,
+    #: sample_size. Optional, because a manual record may not carry it yet, but
+    #: an automated ingest must fill it while the text is still in hand.
+    facets: dict[str, str] | None = None
 
 
 @dataclass(frozen=True)
@@ -428,6 +511,7 @@ def _validate_claim(body: dict[str, Any]) -> dict[str, Any]:
         "quote_offsets": list(offsets),
         "citation_token": citation_token(body["paper_id"], offsets, quote),
         "lineage": _lineage(body.get("lineage")),
+        "facets": _facets(body.get("facets")),
     }
 
 

@@ -26,7 +26,13 @@ from lise.artifacts import (
     normalize_text,
     sha256_of,
 )
-from lise.kernel import SCHEMA_VERSION, V1_STATEMENTS, SchemaError, SqliteKernel
+from lise.kernel import (
+    SCHEMA_VERSION,
+    V1_STATEMENTS,
+    DuplicateKeyError,
+    SchemaError,
+    SqliteKernel,
+)
 from lise.models import (
     MAX_PAYLOAD_BYTES,
     Claim,
@@ -372,7 +378,7 @@ def test_dedupe_key_is_unique_at_the_store_level(kernel: SqliteKernel) -> None:
     corpus = kernel.corpus()
     with kernel.write_transaction():
         first = corpus.add_entity("paper", payload, dedupe_key="paper:doi:10.1000/unique")
-    with pytest.raises(sqlite3.IntegrityError), kernel.write_transaction():
+    with pytest.raises(DuplicateKeyError), kernel.write_transaction():
         corpus.add_entity("paper", payload, dedupe_key="paper:doi:10.1000/unique")
     assert corpus.count(kind="paper") == 1
     assert corpus.find_by_dedupe_key("paper:doi:10.1000/unique") is not None
@@ -536,7 +542,9 @@ def test_list_topics_with_fifty_threads_issues_one_select(kernel: SqliteKernel) 
         finally:
             conn.set_trace_callback(None)
     selects = [
-        statement for statement in statements if statement.lstrip().upper().startswith("SELECT")
+        statement
+        for statement in statements
+        if statement.lstrip().upper().startswith(("SELECT", "WITH"))
     ]
     assert len(selects) == 1
     by_id = {row["id"]: row for row in rows}
@@ -674,22 +682,19 @@ def test_v1_to_v2_migration_keeps_rows_audits_and_versions(tmp_path: Path) -> No
         "pmid": " 1 ",
         "doi": "https://doi.org/10.1/LEGACY",
     }
+    legacy_claim = {
+        "text": "Legacy claim",
+        "paper_id": "p1",
+        "locator": "p.1",
+        "quote": "q",
+        "quote_offsets": [0, 1],
+        "citation_token": "c00000000001",
+    }
     _v1_database(
         path,
         [
             ("p1", "paper", paper_payload),
-            (
-                "c1",
-                "claim",
-                {
-                    "text": "Legacy claim",
-                    "paper_id": "p1",
-                    "locator": "p.1",
-                    "quote": "q",
-                    "quote_offsets": [0, 1],
-                    "citation_token": "c00000000001",
-                },
-            ),
+            ("c1", "claim", legacy_claim),
             ("h1", "hypothesis", {"text": "H", "status": "open", "version": 1}),
         ],
         audits=[("agent", "attach_paper", "paper p1")],
@@ -703,7 +708,7 @@ def test_v1_to_v2_migration_keeps_rows_audits_and_versions(tmp_path: Path) -> No
         assert corpus.get("h1") is not None
         assert corpus.identifiers_of("p1") == {"pmid": "1", "doi": "10.1/legacy"}
         assert corpus.find_by_dedupe_key("paper:pmid:1") is not None
-        assert corpus.find_by_dedupe_key("claim:c00000000001") is not None
+        assert corpus.find_by_dedupe_key(identity_key("claim", legacy_claim)) is not None
         with kernel.locked() as conn:
             audit_rows = conn.execute("SELECT actor, action, detail, run_id FROM audit").fetchall()
             version_rows = conn.execute(
@@ -751,7 +756,7 @@ def test_v1_migration_survives_duplicate_keys_without_losing_rows(tmp_path: Path
         assert unkeyed is not None and unkeyed["n"] == 2
         assert identifiers is not None and identifiers["n"] == 2
         assert corpus.resolve_paper({"pmid": "7"}) in {"p1", "p2"}
-        assert corpus.find_by_dedupe_key("claim:cdupe0000001") is not None
+        assert corpus.find_by_dedupe_key(identity_key("claim", claim_payload)) is not None
 
 
 def test_future_schema_version_is_rejected(tmp_path: Path) -> None:

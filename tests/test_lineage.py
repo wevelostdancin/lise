@@ -9,7 +9,14 @@ from pathlib import Path
 import pytest
 
 from lise.kernel import SCHEMA_VERSION, V1_STATEMENTS, SqliteKernel
-from lise.models import Claim, Lineage, Paper, ValidationError, canonical_payload
+from lise.models import (
+    Claim,
+    Lineage,
+    Paper,
+    ValidationError,
+    canonical_payload,
+    identity_key,
+)
 from lise.service import (
     add_evidence,
     attach_claim,
@@ -176,8 +183,8 @@ def test_list_topics_issues_one_query(kernel: SqliteKernel) -> None:
         topics = list_topics(kernel)
         conn.set_trace_callback(None)
     assert len(topics) == 5
-    selects = [sql for sql in statements if sql.strip().upper().startswith("SELECT")]
-    assert len(selects) == 1
+    queries = [sql for sql in statements if sql.strip().upper().startswith(("SELECT", "WITH"))]
+    assert len(queries) == 1
 
 
 def test_evidence_reads_are_batched(kernel: SqliteKernel) -> None:
@@ -272,7 +279,15 @@ def test_v1_database_is_migrated_and_backfilled(tmp_path: Path) -> None:
         corpus = kernel.corpus()
         assert corpus.identifiers_of("paper-1") == {"pmid": "1", "doi": "10.1/legacy"}
         assert corpus.find_by_dedupe_key("paper:pmid:1") is not None
-        assert corpus.find_by_dedupe_key("claim:clegacy000001") is not None
+        legacy_claim = {
+            "text": "Legacy claim",
+            "paper_id": "paper-1",
+            "locator": "p.1",
+            "quote": "q",
+            "quote_offsets": [0, 1],
+            "citation_token": "clegacy000001",
+        }
+        assert corpus.find_by_dedupe_key(identity_key("claim", legacy_claim)) is not None
         assert corpus.get("claim-1") is not None
 
 
@@ -302,3 +317,15 @@ def test_topic_listing_includes_session_entities(kernel: SqliteKernel) -> None:
     assert kernel.corpus().count(topic_id=topic.id, kind="paper") == 2
     rows = {row["id"]: row for row in list_topics(kernel)}
     assert rows[topic.id]["papers"] == 2
+
+
+def test_run_spend_accumulates(kernel: SqliteKernel) -> None:
+    kernel.add_run("run-1", model="m")
+    assert kernel.record_run_spend("run-1", 1.5) == pytest.approx(1.5)
+    assert kernel.record_run_spend("run-1", 0.5) == pytest.approx(2.0)
+    run = kernel.get_run("run-1")
+    assert run is not None
+    assert run["spend_usd"] == pytest.approx(2.0)
+    assert run["model"] == "m"
+    with pytest.raises(KeyError, match="unknown run"):
+        kernel.record_run_spend("missing", 1.0)

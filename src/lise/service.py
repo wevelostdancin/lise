@@ -14,12 +14,11 @@ Two rules are enforced here and nowhere else:
 
 from __future__ import annotations
 
-import sqlite3
 from dataclasses import asdict, dataclass, replace
 from typing import Any
 
 from lise.artifacts import ArtifactStore, check_quote, normalize_text, sha256_of
-from lise.kernel import LiseStore
+from lise.kernel import DuplicateKeyError, LiseStore
 from lise.models import (
     EVIDENCE_RELATIONS,
     HYPOTHESIS_STATUSES,
@@ -112,6 +111,69 @@ def _live_paper(store: LiseStore, paper_id: str, *, owner: str) -> CorpusEntity:
     return paper
 
 
+#: Fields an existing paper may gain from a later, richer record. A value that
+#: is already present is never overwritten: a merged record enriches, it does
+#: not rewrite provenance.
+_ENRICHABLE_PAPER_FIELDS = (
+    "pmid",
+    "pmcid",
+    "doi",
+    "openalex_id",
+    "artifact_sha256",
+    "artifact_uri",
+    "license",
+    "published_at",
+    "retrieved_at",
+    "abstract",
+)
+
+
+def _enrich_paper(
+    store: LiseStore,
+    paper_id: str,
+    incoming: dict[str, Any],
+    *,
+    session_id: str,
+    run_id: str | None,
+) -> bool:
+    """Fill the empty fields of a known paper; return whether anything changed.
+
+    A scout often finds a paper by DOI only, and the retriever later brings the
+    full text, the PMID and the license. Returning the old id and dropping the
+    richer record would leave the artifact orphaned and the paper permanently
+    anonymous, so the second attach merges what the first one lacked.
+    """
+    corpus = _corpus(store)
+    with store.write_transaction():
+        entity = corpus.get(paper_id)
+        if entity is None:
+            return False
+        current = dict(entity.payload)
+        changed = False
+        for field in _ENRICHABLE_PAPER_FIELDS:
+            value = incoming.get(field)
+            if not value or current.get(field):
+                continue
+            current[field] = value
+            changed = True
+        if current.get("source") == "manual" and incoming.get("source") not in (
+            None,
+            "",
+            "manual",
+        ):
+            current["source"] = incoming["source"]
+            changed = True
+        if incoming.get("is_retracted") and not current.get("is_retracted"):
+            current["is_retracted"] = True
+            current["retraction_checked_at"] = incoming.get("retraction_checked_at")
+            changed = True
+        if not changed:
+            return False
+        corpus.update_payload(paper_id, current)
+        store.add_audit("agent", "attach_paper", session_id, f"paper {paper_id} enriched", run_id)
+        return True
+
+
 def _artifact_text(
     store: LiseStore,
     paper: CorpusEntity,
@@ -202,9 +264,13 @@ def attach_paper(
     identifiers = canonical_identifiers(payload)
     existing = corpus.resolve_paper(identifiers)
     if existing is not None:
-        store.add_audit(
-            "agent", "attach_paper", session_id, audit or f"paper {existing} reused", run_id
+        enriched = _enrich_paper(
+            store, str(existing), payload, session_id=session_id, run_id=run_id
         )
+        if not enriched:
+            store.add_audit(
+                "agent", "attach_paper", session_id, audit or f"paper {existing} reused", run_id
+            )
         return str(existing)
     key = identity_key("paper", payload)
     try:
@@ -221,7 +287,7 @@ def attach_paper(
             store.add_audit(
                 "agent", "attach_paper", session_id, audit or f"paper {entity_id}", run_id
             )
-    except sqlite3.IntegrityError:
+    except DuplicateKeyError:
         # Two agents inserted the same paper at once: the loser reuses the winner.
         existing = corpus.resolve_paper(identifiers)
         if existing is None:
@@ -275,7 +341,7 @@ def attach_claim(
             store.add_audit(
                 "agent", "attach_claim", session_id, audit or f"claim {entity_id}", run_id
             )
-    except sqlite3.IntegrityError:
+    except DuplicateKeyError:
         # A concurrent writer inserted the same span first: reuse its row.
         existing = corpus.find_by_dedupe_key(key) if key is not None else None
         if existing is None:

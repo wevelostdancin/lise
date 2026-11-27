@@ -16,7 +16,14 @@ from lise.models import canonical_identifiers, identity_key
 if TYPE_CHECKING:
     from lise.store import CorpusStore
 
-__all__ = ["MIGRATIONS", "SCHEMA_VERSION", "LiseStore", "SchemaError", "SqliteKernel"]
+__all__ = [
+    "MIGRATIONS",
+    "SCHEMA_VERSION",
+    "DuplicateKeyError",
+    "LiseStore",
+    "SchemaError",
+    "SqliteKernel",
+]
 
 SCHEMA_VERSION = 2
 
@@ -26,6 +33,14 @@ MigrationStep = str | Callable[[sqlite3.Connection], None]
 
 class SchemaError(RuntimeError):
     """The database schema is incompatible with this version of lise."""
+
+
+class DuplicateKeyError(RuntimeError):
+    """An entity with the same canonical identity already exists.
+
+    The store raises this instead of the driver exception, so the service layer
+    does not have to know whether it sits on SQLite or Postgres.
+    """
 
 
 def _now() -> str:
@@ -228,6 +243,8 @@ class LiseStore(Protocol):
     ) -> None: ...
 
     def get_run(self, run_id: str) -> dict[str, Any] | None: ...
+
+    def record_run_spend(self, run_id: str, delta_usd: float) -> float: ...
 
 
 class SqliteKernel:
@@ -495,6 +512,21 @@ class SqliteKernel:
             "spend_usd": float(row["spend_usd"]),
             "payload": json.loads(row["payload"]),
         }
+
+    def record_run_spend(self, run_id: str, delta_usd: float) -> float:
+        """Add to a run's spend and return the new total.
+
+        The manifest stays immutable except for money: a run cannot know its
+        cost in advance, but it must not be able to rewrite its own provenance.
+        """
+        with self.write_transaction() as conn:
+            row = conn.execute(
+                "UPDATE corpus_runs SET spend_usd = spend_usd + ? WHERE id = ? RETURNING spend_usd",
+                (float(delta_usd), run_id),
+            ).fetchone()
+        if row is None:
+            raise KeyError(f"unknown run {run_id!r}")
+        return float(row["spend_usd"])
 
     def close(self) -> None:
         """Close the shared connection."""

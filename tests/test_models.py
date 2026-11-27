@@ -224,3 +224,35 @@ def test_corpus_entity_rejects_an_oversized_payload() -> None:
             created_at="now",
             payload={"text": "x" * (MAX_PAYLOAD_BYTES + 1)},
         )
+
+
+def test_claim_facets_are_stored_and_lowercased() -> None:
+    body = canonical_payload(
+        "claim",
+        claim_payload(
+            facets={
+                "system": "mouse RPE",
+                "direction": "INCREASE",
+                "study_type": "In_Vivo",
+                "sample_size": "n=24",
+            }
+        ),
+    )
+    assert body["facets"] == {
+        "system": "mouse RPE",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "n=24",
+    }
+
+
+def test_unknown_facet_key_is_refused() -> None:
+    with pytest.raises(ValidationError, match="unknown facet"):
+        canonical_payload("claim", claim_payload(facets={"tissue": "RPE"}))
+
+
+def test_facet_vocabularies_are_closed() -> None:
+    with pytest.raises(ValidationError, match="unknown direction"):
+        canonical_payload("claim", claim_payload(facets={"direction": "up"}))
+    with pytest.raises(ValidationError, match="unknown study_type"):
+        canonical_payload("claim", claim_payload(facets={"study_type": "wet_lab"}))

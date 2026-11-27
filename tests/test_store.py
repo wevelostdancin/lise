@@ -190,3 +190,8 @@ def test_links_to_walks_from_a_paper_to_its_hypotheses(store: SqliteCorpusStore)
     hyp_links = store.links_to(claim_id, rel="supports")
     assert [link.src_id for link in hyp_links] == [hypothesis_id]
     assert store.links_to(paper_id, rel="supports") == []
+
+
+def test_get_many_handles_more_ids_than_one_statement_allows(store: SqliteCorpusStore) -> None:
+    ids = [f"missing-{index}" for index in range(1200)]
+    assert store.get_many(ids) == {}

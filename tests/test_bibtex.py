@@ -128,3 +128,15 @@ def test_export_empty_topic_raises(kernel: SqliteKernel) -> None:
 def test_export_empty_session_raises(kernel: SqliteKernel) -> None:
     with pytest.raises(ValueError, match="no papers in session"):
         export_bibtex(SqliteCorpusStore(kernel), session_id="missing")
+
+
+def test_export_includes_session_bound_papers(kernel: SqliteKernel) -> None:
+    from lise.models import Paper
+    from lise.service import attach_paper
+    from lise.topics import create_topic, set_session_topic
+
+    topic = create_topic(kernel, "Bound")
+    set_session_topic(kernel, "s1", topic.id)
+    attach_paper(kernel, Paper("Bound", ("A",), 2024, pmid="500"), session_id="s1")
+    text = export_bibtex(kernel.corpus(), topic_id=topic.id)
+    assert "@article{pmid500," in text

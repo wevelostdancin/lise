@@ -30,6 +30,12 @@ HYPOTHESIS_STATUSES: frozenset[str]  # open, supported, refuted, blocked
 EVIDENCE_RELATIONS: frozenset[str]   # supports, refutes, neutral
 IDENTIFIER_SCHEMES: tuple[str, ...]  # pmid, pmcid, doi, openalex_id
 LINEAGE_FIELDS: tuple[str, ...]      # agent, model, prompt_version, tool, query, run_id
+FACET_KEYS: frozenset[str]           # system, intervention, outcome, direction,
+                                     # study_type, sample_size
+EFFECT_DIRECTIONS: frozenset[str]    # increase, decrease, no_effect, mixed, unclear
+STUDY_TYPES: frozenset[str]          # rct, in_vivo, in_vitro, ex_vivo, observational,
+                                     # case_report, meta_analysis, review, modeling
+MAX_FACET_CHARS = 200
 
 class ValidationError(ValueError): ...
 
@@ -72,6 +78,7 @@ class Claim:
     quote_offsets: tuple[int, int]
     citation_token: str = ""
     lineage: Lineage | None = None
+    facets: dict[str, str] | None = None
 
 @dataclass(frozen=True)
 class Method:
@@ -128,6 +135,9 @@ def identity_key(kind: str, payload: Mapping[str, Any]) -> str | None: ...
 - `lineage` — отображение полей из `LINEAGE_FIELDS` со строковыми значениями;
   неизвестное поле — отказ; пустые значения не сохраняются, пустой lineage
   превращается в `None`;
+- `facets` — закрытые ключи `FACET_KEYS`; `direction` и `study_type` проверяются по
+  своим словарям и приводятся к нижнему регистру, остальные значения — свободный
+  текст до `MAX_FACET_CHARS`; неизвестный ключ или значение — отказ;
 - payload одной сущности не больше `MAX_PAYLOAD_BYTES` (4 KiB, UTF-8), lineage
   входит в этот бюджет.
 
@@ -207,6 +217,7 @@ class LiseStore(Protocol):
                 spend_usd: float = 0.0,
                 payload: Mapping[str, Any] | None = None) -> None: ...
     def get_run(self, run_id: str) -> dict[str, Any] | None: ...
+    def record_run_spend(self, run_id: str, delta_usd: float) -> float: ...
 
 class SqliteKernel:
     def __init__(self, db_path: str | Path) -> None: ...
@@ -289,9 +300,11 @@ class SqliteCorpusStore:
 - `page` — страница в порядке убывания вставки (новейшие первыми) через
   LIMIT/OFFSET; `limit <= 0` возвращает пустой список; отрицательный
   `offset` считается нулём; `count` считает ту же область без материализации;
-- область топика едина для `page`, `count` и `search`: сущности с
+- область топика едина для `page`, `count`, `search` и `by_topic`: сущности с
   `topic_id` плюс сущности сессий, чей последний факт указывает на топик;
-  иначе счётчики `list_topics` и выдача `list_entities` расходятся;
+  иначе счётчики `list_topics`, выдача `list_entities` и экспорт BibTeX расходятся;
+- дубликат идентичности поднимает доменную `DuplicateKeyError`, а не исключение
+  драйвера: сервисный слой не знает, SQLite под ним или Postgres;
 - `update_payload` допускает только paper и hypothesis: claim и method
   append-only, правка цитаты на месте обошла бы проверку артефакта;
 - `dedupe_key` уникален частичным индексом: повторная вставка той же
@@ -372,6 +385,10 @@ class CiteCheck:
 - `attach_paper` возвращает существующий id, если статья уже известна по любому
   каноническому идентификатору; гонка двух вставок разрешается уникальным
   индексом, проигравший получает id победителя;
+- при переиспользовании статья **дозаполняется**: недостающие идентификаторы,
+  `artifact_sha256`/`artifact_uri`, `license`, `published_at`, `abstract` и признак отзыва
+  переносятся в существующую запись, а ключ идентичности пересчитывается.
+  Уже заполненное значение не перезаписывается: обогащение — не переписывание;
 - `attach_claim` возвращает существующий id, если тот же span той же статьи уже
   прикреплён (`citation_token` совпал);
 - `citecheck` с `artifact_store` проверяет, что цитата читается ровно по своим
@@ -467,8 +484,11 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
   `pmid` без префикса `PMID:`, `pmcid` с префиксом `PMC`,
   `openalex_id` без URL в верхнем регистре.
 - Ключ идентичности статьи — первый доступный идентификатор в порядке
-  `pmid`, `pmcid`, `doi`, `openalex_id`; ключ идентичности claim — его
-  `citation_token`. Method и hypothesis естественного ключа не имеют и не
+  `pmid`, `pmcid`, `doi`, `openalex_id`.
+- Ключ идентичности claim — `citation_token` плюс отпечаток утверждения
+  (`claim.text`, нормализованный регистр и пробелы). Один спан может нести два
+  разных факта, и это две claim, а не одна: спан адресует цитату, отпечаток
+  адресует утверждение. Method и hypothesis естественного ключа не имеют и не
   дедуплицируются.
 - `paper_identifiers` хранит все идентификаторы статьи: статья находится по
   любому из них, даже если ключом стала другая схема.
