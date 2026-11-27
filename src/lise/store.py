@@ -71,15 +71,20 @@ _TOPIC_SUMMARIES = (
     " WHERE f.kind = 'topic_id'"
     " AND f.revision = (SELECT MAX(g.revision) FROM session_facts AS g"
     "                   WHERE g.session_id = f.session_id AND g.kind = f.kind)),"
+    # The two branches are disjoint by construction: the second one skips an
+    # entity already tagged with the topic its session points at. That makes
+    # UNION ALL and a plain COUNT correct, and saves SQLite a full
+    # materialisation of the membership set just to deduplicate it.
     " membership AS ("
     " SELECT e.id AS entity_id, e.kind AS kind, e.topic_id AS topic_id"
     " FROM corpus_entities AS e WHERE e.topic_id IS NOT NULL"
-    " UNION"
+    " UNION ALL"
     " SELECT e.id, e.kind, l.topic_id FROM corpus_entities AS e"
     " JOIN latest AS l ON l.session_id = e.session_id"
-    " WHERE l.topic_id IS NOT NULL)"
+    " WHERE l.topic_id IS NOT NULL"
+    " AND (e.topic_id IS NULL OR e.topic_id != l.topic_id))"
     " SELECT t.id AS id, t.title AS title, t.question AS question,"
-    " t.created_at AS created_at, m.kind AS kind, COUNT(DISTINCT m.entity_id) AS n"
+    " t.created_at AS created_at, m.kind AS kind, COUNT(m.entity_id) AS n"
     " FROM corpus_topics AS t"
     " LEFT JOIN membership AS m ON m.topic_id = t.id"
     " GROUP BY t.id, m.kind"

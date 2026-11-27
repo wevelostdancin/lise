@@ -111,3 +111,25 @@ def test_latest_session_fact_decides_topic_membership(kernel: SqliteKernel) -> N
     after = {row["id"]: row for row in list_topics(kernel)}
     assert after[first.id]["claims"] == 0
     assert after[second.id]["claims"] == 1
+
+
+def test_topic_counts_handle_tagged_and_bound_entities_once(kernel: SqliteKernel) -> None:
+    first = create_topic(kernel, "First")
+    second = create_topic(kernel, "Second")
+    set_session_topic(kernel, "bound", first.id)
+    set_session_topic(kernel, "other", second.id)
+
+    # session-bound only: counted through the binding
+    for index in range(3):
+        attach_paper(kernel, _paper(f"bound {index}"), session_id="bound")
+    # tagged only: counted through the tag
+    for index in range(2):
+        attach_paper(kernel, _paper(f"tagged {index}"), session_id="loose", topic_id=first.id)
+    # tagged and bound to the same topic: must be counted once
+    attach_paper(kernel, _paper("both"), session_id="bound", topic_id=first.id)
+    # tagged with the first topic, session bound to the second: counted in both
+    attach_paper(kernel, _paper("cross"), session_id="other", topic_id=first.id)
+
+    rows = {row["id"]: row for row in list_topics(kernel)}
+    assert rows[first.id]["papers"] == 7
+    assert rows[second.id]["papers"] == 1
