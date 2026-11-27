@@ -12,6 +12,7 @@ the same paper end up with one node instead of five islands.
 from __future__ import annotations
 
 import json
+import math
 import re
 import sqlite3
 from collections.abc import Mapping, Sequence
@@ -589,6 +590,8 @@ class SqliteCorpusStore:
         about the same edge and gets the next version. Missing endpoints raise
         IntegrityError.
         """
+        if not math.isfinite(confidence) or not 0.0 <= confidence <= 1.0:
+            raise ValidationError(f"confidence {confidence!r} is outside 0.0..1.0")
         with self._store.write_transaction() as conn:
             current = conn.execute(
                 "SELECT version, confidence, reviewer_id, run_id FROM corpus_links"
@@ -627,7 +630,7 @@ class SqliteCorpusStore:
         if rel is not None:
             sql += " AND l.rel = ?"
             params.append(rel)
-        sql += " ORDER BY l.created_at"
+        sql += " ORDER BY l.created_at, l.src_id"
         with self._store.locked() as conn:
             rows = conn.execute(sql, params).fetchall()
         return [_as_link(row) for row in rows]
@@ -643,7 +646,7 @@ class SqliteCorpusStore:
         if rel is not None:
             sql += " AND l.rel = ?"
             params.append(rel)
-        sql += " ORDER BY l.created_at"
+        sql += " ORDER BY l.created_at, l.dst_id"
         with self._store.locked() as conn:
             rows = conn.execute(sql, params).fetchall()
         return [_as_link(row) for row in rows]

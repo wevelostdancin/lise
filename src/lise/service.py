@@ -663,6 +663,8 @@ def _evidence_rows(
                 "confidence": link.confidence,
                 "reviewer_id": link.reviewer_id,
                 "created_at": link.created_at,
+                "version": link.version,
+                "run_id": link.run_id,
                 "citation_token": claim_payload.get("citation_token"),
                 "paper_id": paper_id,
                 "paper_title": paper_payload.get("title"),

@@ -111,6 +111,7 @@ def test_a_clean_batched_answer_is_final() -> None:
     assert verdict.status == "clean"
     assert verdict.sources_checked == ("openalex",)
     assert verdict.notices == ()
+    assert crossref.calls == []
 
 
 def test_a_failed_batched_source_still_makes_the_verdict_unknown() -> None:
@@ -162,18 +163,6 @@ def test_corrections_and_concerns_are_reported_without_becoming_retractions() ->
     assert verdict.notices == ()
     assert verdict.corrections == ("10.1000/erratum",)
     assert verdict.concerns == ("10.1000/concern",)
-
-
-def test_a_clean_batched_source_ends_the_check() -> None:
-    openalex = StubAdapter({"doi:10.1000/x": record()})
-    crossref = StubAdapter({"doi:10.1000/x": record()})
-    watcher = RetractionWatcher({"openalex": openalex, "crossref": crossref})
-
-    verdict = watcher.check(IDENTIFIERS, now=NOW)
-
-    assert verdict.status == "clean"
-    assert verdict.sources_checked == ("openalex",)
-    assert crossref.calls == []
 
 
 def test_a_gap_in_the_batched_sources_is_checked_against_the_deferred_one() -> None:

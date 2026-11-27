@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from lise.kernel import SCHEMA_VERSION, V1_STATEMENTS, SqliteKernel
+from lise.kernel import SCHEMA_VERSION, V1_STATEMENTS, V2_STATEMENTS, SqliteKernel
 from lise.models import (
     Claim,
     Lineage,
@@ -337,6 +337,79 @@ def _v1_database(
         )
     conn.commit()
     conn.close()
+
+
+def _v2_database(
+    path: Path,
+    rows: list[tuple[str, str, dict[str, object]]],
+    links: list[tuple[str, str, str]] | None = None,
+) -> None:
+    """Build a schema v2 database the way lise 0.4 left it."""
+    conn = sqlite3.connect(path)
+    for statement in (*V1_STATEMENTS, *V2_STATEMENTS):
+        if callable(statement):
+            statement(conn)
+        else:
+            conn.execute(statement)
+    conn.execute("INSERT INTO schema_meta (id, version) VALUES (1, 2)")
+    for entity_id, kind, payload in rows:
+        conn.execute(
+            "INSERT INTO corpus_entities"
+            " (id, kind, topic_id, session_id, created_at, payload)"
+            " VALUES (?, ?, NULL, 's1', '2026-01-01T00:00:00+00:00', ?)",
+            (entity_id, kind, json.dumps(payload, sort_keys=True)),
+        )
+    for src_id, dst_id, rel in links or []:
+        conn.execute(
+            "INSERT INTO corpus_links"
+            " (src_id, dst_id, rel, confidence, reviewer_id, created_at)"
+            " VALUES (?, ?, ?, 1.0, 'agent', '2026-01-01T00:00:00+00:00')",
+            (src_id, dst_id, rel),
+        )
+    conn.commit()
+    conn.close()
+
+
+def test_v2_database_upgrades_links_and_dates(tmp_path: Path) -> None:
+    path = tmp_path / "v2.db"
+    _v2_database(
+        path,
+        [
+            (
+                "paper-1",
+                "paper",
+                {
+                    "title": "Dated",
+                    "authors": ["A"],
+                    "year": 2020,
+                    "pmid": "1",
+                    "published_at": "2019-03-04",
+                },
+            ),
+            (
+                "claim-1",
+                "claim",
+                {
+                    "text": "Legacy claim",
+                    "paper_id": "paper-1",
+                    "locator": "p.1",
+                    "quote": "q",
+                    "quote_offsets": [0, 1],
+                },
+            ),
+        ],
+        links=[("claim-1", "paper-1", "claim_of")],
+    )
+    with SqliteKernel(path) as kernel:
+        assert kernel.schema_version == SCHEMA_VERSION
+        assert [
+            (link.rel, link.version, link.run_id) for link in kernel.corpus().links_of("claim-1")
+        ] == [("claim_of", 1, None)]
+        with kernel.locked() as conn:
+            row = conn.execute(
+                "SELECT published_at FROM corpus_entities WHERE id = 'paper-1'"
+            ).fetchone()
+        assert row["published_at"] == "2019-03-04"
 
 
 def test_v1_database_is_migrated_and_backfilled(tmp_path: Path) -> None:

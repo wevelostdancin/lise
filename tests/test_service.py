@@ -308,6 +308,8 @@ def test_evidence_of_exposes_citation_token_and_paper_title(kernel: SqliteKernel
         "confidence",
         "reviewer_id",
         "created_at",
+        "version",
+        "run_id",
         "citation_token",
         "paper_id",
         "paper_title",
@@ -322,6 +324,8 @@ def test_evidence_of_exposes_citation_token_and_paper_title(kernel: SqliteKernel
     assert row["paper_title"] == "Paper"
     assert row["locator"] == "p.3:fig2"
     assert row["quote_offsets"] == [812, 812 + len(_QUOTE)]
+    assert row["version"] == 1
+    assert row["run_id"] is None
     assert row["is_retracted"] is False
 
 

@@ -81,6 +81,17 @@ def test_update_payload_of_missing_entity_is_refused(store: SqliteCorpusStore) -
         store.update_payload("missing", paper("Any title"))
 
 
+def test_link_refuses_a_confidence_outside_the_unit_interval(
+    store: SqliteCorpusStore,
+) -> None:
+    hypothesis_id = store.add_entity("hypothesis", {"text": "H"})
+    claim_id = store.add_entity("claim", claim("C"))
+    with pytest.raises(ValidationError, match="confidence"):
+        store.link(hypothesis_id, claim_id, "supports", confidence=float("nan"))
+    with pytest.raises(ValidationError, match="confidence"):
+        store.link(hypothesis_id, claim_id, "supports", confidence=1.5)
+
+
 def test_link_to_missing_entity_raises_integrity_error(store: SqliteCorpusStore) -> None:
     entity_id = store.add_entity("paper", paper("Endpoint"))
     with pytest.raises(sqlite3.IntegrityError):
@@ -199,6 +210,9 @@ def test_published_before_is_strict_and_skips_unknown_dates(store: SqliteCorpusS
     assert [row.payload["pmid"] for row in page] == ["1"]
     found = store.search("", published_before="2021-01-01")
     assert [row.payload["pmid"] for row in found] == ["1"]
+    matched = store.search("Before", published_before="2021-01-01")
+    assert [row.payload["pmid"] for row in matched] == ["1"]
+    assert store.search("Equal", published_before="2021-01-01") == []
 
 
 def test_published_at_is_normalized_to_a_date(
