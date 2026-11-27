@@ -406,12 +406,17 @@ class SqliteKernel:
         return payload
 
     def put_artifact(self, sha256: str, *, uri: str, chars: int, size: int) -> None:
-        """Record one content-addressed artifact; a repeated sha is a no-op."""
+        """Record one content-addressed artifact; the first registration wins.
+
+        A digest names one text, so a second registration cannot disagree about
+        the bytes; keeping the first URI means one caller cannot re-point an
+        artifact another caller already depends on.
+        """
         with self.write_transaction() as conn:
             conn.execute(
                 "INSERT INTO corpus_artifacts (sha256, uri, chars, bytes, created_at)"
                 " VALUES (?, ?, ?, ?, ?)"
-                " ON CONFLICT(sha256) DO UPDATE SET uri = excluded.uri",
+                " ON CONFLICT(sha256) DO NOTHING",
                 (sha256, uri, chars, size, _now()),
             )
 
