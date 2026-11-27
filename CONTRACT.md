@@ -1,6 +1,6 @@
 # CONTRACT.md — публичный контракт Lise
 
-Версия контракта: **0.8.0** (совпадает с `lise.__version__`).
+Версия контракта: **0.9.0** (совпадает с `lise.__version__`).
 Версия схемы БД: **5** (`lise.kernel.SCHEMA_VERSION`).
 
 Lise — независимый open-source пакет: типизированная память исследовательского
@@ -463,6 +463,8 @@ def attach_paper(store, paper: Paper, *, session_id: str,
                  artifact_map: Mapping[str, Any] | None = None,
                  lineage: Lineage | None = None,
                  run_id: str | None = None) -> str: ...
+def paper_text(store, paper: CorpusEntity, *,
+                artifact_store: ArtifactStore | None) -> str | None: ...
 def attach_claim(store, claim: Claim, *, session_id: str,
                  topic_id: str | None = None, audit: str = "",
                  artifact_store: ArtifactStore | None = None,
@@ -540,6 +542,11 @@ class CiteCheck:
 - статья, объявившая `artifact_sha256`, требует `artifact_store` при
   прикреплении claim: без него цитату проверить нельзя, и это отказ, а не
   предупреждение; несовпадение среза — тоже отказ;
+- `paper_text(store, paper, *, artifact_store)` — публичная функция (прежнее
+  внутреннее имя `_artifact_text`): нормализованный текст артефакта статьи или
+  `None`, если статья артефакта не объявила. Статья с digest без стора,
+  отсутствующий артефакт и несовпадение digest — отказ. Этот же текст видят
+  `_verify_claim`, `citecheck` и построитель промпта в `lise.extractor`;
 - `attach_paper` возвращает существующий id, если статья уже известна по любому
   каноническому идентификатору; гонка двух вставок разрешается уникальным
   индексом, проигравший получает id победителя;
@@ -784,6 +791,98 @@ def apply_extract_batch(store, batch: ExtractBatch, *,
 - Батч тоже монотонен: существующее ребро `mentions` не версионируется, а
   считается в `mentions_existing`. Повтор с тем же содержимым и другим
   `run_id` не создаёт дубликатов claim/entity и новых версий рёбер.
+
+## lise.extractor
+
+Трёхфазный шов между проверенным текстом статьи и валидированным батчем.
+Ни одного сетевого вызова в этом модуле нет: транспорт поставляет вызывающий.
+
+```python
+PROMPT_VERSION: str                # 12 hex, sha256 фиксированного материала промпта
+SCHEMA_SHA256: str                 # 12 hex, sha256 закрытых словарей фасетов
+MAX_PROMPT_CHARS = 40_000
+EXTRACTION_SYSTEM_PROMPT: str
+RESPONSE_FORMAT: Mapping[str, str]  # {"type": "json_object"}
+
+@dataclass(frozen=True)
+class ExtractionPrompt:
+    paper_id: str
+    artifact_sha256: str
+    prompt_version: str
+    schema_sha256: str
+    text: str                  # точный отрывок, который увидела модель
+    messages: tuple[Mapping[str, str], ...]
+    response_format: Mapping[str, Any]
+    truncated: bool = False
+
+@dataclass(frozen=True)
+class RawExtraction:
+    raw_json: str
+    model: str = ""
+    system_fingerprint: str = ""
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    cost_usd: float = 0.0
+    cached: bool = False
+    response_sha256: str = ""
+
+class ExtractorClient(Protocol):
+    def complete(self, prompt: ExtractionPrompt) -> RawExtraction: ...
+
+def build_extraction_prompt(store, paper_id: str, *,
+                            artifact_store: ArtifactStore | None,
+                            max_chars: int = MAX_PROMPT_CHARS) -> ExtractionPrompt: ...
+def resolve_quote_offsets(text: str, quote: str) -> tuple[int, int]: ...
+def compile_extract_batch(prompt: ExtractionPrompt, raw: RawExtraction, *,
+                          session_id: str, topic_id: str | None = None,
+                          run_id: str | None = None,
+                          lineage: Lineage | None = None) -> ExtractBatch: ...
+```
+
+Правила шва (v0.9a, без сети):
+
+- три фазы: `build_extraction_prompt` — чистая детерминированная сборка,
+  `ExtractorClient.complete` — протокол транспорта (в этом инкременте ни одной
+  реализации и ни одного запроса), `compile_extract_batch` — детерминированное
+  разрешение цитат и валидация через `canonical_payload`. Результат —
+  `ExtractBatch`, который применяет существующий `apply_extract_batch`: нового
+  пути записи и миграции схемы нет, `SCHEMA_VERSION` остаётся 5;
+- модель никогда не возвращает смещения: она отдаёт дословную цитату, а lise
+  вычисляет `quote_offsets` сам по тому тексту, который она видела. Поля
+  `RawExtraction` (model, fingerprint, токены, стоимость, cached, digest
+  ответа) — только сопровождение ответа, в домен они не попадают;
+- `PROMPT_VERSION` и `SCHEMA_SHA256` — по 12 шестнадцатеричных символов.
+  Первый — sha256 от системного промпта, преамбулы пользовательского сообщения
+  и `response_format` (преамбула версионирована вместе с остальным материалом);
+  второй — sha256 от отсортированных закрытых словарей `FACET_KEYS`,
+  `EFFECT_DIRECTIONS`, `STUDY_TYPES`. Заголовок и текст статьи — данные вызова,
+  а не шаблон, и в хеш не входят. `ExtractionPrompt` несёт оба хеша, поэтому
+  ответ привязан к точной версии промпта и словарей;
+- `build_extraction_prompt` отказывает неизвестную запись, запись не-paper,
+  отозванную статью и статью без артефакта. Текст берётся из
+  `service.paper_text`, значит digest уже проверен, а текст нормализован;
+- `MAX_PROMPT_CHARS = 40_000`: длинный текст режется по префиксу; если
+  последняя новая строка оставляет не менее 80% бюджета, срез откатывается до
+  неё, иначе держится ровно `max_chars` символов. `truncated=True` означает,
+  что модель видела только префикс. Срез начинается с нуля, поэтому смещения
+  остаются теми же, что и в полном тексте артефакта;
+- `resolve_quote_offsets` обрезает цитату по краям и ищет её первое точное
+  вхождение в текст (повтор цитаты всегда даёт одинаковые смещения), а пустую
+  или отсутствующую цитату отвергает, называя её префикс;
+- `compile_extract_batch` принимает строго один JSON-объект, у которого
+  допустимы только ключи `claims` и `entities`; у claim — только `text`,
+  `quote`, `locator`, `facets`. Не-JSON, не-объект, неизвестный ключ,
+  не-список, пропущенное обязательное поле, цитата не из текста или невалидный
+  фасет — отказ. Каждый отказ называет индекс `claim[i]` (или `entity[i]`),
+  чтобы плохой ответ можно было починить или аудировать. Смещения считаются
+  здесь и нигде больше; `entities` проходят `canonical_payload("entity", ...)`;
+- `mentions` в собранном батче всегда пусты: рёбра `mentions` принадлежат
+  детерминированному производителю из `lise.extract`, модель их не задаёт;
+- **граница слоя.** URL, ключи, HTTP-заголовки и форматы конкретного провайдера
+  остаются внутри транспортного шва и никогда не достигают `lise.models`,
+  `lise.store`, `lise.service` и `lise.resolve`. Домен видит только
+  `ExtractionPrompt` (текст, версии и сообщения), `RawExtraction` (строку JSON
+  и учётные поля) и проверенный `ExtractBatch`.
 
 ## lise.topics
 
