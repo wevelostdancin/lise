@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Article DTD v1.2 20190208//EN" "https://jats.nlm.nih.gov/archiving/1.2/JATS-article.dtd">
+<article article-type="research-article" xmlns:ali="http://www.niso.org/schemas/ali/1.0" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:mml="http://www.w3.org/1998/Math/MathML">
+  <front>
+    <journal-meta>
+      <journal-title-group><journal-title>Journal of Test Science</journal-title></journal-title-group>
+    </journal-meta>
+    <article-meta>
+      <article-id pub-id-type="doi">DOI:10.1000/JATS.Test</article-id>
+      <article-id pub-id-type="pmid">PMID:12345678</article-id>
+      <article-id pub-id-type="pmcid">pmc1234567</article-id>
+      <title-group>
+        <article-title>Rho kinase &amp; phagocytosis in <italic>RPE</italic> cells</article-title>
+      </title-group>
+      <contrib-group>
+        <contrib contrib-type="author">
+          <name><surname>Doe</surname><given-names>Jane Alice</given-names></name>
+          <aff>Affiliation that must not appear</aff>
+        </contrib>
+        <contrib contrib-type="author">
+          <name><surname>Roe</surname><given-names>John</given-names></name>
+        </contrib>
+      </contrib-group>
+      <pub-date date-type="pub" publication-format="electronic"><year>2024</year><month>03</month><day>07</day></pub-date>
+      <abstract>
+        <sec sec-type="background"><title>Background</title><p>Background text with NBSP.</p></sec>
+        <p>We tested ROCK inhibition in vitro.</p>
+      </abstract>
+      <permissions>
+        <license license-type="open-access">
+          <ali:license_ref>https://creativecommons.org/licenses/by/4.0/</ali:license_ref>
+          <license-p>License paragraph that must not appear in text.</license-p>
+        </license>
+      </permissions>
+      <kwd-group><kwd>ignored keyword</kwd></kwd-group>
+      <history><date date-type="received"><day>01</day><month>01</month><year>2024</year></date></history>
+    </article-meta>
+  </front>
+  <body>
+    <sec sec-type="materials|methods">
+      <title>Materials and Methods</title>
+      <p>Cells were cultured at 37&#x00B0;C with    extra   spaces.</p>
+      <p>Dose was 10<sup>2</sup> mg and H<sub>2</sub>O was p&lt;0.05.</p>
+      <sec>
+        <title>Subsection</title>
+        <p>First paragraph of subsection.</p>
+        <p>We used <inline-formula><mml:math><mml:mi>k</mml:mi></mml:math></inline-formula> here.</p>
+        <p><disp-formula><mml:math><mml:mi>x</mml:mi></mml:math></disp-formula></p>
+        <fig id="F1">
+          <label>Figure 1.</label>
+          <caption><p>Cells after treatment; see <xref ref-type="fig" rid="F2">Figure 2</xref>.</p></caption>
+          <graphic xlink:href="f1.jpg"/>
+        </fig>
+        <table-wrap id="T1">
+          <label>Table 1.</label>
+          <caption><p>Measured values.</p></caption>
+          <table>
+            <tr><th>Group</th><th>Value</th></tr>
+            <tr><td>Control</td><td>1.0</td></tr>
+            <tr><td>Treated</td><td>2.0</td></tr>
+          </table>
+        </table-wrap>
+        <list list-type="bullet">
+          <list-item><p>First item.</p></list-item>
+          <list-item><p>Second item with <ext-link ext-link-type="uri" xlink:href="https://example.org">a link</ext-link>.</p></list-item>
+        </list>
+      </sec>
+    </sec>
+    <sec sec-type="results">
+      <title>Results</title>
+      <p>Inhibition raised phagocytosis.</p>
+      <p>Line one
+line two with   spaces and &#x3b1; beta.</p>
+    </sec>
+  </body>
+  <back>
+    <ack><title>Acknowledgments</title><p>Thanks to nobody.</p></ack>
+    <ref-list><title>References</title><ref><mixed-citation>Ref one.</mixed-citation></ref></ref-list>
+    <supplementary-material><caption>Supplement.</caption></supplementary-material>
+  </back>
+</article>
