@@ -252,6 +252,8 @@ def arena(
         report = score_report(cases, production, include_unmatched=True)
         reports[name] = {
             "cases": {entry["name"]: _micro(entry["facets"]) for entry in report["cases"]},
+            "case_claims": {entry["name"]: entry["claims"] for entry in report["cases"]},
+            "claims": report["totals"]["claims"],
             "facets": {key: counts["f1"] for key, counts in report["totals"]["facets"].items()},
             "micro": _micro(report["totals"]["facets"]),
             "missing_cases": [case_name for case_name in names if case_name not in production],
@@ -276,7 +278,12 @@ def arena(
                 score_a = reports[a]["cases"][case_name]
                 score_b = reports[b]["cases"][case_name]
                 winner = _winner(score_a, score_b)
-                by_case[case_name] = {"a": score_a, "b": score_b, "winner": winner}
+                by_case[case_name] = {
+                    "a": score_a,
+                    "b": score_b,
+                    "winner": winner,
+                    "claims": reports[a]["case_claims"][case_name],
+                }
                 wins[winner] += 1
             score_a = reports[a]["micro"]
             score_b = reports[b]["micro"]

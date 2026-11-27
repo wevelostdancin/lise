@@ -446,3 +446,28 @@ def test_arena_echoes_meta() -> None:
 
     assert report["runs"]["a"]["meta"] == {"run_id": "run-1"}
     assert report["runs"]["b"]["meta"] == {}
+
+
+def test_arena_exposes_claim_counters_for_a_lazy_run() -> None:
+    cases = [_arena_case(), _arena_case("c2")]
+
+    report = arena(
+        cases,
+        {
+            "full": {"c1": _arena_production(), "c2": _arena_production()},
+            "lazy": {"c1": _arena_production()},
+        },
+    )
+
+    lazy = report["runs"]["lazy"]["claims"]
+    assert lazy == {"expected": 4, "matched": 2, "missed": 2, "extra": 0}
+    assert lazy["matched"] < lazy["expected"]
+    assert report["runs"]["full"]["claims"]["matched"] == 4
+    (pair,) = report["pairs"]
+    assert pair["cases"]["c1"]["claims"] == {
+        "expected": 2,
+        "matched": 2,
+        "missed": 0,
+        "extra": 0,
+    }
+    assert pair["cases"]["c2"]["claims"]["missed"] == 2
