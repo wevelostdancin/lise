@@ -27,6 +27,7 @@ from lise.models import (
     ValidationError,
     canonical_identifiers,
     canonical_payload,
+    identity_key,
 )
 
 __all__ = ["CorpusStore", "Link", "SqliteCorpusStore"]
@@ -241,12 +242,22 @@ class SqliteCorpusStore:
                 (json.dumps(body, ensure_ascii=False, sort_keys=True), entity_id),
             )
             if kind == "paper":
-                for scheme, value in canonical_identifiers(body).items():
-                    conn.execute(
-                        "INSERT OR IGNORE INTO paper_identifiers"
-                        " (scheme, value, paper_id, created_at) VALUES (?, ?, ?, ?)",
-                        (scheme, value, entity_id, _now()),
-                    )
+                self._replace_identifiers(conn, entity_id, canonical_identifiers(body))
+            key = identity_key(kind, body)
+            if key is not None:
+                current = conn.execute(
+                    "SELECT dedupe_key FROM corpus_entities WHERE id = ?", (entity_id,)
+                ).fetchone()
+                if current is not None and current["dedupe_key"] != key:
+                    try:
+                        conn.execute(
+                            "UPDATE corpus_entities SET dedupe_key = ? WHERE id = ?",
+                            (key, entity_id),
+                        )
+                    except sqlite3.IntegrityError as exc:
+                        raise ValidationError(
+                            f"identity conflict: {key} already belongs to another entity"
+                        ) from exc
 
     def get_many(self, entity_ids: Sequence[str]) -> dict[str, CorpusEntity]:
         """Return many entities in one query, keyed by id; unknown ids are absent."""
@@ -258,6 +269,30 @@ class SqliteCorpusStore:
         with self._store.locked() as conn:
             rows = conn.execute(sql, unique).fetchall()
         return {row["id"]: _as_entity(row) for row in rows}
+
+    def _replace_identifiers(
+        self,
+        conn: sqlite3.Connection,
+        paper_id: str,
+        identifiers: Mapping[str, str],
+    ) -> None:
+        """Make the identifier index match the payload exactly.
+
+        A paper that gained or lost an identifier must not keep answering to the
+        old one: a stale index makes a new paper silently resolve to this row.
+        """
+        conn.execute("DELETE FROM paper_identifiers WHERE paper_id = ?", (paper_id,))
+        for scheme, value in identifiers.items():
+            try:
+                conn.execute(
+                    "INSERT INTO paper_identifiers"
+                    " (scheme, value, paper_id, created_at) VALUES (?, ?, ?, ?)",
+                    (scheme, value, paper_id, _now()),
+                )
+            except sqlite3.IntegrityError as exc:
+                raise ValidationError(
+                    f"identifier {scheme}:{value} already belongs to another paper"
+                ) from exc
 
     def find_by_dedupe_key(self, dedupe_key: str) -> CorpusEntity | None:
         """Return the entity that already owns this identity key, or None."""

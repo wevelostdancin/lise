@@ -557,6 +557,7 @@ def citecheck(
     hypothesis_id: str,
     *,
     artifact_store: ArtifactStore | None = None,
+    require_artifact: bool = False,
 ) -> CiteCheck:
     """Check that every evidence edge still resolves to a citable claim.
 
@@ -586,6 +587,11 @@ def citecheck(
             problems.append(f"evidence {claim_id} has no quote offsets")
         sha = paper.payload.get("artifact_sha256")
         if not isinstance(sha, str) or not sha:
+            if require_artifact:
+                problems.append(
+                    f"evidence {claim_id} cites paper {paper_id} without an artifact:"
+                    " the quote was never checked against the text"
+                )
             continue
         if artifact_store is None:
             problems.append(

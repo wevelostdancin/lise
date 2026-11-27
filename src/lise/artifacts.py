@@ -52,9 +52,11 @@ class ArtifactStore(Protocol):
 def normalize_text(text: str) -> str:
     """Canonical form of a source text, so offsets are reproducible.
 
-    Unicode is composed and line endings are unified; nothing else changes, so
-    a quote that was found in the raw text is still found here at an offset a
-    reader can compute again.
+    Unicode is composed and line endings are unified. Both can change the
+    length of the string, so an offset computed on the raw text may no longer
+    point at the same character: offsets must be computed on the normalised
+    text, which is what the corpus stores. The function is idempotent, so
+    normalising an already normalised text is a no-op.
     """
     composed = unicodedata.normalize("NFC", text)
     return composed.replace("\r\n", "\n").replace("\r", "\n")

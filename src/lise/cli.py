@@ -136,11 +136,8 @@ def _cmd_bibtex(args: argparse.Namespace) -> int:
 
 def _cmd_audit(args: argparse.Namespace) -> int:
     """Print the latest audit rows, newest first."""
-    with SqliteKernel(args.db) as kernel, kernel.locked() as conn:
-        rows = conn.execute(
-            "SELECT created_at, actor, action, detail FROM audit ORDER BY id DESC LIMIT ?",
-            (args.limit,),
-        ).fetchall()
+    with SqliteKernel(args.db) as kernel:
+        rows = kernel.audit_page(args.limit)
     if not rows:
         print("no audit rows")
         return 0
@@ -161,7 +158,12 @@ def _cmd_check(args: argparse.Namespace) -> int:
             print(f"unknown hypothesis: {args.hypothesis_id}", file=sys.stderr)
             return 1
         artifacts = FileArtifactStore(args.artifacts) if args.artifacts is not None else None
-        report = citecheck(kernel, args.hypothesis_id, artifact_store=artifacts)
+        report = citecheck(
+            kernel,
+            args.hypothesis_id,
+            artifact_store=artifacts,
+            require_artifact=args.require_artifacts,
+        )
     print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
     return 0 if report.ok else 1
 
@@ -202,6 +204,7 @@ def build_parser() -> argparse.ArgumentParser:
     check = add("check", _cmd_check)
     check.add_argument("hypothesis_id")
     check.add_argument("--artifacts", type=Path)
+    check.add_argument("--require-artifacts", action="store_true")
 
     return parser
 

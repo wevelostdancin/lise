@@ -203,6 +203,8 @@ class LiseStore(Protocol):
         run_id: str | None = None,
     ) -> None: ...
 
+    def audit_page(self, limit: int = 20) -> list[dict[str, Any]]: ...
+
     def set_fact(self, session_id: str, kind: str, payload: Mapping[str, Any]) -> None: ...
 
     def get_fact(self, session_id: str, kind: str) -> dict[str, Any] | None: ...
@@ -368,6 +370,16 @@ class SqliteKernel:
                 " VALUES (?, ?, ?, ?, ?, ?)",
                 (actor, action, session_id, detail, run_id, _now()),
             )
+
+    def audit_page(self, limit: int = 20) -> list[dict[str, Any]]:
+        """Return the latest audit rows, newest first."""
+        with self.locked() as conn:
+            rows = conn.execute(
+                "SELECT created_at, actor, action, detail, run_id FROM audit"
+                " ORDER BY id DESC LIMIT ?",
+                (max(0, limit),),
+            ).fetchall()
+        return [dict(row) for row in rows]
 
     def set_fact(self, session_id: str, kind: str, payload: Mapping[str, Any]) -> None:
         """Append a new revision of one session fact; older revisions stay."""

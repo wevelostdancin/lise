@@ -176,7 +176,12 @@ class FileArtifactStore:
 - `check_quote` возвращает `None`, когда `text[start:end] == quote`, и текст
   проблемы иначе: выход за границы и несовпадение — разные сообщения;
 - `get` отсутствующего артефакта бросает `LookupError`, а не возвращает пустую
-  строку: пустой текст — валидный артефакт, отсутствие — нет.
+  строку: пустой текст — валидный артефакт, отсутствие — нет;
+- текст перепроверяется на чтении: `sha256(normalize_text(text))` обязан совпасть
+  с запрошенным digest, иначе стор врёт или повреждён, и это отказ (в
+  `attach_claim`) или проблема (в `citecheck`);
+- `FileArtifactStore` читает с `O_NOFOLLOW`: symlink на месте digest не
+  становится способом отдать другой файл под валидным digest.
 
 ## lise.kernel
 
@@ -190,6 +195,7 @@ class LiseStore(Protocol):
     def write_transaction(self) -> AbstractContextManager[sqlite3.Connection]: ...
     def add_audit(self, actor: str, action: str, session_id: str | None,
                   detail: str, run_id: str | None = None) -> None: ...
+    def audit_page(self, limit: int = 20) -> list[dict[str, Any]]: ...
     def set_fact(self, session_id: str, kind: str,
                  payload: Mapping[str, Any]) -> None: ...
     def get_fact(self, session_id: str, kind: str) -> dict[str, Any] | None: ...
@@ -325,7 +331,8 @@ def update_hypothesis(store, hypothesis_id: str, *, status: str,
 def hypothesis_history(store, hypothesis_id: str) -> list[dict[str, Any]]: ...
 def evidence_of(store, hypothesis_id: str) -> list[dict[str, Any]]: ...
 def citecheck(store, hypothesis_id: str, *,
-              artifact_store: ArtifactStore | None = None) -> CiteCheck: ...
+              artifact_store: ArtifactStore | None = None,
+              require_artifact: bool = False) -> CiteCheck: ...
 def list_entities(store, *, session_id: str | None = None,
                   topic_id: str | None = None, kind: str | None = None,
                   limit: int = 50, offset: int = 0) -> list[dict[str, Any]]: ...
@@ -362,10 +369,16 @@ class CiteCheck:
   прикреплён (`citation_token` совпал);
 - `citecheck` с `artifact_store` проверяет, что цитата читается ровно по своим
   смещениям; без хранилища статья с артефактом даёт проблему
-  «artifact was not checked», отсутствующий или подменённый артефакт — тоже
-  проблема, а не молчаливый пропуск;
+  «artifact was not checked», отсутствующий, подменённый или не совпавший по
+  digest артефакт — тоже проблема, а не молчаливый пропуск;
+- `citecheck(..., require_artifact=True)` — строгий режим: статья без артефакта
+  тоже проблема, потому что её цитата не сверялась с текстом; по умолчанию
+  режим мягкий, чтобы не ломать корпуса, собранные вручную;
 - `list_entities` отдаёт страницу новейших сущностей (порядок убывания
-  вставки) и не выгружает область целиком.
+  вставки) и не выгружает область целиком;
+- `update_payload` держит идентичность в согласии с payload: пересчитывает
+  `dedupe_key`, удаляет исчезнувшие идентификаторы и отказывает, если новый
+  идентификатор уже принадлежит другой статье.
 
 ## lise.topics
 
@@ -407,7 +420,8 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 только читают БД (кроме `init`, создающего схему) и не придумывают цитаты.
 `list` принимает `--topic`, `--session`, `--kind`, `--limit`, `--offset`.
 `check` печатает JSON-отчёт `citecheck` и возвращает 0 или 1; с `--artifacts DIR`
-цитаты проверяются по файловому хранилищу артефактов.
+цитаты проверяются по файловому хранилищу артефактов, а `--require-artifacts`
+включает строгий режим.
 
 Версия пакета: `lise.__version__ == "0.3.0"`. Runtime-зависимостей нет.
 

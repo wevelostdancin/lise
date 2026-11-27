@@ -11,6 +11,7 @@ from lise.kernel import SqliteKernel
 from lise.models import (
     Claim,
     Paper,
+    ValidationError,
     canonical_identifiers,
     canonical_payload,
     identity_key,
@@ -133,3 +134,52 @@ def test_paper_identifiers_are_indexed(kernel: SqliteKernel) -> None:
     assert corpus.identifiers_of(paper_id) == {"doi": "10.1000/xyz"}
     assert corpus.resolve_paper({"doi": "10.1000/xyz"}) == paper_id
     assert corpus.resolve_paper({"doi": "10.9999/missing"}) is None
+
+
+def test_update_payload_drops_a_removed_identifier(kernel: SqliteKernel) -> None:
+    paper_id = attach_paper(kernel, _paper(pmid="111"), session_id="s1")
+    corpus = kernel.corpus()
+    assert corpus.resolve_paper({"pmid": "111"}) == paper_id
+    corpus.update_payload(
+        paper_id,
+        canonical_payload(
+            "paper",
+            {"title": "T", "authors": ["A"], "year": 2026, "doi": "10.1000/xyz"},
+        ),
+    )
+    assert corpus.resolve_paper({"pmid": "111"}) is None
+    assert corpus.identifiers_of(paper_id) == {"doi": "10.1000/xyz"}
+
+
+def test_update_payload_refuses_an_identifier_of_another_paper(kernel: SqliteKernel) -> None:
+    attach_paper(kernel, _paper(doi="10.1/first"), session_id="s1")
+    second = attach_paper(kernel, _paper(doi="10.1/second"), session_id="s1")
+    with pytest.raises(ValidationError, match="already belongs"):
+        kernel.corpus().update_payload(
+            second,
+            canonical_payload(
+                "paper",
+                {"title": "T", "authors": ["A"], "year": 2026, "doi": "10.1/first"},
+            ),
+        )
+
+
+def test_update_payload_rekeys_a_paper_that_gained_an_identifier(kernel: SqliteKernel) -> None:
+    paper_id = attach_paper(kernel, _paper(doi="10.1/rekey"), session_id="s1")
+    corpus = kernel.corpus()
+    assert corpus.find_by_dedupe_key("paper:doi:10.1/rekey") is not None
+    corpus.update_payload(
+        paper_id,
+        canonical_payload(
+            "paper",
+            {
+                "title": "T",
+                "authors": ["A"],
+                "year": 2026,
+                "doi": "10.1/rekey",
+                "pmid": "222",
+            },
+        ),
+    )
+    assert corpus.find_by_dedupe_key("paper:pmid:222") is not None
+    assert corpus.resolve_paper({"pmid": "222"}) == paper_id

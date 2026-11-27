@@ -206,3 +206,17 @@ def test_file_store_works_end_to_end(kernel: SqliteKernel, tmp_path: object) -> 
     hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
     add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
     assert citecheck(kernel, hypothesis_id, artifact_store=store).ok
+
+
+def test_citecheck_can_require_a_checked_artifact(kernel: SqliteKernel) -> None:
+    paper_id = attach_paper(kernel, PAPER, session_id="s1")
+    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+    hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
+    add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+
+    # Legacy mode: a paper without an artifact is not a failure by itself.
+    assert citecheck(kernel, hypothesis_id).ok
+    # Strict mode: a quote nobody checked against a text is a problem.
+    report = citecheck(kernel, hypothesis_id, require_artifact=True)
+    assert not report.ok
+    assert any("without an artifact" in problem for problem in report.problems)

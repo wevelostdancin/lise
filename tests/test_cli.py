@@ -176,3 +176,17 @@ def test_check_unknown_hypothesis_returns_one(
         pass
     assert main(["check", "--db", str(db), "nope"]) == 1
     assert "unknown hypothesis: nope" in capsys.readouterr().err
+
+
+def test_check_require_artifacts_fails_when_no_artifact_was_checked(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db) as kernel:
+        paper_id = attach_paper(kernel, _paper(), session_id="s1")
+        claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+        hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
+        add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+
+    assert main(["check", "--db", str(db), hypothesis_id]) == 0
+    assert main(["check", "--db", str(db), "--require-artifacts", hypothesis_id]) == 1
