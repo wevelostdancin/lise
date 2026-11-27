@@ -203,10 +203,10 @@ CLI, взаимоисключающе с `--offset`. Неизвестный id �
 
 | Замер, 50k статей | Значение |
 |---|---:|
-| `links_of`, 50 версий рёбер | 0.13 ms |
+| `links_of`, 50 версий рёбер | 0.17 ms |
 | `count(papers, published_before 2023)`, индекс | **0.60 ms** |
 | то же без индекса | 28 ms |
-| `page(50, published_before 2023)`, NOT INDEXED | **0.68 ms** |
+| `page(50, published_before 2023)`, NOT INDEXED | **0.59 ms** |
 | то же без хинта (индекс и сортировка всех совпадений) | 28.7 ms |
 | бэкфилл `published_at`, 50k строк (proto) | ~80 ms |
 
