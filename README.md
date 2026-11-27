@@ -217,6 +217,7 @@ lise check --db research.db --artifacts ./artifacts <hypothesis-id>   # + све
 lise extract --db research.db --input batch.json          # claims+entities+mentions одной транзакцией
 lise extract --db research.db --input batch.json --artifacts ./artifacts  # + сверка цитат по тексту
 lise mentions --db research.db --session s1              # детерминированные рёбра mentions
+lise extract-claims --db research.db --paper p1 --session s1 --model gpt-4o-mini  # LLM: claims + фасеты
 lise ingest --db research.db --id doi:10.1038/nature12373 --session s1   # сеть → корпус
 lise refresh --db research.db --session s1 --max-age-days 7              # перепроверка отзывов
 lise cache --db research.db --purge-expired                              # кэш ответов
