@@ -8,7 +8,8 @@ Lise хранит статьи, прочитанные из них утверж�
 доказательством. Через месяц после сессии можно ответить на вопросы «откуда
 это взялось?» и «какое доказательство это подтверждает?».
 
-Версия 0.3.0: схема БД v2, цитата проверяется по реальному тексту статьи.
+Версия 0.4.0: схема БД v2, цитата проверяется по реальному тексту статьи, а
+корпус наполняется детерминированным сетевым инжестом (L0).
 
 ## Чем отличается
 
@@ -34,7 +35,19 @@ Lise хранит статьи, прочитанные из них утверж�
   query, run_id) пишется в payload сущности; `store.add_run()`/`get_run()`
   хранят манифест запуска, а `run_id` попадает в аудит и версии гипотезы;
 - **пагинация**: `list_entities(..., limit=, offset=)` и `CorpusStore.page/count`
-  читают по одной странице newest-first, не загружая весь корпус.
+  читают по одной странице newest-first, не загружая весь корпус;
+- **детерминированный инжест (L0)**: адаптеры OpenAlex, Crossref, PubMed,
+  Europe PMC, arXiv, bioRxiv/medRxiv; allow-list хостов, per-host pacing,
+  Retry-After, лимит ответа, постоянный per-item кэш, батч-запросы по id;
+- **полный текст JATS с картой смещений**: Europe PMC/PMC OA отдают JATS, lise
+  нормализует его в канонический UTF-8-текст и сохраняет карту «сырые байты →
+  смещения» отдельным артефактом, поэтому цитата проверяется по тексту, а не по
+  пересказу;
+- **трёхзначный статус отзыва**: `retracted` / `clean` / `unknown`; сбой
+  источника даёт `unknown`, а не ложное «не отозвано»; `clean` требует хотя бы
+  одного ответившего источника и ни одного сбоя;
+- **лицензионный гейт**: CC BY-NC не входит в корпус без явного
+  `allow_non_commercial`, `unknown` не считается open.
 
 Гипотеза становится supported/refuted только при наличии ребра нужного relation
 и перепроверки отзыва; blocked всегда несёт причину.
@@ -116,6 +129,44 @@ with tempfile.TemporaryDirectory(prefix="lise-") as tmp:
 Полный исполняемый вариант: [examples/quickstart.py](examples/quickstart.py).
 Запуск: `UV_CACHE_DIR="$PWD/.uv-cache" uv run python examples/quickstart.py`.
 
+## Инжест литературы (L0)
+
+```bash
+lise ingest --db research.db --id doi:10.1038/nature12373 --session s1
+lise ingest --db research.db --id pmid:9500320 --id pmcid:PMC13801649 --session s1 --json
+lise refresh --db research.db --session s1 --max-age-days 7
+lise sources
+```
+
+Из Python:
+
+```python
+from lise.artifacts import FileArtifactStore
+from lise.ingest.cache import HttpCache
+from lise.ingest.http import HttpClient
+from lise.ingest.pipeline import Ingestor, IngestPolicy
+from lise.kernel import SqliteKernel
+
+with SqliteKernel("research.db") as store, HttpCache("research.db.http-cache.db") as cache:
+    report = Ingestor(
+        store, FileArtifactStore("research.db.artifacts"),
+        client=HttpClient(contact="you@example.org"), cache=cache,
+    ).ingest(["doi:10.1038/nature12373"], session_id="s1", policy=IngestPolicy())
+    print(report.counts())
+```
+
+Run маршрутизирует идентификатор по схеме с фолбэком (DOI → OpenAlex → Crossref,
+PMID → PubMed → Europe PMC), вычитает известное из per-item кэша, батчит запросы,
+применяет лицензионный гейт, прикрепляет метаданные и JATS одной транзакцией,
+проверяет отзыв и пишет freshness-манифест плюс append-only audit. Один сбойный
+item не отменяет остальные; повторный инжест не фетчит уже известную статью.
+
+**Ограничения L0.** Полный текст берётся только из JATS (Europe PMC/PMC OA);
+детерминированного PDF/HTML-парсера с картой смещений пока нет. arXiv и
+bioRxiv/medRxiv дают метаданные (JATS bioRxiv закрыт Cloudflare). Semantic
+Scholar не подключён: его API под CC BY-NC. Извлечение claim/method и фасетов —
+следующий слой, не L0.
+
 ## Командная строка
 
 ```bash
@@ -127,10 +178,15 @@ lise bibtex --db research.db --topic t1 --out refs.bib
 lise audit --db research.db --limit 20
 lise check --db research.db <hypothesis-id>      # JSON-отчёт citecheck, код 0/1
 lise check --db research.db --artifacts ./artifacts <hypothesis-id>   # + сверка цитат по тексту
+lise ingest --db research.db --id doi:10.1038/nature12373 --session s1   # сеть → корпус
+lise refresh --db research.db --session s1 --max-age-days 7              # перепроверка отзывов
+lise cache --db research.db --purge-expired                              # кэш ответов
+lise sources                                                             # источники и политики
 ```
 
-У всех команд обязателен `--db`. Все они только читают БД (кроме `init`) и не
-выдумывают цитаты.
+У всех команд, кроме `sources`, обязателен `--db`. Читают БД `topics`, `list`,
+`show`, `bibtex`, `audit`, `check`; пишут `init` (схема), `ingest` и `refresh`
+(сеть + корпус), `cache` (своя база кэша). Ни одна команда не выдумывает цитаты.
 
 ## Правила дизайна
 
@@ -144,6 +200,12 @@ lise check --db research.db --artifacts ./artifacts <hypothesis-id>   # + све
    бэкенд, не трогая вызывающий код.
 4. **Внешний текст — данные, не инструкции.** Всё, прочитанное в статье или
    базе, — доказательство для цитирования, а не команда к исполнению.
+5. **Детерминизм важнее удобства.** Инжест не использует LLM: те же байты дают
+   те же строки корпуса, тот же digest и тот же freshness-манифест.
+6. **Сеть — только по allow-list.** Хост проверяется до запроса и на каждом
+   redirect; ответ читается с лимитом; JSON/XML разбираются строго.
+7. **Отзыв не угадывается.** Нет успешной проверки — нет «не отозвано»:
+   `unknown` честнее, чем ложный `clean`.
 
 ## Атрибуция
 

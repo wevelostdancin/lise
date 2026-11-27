@@ -14,6 +14,8 @@ Two rules are enforced here and nowhere else:
 
 from __future__ import annotations
 
+import json
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass, replace
 from typing import Any
 
@@ -120,8 +122,10 @@ _ENRICHABLE_PAPER_FIELDS = (
     "pmcid",
     "doi",
     "openalex_id",
+    "arxiv_id",
     "artifact_sha256",
     "artifact_uri",
+    "artifact_map_sha256",
     "license",
     "published_at",
     "retrieved_at",
@@ -236,6 +240,14 @@ def _verify_claim(
         raise ValidationError(f"claim quote does not match paper {claim.paper_id}: {problem}")
 
 
+def _canonical_json(payload: Mapping[str, Any]) -> str:
+    """Serialise an artifact payload deterministically, so its digest is stable."""
+    try:
+        return json.dumps(dict(payload), sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+    except (TypeError, ValueError) as exc:
+        raise ValidationError(f"artifact_map is not JSON-serialisable: {exc}") from exc
+
+
 def attach_paper(
     store: LiseStore,
     paper: Paper,
@@ -245,6 +257,7 @@ def attach_paper(
     audit: str = "",
     artifact_store: ArtifactStore | None = None,
     artifact_text: str | None = None,
+    artifact_map: Mapping[str, Any] | None = None,
     lineage: Lineage | None = None,
     run_id: str | None = None,
 ) -> str:
@@ -257,7 +270,21 @@ def attach_paper(
     """
     # Validate the record before touching any store: an invalid paper must not
     # leave an artifact row behind.
-    _payload("paper", paper)
+    validated = _payload("paper", paper)
+    if artifact_map is not None and artifact_text is None:
+        raise ValidationError(
+            "artifact_map needs artifact_text: a map describes the text it indexes"
+        )
+    corpus = _corpus(store)
+    existing = corpus.resolve_paper(canonical_identifiers(validated))
+    if existing is not None:
+        current = corpus.get(str(existing))
+        if current is not None and current.payload.get("artifact_sha256"):
+            # A known paper keeps its first artifact: enrichment never rewrites
+            # it, so storing the new text would only leave an orphan blob and a
+            # digest the corpus will never point at.
+            artifact_text = None
+            artifact_map = None
     if artifact_text is not None:
         if artifact_store is None:
             raise ValidationError("artifact_text needs an artifact store")
@@ -273,10 +300,17 @@ def attach_paper(
             chars=reference.chars,
             size=reference.bytes,
         )
+        if artifact_map is not None:
+            map_reference = artifact_store.put(_canonical_json(artifact_map))
+            paper = replace(paper, artifact_map_sha256=map_reference.sha256)
+            store.put_artifact(
+                map_reference.sha256,
+                uri=map_reference.uri,
+                chars=map_reference.chars,
+                size=map_reference.bytes,
+            )
     payload = _with_lineage(_payload("paper", paper), lineage, run_id)
-    corpus = _corpus(store)
     identifiers = canonical_identifiers(payload)
-    existing = corpus.resolve_paper(identifiers)
     if existing is not None:
         enriched = _enrich_paper(
             store, str(existing), payload, session_id=session_id, run_id=run_id

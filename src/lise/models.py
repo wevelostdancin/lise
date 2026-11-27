@@ -7,8 +7,8 @@ artifact on disk and only a path plus a digest enters the corpus.
 
 Rules enforced here, and in lise.service:
 
-* a paper names at least one identifier (pmid, pmcid, doi, openalex_id) -- a
-  paper nobody can look up is not evidence;
+* a paper names at least one identifier (pmid, pmcid, doi, openalex_id,
+  arxiv) -- a paper nobody can look up is not evidence;
 * a claim names the paper, the locator and the exact quote, with the character
   offsets of that quote in the source, and carries a citation token;
 * a method names the paper and the locator that documents it;
@@ -31,6 +31,7 @@ __all__ = [
     "EVIDENCE_RELATIONS",
     "FACET_KEYS",
     "HYPOTHESIS_STATUSES",
+    "IDENTIFIER_FIELDS",
     "IDENTIFIER_SCHEMES",
     "LINEAGE_FIELDS",
     "MAX_ABSTRACT_CHARS",
@@ -104,6 +105,7 @@ SOURCE_KINDS = frozenset(
         "biorxiv",
         "medrxiv",
         "unpaywall",
+        "arxiv",
         "manual",
     }
 )
@@ -124,7 +126,10 @@ class ValidationError(ValueError):
 
 
 #: The external identifiers a paper may carry, in dedupe priority order.
-IDENTIFIER_SCHEMES: tuple[str, ...] = ("pmid", "pmcid", "doi", "openalex_id")
+IDENTIFIER_SCHEMES: tuple[str, ...] = ("pmid", "pmcid", "doi", "openalex_id", "arxiv")
+
+#: Payload field that carries each identifier scheme; most match their scheme.
+IDENTIFIER_FIELDS: dict[str, str] = {"arxiv": "arxiv_id"}
 
 #: The fields of a lineage record: who produced an entity and from what.
 LINEAGE_FIELDS: tuple[str, ...] = ("agent", "model", "prompt_version", "tool", "query", "run_id")
@@ -138,6 +143,12 @@ _DOI_PREFIXES = (
     "doi:",
 )
 _OPENALEX_PREFIXES = ("https://openalex.org/", "http://openalex.org/", "openalex:")
+_ARXIV_PREFIXES = (
+    "arxiv:",
+    "https://arxiv.org/abs/",
+    "http://arxiv.org/abs/",
+    "arxiv.org/abs/",
+)
 
 
 @dataclass(frozen=True)
@@ -178,8 +189,14 @@ def normalize_identifier(scheme: str, value: str) -> str | None:
         for prefix in ("pmid:", "pmid "):
             if lowered.startswith(prefix):
                 return text[len(prefix) :].strip() or None
+        if "/" in text:
+            # PubMed URLs are common in OpenAlex and EPMC payloads; the id is
+            # the last path segment, and a URL must not become an identity key.
+            return text.rstrip("/").rsplit("/", 1)[-1].strip() or None
         return text
     if scheme == "pmcid":
+        if "/" in text:
+            text = text.rstrip("/").rsplit("/", 1)[-1].strip()
         upper = text.upper()
         return upper if upper.startswith("PMC") else f"PMC{upper}"
     if scheme == "openalex_id":
@@ -187,6 +204,16 @@ def normalize_identifier(scheme: str, value: str) -> str | None:
             if lowered.startswith(prefix):
                 return text[len(prefix) :].strip().upper() or None
         return text.upper()
+    if scheme == "arxiv":
+        for prefix in _ARXIV_PREFIXES:
+            if lowered.startswith(prefix):
+                text = text[len(prefix) :]
+                break
+        text = text.strip()
+        base, separator, version = text.rpartition("v")
+        if separator and base and version.isdigit():
+            text = base
+        return text.lower() or None
     return text
 
 
@@ -194,7 +221,7 @@ def canonical_identifiers(payload: Mapping[str, Any]) -> dict[str, str]:
     """The normalised identifiers of a paper payload, in dedupe priority order."""
     identifiers: dict[str, str] = {}
     for scheme in IDENTIFIER_SCHEMES:
-        value = payload.get(scheme)
+        value = payload.get(IDENTIFIER_FIELDS.get(scheme, scheme))
         if isinstance(value, str):
             normalized = normalize_identifier(scheme, value)
             if normalized:
@@ -322,6 +349,11 @@ class Paper:
     artifact_uri: str = ""
     #: Who attached this record: agent, model, prompt version, tool, query, run.
     lineage: Lineage | None = None
+    #: arXiv id for preprints that have no DOI yet; the last identity fallback.
+    arxiv_id: str | None = None
+    #: Digest of the offset map that translates artifact offsets back to the raw
+    #: source (JATS bytes, PDF text). It needs the artifact it describes.
+    artifact_map_sha256: str | None = None
 
 
 @dataclass(frozen=True)
@@ -425,12 +457,13 @@ def _validate_paper(body: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(authors, (list, tuple)) or not authors:
         raise ValidationError("a paper needs at least one author")
     clean_authors = [_text(author, "author") for author in authors]
-    for name in IDENTIFIER_SCHEMES:
-        raw = _optional_text(body.get(name))
-        body[name] = normalize_identifier(name, raw) if raw is not None else None
-    if not any(body[name] for name in IDENTIFIER_SCHEMES):
+    for scheme in IDENTIFIER_SCHEMES:
+        field = IDENTIFIER_FIELDS.get(scheme, scheme)
+        raw = _optional_text(body.get(field))
+        body[field] = normalize_identifier(scheme, raw) if raw is not None else None
+    if not any(body[IDENTIFIER_FIELDS.get(scheme, scheme)] for scheme in IDENTIFIER_SCHEMES):
         raise ValidationError(
-            "a paper needs at least one identifier (pmid, pmcid, doi or openalex_id)"
+            "a paper needs at least one identifier (pmid, pmcid, doi, openalex_id or arxiv)"
         )
     year = body.get("year")
     if isinstance(year, bool) or not isinstance(year, int):
@@ -464,6 +497,13 @@ def _validate_paper(body: dict[str, Any]) -> dict[str, Any]:
     uri = str(body.get("artifact_uri") or "").strip()
     if sha is None and uri:
         raise ValidationError("artifact_uri needs artifact_sha256")
+    map_sha = _optional_text(body.get("artifact_map_sha256"))
+    if map_sha is not None:
+        map_sha = map_sha.lower()
+        if len(map_sha) != 64 or any(char not in _HEX for char in map_sha):
+            raise ValidationError("artifact_map_sha256 must be a sha256 hex digest (64 characters)")
+        if sha is None:
+            raise ValidationError("artifact_map_sha256 needs artifact_sha256")
     return {
         **body,
         "authors": clean_authors,
@@ -477,6 +517,7 @@ def _validate_paper(body: dict[str, Any]) -> dict[str, Any]:
         "license": str(body.get("license") or ""),
         "artifact_sha256": sha,
         "artifact_uri": uri,
+        "artifact_map_sha256": map_sha,
         "lineage": _lineage(body.get("lineage")),
     }
 

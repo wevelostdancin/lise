@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict
@@ -12,6 +13,11 @@ from pathlib import Path
 from lise import __version__
 from lise.artifacts import FileArtifactStore
 from lise.bibtex import export_bibtex
+from lise.ingest.cache import HttpCache
+from lise.ingest.http import DEFAULT_POLICIES, HttpClient
+from lise.ingest.pipeline import Ingestor
+from lise.ingest.retraction import RetractionWatcher
+from lise.ingest.sources.base import SourceAdapter
 from lise.kernel import SqliteKernel
 from lise.service import citecheck, list_entities
 from lise.store import SqliteCorpusStore
@@ -168,8 +174,163 @@ def _cmd_check(args: argparse.Namespace) -> int:
     return 0 if report.ok else 1
 
 
+def _cache_path(args: argparse.Namespace) -> Path:
+    """Where the raw-response cache lives; defaults next to the corpus."""
+    if args.cache is not None:
+        return args.cache
+    return Path(f"{args.db}.http-cache.db")
+
+
+def _artifacts_path(args: argparse.Namespace) -> Path:
+    """Where full texts and evidence artifacts live; defaults next to the corpus."""
+    if args.artifacts is not None:
+        return args.artifacts
+    return Path(f"{args.db}.artifacts")
+
+
+def _build_client(args: argparse.Namespace) -> HttpClient:
+    """The HTTP client of a network command; tests replace this seam."""
+    return HttpClient(contact=args.mailto or os.environ.get("LISE_MAILTO", ""))
+
+
+def _adapters(client: HttpClient, cache: HttpCache) -> dict[str, SourceAdapter]:
+    """Build every source adapter over one client and one cache."""
+    from lise.ingest.sources import SOURCE_NAMES, build_adapter
+
+    return {name: build_adapter(name, client, cache) for name in SOURCE_NAMES}
+
+
+def _cmd_ingest(args: argparse.Namespace) -> int:
+    """Fetch identifiers into the corpus and print what happened to each."""
+    from lise.ingest.pipeline import IngestPolicy
+
+    cache = HttpCache(_cache_path(args))
+    artifacts = FileArtifactStore(_artifacts_path(args))
+    client = _build_client(args)
+    try:
+        with SqliteKernel(args.db) as kernel:
+            ingestor = Ingestor(
+                kernel,
+                artifacts,
+                client=client,
+                cache=cache,
+                adapters=_adapters(client, cache),
+            )
+            report = ingestor.ingest(
+                args.id,
+                session_id=args.session,
+                topic_id=args.topic,
+                source=args.source,
+                policy=IngestPolicy(
+                    allow_non_commercial=args.allow_non_commercial,
+                    full_text=not args.no_full_text,
+                    retraction_check=not args.no_retraction_check,
+                    enrich_known=args.enrich_known,
+                ),
+            )
+    finally:
+        cache.close()
+    counts = report.counts()
+    if args.json:
+        print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
+    else:
+        summary = ", ".join(
+            f"{name} {value}" for name, value in counts.items() if name != "requested"
+        )
+        print(f"run {report.run_id}: requested {report.requested}")
+        print(f"{summary}; full texts {report.full_texts}; retractions {report.retractions}")
+        for item in report.items:
+            suffix = f"  {item.problem}" if item.problem else ""
+            print(f"  {item.status:<10} {item.key}  {item.paper_id or '-'}{suffix}")
+        print(f"freshness {report.freshness_sha256}")
+    return 1 if counts.get("error") else 0
+
+
+def _cmd_refresh(args: argparse.Namespace) -> int:
+    """Recheck the retraction state of the corpus and print the report."""
+    cache = HttpCache(_cache_path(args))
+    artifacts = FileArtifactStore(_artifacts_path(args))
+    client = _build_client(args)
+    try:
+        with SqliteKernel(args.db) as kernel:
+            watcher = RetractionWatcher(_adapters(client, cache))
+            report = watcher.recheck(
+                kernel,
+                session_id=args.session,
+                artifacts=artifacts,
+                max_age_seconds=args.max_age_days * 86400,
+                limit=args.limit,
+            )
+    finally:
+        cache.close()
+    if args.json:
+        print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
+    else:
+        print(
+            f"scanned {report.scanned}; checked {report.checked};"
+            f" retracted {report.retracted}; clean {report.clean}; unknown {report.unknown}"
+        )
+        for paper_id, action in report.actions:
+            print(f"  {action:<16} {paper_id}")
+    return 0
+
+
+def _cmd_cache(args: argparse.Namespace) -> int:
+    """Inspect or purge the persistent HTTP cache."""
+    if args.cache is None and args.db is None:
+        print("cache needs --cache or --db", file=sys.stderr)
+        return 2
+    cache_path = Path(args.cache) if args.cache is not None else _cache_path(args)
+    with HttpCache(cache_path) as cache:
+        removed = cache.purge_expired() if args.purge_expired else 0
+        stats = cache.stats()
+    if args.json:
+        print(json.dumps({**stats, "removed": removed, "path": str(cache_path)}, indent=2))
+    else:
+        print(
+            f"{cache_path}: {stats['entries']} entries, {stats['bytes']} bytes,"
+            f" {stats['expired']} expired"
+        )
+        if args.purge_expired:
+            print(f"removed {removed} expired entries")
+    return 0
+
+
+def _cmd_sources(args: argparse.Namespace) -> int:
+    """List the sources L0 can ingest from and their host policies."""
+    from lise.ingest.sources import SOURCE_NAMES
+
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "sources": list(SOURCE_NAMES),
+                    "hosts": [
+                        {
+                            "host": policy.host,
+                            "min_interval": policy.min_interval,
+                            "retries": policy.retries,
+                            "timeout": policy.timeout,
+                        }
+                        for policy in DEFAULT_POLICIES
+                    ],
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return 0
+    print("sources: " + ", ".join(SOURCE_NAMES))
+    for policy in DEFAULT_POLICIES:
+        print(
+            f"  {policy.host:<28} pacing {policy.min_interval:.2f}s"
+            f"  retries {policy.retries}  timeout {policy.timeout:.0f}s"
+        )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
-    """Build the lise parser; every subcommand requires --db."""
+    """Build the lise parser; every subcommand except sources requires --db."""
     parser = argparse.ArgumentParser(prog="lise", description="Provenance-checked research corpus")
     commands = parser.add_subparsers(dest="command", required=True)
 
@@ -205,6 +366,40 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("hypothesis_id")
     check.add_argument("--artifacts", type=Path)
     check.add_argument("--require-artifacts", action="store_true")
+
+    ingest = add("ingest", _cmd_ingest)
+    ingest.add_argument("--id", action="append", required=True, dest="id")
+    ingest.add_argument("--session", required=True)
+    ingest.add_argument("--topic")
+    ingest.add_argument("--source")
+    ingest.add_argument("--cache", type=Path)
+    ingest.add_argument("--artifacts", type=Path)
+    ingest.add_argument("--mailto", default="")
+    ingest.add_argument("--no-full-text", action="store_true")
+    ingest.add_argument("--no-retraction-check", action="store_true")
+    ingest.add_argument("--allow-non-commercial", action="store_true")
+    ingest.add_argument("--enrich-known", action="store_true")
+    ingest.add_argument("--json", action="store_true")
+
+    refresh = add("refresh", _cmd_refresh)
+    refresh.add_argument("--session", required=True)
+    refresh.add_argument("--cache", type=Path)
+    refresh.add_argument("--artifacts", type=Path)
+    refresh.add_argument("--mailto", default="")
+    refresh.add_argument("--max-age-days", type=float, default=7.0)
+    refresh.add_argument("--limit", type=int, default=100)
+    refresh.add_argument("--json", action="store_true")
+
+    cache_cmd = commands.add_parser("cache", help="inspect or purge the HTTP cache")
+    cache_cmd.add_argument("--cache", type=Path)
+    cache_cmd.add_argument("--db", type=Path)
+    cache_cmd.add_argument("--purge-expired", action="store_true")
+    cache_cmd.add_argument("--json", action="store_true")
+    cache_cmd.set_defaults(handler=_cmd_cache)
+
+    sources_cmd = commands.add_parser("sources", help="list ingest sources and policies")
+    sources_cmd.add_argument("--json", action="store_true")
+    sources_cmd.set_defaults(handler=_cmd_sources)
 
     return parser
 

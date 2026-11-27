@@ -1,6 +1,6 @@
 # CONTRACT.md — публичный контракт Lise
 
-Версия контракта: **0.3.0** (совпадает с `lise.__version__`).
+Версия контракта: **0.4.0** (совпадает с `lise.__version__`).
 Версия схемы БД: **2** (`lise.kernel.SCHEMA_VERSION`).
 
 Lise — независимый open-source пакет: типизированная память исследовательского
@@ -28,7 +28,8 @@ SOURCE_KINDS: frozenset[str]
 ALLOWED_USE: frozenset[str]
 HYPOTHESIS_STATUSES: frozenset[str]  # open, supported, refuted, blocked
 EVIDENCE_RELATIONS: frozenset[str]   # supports, refutes, neutral
-IDENTIFIER_SCHEMES: tuple[str, ...]  # pmid, pmcid, doi, openalex_id
+IDENTIFIER_SCHEMES: tuple[str, ...]  # pmid, pmcid, doi, openalex_id, arxiv
+IDENTIFIER_FIELDS: dict[str, str]   # scheme -> payload field; arxiv -> arxiv_id
 LINEAGE_FIELDS: tuple[str, ...]      # agent, model, prompt_version, tool, query, run_id
 FACET_KEYS: frozenset[str]           # system, intervention, outcome, direction,
                                      # study_type, sample_size
@@ -68,6 +69,8 @@ class Paper:
     artifact_sha256: str | None = None
     artifact_uri: str = ""
     lineage: Lineage | None = None
+    arxiv_id: str | None = None
+    artifact_map_sha256: str | None = None
 
 @dataclass(frozen=True)
 class Claim:
@@ -119,8 +122,9 @@ def identity_key(kind: str, payload: Mapping[str, Any]) -> str | None: ...
 
 Правила моделей:
 
-- paper называет хотя бы один идентификатор: `pmid`, `pmcid`, `doi` или
-  `openalex_id`; отозванная статья обязана назвать `retraction_checked_at`;
+- paper называет хотя бы один идентификатор: `pmid`, `pmcid`, `doi`,
+  `openalex_id` или `arxiv_id`; отозванная статья обязана назвать
+  `retraction_checked_at`;
 - идентификаторы нормализуются при сохранении: DOI приводится к нижнему
   регистру и теряет префикс `doi:`/`https://doi.org/`; PMCID получает префикс
   `PMC`; OpenAlex id теряет URL и переводится в верхний регистр;
@@ -132,6 +136,10 @@ def identity_key(kind: str, payload: Mapping[str, Any]) -> str | None: ...
 - blocked-гипотеза несёт `blocked_reason`; не-blocked гипотеза его не несёт;
 - `artifact_sha256` — 64 шестнадцатеричных символа; `artifact_uri` без digest
   — отказ; URI сам по себе не является доказательством;
+- `artifact_map_sha256` — digest карты смещений (JATS/PDF): 64 hex, требует
+  `artifact_sha256`, потому что карта описывает именно этот текст;
+- `arxiv_id` — последний фолбэк идентичности: `arXiv:2101.00001v2` нормализуется
+  до `2101.00001`; статья с одним arXiv id допустима, пока у неё нет DOI;
 - `lineage` — отображение полей из `LINEAGE_FIELDS` со строковыми значениями;
   неизвестное поле — отказ; пустые значения не сохраняются, пустой lineage
   превращается в `None`;
@@ -325,6 +333,7 @@ def attach_paper(store, paper: Paper, *, session_id: str,
                  topic_id: str | None = None, audit: str = "",
                  artifact_store: ArtifactStore | None = None,
                  artifact_text: str | None = None,
+                 artifact_map: Mapping[str, Any] | None = None,
                  lineage: Lineage | None = None,
                  run_id: str | None = None) -> str: ...
 def attach_claim(store, claim: Claim, *, session_id: str,
@@ -379,6 +388,10 @@ class CiteCheck:
 - сущность, связи и аудит фиксируются одной транзакцией;
 - `attach_paper` с `artifact_text` кладёт текст в хранилище, регистрирует
   артефакт в кернеле и привязывает digest и URI к статье;
+- `attach_paper(..., artifact_map=...)` требует `artifact_text` и хранилище:
+  карта сериализуется канонически (sort_keys, компактный JSON), кладётся
+  отдельным артефактом и её digest пишется в `artifact_map_sha256`; карта без
+  текста — отказ, потому что описывать нечего;
 - статья, объявившая `artifact_sha256`, требует `artifact_store` при
   прикреплении claim: без него цитату проверить нельзя, и это отказ, а не
   предупреждение; несовпадение среза — тоже отказ;
@@ -446,19 +459,359 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 ## lise.cli
 
 Команда `lise` (entry point `lise.cli:main`): `init`, `topics`, `list`,
-`show`, `bibtex`, `audit`, `check`; у всех обязательный `--db`. Команды
-только читают БД (кроме `init`, создающего схему) и не придумывают цитаты.
+`show`, `bibtex`, `audit`, `check`, `ingest`, `refresh`, `cache`, `sources`.
+У всех, кроме `sources`, обязателен `--db`; у `cache` допустим `--cache` вместо
+`--db`. Читают БД `topics`, `list`, `show`, `bibtex`, `audit`, `check`;
+пишут — `init` (схема), `ingest` (сеть + корпус), `refresh` (сеть + корпус),
+`cache` (своя база кэша). Ни одна команда не придумывает цитаты.
+
 `list` принимает `--topic`, `--session`, `--kind`, `--limit`, `--offset`.
 `check` печатает JSON-отчёт `citecheck` и возвращает 0 или 1; с `--artifacts DIR`
 цитаты проверяются по файловому хранилищу артефактов, а `--require-artifacts`
 включает строгий режим.
 
-Версия пакета: `lise.__version__ == "0.3.0"`. Runtime-зависимостей нет.
+`ingest` принимает повторяемый `--id` (doi:/pmid:/pmcid:/openalex_id:/arxiv:),
+`--session`, `--topic`, `--source`, `--cache`, `--artifacts`, `--mailto`,
+`--no-full-text`, `--no-retraction-check`, `--allow-non-commercial`,
+`--enrich-known`, `--json`; код возврата 1, если хотя бы один item — `error`.
+Пути по умолчанию: кэш `<db>.http-cache.db`, артефакты `<db>.artifacts/`.
+`refresh` принимает `--session`, `--max-age-days`, `--limit`, `--cache`,
+`--artifacts`, `--mailto`, `--json`.
+`cache` принимает `--cache`/`--db`, `--purge-expired`, `--json`.
+`sources` печатает реестр адаптеров и политики хостов, `--json` — машиночитаемо.
+
+Версия пакета: `lise.__version__ == "0.4.0"`. Runtime-зависимостей нет.
+
+## lise.ingest — детерминированный ввод (L0)
+
+Пакет `lise.ingest` — сетевой слой L0: HTTP с политиками, постоянный кэш,
+адаптеры источников, нормализация полного текста JATS с картой смещений,
+проверка отзывов и инжест-пайплайн. LLM здесь нет: одни и те же байты дают
+один и тот же корпус, а один сбойный item не отменяет остальные.
+
+### lise.ingest.errors
+
+```python
+class IngestError(RuntimeError): ...
+class HostNotAllowed(IngestError): host, url
+class UnsupportedScheme(IngestError): scheme, url
+class ResponseTooLarge(IngestError): url, limit
+class HttpError(IngestError): status, url, attempts, retry_after
+class HttpNotFound(HttpError): ...
+class TransportError(IngestError): url, attempts, reason
+class MalformedResponse(IngestError): url, reason
+class CacheError(IngestError): ...
+class SourceError(IngestError): source, reason
+```
+
+Каждая ошибка несёт факты (host, status, attempts), а не только текст: политика
+ретраев не строится на разборе сообщений.
+
+### lise.ingest.http
+
+```python
+DEFAULT_MAX_BYTES = 8 * 1024 * 1024
+DEFAULT_POLICIES: tuple[HostPolicy, ...]
+class HostPolicy: host, min_interval=0.0, retries=2, timeout=20.0
+class HttpRequest: url, headers, timeout
+class RawResponse: status, headers, body, url
+class HttpResponse: status, url, headers, body, sha256, fetched_at, from_cache
+    def text(self, *, encoding: str | None = None) -> str: ...
+    def json(self) -> Any: ...
+Transport = Callable[[HttpRequest], RawResponse]
+class UrllibTransport: ...
+class HttpClient:
+    def __init__(self, policies=None, *, transport=None, clock=None, sleep=None,
+                 now=None, user_agent=..., contact="", max_bytes=...,
+                 cache_size=256, cache_seconds=900.0, max_retry_after=60.0,
+                 retries=None) -> None: ...
+    @property allowed_hosts -> frozenset[str]
+    @property contact -> str
+    def get(self, url, params=None, *, headers=None,
+            use_cache=True) -> HttpResponse: ...
+    def get_json(self, url, params=None, *, headers=None) -> Any: ...
+    def get_text(self, url, params=None, *, headers=None) -> str: ...
+    def fetch_many(self, urls, *, workers=4) -> list[HttpResponse | IngestError]: ...
+```
+
+Правила HTTP-слоя:
+
+- allow-list — точное совпадение hostname с политикой, проверяется до запроса и
+  на каждом redirect; разрешены только http/https и порты 80/443; URL с
+  credentials — отказ (SSRF);
+- redirect на хост вне allow-list или понижение https → http — отказ; не более
+  пяти redirect;
+- pacing — по монотонным часам и per-host локу; ретраи только для 429/500/502/
+  503/504 и сетевых ошибок; прочие 4xx терминальны; 404/410 — HttpNotFound без
+  ретраев;
+- Retry-After принимается секундами или HTTP-date и ограничивается
+  `max_retry_after`; без заголовка — экспоненциальный backoff `0.5 * 2^attempt`;
+- тело читается с жёстким лимитом и никогда не буферизуется сверх него; размер
+  проверяется ещё раз после транспорта;
+- тело — bytes; JSON парсится строго (NaN/Infinity — MalformedResponse); XML —
+  только через `lise.ingest.xml`;
+- in-memory LRU хранит свежие ответы, TTL и размер ограничены, identity контакта
+  входит в ключ;
+- `fetch_many` изолирует ошибки по URL и возвращает результаты в порядке входа.
+
+### lise.ingest.cache
+
+```python
+class CacheEntry: source, item_key, status, http_status, body, sha256,
+                  content_type, url, fetched_at, expires_at
+    def is_fresh(self, now: datetime) -> bool: ...
+class HttpCache:
+    def __init__(self, path: str | Path) -> None: ...
+    def store(self, *, source, item_key, status, body, url, content_type="",
+              ttl_seconds, now=None, http_status=200) -> CacheEntry: ...
+    def put(self, entry: CacheEntry) -> None: ...
+    def put_many(self, entries: Iterable[CacheEntry]) -> int: ...
+    def get(self, source, item_key, *, now=None) -> CacheEntry | None: ...
+    def get_many(self, source, item_keys, *, now=None) -> dict[str, CacheEntry]: ...
+    def delete(self, source, item_key) -> None: ...
+    def purge_expired(self, *, now=None) -> int: ...
+    def stats(self, *, now=None) -> dict[str, int]: ...
+```
+
+Правила кэша:
+
+- это отдельная SQLite-база (WAL), а не корпус: сырые ответы не раздувают
+  метаданные корпуса;
+- ключ — `(source, item_key)`, то есть элемент, а не пачка: пачка из 200 id
+  меняется от одного нового id;
+- хранится нормализованная запись источника вместе с `raw_sha256` исходного
+  ответа; полный текст JATS кэшируется отдельно под `(source:fulltext, pmcid)`;
+- свежесть хранится (`fetched_at`, `expires_at`), а не пересчитывается; TTL
+  метаданных 7 дней, негативного ответа — 1 день, полного текста — 30 дней;
+- digest тела проверяется на чтении: повреждённая запись считается промахом и
+  удаляется, а не отдаётся как факт.
+
+### lise.ingest.records
+
+```python
+SOURCE_ID_SCHEMES = ("doi", "pmid", "pmcid", "openalex_id", "arxiv")
+class SourceId: scheme, value
+    @property key -> str          # "doi:10.1000/x"
+def parse_source_id(text: str) -> SourceId
+class SourceRecord: source, source_id, title, authors, year, abstract, doi, pmid,
+                    pmcid, openalex_id, arxiv_id, published_at, license,
+                    is_retracted, retraction_checked_at, retraction_notices,
+                    correction_notices, concern_notices, referenced_works,
+                    full_text_url, full_text_kind, source_url, raw_sha256,
+                    retrieved_at
+    def identifiers(self) -> dict[str, str]: ...
+    def paper(self, *, allowed_use: str = "unknown") -> Paper: ...
+    def to_json(self) -> str: ...
+    @classmethod from_json(cls, payload: str) -> SourceRecord: ...
+```
+
+Правила записей:
+
+- `SourceId` нормализует значение своим нормализатором; неизвестная схема —
+  ValueError; `parse_source_id` угадывает схему только по однозначной форме;
+- `paper()` отказывает записи без названия, автора, года и внешнего
+  идентификатора: такая запись не доказательство;
+- флаг отзыва источника не переносится в Paper: `is_retracted` и
+  `retraction_checked_at` ставит только watcher, потому что только он знает,
+  когда и против каких источников проверял;
+- `to_json` канонический (sort_keys, компактный JSON, ensure_ascii) — кэш и его
+  digest воспроизводимы.
+
+### lise.ingest.license
+
+```python
+def classify_license(text: str) -> str      # "open" | "non_commercial" | "unknown"
+class LicensePolicy:
+    allow_non_commercial: bool = False
+    def decide(self, license_text: str) -> tuple[str, str | None]: ...
+```
+
+Лицензия сопоставляется по токену, а не подстроке (`science` не должна выглядеть
+как NC). CC BY-NC не входит в корпус без `allow_non_commercial=True`;
+`unknown` — честное «неизвестно», а не синоним open.
+
+### lise.ingest.xml
+
+```python
+MAX_XML_BYTES = 8 * 1024 * 1024
+def parse_xml(raw: bytes) -> ElementTree.Element
+def local_name(tag: object) -> str
+def text_of(element: Element | None) -> str
+def strip_markup(text: str) -> str
+```
+
+Правила: любой XML сначала проверяется expat-скринингом — объявления сущностей,
+внешние сущности и внутреннее DTD-подмножество запрещены (голый public DOCTYPE
+разрешён, иначе PubMed/PMC не читаются); размер ограничен; ошибки разбора
+превращаются в ValueError с устойчивым текстом.
+
+### lise.ingest.offsets
+
+```python
+SCHEMA = "lise.fulltext/1"
+NORMALIZER = "lise.jats/1"
+class Run: raw_start, raw_end, start, end, exact
+class Block: locator, kind, start, end, raw_start, raw_end
+class OffsetMap: schema, normalizer, unicode_version, raw_sha256, text_sha256,
+                 chars, runs, blocks
+    def to_json(self) -> str: ...
+    @classmethod from_json(cls, payload: str) -> OffsetMap: ...
+    def block_at(self, start, end) -> Block | None: ...
+    def raw_span(self, start, end) -> tuple[int, int] | None: ...
+```
+
+Правила карты:
+
+- `Run.exact` истинно только когда сырые байты действительно декодируются в
+  выданную строку; потребитель обязан отличать дословный спан от
+  переписанного;
+- `raw_span` возвращает None, если точный байтовый диапазон не доказуем; гадать
+  внутри multibyte-символа запрещено;
+- `to_json` канонический; `from_json` отвергает чужую схему/нормализатор и
+  неизвестные ключи;
+- `unicode_version` записывается в карту: NFC зависит от версии Unicode.
+
+### lise.ingest.jats
+
+```python
+MAX_JATS_BYTES = 8 * 1024 * 1024
+class JatsMetadata: title, authors, abstract, journal, doi, pmid, pmcid,
+                    published_at, license
+class FullText: text, metadata, offset_map
+def parse_jats(raw: bytes) -> FullText
+```
+
+Правила нормализации JATS:
+
+- только UTF-8 (BOM допустим); XML-декларация с другой кодировкой — SourceError:
+  карта на угаданной кодировке была бы ложью;
+- текст собирается в порядке документа: article-title, abstract, body
+  (секции, абзацы, списки), подписи figure/table, ячейки таблиц; back matter,
+  ref-list, permissions, contrib-group и служебные блоки исключены;
+- inline-разметка разворачивается в текст; формулы заменяются токеном
+  ` [formula] ` и всегда помечаются как non-exact;
+- пробелы из явного набора (space/tab/LF/CR/NBSP/thin/NBSP) сжимаются до одного
+  пробела, края блока обрезаются, NFC применяется один раз; регистр не
+  меняется, NFKC и дефис-переносы не применяются;
+- locator строится из `sec-type` (иначе порядкового номера): `sec:results/p:4`,
+  `sec:3/p:2`, `abstract/p:1`, `fig:2/caption`, `table:1/row:3/col:2`;
+- блоки разделяются `\n\n`, строки таблицы — `\n`, ячейки — табом.
+
+### lise.ingest.sources
+
+```python
+ADAPTERS: dict[str, type[SourceAdapter]]
+SOURCE_NAMES: tuple[str, ...]
+def build_adapter(name, client, cache=None) -> SourceAdapter
+class SourceAdapter:
+    name, batch_size, metadata_ttl, negative_ttl, full_text_ttl, full_text_kind
+    def fetch(self, ids, *, now=None) -> list[FetchOutcome]: ...
+    def fetch_full_text(self, record, *, now=None) -> FullTextPayload | None: ...
+class FetchOutcome: source_id, status, record, problem, cached
+class FullTextPayload: kind, raw, url, sha256
+```
+
+Источники: `openalex`, `crossref`, `pubmed`, `europepmc`, `arxiv`, `biorxiv`,
+`medrxiv`. Semantic Scholar не подключён: его API под CC BY-NC (`4 спеки).
+Правила: адаптер только строит запрос и разбирает ответ; кэш, батчи и
+per-item статусы — в базовом классе; отсутствующий ключ в ответе означает
+`not_found`, исключение в батче — `error` для этого батча; полный текст
+забирается только там, где источник его действительно отдаёт (Europe PMC JATS
+для OA-статей); bioRxiv JATS за Cloudflare и не имитируется.
+
+Каждый адаптер объявляет `supported_schemes`: неподдерживаемая схема не
+запрашивается и не кэшируется как `not_found`, иначе источник получает ложную
+негативную запись о статье, которую никогда не индексировал. Батч из одного
+элемента (Crossref, bioRxiv) изолирует 404 на элементе и не теряет уже
+полученные записи батча.
+
+### lise.ingest.retraction
+
+```python
+DEFAULT_RETRACTION_SOURCES = ("openalex", "crossref", "pubmed", "europepmc")
+DEFAULT_MAX_AGE = 7 * 24 * 3600
+class RetractionSignal: source, status, notices, corrections, concerns, problem
+class RetractionVerdict: status, checked_at, signals, sources_checked,
+                         sources_failed, notices, corrections, concerns, disputed
+    def is_retracted(self) -> bool: ...
+    def as_dict(self) -> dict[str, Any]: ...
+class RetractionReport: scanned, checked, retracted, clean, unknown, actions
+class RetractionWatcher:
+    def __init__(self, adapters, *, sources=DEFAULT_RETRACTION_SOURCES): ...
+    def check(self, identifiers, *, now=None) -> RetractionVerdict: ...
+    def check_many(self, identifiers, *, now=None) -> list[RetractionVerdict]: ...
+    def apply(self, store, paper_id, verdict, *, session_id, artifacts=None,
+              run_id=None, actor="agent") -> str: ...
+    def recheck(self, store, *, session_id, artifacts=None, max_age_seconds=...,
+                limit=100, run_id=None, now=None) -> RetractionReport: ...
+```
+
+Правила отзывов:
+
+- вердикт трёхзначный: `retracted`, `clean`, `unknown`; `clean` требует хотя бы
+  одного ответившего источника и ни одного сбоя; сбой источника даёт `unknown`,
+  а не `clean`;
+- положительный сигнал сильнее чистого; расхождение источников помечается
+  `disputed`, но отзыв не отменяется;
+- `notices` содержат только уведомления о данном отзыве: запись-уведомление
+  (`RetractionOf`/`Retraction of`) не добавляет свою цель в notices, иначе
+  статья-уведомление выглядит отозванной;
+- `apply` — единственный писатель `is_retracted`/`retraction_checked_at`;
+  повторный чистый ответ не снимает установленный отзыв (action `kept`);
+- evidence вердикта пишется артефактом под digest, а в append-only audit
+  попадает компактная сводка со ссылкой на digest;
+- `check_many` батчит каждый источник один раз на весь набор статей;
+  `recheck` берёт только статьи с устаревшей или отсутствующей проверкой.
+
+### lise.ingest.pipeline
+
+```python
+DEFAULT_ROUTES = {"doi": ("openalex", "crossref"), "pmid": ("pubmed", "europepmc"),
+                  "pmcid": ("europepmc", "pubmed"), "openalex_id": ("openalex",),
+                  "arxiv": ("arxiv", "openalex")}
+class ParsedFullText: text, offset_map, authors, title, license, published_at
+class IngestPolicy: allow_non_commercial=False, full_text=True,
+                    retraction_check=True, enrich_known=False
+class IngestItem: source, key, status, paper_id, problem, full_text
+class IngestReport: run_id, requested, items, full_texts, retractions,
+                    freshness_sha256
+    def counts(self) -> dict[str, int]: ...
+    def as_dict(self) -> dict[str, Any]: ...
+class Ingestor:
+    def __init__(self, store, artifacts, *, client, cache=None, adapters=None,
+                 full_text_parser=None): ...
+    def ingest(self, identifiers, *, session_id, topic_id=None, source=None,
+               run_id=None, policy=None, now=None) -> IngestReport: ...
+def parse_jats_full_text(raw: bytes) -> ParsedFullText
+```
+
+Правила инжеста:
+
+- маршрут по схеме идентификатора с фолбэком: только `not_found` у первого
+  источника пробует следующий; ошибка источника терминальна и не маскируется
+  ответом фолбэка (иначе `not_found` скрывает сбой);
+- некорректный идентификатор — item со статусом `error` с причиной, а не
+  исключение, отменяющее весь run;
+- известная локально статья не фетчится повторно, если не задан
+  `enrich_known`; повторный инжест идемпотентен;
+- лицензия проверяется до создания Paper; NC-запись — `skipped` с причиной;
+- метаданные тонкой записи (например, EPMC без авторов) дозаполняются из
+  распарсенного JATS, но уже stated источником значения не перезаписываются;
+- полный текст и его карта прикрепляются одной транзакцией; сбой парсинга
+  оставляет metadata-запись и пишет `problem`, а не теряет статью;
+- один сбойный item не отменяет остальные; каждый item получает статус
+  `attached`, `enriched`, `known`, `skipped`, `not_found` или `error`;
+- каждый запуск пишет run-манифест и freshness-артефакт: все попытки фетча
+  инжеста по каждому источнику (включая фолбэк-промахи), digest ответов, digest
+  полных текстов и локальные попадания; проверка отзыва пишет свой
+  evidence-артефакт и audit, а не freshness-манифест;
+- `Ingestor` не ходит в сеть, если адаптеры переданы явно; это шов для тестов.
 
 ## Правила провенанса (не ослабляются)
 
 1. Claim без `paper_id`, `locator` и `quote_offsets` — отказ.
-2. Paper без идентификатора (`pmid`, `pmcid`, `doi`, `openalex_id`) — отказ.
+2. Paper без идентификатора (`pmid`, `pmcid`, `doi`, `openalex_id`, `arxiv`) —
+   отказ.
 3. Claim, указывающий на отозванную статью, — отказ.
 4. Evidence принимает только claim; неизвестный id или неизвестный relation — отказ.
 5. Supported/refuted требуют ребра нужного relation и перепроверки отзыва статьи
@@ -477,6 +830,20 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 13. Гипотеза в `supported` или `refuted` не принимает новых рёбер
     доказательства: сначала `update_hypothesis(status="open")` создаёт новую
     версию, иначе вердикт и `evidence_count` версии расходятся.
+14. `is_retracted` ставит только `RetractionWatcher.apply`; флаг источника при
+    инжесте — подсказка, а не проверка. `clean` невозможен при сбое хотя бы
+    одного опрошенного источника: сбой даёт `unknown`.
+15. Установленный отзыв не снимается чистым ответом: watcher возвращает
+    действие `kept`, а не переписывает вердикт.
+16. Смещения цитат считаются по каноническому тексту артефакта; карта смещений
+    (`artifact_map_sha256`) относится к этому тексту и регистрируется в
+    кернеле, иначе дословность цитаты не доказать.
+17. JATS принимается только как UTF-8 без объявлений сущностей и внутреннего
+    DTD-подмножества; иначе `SourceError`, а не «примерно распарсили».
+18. Лицензионный гейт не ослабляется: non-commercial запись не входит в корпус
+    без явного `allow_non_commercial`; `unknown` не считается open.
+19. Инжест идемпотентен: известная статья не перезаписывается и повторно не
+    фетчится (кроме `enrich_known`); ошибка одного item не отменяет остальные.
 
 Каждое правило — отказ операции, а не предупреждение; исключение
 недопустимо без явного изменения контракта.
@@ -484,10 +851,11 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 ## Идентичность и дедупликация
 
 - Канонические идентификаторы: `doi` в нижнем регистре без URL-префиксов,
-  `pmid` без префикса `PMID:`, `pmcid` с префиксом `PMC`,
-  `openalex_id` без URL в верхнем регистре.
+  `pmid` без префикса `PMID:` (URL PubMed допустим и сводится к номеру),
+  `pmcid` с префиксом `PMC` (URL PMC тоже сводится к номеру),
+  `openalex_id` без URL в верхнем регистре, `arxiv` без префикса и версии.
 - Ключ идентичности статьи — первый доступный идентификатор в порядке
-  `pmid`, `pmcid`, `doi`, `openalex_id`.
+  `pmid`, `pmcid`, `doi`, `openalex_id`, `arxiv`.
 - Ключ идентичности claim — `citation_token` плюс отпечаток утверждения
   (`claim.text`, нормализованный регистр и пробелы). Один спан может нести два
   разных факта, и это две claim, а не одна: спан адресует цитату, отпечаток
@@ -522,7 +890,13 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 
 ## Вне контракта
 
-Агентский цикл, LLM-клиенты, очередь задач, UI, песочница, сетевой инжест и
-внешние сервисы — вне пакета; их ответственность лежит на хост-приложении,
-которое строится поверх Lise. Появление любого из них в этом пакете требует
-изменения контракта.
+Вне пакета остаются агентский цикл, LLM-клиенты, очередь задач, UI, песочница
+исполнения кода и внешние сервисы, не перечисленные в L0. Сетевой инжест
+теперь часть пакета (`lise.ingest`), но только детерминированный: извлечение
+claim/method, фасеты и любые LLM-шаги остаются на хосте.
+
+Не реализовано и не обещается этим контрактом: разбор PDF и HTML полного
+текста (детерминированного парсера с картой смещений пока нет — полный текст
+берётся из JATS Europe PMC и PMC OA), Semantic Scholar API (CC BY-NC), внешние
+KG и лабораторные данные. Появление любого нового источника или парсера
+требует изменения контракта.
