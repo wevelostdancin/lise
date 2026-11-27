@@ -81,14 +81,17 @@ class PromoteTools:
         store: AtlasStore,
         session_id: str,
         registry: PromotionRegistry,
-        root: str | Path,
+        root: Mapping[str, str | Path] | str | Path,
     ) -> None:
         self._store = store
         self._session_id = session_id
         # Targets are plugins: the tool knows only their names, the registry
         # resolves a name to the target that validates the body and places it.
         self._registry = registry
-        self._root = Path(root)
+        # One deployment may keep skills and pipelines under different roots:
+        # a mapping resolves the root per target name, a single path is the
+        # root for every target.
+        self._root = root if isinstance(root, Mapping) else Path(root)
 
     def promote(self, args: Mapping[str, object]) -> ToolResult:
         """Record a pending proposal; the target file waits for a human."""
@@ -96,13 +99,16 @@ class PromoteTools:
         try:
             # An unregistered target is a refused proposal, never a tool crash.
             target = self._registry.get(target_name)
+            root = self._root.get(target_name) if isinstance(self._root, Mapping) else self._root
+            if root is None:
+                raise PromoteError(f"no root is configured for target {target_name!r}")
             proposal = create_proposal(
                 self._store,
                 str(args.get("algorithm_id") or ""),
                 target=target,
                 slug=str(args.get("name") or ""),
                 content=str(args.get("content") or ""),
-                root=self._root,
+                root=root,
                 session_id=self._session_id,
             )
         except PromoteNotFound as exc:
