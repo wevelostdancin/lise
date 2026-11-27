@@ -520,6 +520,19 @@ def test_extract_claims_config_reads_the_environment(
         _llm_config(Namespace(model=None, base_url=None))
 
 
+def test_extract_claims_config_takes_the_timeout_flag(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from argparse import Namespace
+
+    from lise.cli import _llm_config
+
+    monkeypatch.setenv("LISE_LLM_MODEL", "env-model")
+    assert _llm_config(Namespace(model=None, base_url=None, timeout=300.0)).timeout == 300.0
+    # A caller that does not pass the flag keeps the documented default.
+    assert _llm_config(Namespace(model=None, base_url=None)).timeout == 60.0
+
+
 def test_extract_claims_unknown_paper_returns_one(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -725,6 +738,33 @@ def test_score_facets_matching_batch_prints_clean_report(
     assert set(report["facets"]) == set(FACET_KEYS)
     for counts in report["facets"].values():
         assert counts == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
+
+
+def test_score_facets_accepts_quote_matching_and_sampled_gold_flags(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    golden, batch = _score_facets_fixtures(tmp_path)
+
+    assert (
+        main(
+            [
+                "score-facets",
+                "--golden",
+                str(golden),
+                "--case",
+                "rock",
+                "--batch",
+                str(batch),
+                "--match-quotes",
+                "contains",
+                "--coverage",
+                "--no-extra",
+            ]
+        )
+        == 0
+    )
+    report = json.loads(capsys.readouterr().out)
+    assert report["claims"] == {"expected": 1, "matched": 1, "missed": 0, "extra": 0}
 
 
 def test_score_facets_unknown_case_returns_one(

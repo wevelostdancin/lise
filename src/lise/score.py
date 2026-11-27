@@ -18,6 +18,7 @@ from lise.models import FACET_KEYS, ValidationError, _facets
 
 __all__ = [
     "GOLDEN_VERSION",
+    "QUOTE_MATCH_MODES",
     "GoldenCase",
     "GoldenClaim",
     "load_golden",
@@ -124,19 +125,39 @@ def _counters() -> dict[str, int]:
     return {key: 0 for key in _COUNTERS}
 
 
+#: How a produced quote is matched to a golden one. "exact" is the v0.11 rule;
+#: "contains" accepts a longer or shorter span that contains the labelled one,
+#: because a model may quote the surrounding sentence and still cite the fact.
+QUOTE_MATCH_MODES: tuple[str, ...] = ("exact", "contains")
+
+
+def _quotes_match(expected: str, produced: str, mode: str) -> bool:
+    if mode == "exact":
+        return produced == expected
+    return expected in produced or produced in expected
+
+
 def score_case(
     case: GoldenCase,
     produced: Sequence[Mapping[str, Any]],
     *,
     include_unmatched: bool = False,
+    include_extra: bool = True,
+    match_quotes: str = "exact",
 ) -> dict[str, Any]:
     """Compare one produced batch against one golden case, consuming each claim once.
 
     Produced facets are expected already canonical (a claim body loaded from an
     extract batch); this function compares them as they are. By default only the
-    claims both sides produced are measured. In coverage mode the run is charged
-    for every claim it missed and for every facet of a claim it invented.
+    claims both sides produced are measured. With include_unmatched the run is
+    charged for the claims it missed; include_extra also charges it for the
+    facets of claims it invented, which only makes sense when the golden set is
+    exhaustive rather than a sample of a longer paper.
     """
+    if match_quotes not in QUOTE_MATCH_MODES:
+        raise ValidationError(
+            f"unknown quote match mode {match_quotes!r}: expected one of {QUOTE_MATCH_MODES}"
+        )
     facets = {key: _counters() for key in sorted(FACET_KEYS)}
     claims = {key: 0 for key in _CLAIM_COUNTERS}
     claims["expected"] = len(case.claims)
@@ -150,7 +171,9 @@ def score_case(
             if used[index]:
                 continue
             produced_quote = candidate.get("quote")
-            if isinstance(produced_quote, str) and produced_quote.strip() == quote:
+            if isinstance(produced_quote, str) and _quotes_match(
+                quote, produced_quote.strip(), match_quotes
+            ):
                 match = candidate
                 used[index] = True
                 break
@@ -185,14 +208,15 @@ def score_case(
             for key in expected.facets:
                 if key in facets:
                     facets[key]["missed"] += 1
-        for index, candidate in enumerate(produced):
-            if used[index]:
-                continue
-            produced_facets = candidate.get("facets")
-            if isinstance(produced_facets, Mapping):
-                for key in produced_facets:
-                    if key in facets:
-                        facets[key]["extra"] += 1
+        if include_extra:
+            for index, candidate in enumerate(produced):
+                if used[index]:
+                    continue
+                produced_facets = candidate.get("facets")
+                if isinstance(produced_facets, Mapping):
+                    for key in produced_facets:
+                        if key in facets:
+                            facets[key]["extra"] += 1
     return {"name": case.name, "claims": claims, "facets": facets}
 
 
@@ -201,14 +225,23 @@ def score_report(
     produced: Mapping[str, Sequence[Mapping[str, Any]]],
     *,
     include_unmatched: bool = False,
+    include_extra: bool = True,
+    match_quotes: str = "exact",
 ) -> dict[str, Any]:
     """Score every case and sum its counters into zero-safe per-facet rates.
 
     The default measures only claims both sides produced; coverage mode also
-    charges the run for claims it never produced.
+    charges the run for claims it never produced, and for the facets of claims
+    it invented unless include_extra is false.
     """
     reports = [
-        score_case(case, produced.get(case.name, ()), include_unmatched=include_unmatched)
+        score_case(
+            case,
+            produced.get(case.name, ()),
+            include_unmatched=include_unmatched,
+            include_extra=include_extra,
+            match_quotes=match_quotes,
+        )
         for case in cases
     ]
     claims = {key: sum(report["claims"][key] for report in reports) for key in _CLAIM_COUNTERS}

@@ -214,7 +214,13 @@ def _cmd_score_facets(args: argparse.Namespace) -> int:
             print(f"score-facets: unknown case: {args.case}", file=sys.stderr)
             return 1
         batch = load_extract_batch(args.batch)
-        report = score_case(case, batch.claims, include_unmatched=args.coverage)
+        report = score_case(
+            case,
+            batch.claims,
+            include_unmatched=args.coverage,
+            include_extra=args.include_extra,
+            match_quotes=args.match_quotes,
+        )
     except ValidationError as exc:
         print(f"score-facets: {exc}", file=sys.stderr)
         return 1
@@ -274,7 +280,13 @@ def _cmd_eval_arena(args: argparse.Namespace) -> int:
                     }
             runs[name] = produced
             meta[name] = run_meta
-        report = arena(cases, runs, meta=meta)
+        report = arena(
+            cases,
+            runs,
+            meta=meta,
+            include_extra=args.include_extra,
+            match_quotes=args.match_quotes,
+        )
     except ValidationError as exc:
         print(f"eval: {exc}", file=sys.stderr)
         return 1
@@ -407,6 +419,9 @@ def _llm_config(args: argparse.Namespace) -> LlmConfig:
         model=model,
         base_url=args.base_url or os.environ.get("LISE_LLM_BASE_URL", DEFAULT_BASE_URL),
         api_key=os.environ.get("LISE_LLM_API_KEY", ""),
+        # A real paper is a long prompt: the 60 s default is enough for a smoke
+        # test and not for a 40k-character article.
+        timeout=getattr(args, "timeout", 60.0),
     )
 
 
@@ -671,6 +686,8 @@ def build_parser() -> argparse.ArgumentParser:
     score_facets.add_argument("--case", required=True)
     score_facets.add_argument("--batch", required=True, type=Path)
     score_facets.add_argument("--coverage", action="store_true")
+    score_facets.add_argument("--no-extra", action="store_false", dest="include_extra")
+    score_facets.add_argument("--match-quotes", choices=("exact", "contains"), default="exact")
     score_facets.set_defaults(handler=_cmd_score_facets)
 
     # Offline reports: corpus needs a database, arena only reads JSON files.
@@ -691,6 +708,8 @@ def build_parser() -> argparse.ArgumentParser:
     eval_arena.add_argument("--golden", required=True, type=Path)
     eval_arena.add_argument("--a", required=True, type=Path)
     eval_arena.add_argument("--b", type=Path)
+    eval_arena.add_argument("--no-extra", action="store_false", dest="include_extra")
+    eval_arena.add_argument("--match-quotes", choices=("exact", "contains"), default="exact")
     eval_arena.set_defaults(handler=_cmd_eval_arena)
 
     extract = add("extract", _cmd_extract)
@@ -707,6 +726,7 @@ def build_parser() -> argparse.ArgumentParser:
     extract_claims.add_argument("--cache", type=Path)
     extract_claims.add_argument("--model")
     extract_claims.add_argument("--base-url")
+    extract_claims.add_argument("--timeout", type=float, default=60.0)
     extract_claims.add_argument("--offline", action="store_true")
 
     mentions = add("mentions", _cmd_mentions)

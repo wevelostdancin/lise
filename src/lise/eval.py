@@ -232,6 +232,8 @@ def arena(
     runs: Mapping[str, Mapping[str, Sequence[Mapping[str, Any]]]],
     *,
     meta: Mapping[str, Mapping[str, Any]] | None = None,
+    include_extra: bool = True,
+    match_quotes: str = "exact",
 ) -> dict[str, Any]:
     """Compare runs on the golden set, charging each for the claims it skipped.
 
@@ -249,7 +251,13 @@ def arena(
 
     reports: dict[str, dict[str, Any]] = {}
     for name, production in runs.items():
-        report = score_report(cases, production, include_unmatched=True)
+        report = score_report(
+            cases,
+            production,
+            include_unmatched=True,
+            include_extra=include_extra,
+            match_quotes=match_quotes,
+        )
         reports[name] = {
             "cases": {entry["name"]: _micro(entry["facets"]) for entry in report["cases"]},
             "case_claims": {entry["name"]: entry["claims"] for entry in report["cases"]},

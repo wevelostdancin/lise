@@ -274,6 +274,54 @@ def test_score_report_is_deterministic() -> None:
     assert first == second
 
 
+def test_contains_matching_accepts_a_longer_produced_quote() -> None:
+    case = _case(claims=(_claim(_QUOTE_A, {"system": "gut"}),))
+    produced = [_produced("Some context. " + _QUOTE_A + " More context.", {"system": "gut"})]
+
+    assert score_case(case, produced)["claims"]["matched"] == 0
+    report = score_case(case, produced, match_quotes="contains")
+
+    assert report["claims"] == {"expected": 1, "matched": 1, "missed": 0, "extra": 0}
+    assert report["facets"]["system"] == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
+
+
+def test_contains_matching_accepts_a_shorter_produced_quote() -> None:
+    case = _case(claims=(_claim(_QUOTE_A + " and then some more.", {"system": "gut"}),))
+    produced = [_produced(_QUOTE_A, {"system": "gut"})]
+
+    assert score_case(case, produced, match_quotes="contains")["claims"]["matched"] == 1
+
+
+def test_contains_matching_consumes_one_produced_quote_once() -> None:
+    case = _case(claims=(_claim(_QUOTE_A, {}), _claim(_QUOTE_B, {})))
+    produced = [_produced(_QUOTE_A + " " + _QUOTE_B, {})]
+
+    report = score_case(case, produced, match_quotes="contains")
+
+    assert report["claims"] == {"expected": 2, "matched": 1, "missed": 1, "extra": 0}
+
+
+def test_an_unknown_quote_match_mode_is_refused() -> None:
+    with pytest.raises(ValidationError, match="quote match mode"):
+        score_case(_case(claims=(_claim(_QUOTE_A, {}),)), [], match_quotes="fuzzy")
+
+
+def test_sampled_gold_charges_missed_claims_but_not_invented_ones() -> None:
+    case = _case(
+        claims=(_claim(_QUOTE_A, {"system": "gut"}), _claim(_QUOTE_B, {"system": "blood"}))
+    )
+    produced = [
+        _produced(_QUOTE_A, {"system": "gut"}),
+        _produced("an invented quote", {"system": "zzz", "outcome": "yyy"}),
+    ]
+
+    report = score_case(case, produced, include_unmatched=True, include_extra=False)
+
+    assert report["claims"]["missed"] == 1
+    assert report["facets"]["system"] == {"correct": 1, "wrong": 0, "missed": 1, "extra": 0}
+    assert report["facets"]["outcome"] == {"correct": 0, "wrong": 0, "missed": 0, "extra": 0}
+
+
 def test_load_golden_refuses_bad_version(tmp_path: Path) -> None:
     path = _write_golden(tmp_path, _payload([_raw_case()], version=2))
 
