@@ -1,6 +1,6 @@
 # CONTRACT.md — публичный контракт Lise
 
-Версия контракта: **0.5.0** (совпадает с `lise.__version__`).
+Версия контракта: **0.6.0** (совпадает с `lise.__version__`).
 Версия схемы БД: **4** (`lise.kernel.SCHEMA_VERSION`).
 
 Lise — независимый open-source пакет: типизированная память исследовательского
@@ -346,6 +346,7 @@ class CorpusStore(Protocol):
     def find_entities_by_names(self, entity_type: str,
                                names: Sequence[str]) -> dict[str, str]: ...
     def names_of_entity(self, node_id: str) -> list[str]: ...
+    def all_entity_names(self) -> list[tuple[str, str, str]]: ...
     def add_hypothesis_version(self, hypothesis_id: str, *, version: int,
                                status: str, note: str | None,
                                evidence_count: int, actor: str,
@@ -405,7 +406,9 @@ class SqliteCorpusStore:
 - `find_entities_by_names(entity_type, names)` ищет по уже нормализованным
   именам и возвращает только найденные пары `name -> node_id` (имя без
   нормализации не совпадёт); `names_of_entity(node_id)` отдаёт нормализованные
-  имена узла в отсортированном порядке.
+  имена узла в отсортированном порядке; `all_entity_names()` отдаёт весь
+  индекс как `(type, name, node_id)`, отсортированный по `(type, name)` —
+  это вход детерминированного экстрактора.
 - `dedupe_key` уникален частичным индексом: повторная вставка той же
   идентичности поднимает `sqlite3.IntegrityError`, а не создаёт дубликат;
 - `resolve_paper` ищет статью по любому из переданных канонических
@@ -583,6 +586,121 @@ class CiteCheck:
   — проблема и в мягком режиме. По умолчанию проверка остаётся читаемой на
   мигрированных корпусах, где старые рёбра несут NULL-провенанс.
 
+## lise.extract
+
+```python
+EXTRACT_VERSION = 1
+MIN_MENTION_NAME_CHARS = 3
+
+@dataclass(frozen=True)
+class MentionScope:
+    session_id: str | None = None
+    topic_id: str | None = None
+    paper_id: str | None = None
+
+@dataclass(frozen=True)
+class MentionReport:
+    session_id: str | None
+    run_id: str | None
+    claims_scanned: int
+    mentions_written: int
+    mentions_existing: int
+    skipped: tuple[dict[str, str], ...]
+    ambiguous: tuple[dict[str, Any], ...]
+    mentions: tuple[dict[str, Any], ...]
+    def as_dict(self) -> dict[str, Any]: ...
+
+@dataclass(frozen=True)
+class MentionRequest:
+    claim_index: int
+    entity_index: int
+    resolve_method: str = "alias"
+    confidence: float = 1.0
+
+@dataclass(frozen=True)
+class ExtractBatch:
+    session_id: str
+    claims: tuple[Mapping[str, Any], ...]
+    entities: tuple[Mapping[str, Any], ...]
+    mentions: tuple[MentionRequest, ...]
+    topic_id: str | None = None
+    run_id: str | None = None
+    lineage: Lineage | None = None
+
+@dataclass(frozen=True)
+class BatchReport:
+    session_id: str
+    run_id: str | None
+    claims: tuple[str, ...]
+    entities: tuple[str, ...]
+    mentions: tuple[dict[str, Any], ...]
+    mentions_written: int
+    mentions_existing: int
+    def as_dict(self) -> dict[str, Any]: ...
+
+def extract_mentions(store, scope: MentionScope, *,
+                     run_id: str | None = None) -> MentionReport: ...
+def parse_extract_batch(data: object) -> ExtractBatch: ...
+def load_extract_batch(path: Path) -> ExtractBatch: ...
+def apply_extract_batch(store, batch: ExtractBatch) -> BatchReport: ...
+```
+
+Правила экстрактора:
+
+- `MentionScope` принимает не более одного из `session_id`, `topic_id`,
+  `paper_id`; пустая строка — отказ. Без области Python API сканирует весь
+  корпус, CLI требует ровно один флаг области.
+- Имена берутся из `corpus_entity_names` и уже нормализованы
+  (`normalize_entity_name`: NFKC, схлопнутые пробелы, casefold). Для матчинга
+  индексируются имена длиной не меньше `MIN_MENTION_NAME_CHARS = 3`.
+- Совпадение ограничено словом: соседний символ не должен быть буквой, цифрой
+  или `_`; в одной позиции побеждает самое длинное допустимое имя; совпадения
+  не перекрываются и идут слева направо. Регистр и пробелы цитаты нормализуются
+  тем же `normalize_entity_name`, смещения в ребро не пишутся: `justification`
+  ребра — вся цитата claim.
+- Имя, принадлежащее двум типам сущностей, — человеческий гейт: ребро не
+  пишется, имя и `candidates` попадают в `MentionReport.ambiguous`.
+- Производитель монотонен: если у пары claim/entity уже есть ребро `mentions`,
+  оно не переписывается и не версионируется, а считается в
+  `mentions_existing`. Поэтому повторный запуск с другим `run_id` не создаёт
+  версию. Явное изменение ребра остаётся за `link_mention`.
+- Claim отозванной или неизвестной статьи не получает упоминаний: он попадает
+  в `skipped` с причиной `retracted paper` / `unknown paper`, а не обрывает
+  весь прогон.
+- `extract_mentions` пишет все новые рёбра и одну итоговую запись аудита
+  `extract_mentions` в одной транзакции.
+
+Батч-контракт (версия 1) — один JSON-объект:
+
+```json
+{
+  "version": 1,
+  "session_id": "s1",
+  "topic_id": null,
+  "run_id": "run-1",
+  "lineage": {"agent": "extractor", "model": "hy4-flash", "prompt_version": "v1"},
+  "claims": [{"text": "...", "paper_id": "paper-1", "locator": "p.3",
+              "quote": "...", "quote_offsets": [0, 3], "facets": {}}],
+  "entities": [{"type": "gene", "label": "TP53", "source": "extractor"}],
+  "mentions": [{"claim": 0, "entity": 0, "resolve_method": "alias", "confidence": 1.0}]
+}
+```
+
+- `version` — ровно 1; `session_id` — непустая строка; `topic_id`, `run_id`,
+  `lineage` необязательны; `claims`, `entities`, `mentions` — списки (пустые
+  допустимы); неизвестный ключ — отказ.
+- Claim и entity валидируются через `canonical_payload`; mention ссылается на
+  них целыми индексами с нуля, `resolve_method` — из `RESOLVE_METHODS`,
+  `confidence` — число 0..1. Выход индекса за границу и повтор пары
+  `(claim, entity)` — отказ.
+- Верхнеуровневый `lineage` — значение по умолчанию; поля lineage из payload
+  побеждают поле в поле, `run_id` дописывается в lineage, рёбра и аудит.
+- Весь батч применяется одной транзакцией: claim, entity, рёбра и аудит либо
+  фиксируются вместе, либо не фиксируются вовсе.
+- Батч тоже монотонен: существующее ребро `mentions` не версионируется, а
+  считается в `mentions_existing`. Повтор с тем же содержимым и другим
+  `run_id` не создаёт дубликатов claim/entity и новых версий рёбер.
+
 ## lise.topics
 
 ```python
@@ -619,11 +737,14 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 ## lise.cli
 
 Команда `lise` (entry point `lise.cli:main`): `init`, `topics`, `list`,
-`show`, `bibtex`, `audit`, `check`, `ingest`, `refresh`, `cache`, `sources`.
+`show`, `bibtex`, `audit`, `check`, `extract`, `mentions`, `ingest`,
+`refresh`, `cache`, `sources`.
 У всех, кроме `sources`, обязателен `--db`; у `cache` допустим `--cache` вместо
 `--db`. Читают БД `topics`, `list`, `show`, `bibtex`, `audit`, `check`;
-пишут — `init` (схема), `ingest` (сеть + корпус), `refresh` (сеть + корпус),
-`cache` (своя база кэша). Ни одна команда не придумывает цитаты.
+пишут — `init` (схема), `extract` (батч claim/entity/mention), `mentions`
+(детерминированные рёбра `mentions`), `ingest` (сеть + корпус), `refresh`
+(сеть + корпус), `cache` (своя база кэша). Ни одна команда не придумывает
+цитаты.
 
 `list` принимает `--topic`, `--session`, `--kind`, `--limit`, `--published-before`
 и один из `--offset`/`--before-id`: вторым флагом листают по курсору, не
@@ -644,8 +765,12 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 `--artifacts`, `--mailto`, `--json`.
 `cache` принимает `--cache`/`--db`, `--purge-expired`, `--json`.
 `sources` печатает реестр адаптеров и политики хостов, `--json` — машиночитаемо.
+`extract` принимает `--input PATH` с JSON-батчем версии 1, печатает
+`BatchReport` как JSON и возвращает 1 при любой ошибке чтения или валидации.
+`mentions` требует ровно один из `--session`/`--topic`/`--paper`, принимает
+необязательный `--run-id` и печатает `MentionReport` как JSON.
 
-Версия пакета: `lise.__version__ == "0.5.0"`. Runtime-зависимостей нет.
+Версия пакета: `lise.__version__ == "0.6.0"`. Runtime-зависимостей нет.
 
 ## lise.ingest — детерминированный ввод (L0)
 
@@ -1033,6 +1158,18 @@ def parse_jats_full_text(raw: bytes) -> ParsedFullText
 24. `valid_from`/`valid_to` намеренно отсутствуют в схеме v4: гранулярность
     (дата публикации, срок действия утверждения или время инжеста) ещё не
     выбрана; колонки появятся отдельным решением в v5.
+25. Производитель графа монотонен: существующее ребро `mentions` не
+    переписывается и не версионируется ни `extract_mentions`, ни
+    `apply_extract_batch`; повторный прогон считает его в
+    `mentions_existing`, а явное изменение ребра остаётся за `link_mention`.
+26. Имя, принадлежащее двум типам сущностей, — человеческий гейт: экстрактор
+    не выбирает тип эвристикой, а пишет имя и кандидатов в отчёт.
+27. Матчинг детерминирован: нормализация имени, границы слова (буква, цифра
+    или `_`), самое длинное допустимое имя в позиции, без перекрытий; имена
+    короче 3 символов не матчатся.
+28. Батч экстрактора — одна транзакция: claim, entity, рёбра и аудит либо
+    фиксируются вместе, либо не фиксируются вовсе; неизвестный ключ,
+    версия не 1, выход индекса за границу или повтор пары — отказ.
 
 Каждое правило — отказ операции, а не предупреждение; исключение
 недопустимо без явного изменения контракта.
