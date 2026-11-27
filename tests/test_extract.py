@@ -214,6 +214,25 @@ def _batch_payload(paper_id: str, **overrides: Any) -> dict[str, Any]:
     return payload
 
 
+def test_extract_batch_as_dict_round_trips() -> None:
+    payload = _batch_payload(
+        "paper-1",
+        topic_id="t1",
+        lineage={"agent": "extractor", "model": "m", "prompt_version": "", "tool": "t"},
+        mentions=[{"claim": 0, "entity": 0, "resolve_method": "label", "confidence": 0.75}],
+    )
+    batch = parse_extract_batch(payload)
+
+    data = batch.as_dict()
+
+    assert data["version"] == 1
+    assert data["lineage"] == {"agent": "extractor", "model": "m", "tool": "t"}
+    assert data["mentions"] == [
+        {"claim": 0, "entity": 0, "resolve_method": "label", "confidence": 0.75}
+    ]
+    assert parse_extract_batch(data) == batch
+
+
 def test_apply_extract_batch_creates_claims_entities_and_mentions(kernel: SqliteKernel) -> None:
     paper_id = attach_paper(kernel, _paper(), session_id="s1")
     batch = parse_extract_batch(_batch_payload(paper_id))

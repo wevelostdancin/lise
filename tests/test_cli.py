@@ -427,6 +427,77 @@ def test_extract_claims_cli_writes_a_manifest_before_the_claims(
     assert run["prompt_version"] == report["prompt_version"]
 
 
+def test_extract_claims_out_writes_a_loadable_batch(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from lise.extract import apply_extract_batch, load_extract_batch
+
+    db = tmp_path / "cli.db"
+    artifacts_dir = tmp_path / "artifacts"
+    out = tmp_path / "batch.json"
+    text = "ROCK inhibition raised phagocytosis in RPE cells."
+    quote = "ROCK inhibition raised phagocytosis"
+    with SqliteKernel(db) as kernel:
+        paper_id = attach_paper(
+            kernel,
+            _paper(),
+            session_id="s1",
+            artifact_store=FileArtifactStore(artifacts_dir),
+            artifact_text=text,
+        )
+
+    class FakeClient:
+        def complete(self, prompt: object) -> RawExtraction:
+            return RawExtraction(
+                raw_json=json.dumps(
+                    {
+                        "claims": [
+                            {"text": "ROCK raises phagocytosis", "quote": quote, "locator": "p. 1"}
+                        ]
+                    }
+                ),
+                model="fake-model",
+                prompt_tokens=13,
+                completion_tokens=7,
+                response_sha256="response-digest",
+            )
+
+    monkeypatch.setattr("lise.cli._build_llm_client", lambda args, cache: FakeClient())
+
+    code = main(
+        [
+            "extract-claims",
+            "--db",
+            str(db),
+            "--paper",
+            paper_id,
+            "--session",
+            "s1",
+            "--run-id",
+            "run-cli-out",
+            "--model",
+            "fake-model",
+            "--artifacts",
+            str(artifacts_dir),
+            "--cache",
+            str(tmp_path / "llm-cache.db"),
+            "--out",
+            str(out),
+        ]
+    )
+
+    assert code == 0
+    assert json.loads(capsys.readouterr().out)["run_id"] == "run-cli-out"
+    batch = load_extract_batch(out)
+    assert len(batch.claims) == 1
+    assert out.read_text(encoding="utf-8") == json.dumps(
+        batch.as_dict(), ensure_ascii=False, indent=2, sort_keys=True
+    )
+    with SqliteKernel(db) as replay:
+        report = apply_extract_batch(replay, batch, artifact_store=FileArtifactStore(artifacts_dir))
+    assert len(report.claims) == 1
+
+
 def test_extract_claims_config_reads_the_environment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

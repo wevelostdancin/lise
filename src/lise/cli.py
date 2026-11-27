@@ -339,8 +339,13 @@ def _cmd_extract_claims(args: argparse.Namespace) -> int:
                     "response_sha256": raw.response_sha256,
                 },
             )
+            if args.out is not None:
+                args.out.write_text(
+                    json.dumps(batch.as_dict(), ensure_ascii=False, indent=2, sort_keys=True),
+                    encoding="utf-8",
+                )
             report = apply_extract_batch(kernel, batch, artifact_store=artifacts)
-    except (TransportError, ValueError) as exc:
+    except (TransportError, ValueError, OSError) as exc:
         # ValidationError and a bad LlmConfig are both ValueErrors.
         print(f"extract-claims: {exc}", file=sys.stderr)
         return 1
@@ -698,6 +703,7 @@ def build_parser() -> argparse.ArgumentParser:
     extract_claims.add_argument("--topic")
     extract_claims.add_argument("--run-id")
     extract_claims.add_argument("--artifacts", type=Path)
+    extract_claims.add_argument("--out", type=Path)
     extract_claims.add_argument("--cache", type=Path)
     extract_claims.add_argument("--model")
     extract_claims.add_argument("--base-url")

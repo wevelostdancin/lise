@@ -347,6 +347,28 @@ class ExtractBatch:
     run_id: str | None = None
     lineage: Lineage | None = None
 
+    def as_dict(self) -> dict[str, Any]:
+        """The version-1 wire shape, accepted unchanged by parse_extract_batch."""
+        lineage = asdict(self.lineage) if self.lineage is not None else {}
+        return {
+            "version": EXTRACT_VERSION,
+            "session_id": self.session_id,
+            "topic_id": self.topic_id,
+            "run_id": self.run_id,
+            "lineage": {key: value for key, value in lineage.items() if value} or None,
+            "claims": [dict(claim) for claim in self.claims],
+            "entities": [dict(entity) for entity in self.entities],
+            "mentions": [
+                {
+                    "claim": mention.claim_index,
+                    "entity": mention.entity_index,
+                    "resolve_method": mention.resolve_method,
+                    "confidence": mention.confidence,
+                }
+                for mention in self.mentions
+            ],
+        }
+
 
 @dataclass(frozen=True)
 class BatchReport:
