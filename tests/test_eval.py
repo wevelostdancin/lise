@@ -263,6 +263,37 @@ def test_temporal_holdout_of_an_empty_scope_has_zero_leakage(kernel: SqliteKerne
     assert report["leakage"] == {"numerator": 0, "denominator": 0, "rate": 0.0}
 
 
+def test_temporal_holdout_leakage_counts_claims_not_papers(kernel: SqliteKernel) -> None:
+    post, _ = _attach_paper(kernel, "Post", published_at="2024-06-01")
+    undated, _ = _attach_paper(kernel, "Undated")
+    claims = [
+        SqliteCorpusStore(kernel).get(_attach_claim(kernel, paper_id))
+        for paper_id in (post, post, undated)
+    ]
+
+    report = temporal_holdout(kernel, claims, cutoff="2024-01-01")
+
+    assert report["claims"] == {"pre_cutoff": 0, "post_cutoff": 2, "undated": 1}
+    assert report["papers"] == {"pre_cutoff": 0, "post_cutoff": 1, "undated": 1}
+    assert report["leakage"] == {"numerator": 2, "denominator": 3, "rate": 0.6667}
+
+
+def test_temporal_holdout_leakage_denominator_includes_pre_and_undated_claims(
+    kernel: SqliteKernel,
+) -> None:
+    post, _ = _attach_paper(kernel, "Post", published_at="2024-06-01")
+    pre, _ = _attach_paper(kernel, "Pre", published_at="2023-06-01")
+    undated, _ = _attach_paper(kernel, "Undated")
+    claims = [
+        SqliteCorpusStore(kernel).get(_attach_claim(kernel, paper_id))
+        for paper_id in (post, post, pre, undated)
+    ]
+
+    report = temporal_holdout(kernel, claims, cutoff="2024-01-01")
+
+    assert report["leakage"] == {"numerator": 2, "denominator": 4, "rate": 0.5}
+
+
 # --- the arena: two runs over the same golden set ---
 
 

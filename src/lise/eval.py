@@ -162,8 +162,10 @@ def temporal_holdout(
 ) -> dict[str, Any]:
     """Split claims and their papers by publication day, exposing the leakage.
 
-    The cutoff is inclusive on the post side: a paper published on the cutoff
-    day is post-cutoff. A paper with no usable publication day is undated, never
+    Leakage is the share of the passed claims whose paper was published on or
+    after the cutoff, so one late paper cited twice leaks twice. The cutoff is
+    inclusive on the post side: a paper published on the cutoff day is
+    post-cutoff. A paper with no usable publication day is undated, never
     silently placed before the cutoff.
     """
     if not isinstance(cutoff, str) or len(cutoff) != 10:
@@ -198,7 +200,7 @@ def temporal_holdout(
         "cutoff": cutoff,
         "claims": claim_counts,
         "papers": paper_counts,
-        "leakage": _rate(paper_counts["post_cutoff"], len(papers)),
+        "leakage": _rate(claim_counts["post_cutoff"], len(claims)),
     }
 
 
