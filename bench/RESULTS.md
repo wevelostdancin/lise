@@ -191,6 +191,32 @@ CLI, взаимоисключающе с `--offset`. Неизвестный id �
 Выигрыш в основном не в миллисекундах на фейковой сети, а в числе запросов:
 при pacing 0.05 s на Crossref это разница между ≥25 s и ≥5 s на 500 статей.
 
+## Schema v3: append-only рёбра и published_before (сделано)
+
+`corpus_links` пересобран как append-only таблица: первичный ключ
+`(src_id, dst_id, rel, version)` плюс `run_id`, старые рёбра становятся версией 1;
+триггеры запрещают `UPDATE`, `DELETE` и дубль версии. `link()` пишет новую
+версию только при изменении состояния (confidence, reviewer, run), `links_of` и
+`links_to` отдают последнюю версию каждого ребра, `link_versions` — всю историю.
+`corpus_entities.published_at` добавлен, заполнен из payload и покрыт фильтром
+`published_before` в `page`/`count`/`search`.
+
+| Замер, 50k статей | Значение |
+|---|---:|
+| `links_of`, 50 версий рёбер | 0.13 ms |
+| `count(papers, published_before 2023)`, индекс | **0.60 ms** |
+| то же без индекса | 28 ms |
+| `page(50, published_before 2023)`, NOT INDEXED | **0.68 ms** |
+| то же без хинта (индекс и сортировка всех совпадений) | 28.7 ms |
+| бэкфилл `published_at`, 50k строк (proto) | ~80 ms |
+
+Индекс взят `(kind, published_at)`, а не `(published_at)`: последний оставляет
+`count` с фильтром по `kind` на 5–28 ms, потому что `kind` не входит в покрытие.
+`page` при дате идёт по rowid с `NOT INDEXED`: планировщик иначе сортирует все
+совпавшие строки, чтобы ответить `ORDER BY rowid DESC LIMIT`.
+
+Сырые сэмплы — [results-v3.json](results-v3.json).
+
 ## Параллелизм и запись
 
 | Режим | µs/op | ускорение |
@@ -258,8 +284,9 @@ paths + bisect, кэш текста в citecheck, батч-запись кэша
 
 **P2 — только по измеренному триггеру:**
 
-- schema v3: covering (topic_id, kind) / (session_id, kind), переписать
-  _TOPIC_SCOPE и by_topic, проверить 50k; иначе индекс не добавлять.
+- schema v3 — сделано для рёбер и даты (см. раздел выше); осталось
+  covering (topic_id, kind) / (session_id, kind) вместе с переписанным
+  _TOPIC_SCOPE и by_topic, с повторным замером на 50k.
 - FTS plan для match-all (rank-подзапрос / UNINDEXED kind).
 - Кэш нормализованных артефактов в attach_claim только если артефакты
   вырастут до сотен KiB и профиль покажет чтение/хеш >20% времени.

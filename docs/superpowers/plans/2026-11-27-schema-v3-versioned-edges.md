@@ -266,3 +266,17 @@ git commit -m "docs(bench): measure versioned links and published_before"
 - `ON DELETE CASCADE` for `paper_identifiers`: there is no delete API yet; the v3 rebuild keeps the current foreign key and the cascade comes with deletion.
 - Covering `(topic_id, kind)` index and the `_TOPIC_SCOPE` rewrite: measured separately (P1.5); adding the index without the rewrite regresses `by_topic`.
 - Edge `justification` and entity nodes: L2 proper, next increment.
+
+## Outcome (after implementation)
+
+The measured decisions changed two details from the plan:
+
+- the index is `(kind, published_at)`, not `(published_at)`: a count filtered by
+  kind needs both columns in the covering index (5-28 ms vs 0.60 ms);
+- `page` with `published_before` uses `NOT INDEXED`: otherwise the planner scans
+  the date index and sorts every matching row (28.7 ms vs 0.68 ms), because the
+  page is ordered by `rowid`, which no date index provides.
+
+The three triggers from the migration review landed as recommended (no UPDATE,
+no DELETE, no duplicate version), and the `published_at` backfill treats empty and
+malformed dates as NULL so they never compare as "before everything".

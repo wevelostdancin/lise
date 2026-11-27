@@ -492,9 +492,33 @@ def scenario_read_paths(tmp: Path, quick: bool) -> list[Result]:
         corpus = SqliteCorpusStore(store)
         ids = [row.id for row in corpus.page(kind="paper", limit=100, offset=0)]
         corpus.search("study", limit=20)  # warm FTS
+        hypothesis = create_hypothesis(store, "Bench hypothesis", session_id="bench")
+        claims = [
+            attach_claim(store, make_claim(ids[0], make_text(200, index), 0), session_id="bench")
+            for index in range(50)
+        ]
+        for claim in claims:
+            add_evidence(store, hypothesis, claim, relation="supports", session_id="bench")
 
         results.append(
             measure("read", "page(50, offset 0)", lambda: corpus.page(limit=50, offset=0))
+        )
+        results.append(
+            measure("read", "links_of (50 versioned links)", lambda: corpus.links_of(hypothesis))
+        )
+        results.append(
+            measure(
+                "read",
+                "count(papers, published_before 2023)",
+                lambda: corpus.count(kind="paper", published_before="2023-01-01"),
+            )
+        )
+        results.append(
+            measure(
+                "read",
+                "page(50, published_before 2023)",
+                lambda: corpus.page(kind="paper", limit=50, published_before="2023-01-01"),
+            )
         )
         page_sql = (
             "SELECT e.id FROM corpus_entities AS e ORDER BY e.rowid DESC LIMIT 50 OFFSET "
