@@ -354,11 +354,14 @@ def identity_key(kind: str, payload: Mapping[str, Any]) -> str | None:
             return f"claim:{token}:{_claim_fingerprint(text)}"
     if kind == "entity":
         curie = payload.get("curie")
-        if isinstance(curie, str) and curie.strip():
-            entity_type = payload.get("type")
-            if isinstance(entity_type, str):
-                entity_type = entity_type.strip().casefold()
-            return f"entity:{entity_type}:{normalize_curie(curie)}"
+        entity_type = payload.get("type")
+        if (
+            isinstance(curie, str)
+            and curie.strip()
+            and isinstance(entity_type, str)
+            and entity_type.strip()
+        ):
+            return f"entity:{entity_type.strip().casefold()}:{normalize_curie(curie)}"
     return None
 
 
@@ -743,7 +746,9 @@ def _validate_entity(body: dict[str, Any]) -> dict[str, Any]:
         seen.add(name)
         clean_aliases.append(raw)
     source = _text(body.get("source"), "source", limit=MAX_ENTITY_SOURCE_CHARS)
-    license_value = body.get("license") or ""
+    license_value = body.get("license")
+    if license_value is None:
+        license_value = ""
     if not isinstance(license_value, str):
         raise ValidationError("license must be a string")
     if len(license_value) > 200:

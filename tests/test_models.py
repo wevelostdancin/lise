@@ -381,3 +381,12 @@ def test_entity_identity_casefolds_the_type() -> None:
     assert identity_key("entity", {"type": "GENE", "curie": "hgnc:11998"}) == (
         "entity:gene:HGNC:11998"
     )
+
+
+def test_entity_identity_needs_a_string_type() -> None:
+    assert identity_key("entity", {"type": 7, "curie": "HGNC:1"}) is None
+
+
+def test_entity_license_must_be_a_string() -> None:
+    with pytest.raises(ValidationError, match="license"):
+        canonical_payload("entity", {"type": "gene", "label": "X", "license": 0})
