@@ -179,6 +179,20 @@ lise refresh --db research.db --session s1 --max-age-days 7
 lise sources
 ```
 
+Статья без DOI/PMID (синтетический кейс, препринт, ручная выгрузка) входит в
+корпус локальным текстом: сеть не нужна, но метаданные и идентификатор называет
+вызывающий, а текст становится артефактом, по которому потом проверяются цитаты.
+
+```bash
+lise ingest --db research.db --session s1 --file paper.txt \
+  --id local:my-case --title "Synthetic case" --author "Gemini 4 Argon" --year 2024
+```
+
+`local:<slug>` — честная ручная идентичность, а не замаскированный DOI:
+дедупликация идёт по slug'у, повторный импорт того же slug'а с другим текстом
+отказывает (текст не подменяется молча), а проверка отзыва для такой статьи не
+выполняется — она остаётся `unchecked`, а не «чистой».
+
 Из Python:
 
 ```python
@@ -220,6 +234,9 @@ lise audit --db research.db --limit 20
 lise check --db research.db <hypothesis-id>      # JSON-отчёт citecheck, код 0/1
 lise check --db research.db --artifacts ./artifacts <hypothesis-id>   # + сверка цитат по тексту
 lise score-facets --golden bench/golden/facets.json --case rat-rock-phagocytosis --batch batch.json  # без БД и сети
+lise score-facets --golden bench/golden/facets.json --case rat-rock-phagocytosis --batch batch.json --coverage  # + штраф за непроизведённые claim'ы
+lise eval corpus --db research.db --session s1 --cutoff 2024-01-01  # JSON: цитаты, отзывы, утечка
+lise eval arena --golden bench/golden/facets.json --a runs/model-a --b runs/model-b  # JSON: попарное сравнение
 lise extract --db research.db --input batch.json          # claims+entities+mentions одной транзакцией
 lise extract --db research.db --input batch.json --artifacts ./artifacts  # + сверка цитат по тексту
 lise mentions --db research.db --session s1              # детерминированные рёбра mentions
@@ -230,11 +247,32 @@ lise cache --db research.db --purge-expired                              # кэ�
 lise sources                                                             # источники и политики
 ```
 
-У всех команд, кроме `sources` и `score-facets`, обязателен `--db`. Читают БД `topics`, `list`,
-`show`, `bibtex`, `audit`, `check`; пишут `init` (схема), `extract` (батч
-claim/entity/mention), `mentions` (детерминированные рёбра), `ingest` и
-`refresh` (сеть + корпус), `cache` (своя база кэша). Ни одна команда не
-выдумывает цитаты.
+У всех команд, кроме `sources`, `score-facets` и `eval arena`, обязателен `--db`.
+Читают БД `topics`, `list`, `show`, `bibtex`, `audit`, `check`, `eval corpus`; пишут
+`init` (схема), `extract` (батч claim/entity/mention), `mentions`
+(детерминированные рёбра), `ingest` и `refresh` (сеть + корпус), `cache`
+(своя база кэша). Ни одна команда не выдумывает цитаты.
+
+## Оценка качества (L5)
+
+Три слоя, все детерминированные и без сети:
+
+1. `lise score-facets` — извлечение фасетов против golden set: precision/recall/F1
+   по каждому из шести фасетов. `--coverage` добавляет штраф за claim'ы, которые
+   модель не произвела, и за фасеты выдуманных claim'ов; без него измеряются
+   только claim'ы, которые произвели обе стороны.
+2. `lise eval corpus` — качество уже собранного корпуса: `citation_fidelity`
+   (каждая цитата проходит тот же вердикт, что `lise check`), доля ответов без
+   отозванных источников (с честным `unchecked` вместо «чисто») и temporal
+   leakage по `--cutoff`.
+3. `lise eval arena` — попарное сравнение прогонов на golden set: micro-F1 по
+   фасетам, победы по кейсам, `delta`. Арена считается в coverage-режиме, поэтому
+   прогон, вернувший один идеальный claim из двадцати, не выигрывает.
+
+Честные границы: калибровка (ECE/Brier) не измеряется — у `Claim` нет поля
+уверенности, и добавлять его ради метрики значит менять контракт; golden set
+(`bench/golden/facets.json`) размечен моделью, это регрессионная база и эталон
+формата, а не человеческая истина.
 
 ## Производительность
 
