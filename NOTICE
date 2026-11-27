@@ -1,11 +1,14 @@
-Atlas
-Copyright 2026 the Atlas contributors
+Lise
+Copyright 2026 the Lise contributors
 
-This product includes software developed as part of Loom
-(https://github.com/wevelostdancin/loom), licensed under the Apache License 2.0.
+Lise is an independent project. It is not affiliated with, endorsed by, or
+part of Loom.
+
+This product includes software originally developed as part of the Loom
+Explore ecosystem (https://github.com/wevelostdancin/loom), licensed under
+the Apache License 2.0. The corpus entity model, provenance rules, storage
+layer, topic threads and promotion workflow in this repository are derived
+from that Apache-2.0 code.
 
 Loom's agent core is based on Biomni (https://github.com/snap-stanford/biomni),
 Copyright the Biomni authors, licensed under the Apache License 2.0.
-
-The corpus entity model, provenance rules, storage layer, topic threads and promotion
-workflow in this repository are derived from Loom's loom/corpus package.

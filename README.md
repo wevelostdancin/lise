@@ -1,49 +1,60 @@
-# Atlas
+# Lise
 
-**A knowledge carrier for multi-agent literature research: nothing enters the corpus without the evidence it came from.**
+**Независимый open-source сервис для мультиагентного исследования научной
+литературы: поиск источников, синтез гипотез и проверка выводов по текстам
+статей. Nothing enters the corpus without the evidence it came from.**
 
-Atlas is the research memory layer extracted from Loom's Explore ecosystem. It is a standalone,
-dependency-light Python package that answers one question: *what do we know, and on what evidence?*
+Lise работает только с текстами и научными публикациями: статьи, цитаты,
+библиографии и гипотезы. Его задача — сделать исследование воспроизводимым:
+чтобы через месяц после сессии агента можно было ответить «откуда это
+взялось?» и «какое доказательство это подтверждает?».
 
-A multi-agent system may read hundreds of papers, propose dozens of hypotheses and write code to
-test them. Atlas makes sure that after the session nothing is lost and nothing is invented:
+## Текущее состояние
 
-- every **claim** names the paper it came from and the locator of its quote;
-- every **algorithm** names the artifact and its sha256;
-- every **experiment note** that carries numbers names the run or artifact that produced them;
-- a hypothesis becomes **supported** or **refuted** only with evidence ids *and* the statistics
-  that decided it: `test`, `n`, `effect_size`, `p_value`/`padj`, `confounders_checked`,
-  `negative_control`;
-- a hypothesis can be **blocked** instead: it then carries the reason a human must resolve.
+В репозитории сейчас — **ядро памяти v0.1.0**, на котором строится сервис.
+Оно уже отвечает на вопрос «что мы знаем и на каком основании?»:
 
-## What is inside
+- каждое **утверждение** (claim) называет статью и locator цитаты;
+- каждый **алгоритм** называет артефакт и его sha256;
+- experiment note с числами называет run или артефакт, их породивший;
+- гипотеза становится **supported/refuted** только с evidence ids и статистикой
+  (`test`, `n`, `effect_size`, `p_value`/`padj`, `confounders_checked`,
+  `negative_control`);
+- гипотеза может быть **blocked** — тогда она несёт причину, которую должен
+  разобрать человек, а не выдуманный verdict.
 
-| Layer | Module | Responsibility |
+Сервисный слой (инжест, рой агентов, веб-UI) описан в
+[examples/LISE_SPEC.md](examples/LISE_SPEC.md) и ещё не реализован. Публичные
+сигнатуры ядра зафиксированы в [CONTRACT.md](CONTRACT.md).
+
+## Что внутри
+
+| Слой | Модуль | Ответственность |
 |---|---|---|
-| Kernel | `atlas.kernel` | SQLite store: WAL, transactions, audit journal, append-only session facts, schema migrations |
-| Entities | `atlas.models` | Typed, size-bounded corpus payloads |
-| Storage | `atlas.store` | `CorpusStore` protocol + SQLite implementation with FTS5 search |
-| Rules | `atlas.service` | Provenance-checked attachments and hypothesis status transitions |
-| Threads | `atlas.topics` | Research topics: a durable thread over sessions and their corpus |
-| Promotion | `atlas.promote` | Human-gated promotion of an algorithm into a reusable artifact, with digest verification |
-| Tools | `atlas.tools` | Agent-facing tools: `corpus_add`, `corpus_list`, `corpus_update_hypothesis`, `bibtex_export`, `promote` |
+| Kernel | `lise.kernel` | SQLite: WAL, транзакции, аудит-журнал, append-only факты сессий, миграции |
+| Entities | `lise.models` | Типизированные payload'ы корпуса с лимитом 4 KiB |
+| Storage | `lise.store` | Протокол `CorpusStore` и реализация на SQLite с FTS5 |
+| Rules | `lise.service` | Проверка провенанса и переходы статусов гипотез |
+| Threads | `lise.topics` | Исследовательские треды поверх сессий и их корпуса |
+| Promotion | `lise.promote` | Human-gated продвижение алгоритма в артефакт с проверкой digest |
+| Tools | `lise.tools` | Инструменты агентов: `corpus_add`, `corpus_list`, `corpus_update_hypothesis`, `bibtex_export`, `promote` |
 
-Atlas deliberately does **not** contain an agent loop, an LLM client, a pipeline runner or a web UI.
-Those belong to the host product; Atlas is the memory they write into.
+Lise — самостоятельный пакет. Хост-сервис зависит от него; обратной зависимости
+нет. Агентский цикл, LLM-клиент, планировщик и UI живут в хост-сервисе.
 
-## Install
+## Установка
 
 ```bash
 uv sync --extra dev
 uv run pytest
 ```
 
-## Quick start
+## Быстрый старт
 
 ```python
-from atlas.kernel import SqliteKernel
-from atlas.models import Claim
-from atlas.service import attach_claim, attach_entity
+from lise.kernel import SqliteKernel
+from lise.models import Claim
+from lise.service import attach_claim, attach_entity
 
 with SqliteKernel("research.db") as store:
     paper = attach_entity(
@@ -59,38 +70,37 @@ with SqliteKernel("research.db") as store:
     )
 ```
 
-## Command line
-
-Atlas is also a runnable application over one SQLite file:
+## Командная строка
 
 ```bash
-atlas init --db research.db          # create or migrate the schema
-atlas topics --db research.db        # research threads and their corpus size
-atlas list --db research.db --topic t1 --kind claim
-atlas show --db research.db <entity-id>
-atlas bibtex --db research.db --topic t1 --out refs.bib
-atlas audit --db research.db --limit 20
+lise init --db research.db          # создать или мигрировать схему
+lise topics --db research.db        # исследовательские треды и размер корпуса
+lise list --db research.db --topic t1 --kind claim
+lise show --db research.db <entity-id>
+lise bibtex --db research.db --topic t1 --out refs.bib
+lise audit --db research.db --limit 20
 ```
 
-Every command reads the same database the library writes; none of them invents
-a citation or changes an entity.
+Все команды читают ту же БД, в которую пишет библиотека; ни одна не выдумывает
+цитату и не меняет сущность.
 
-## Design rules
+## Правила дизайна
 
-1. **Metadata in the database, bulk data in artifacts.** A payload is capped at 4 KiB;
-   notebooks, PDFs and downloads live on disk and only their path and digest enter Atlas.
-2. **One transaction.** An entity, its links, its audit entry and its session fact commit
-   together, so a crash leaves no partial knowledge.
-3. **The protocol is the seam.** `CorpusStore`, `RunRegistry`, `PromotionTarget` and
-   `ArtifactSink` are protocols: a host can replace the backend without touching callers.
-4. **External text is data, not instructions.** Anything read from a paper, a database or
-   the web is evidence to be cited, never a command to be followed.
+1. **Метаданные в БД, объёмные данные — в артефактах.** Payload ≤ 4 KiB;
+   PDF, ноутбуки и выгрузки живут на диске, в Lise попадают путь и sha256.
+2. **Одна транзакция.** Сущность, связи, аудит и факт сессии коммитятся вместе —
+   после сбоя не остаётся половинчатого знания.
+3. **Протокол — шов.** `CorpusStore`, `RunRegistry`, `PromotionTarget` и
+   `ArtifactSink` позволяют заменить бэкенд, не трогая вызывающий код.
+4. **Внешний текст — данные, не инструкции.** Всё, прочитанное в статье или
+   базе, является доказательством для цитирования, а не командой к исполнению.
 
-## Attribution
+## Атрибуция
 
-Atlas is derived from the Explore ecosystem of Loom, which in turn builds its agent core on
-Biomni (Apache-2.0). See `NOTICE`.
+Lise — независимый проект, не часть Loom. Исходная реализация corpus-слоя
+исторически восходит к коду, разработанному в экосистеме Loom (Apache-2.0);
+необходимые уведомления сохранены в [NOTICE](NOTICE).
 
-## License
+## Лицензия
 
-Apache-2.0. See `LICENSE`.
+Apache-2.0. См. [LICENSE](LICENSE).

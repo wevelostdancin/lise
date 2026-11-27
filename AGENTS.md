@@ -1,7 +1,9 @@
-# AGENTS.md — atlas
+# AGENTS.md — lise
 
-Provenance-checked research corpus library (typed entities, hypothesis rules, promotion).
-Python 3.11+, uv, no runtime services.
+Независимый open-source проект: ядро мультиагентного сервиса исследования
+научной литературы (только тексты и статьи) — provenance-checked corpus
+(typed entities, hypothesis rules, promotion). Python 3.11+, uv; сервисный
+слой пока не реализован.
 
 ## Окружение
 
@@ -22,7 +24,7 @@ uv run pytest tests/ -q
 
 - **Контракт важнее вкуса**: публичные сигнатуры описаны в `CONTRACT.md`; менять их —
   отдельное решение, а не побочный эффект правки.
-- **Никаких импортов из loom.** Atlas самостоятельный пакет; хост зависит от atlas, не наоборот.
+- **Никаких импортов из loom.** Lise самостоятельный пакет; хост зависит от lise, не наоборот.
 - **Правила провенанса не ослаблять.** Claim без paper+locator, algorithm без sha256,
   experiment_note с числами без run/artifact, supported-гипотеза без статистики —
   всё это отказ, а не предупреждение. Тест на каждое правило обязателен.
