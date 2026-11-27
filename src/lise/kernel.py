@@ -124,12 +124,12 @@ def _backfill_v2(conn: sqlite3.Connection) -> None:
         payload = json.loads(row["payload"])
         key = identity_key(row["kind"], payload)
         if key is not None:
-            try:
+            # A pre-v2 database may already hold duplicates: the first row keeps
+            # the key, the rest stay unkeyed until a human merges them.
+            with contextlib.suppress(sqlite3.IntegrityError):
                 conn.execute(
                     "UPDATE corpus_entities SET dedupe_key = ? WHERE id = ?", (key, row["id"])
                 )
-            except sqlite3.IntegrityError:
-                continue
         if row["kind"] == "paper":
             for scheme, value in canonical_identifiers(payload).items():
                 conn.execute(

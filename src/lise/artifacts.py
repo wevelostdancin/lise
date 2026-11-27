@@ -15,6 +15,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
+_HEX = frozenset("0123456789abcdef")
+
 __all__ = [
     "ArtifactRef",
     "ArtifactStore",
@@ -121,6 +123,8 @@ class FileArtifactStore:
         return self._root
 
     def _path(self, sha256: str) -> Path:
+        if len(sha256) != 64 or any(char not in _HEX for char in sha256):
+            raise LookupError(f"{sha256!r} is not a sha256 digest")
         return self._root / sha256[:2] / f"{sha256}.txt"
 
     def put(self, text: str) -> ArtifactRef:
@@ -147,4 +151,7 @@ class FileArtifactStore:
             raise LookupError(f"artifact {sha256} is not in {self._root}") from None
 
     def has(self, sha256: str) -> bool:
-        return self._path(sha256).exists()
+        try:
+            return self._path(sha256).exists()
+        except LookupError:
+            return False

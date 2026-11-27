@@ -77,6 +77,13 @@ def test_file_store_layout_is_two_level(tmp_path: Path) -> None:
     assert not list(tmp_path.glob("*.tmp"))
 
 
+def test_file_store_refuses_a_key_that_is_not_a_digest(tmp_path: Path) -> None:
+    store = FileArtifactStore(tmp_path)
+    with pytest.raises(LookupError, match="not a sha256 digest"):
+        store.get("../../etc/passwd")
+    assert store.has("../..") is False
+
+
 def test_memory_store_round_trip() -> None:
     store = InMemoryArtifactStore()
     reference = store.put("text")
