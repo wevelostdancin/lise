@@ -9,6 +9,13 @@ content-addressed artifact plus an append-only audit row.
 
 The watcher is also the only writer of the paper's retraction fields: a source
 flag during ingest is a hint, not a check.
+
+Checks run in two phases. Batched sources answer about the whole set at once and
+run first; the deferred, one-request-per-identifier sources (Crossref resolves a
+single DOI per request) are asked only about the papers the batch could not
+clear. A clean batched answer is final, so it costs no per-DOI request; a gap, a
+failure or a positive signal still gets a second opinion, and only the sources
+actually consulted are recorded in ``sources_checked``.
 """
 
 from __future__ import annotations
@@ -26,6 +33,7 @@ from lise.models import canonical_identifiers
 
 __all__ = [
     "DEFAULT_RETRACTION_SOURCES",
+    "DEFERRED_SOURCES",
     "RetractionReport",
     "RetractionSignal",
     "RetractionVerdict",
@@ -35,6 +43,10 @@ __all__ = [
 #: Sources consulted by default, in priority order. A source that does not know
 #: an identifier answers "not found", which is a gap, not a clean bill.
 DEFAULT_RETRACTION_SOURCES: tuple[str, ...] = ("openalex", "crossref", "pubmed", "europepmc")
+
+#: Sources that cost one request per identifier: they are deferred to a second
+#: phase and asked only about the papers the batched sources could not clear.
+DEFERRED_SOURCES: tuple[str, ...] = ("crossref",)
 
 #: How long a check stays fresh before a recheck is due.
 DEFAULT_MAX_AGE = 7 * 24 * 3600
@@ -158,22 +170,45 @@ class RetractionWatcher:
     def check_many(
         self, identifiers: Sequence[Mapping[str, str]], *, now: datetime | None = None
     ) -> list[RetractionVerdict]:
-        """Check several papers, batching each source once across all of them."""
+        """Check several papers, batching each source once across all of them.
+
+        Batched sources run first; the deferred ones are asked only about the
+        papers the batch could not clear, so a clean answer costs no per-identifier
+        request while a gap still gets a second opinion.
+        """
         moment = now or _now()
         per_paper = [_source_ids(mapping) for mapping in identifiers]
-        per_source: dict[str, dict[str, FetchOutcome]] = {}
-        for name in self._sources:
-            unique = list(dict.fromkeys(sid for ids in per_paper for sid in ids))
-            if not unique:
-                per_source[name] = {}
-                continue
-            outcomes = self._adapters[name].fetch(unique, now=moment)
-            per_source[name] = {outcome.source_id.key: outcome for outcome in outcomes}
-        verdicts: list[RetractionVerdict] = []
-        for ids in per_paper:
-            signals = [self._signal(name, per_source[name], ids) for name in self._sources]
-            verdicts.append(_aggregate(signals, moment))
+        collected: list[dict[str, RetractionSignal]] = [{} for _ in per_paper]
+        batched = [name for name in self._sources if name not in DEFERRED_SOURCES]
+        deferred = [name for name in self._sources if name in DEFERRED_SOURCES]
+        self._collect(batched, per_paper, collected, moment)
+        verdicts = [_aggregate(_ordered(self._sources, signals), moment) for signals in collected]
+        pending = [index for index, verdict in enumerate(verdicts) if verdict.status != "clean"]
+        if pending and deferred:
+            self._collect(
+                deferred,
+                [per_paper[index] for index in pending],
+                [collected[index] for index in pending],
+                moment,
+            )
+            for index in pending:
+                verdicts[index] = _aggregate(_ordered(self._sources, collected[index]), moment)
         return verdicts
+
+    def _collect(
+        self,
+        names: Sequence[str],
+        rows: Sequence[Sequence[SourceId]],
+        targets: Sequence[dict[str, RetractionSignal]],
+        moment: datetime,
+    ) -> None:
+        """Ask each named source once about every row and file the signals away."""
+        for name in names:
+            unique = list(dict.fromkeys(sid for ids in rows for sid in ids))
+            outcomes = self._adapters[name].fetch(unique, now=moment) if unique else []
+            by_key = {outcome.source_id.key: outcome for outcome in outcomes}
+            for ids, target in zip(rows, targets, strict=True):
+                target[name] = self._signal(name, by_key, ids)
 
     def apply(
         self,
@@ -365,6 +400,13 @@ def _source_ids(identifiers: Mapping[str, str]) -> list[SourceId]:
         except ValueError:
             continue
     return ids
+
+
+def _ordered(
+    sources: Sequence[str], signals: Mapping[str, RetractionSignal]
+) -> list[RetractionSignal]:
+    """Signals in source priority order, skipping the sources not consulted."""
+    return [signals[name] for name in sources if name in signals]
 
 
 def _aggregate(signals: Sequence[RetractionSignal], moment: datetime) -> RetractionVerdict:

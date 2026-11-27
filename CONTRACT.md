@@ -738,6 +738,7 @@ per-item статусы — в базовом классе; отсутствую
 
 ```python
 DEFAULT_RETRACTION_SOURCES = ("openalex", "crossref", "pubmed", "europepmc")
+DEFERRED_SOURCES = ("crossref",)  # one request per identifier, second phase
 DEFAULT_MAX_AGE = 7 * 24 * 3600
 class RetractionSignal: source, status, notices, corrections, concerns, problem
 class RetractionVerdict: status, checked_at, signals, sources_checked,
@@ -769,8 +770,15 @@ class RetractionWatcher:
   повторный чистый ответ не снимает установленный отзыв (action `kept`);
 - evidence вердикта пишется артефактом под digest, а в append-only audit
   попадает компактная сводка со ссылкой на digest;
-- `check_many` батчит каждый источник один раз на весь набор статей;
-  `recheck` берёт только статьи с устаревшей или отсутствующей проверкой.
+- `check_many` батчит каждый источник один раз на весь набор статей, но в две
+  фазы: сначала батч-источники, затем отложенные (`DEFERRED_SOURCES`;
+  Crossref стоит один запрос на DOI) — только для статей, которые батч не
+  закрыл, то есть не дал `clean`;
+- `sources_checked` перечисляет только реально спрошенные источники, поэтому
+  артефакт честно говорит, чем вердикт подтверждён; чистая статья не стоит
+  запроса Crossref, цена — отзыв, известный только Crossref, для статьи,
+  которую батч-источник назвал чистой, не увиден;
+- `recheck` берёт только статьи с устаревшей или отсутствующей проверкой.
 
 ### lise.ingest.pipeline
 

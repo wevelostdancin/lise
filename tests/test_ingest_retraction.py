@@ -101,7 +101,7 @@ def test_a_source_retraction_makes_the_verdict_retracted() -> None:
     assert verdict.disputed is False
 
 
-def test_all_answering_sources_clean_gives_clean() -> None:
+def test_a_clean_batched_answer_is_final() -> None:
     openalex = StubAdapter({"doi:10.1000/x": record()})
     crossref = StubAdapter({"doi:10.1000/x": record()})
     watcher = RetractionWatcher({"openalex": openalex, "crossref": crossref})
@@ -109,19 +109,20 @@ def test_all_answering_sources_clean_gives_clean() -> None:
     verdict = watcher.check(IDENTIFIERS, now=NOW)
 
     assert verdict.status == "clean"
-    assert verdict.sources_checked == ("openalex", "crossref")
+    assert verdict.sources_checked == ("openalex",)
     assert verdict.notices == ()
 
 
-def test_a_failed_source_makes_the_verdict_unknown() -> None:
-    openalex = StubAdapter({"doi:10.1000/x": record()})
-    crossref = StubAdapter({}, failures={"doi:10.1000/x"})
+def test_a_failed_batched_source_still_makes_the_verdict_unknown() -> None:
+    openalex = StubAdapter({}, failures={"doi:10.1000/x", "pmid:42"})
+    crossref = StubAdapter({"doi:10.1000/x": record()})
     watcher = RetractionWatcher({"openalex": openalex, "crossref": crossref})
 
     verdict = watcher.check(IDENTIFIERS, now=NOW)
 
     assert verdict.status == "unknown"
-    assert verdict.sources_failed == ("crossref",)
+    assert verdict.sources_failed == ("openalex",)
+    assert verdict.sources_checked == ("openalex", "crossref")
 
 
 def test_nothing_known_is_unknown_not_clean() -> None:
@@ -161,6 +162,65 @@ def test_corrections_and_concerns_are_reported_without_becoming_retractions() ->
     assert verdict.notices == ()
     assert verdict.corrections == ("10.1000/erratum",)
     assert verdict.concerns == ("10.1000/concern",)
+
+
+def test_a_clean_batched_source_ends_the_check() -> None:
+    openalex = StubAdapter({"doi:10.1000/x": record()})
+    crossref = StubAdapter({"doi:10.1000/x": record()})
+    watcher = RetractionWatcher({"openalex": openalex, "crossref": crossref})
+
+    verdict = watcher.check(IDENTIFIERS, now=NOW)
+
+    assert verdict.status == "clean"
+    assert verdict.sources_checked == ("openalex",)
+    assert crossref.calls == []
+
+
+def test_a_gap_in_the_batched_sources_is_checked_against_the_deferred_one() -> None:
+    openalex = StubAdapter({})
+    crossref = StubAdapter(
+        {"doi:10.1000/x": record(is_retracted=True, retraction_notices=("10.1000/notice",))}
+    )
+    watcher = RetractionWatcher({"openalex": openalex, "crossref": crossref})
+
+    verdict = watcher.check(IDENTIFIERS, now=NOW)
+
+    assert verdict.status == "retracted"
+    assert verdict.notices == ("10.1000/notice",)
+    assert verdict.sources_checked == ("openalex", "crossref")
+
+
+def test_a_retraction_still_collects_the_deferred_notices() -> None:
+    openalex = StubAdapter({"doi:10.1000/x": record(is_retracted=True)})
+    crossref = StubAdapter(
+        {"doi:10.1000/x": record(is_retracted=True, retraction_notices=("10.1000/notice",))}
+    )
+    watcher = RetractionWatcher({"openalex": openalex, "crossref": crossref})
+
+    verdict = watcher.check(IDENTIFIERS, now=NOW)
+
+    assert verdict.status == "retracted"
+    assert verdict.notices == ("10.1000/notice",)
+    assert verdict.sources_checked == ("openalex", "crossref")
+
+
+def test_the_deferred_source_is_asked_once_for_every_gap() -> None:
+    openalex = StubAdapter({"doi:10.1000/a": record(doi="10.1000/a")})
+    crossref = StubAdapter(
+        {
+            "doi:10.1000/b": record(doi="10.1000/b"),
+            "doi:10.1000/c": record(doi="10.1000/c"),
+        }
+    )
+    watcher = RetractionWatcher({"openalex": openalex, "crossref": crossref})
+
+    verdicts = watcher.check_many(
+        [{"doi": "10.1000/a"}, {"doi": "10.1000/b"}, {"doi": "10.1000/c"}], now=NOW
+    )
+
+    assert [verdict.status for verdict in verdicts] == ["clean", "clean", "clean"]
+    asked = sorted(key for call in crossref.calls for key in call)
+    assert asked == ["doi:10.1000/b", "doi:10.1000/c"]
 
 
 def test_check_many_batches_each_source_once() -> None:
