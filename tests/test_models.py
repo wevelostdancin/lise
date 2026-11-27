@@ -252,6 +252,11 @@ def test_claim_facets_are_stored_and_lowercased() -> None:
     }
 
 
+def test_a_numeric_facet_value_is_refused_not_coerced() -> None:
+    with pytest.raises(ValidationError, match="facet values must be strings"):
+        canonical_payload("claim", claim_payload(facets={"sample_size": 3150}))
+
+
 def test_unknown_facet_key_is_refused() -> None:
     with pytest.raises(ValidationError, match="unknown facet"):
         canonical_payload("claim", claim_payload(facets={"tissue": "RPE"}))

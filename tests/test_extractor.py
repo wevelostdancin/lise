@@ -135,6 +135,11 @@ def test_prompt_carries_title_text_and_stable_versions(
     assert prompt.response_format == RESPONSE_FORMAT
 
 
+def test_the_system_prompt_asks_for_string_facet_values() -> None:
+    assert "every facet value must be a non-empty string" in EXTRACTION_SYSTEM_PROMPT
+    assert '"sample_size": "24 rats", never a bare number' in EXTRACTION_SYSTEM_PROMPT
+
+
 def test_prompt_refuses_unknown_non_paper_and_retracted(
     kernel: SqliteKernel, artifacts: InMemoryArtifactStore
 ) -> None:
@@ -311,6 +316,16 @@ def test_compile_refuses_bad_claims_with_the_claim_index(
 ) -> None:
     prompt = _prompt(kernel, artifacts)
     with pytest.raises(ValidationError, match=pattern):
+        compile_extract_batch(prompt, _raw([claim]), session_id="s1")
+
+
+def test_compile_refuses_a_numeric_facet_with_the_claim_index(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    prompt = _prompt(kernel, artifacts)
+    claim = {"text": "t", "quote": "ROCK", "locator": "p.1", "facets": {"sample_size": 3150}}
+
+    with pytest.raises(ValidationError, match=r"claim\[0\]: facet values must be strings"):
         compile_extract_batch(prompt, _raw([claim]), session_id="s1")
 
 

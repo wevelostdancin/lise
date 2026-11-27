@@ -56,7 +56,8 @@ EXTRACTION_SYSTEM_PROMPT = (
     "The quote must be a verbatim substring of the text: copy it character for "
     "character, with no paraphrase, ellipsis, normalization or invented offsets. "
     "You must never return character offsets.\n"
-    "Facets are optional and closed. Use only these keys: "
+    "Facets are optional and closed; every facet value must be a non-empty string "
+    '(for example, "sample_size": "24 rats", never a bare number). Use only these keys: '
     + ", ".join(sorted(FACET_KEYS))
     + ". The direction facet must be one of: "
     + ", ".join(sorted(EFFECT_DIRECTIONS))
