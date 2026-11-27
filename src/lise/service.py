@@ -776,6 +776,7 @@ def list_entities(
     limit: int = 50,
     offset: int = 0,
     before_id: str | None = None,
+    published_before: str | None = None,
 ) -> list[dict[str, Any]]:
     """List one page of matching entities, newest first.
 
@@ -789,6 +790,7 @@ def list_entities(
         limit=limit,
         offset=offset,
         before_id=before_id,
+        published_before=published_before,
     )
     return [
         {

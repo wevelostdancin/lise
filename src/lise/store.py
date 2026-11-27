@@ -16,7 +16,7 @@ import re
 import sqlite3
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any, Protocol
 from uuid import uuid4
 
@@ -99,6 +99,32 @@ _TOPIC_SUMMARIES = (
 def _now() -> str:
     """Current time as an ISO-8601 UTC string."""
     return datetime.now(UTC).isoformat()
+
+
+def _published_at_value(body: Mapping[str, Any]) -> str | None:
+    """The ISO date a payload carries, or None when the value is not one."""
+    value = body.get("published_at")
+    if not isinstance(value, str) or len(value) < 10:
+        return None
+    try:
+        date.fromisoformat(value[:10])
+    except ValueError:
+        return None
+    return value
+
+
+def _check_published_before(value: str | None) -> None:
+    """Refuse a cutoff that is not an ISO date, instead of slicing silently."""
+    if value is None:
+        return
+    problem = len(value) != 10
+    if not problem:
+        try:
+            date.fromisoformat(value)
+        except ValueError:
+            problem = True
+    if problem:
+        raise ValueError(f"published_before must be an ISO date (YYYY-MM-DD): {value!r}")
 
 
 def _as_entity(row: sqlite3.Row) -> CorpusEntity:
@@ -186,6 +212,7 @@ class CorpusStore(Protocol):
         kind: str | None = None,
         topic_id: str | None = None,
         limit: int = 20,
+        published_before: str | None = None,
     ) -> list[CorpusEntity]: ...
 
     def page(
@@ -197,6 +224,7 @@ class CorpusStore(Protocol):
         limit: int = 50,
         offset: int = 0,
         before_id: str | None = None,
+        published_before: str | None = None,
     ) -> list[CorpusEntity]: ...
 
     def count(
@@ -205,6 +233,7 @@ class CorpusStore(Protocol):
         kind: str | None = None,
         topic_id: str | None = None,
         session_id: str | None = None,
+        published_before: str | None = None,
     ) -> int: ...
 
     def by_topic(self, topic_id: str, *, kind: str | None = None) -> list[CorpusEntity]: ...
@@ -279,9 +308,20 @@ class SqliteCorpusStore:
             with self._store.write_transaction() as conn:
                 conn.execute(
                     "INSERT INTO corpus_entities"
-                    " (id, kind, topic_id, session_id, created_at, payload, dedupe_key, run_id)"
-                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                    (entity_id, kind, topic_id, session_id, _now(), text, key, run_id),
+                    " (id, kind, topic_id, session_id, created_at, payload, dedupe_key, run_id,"
+                    " published_at)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        entity_id,
+                        kind,
+                        topic_id,
+                        session_id,
+                        _now(),
+                        text,
+                        key,
+                        run_id,
+                        _published_at_value(body),
+                    ),
                 )
         except sqlite3.IntegrityError as exc:
             # The store translates the driver error, so the service does not
@@ -315,8 +355,12 @@ class SqliteCorpusStore:
                 )
             body = canonical_payload(kind, payload)
             conn.execute(
-                "UPDATE corpus_entities SET payload = ? WHERE id = ?",
-                (json.dumps(body, ensure_ascii=False, sort_keys=True), entity_id),
+                "UPDATE corpus_entities SET payload = ?, published_at = ? WHERE id = ?",
+                (
+                    json.dumps(body, ensure_ascii=False, sort_keys=True),
+                    _published_at_value(body),
+                    entity_id,
+                ),
             )
             if kind == "paper":
                 self._replace_identifiers(conn, entity_id, canonical_identifiers(body))
@@ -392,8 +436,10 @@ class SqliteCorpusStore:
         kind: str | None,
         topic_id: str | None,
         session_id: str | None,
+        published_before: str | None = None,
     ) -> tuple[str, list[Any]]:
         """Build the WHERE clause shared by page and count."""
+        _check_published_before(published_before)
         filters = ""
         params: list[Any] = []
         if kind is not None:
@@ -405,6 +451,9 @@ class SqliteCorpusStore:
         if session_id is not None:
             filters += " AND e.session_id = ?"
             params.append(session_id)
+        if published_before is not None:
+            filters += " AND e.published_at IS NOT NULL AND e.published_at < ?"
+            params.append(published_before)
         return filters, params
 
     def page(
@@ -416,6 +465,7 @@ class SqliteCorpusStore:
         limit: int = 50,
         offset: int = 0,
         before_id: str | None = None,
+        published_before: str | None = None,
     ) -> list[CorpusEntity]:
         """Return one page of entities, newest first, without loading the rest.
 
@@ -426,8 +476,16 @@ class SqliteCorpusStore:
             raise ValueError("pass either offset or before_id, not both")
         if limit <= 0:
             return []
-        filters, params = self._scope(kind=kind, topic_id=topic_id, session_id=session_id)
-        sql = f"SELECT {_COLUMNS} FROM corpus_entities AS e WHERE 1 = 1{filters}"
+        filters, params = self._scope(
+            kind=kind, topic_id=topic_id, session_id=session_id, published_before=published_before
+        )
+        table = "corpus_entities AS e"
+        if published_before is not None:
+            # A date index makes the planner sort every matching row before it
+            # can answer ORDER BY rowid DESC LIMIT; scanning in rowid order stops
+            # as soon as the page is full (0.6 ms against 28 ms at 50k papers).
+            table += " NOT INDEXED"
+        sql = f"SELECT {_COLUMNS} FROM {table} WHERE 1 = 1{filters}"
         with self._store.locked() as conn:
             if before_id is not None:
                 cursor = conn.execute(
@@ -451,9 +509,12 @@ class SqliteCorpusStore:
         kind: str | None = None,
         topic_id: str | None = None,
         session_id: str | None = None,
+        published_before: str | None = None,
     ) -> int:
         """Count the entities in one scope without materialising them."""
-        filters, params = self._scope(kind=kind, topic_id=topic_id, session_id=session_id)
+        filters, params = self._scope(
+            kind=kind, topic_id=topic_id, session_id=session_id, published_before=published_before
+        )
         sql = f"SELECT COUNT(*) AS n FROM corpus_entities AS e WHERE 1 = 1{filters}"
         with self._store.locked() as conn:
             row = conn.execute(sql, params).fetchone()
@@ -701,8 +762,10 @@ class SqliteCorpusStore:
         kind: str | None = None,
         topic_id: str | None = None,
         limit: int = 20,
+        published_before: str | None = None,
     ) -> list[CorpusEntity]:
         """Match words with FTS5 (AND, then OR), falling back to substrings."""
+        _check_published_before(published_before)
         filters = ""
         filter_params: list[Any] = []
         if kind is not None:
@@ -711,6 +774,9 @@ class SqliteCorpusStore:
         if topic_id is not None:
             filters += f" AND {_TOPIC_SCOPE}"
             filter_params.extend((topic_id, topic_id))
+        if published_before is not None:
+            filters += " AND e.published_at IS NOT NULL AND e.published_at < ?"
+            filter_params.append(published_before)
 
         if not query.strip():
             sql = (

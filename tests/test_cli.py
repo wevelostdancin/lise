@@ -100,6 +100,29 @@ def test_list_walks_backwards_with_before_id(
     assert "Newer" not in out
 
 
+def test_list_filters_by_published_before(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db) as kernel:
+        attach_paper(
+            kernel,
+            Paper(title="Old", authors=("Ada",), year=2020, pmid="1", published_at="2019-01-01"),
+            session_id="s1",
+        )
+        attach_paper(
+            kernel,
+            Paper(title="New", authors=("Ada",), year=2022, pmid="2", published_at="2022-01-01"),
+            session_id="s1",
+        )
+    assert (
+        main(["list", "--db", str(db), "--session", "s1", "--published-before", "2020-01-01"]) == 0
+    )
+    out = capsys.readouterr().out
+    assert "Old" in out
+    assert "New" not in out
+
+
 def test_list_refuses_offset_and_before_id_together(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

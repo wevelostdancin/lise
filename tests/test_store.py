@@ -160,6 +160,53 @@ def test_links_of_filters_by_rel(store: SqliteCorpusStore) -> None:
     assert store.links_of(hypothesis_id, rel="neutral") == []
 
 
+def _published_column(kernel: SqliteKernel, entity_id: str) -> str | None:
+    with kernel.locked() as conn:
+        row = conn.execute(
+            "SELECT published_at FROM corpus_entities WHERE id = ?", (entity_id,)
+        ).fetchone()
+    return None if row is None else row["published_at"]
+
+
+def test_published_at_follows_the_payload(store: SqliteCorpusStore, kernel: SqliteKernel) -> None:
+    entity_id = store.add_entity("paper", paper("Dated", published_at="2020-05-01"))
+    assert _published_column(kernel, entity_id) == "2020-05-01"
+
+    store.update_payload(entity_id, paper("Dated", published_at="2021-01-02"))
+    assert _published_column(kernel, entity_id) == "2021-01-02"
+
+
+def test_published_at_treats_unknown_and_malformed_dates_as_absent(
+    store: SqliteCorpusStore, kernel: SqliteKernel
+) -> None:
+    unknown = store.add_entity("paper", paper("Unknown date"))
+    malformed = store.add_entity("paper", paper("Malformed", pmid="2", published_at="Spring 2020"))
+
+    assert _published_column(kernel, unknown) is None
+    assert _published_column(kernel, malformed) is None
+
+
+def test_published_before_is_strict_and_skips_unknown_dates(store: SqliteCorpusStore) -> None:
+    store.add_entity("paper", paper("Before", pmid="1", published_at="2020-01-01"))
+    store.add_entity("paper", paper("Equal", pmid="2", published_at="2021-01-01"))
+    store.add_entity("paper", paper("After", pmid="3", published_at="2022-01-01"))
+    store.add_entity("paper", paper("Unknown", pmid="4"))
+
+    assert store.count(kind="paper", published_before="2021-01-01") == 1
+    assert store.count(kind="paper", published_before="2021-01-02") == 2
+    page = store.page(kind="paper", published_before="2021-01-01")
+    assert [row.payload["pmid"] for row in page] == ["1"]
+    found = store.search("", published_before="2021-01-01")
+    assert [row.payload["pmid"] for row in found] == ["1"]
+
+
+def test_published_before_rejects_a_malformed_date(store: SqliteCorpusStore) -> None:
+    with pytest.raises(ValueError, match="published_before"):
+        store.count(kind="paper", published_before="2021-13-40")
+    with pytest.raises(ValueError, match="published_before"):
+        store.page(kind="paper", published_before="yesterday")
+
+
 def test_search_finds_one_word(store: SqliteCorpusStore) -> None:
     wanted = store.add_entity("paper", paper("Phagocytosis in retinal cells"))
     store.add_entity("paper", paper("Marine bacteria genomes"))

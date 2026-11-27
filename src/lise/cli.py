@@ -66,6 +66,7 @@ def _cmd_list(args: argparse.Namespace) -> int:
             limit=args.limit,
             offset=args.offset,
             before_id=args.before_id,
+            published_before=args.published_before,
         )
     if not rows:
         print("no entities")
@@ -352,6 +353,7 @@ def build_parser() -> argparse.ArgumentParser:
     paging = listing.add_mutually_exclusive_group()
     paging.add_argument("--offset", type=int, default=0)
     paging.add_argument("--before-id", help="continue after this entity id")
+    listing.add_argument("--published-before", help="only entities published before this ISO date")
 
     show = add("show", _cmd_show)
     show.add_argument("entity_id")

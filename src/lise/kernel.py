@@ -203,6 +203,19 @@ V2_STATEMENTS: tuple[MigrationStep, ...] = (
     _backfill_v2,
 )
 
+
+def _backfill_published_at(conn: sqlite3.Connection) -> None:
+    """Copy the ISO date out of each payload; anything else is an unknown date."""
+    conn.execute(
+        "UPDATE corpus_entities SET published_at ="
+        " CASE WHEN json_valid(payload)"
+        " AND json_extract(payload, '$.published_at')"
+        " GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*'"
+        " THEN json_extract(payload, '$.published_at') ELSE NULL END"
+        " WHERE published_at IS NULL"
+    )
+
+
 # Schema v3 makes a link a fact with a history: a later judgement appends a
 # version instead of overwriting the one before it, and the database itself
 # refuses to rewrite or drop a row.
@@ -244,6 +257,10 @@ WHEN EXISTS (
 BEGIN
   SELECT RAISE(ABORT, 'corpus_links is append-only: version exists');
 END""",
+    "ALTER TABLE corpus_entities ADD COLUMN published_at TEXT",
+    _backfill_published_at,
+    """CREATE INDEX IF NOT EXISTS idx_corpus_entities_kind_published
+  ON corpus_entities (kind, published_at)""",
 )
 
 MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {

@@ -418,6 +418,48 @@ def test_v1_links_migrate_as_version_one(tmp_path: Path) -> None:
         ] == [1]
 
 
+def test_v1_payload_dates_are_backfilled_into_the_column(tmp_path: Path) -> None:
+    path = tmp_path / "legacy.db"
+    _v1_database(
+        path,
+        [
+            (
+                "paper-1",
+                "paper",
+                {
+                    "title": "Dated",
+                    "authors": ["A"],
+                    "year": 2020,
+                    "pmid": "1",
+                    "published_at": "2019-03-04",
+                },
+            ),
+            (
+                "paper-2",
+                "paper",
+                {
+                    "title": "Empty date",
+                    "authors": ["A"],
+                    "year": 2020,
+                    "pmid": "2",
+                    "published_at": "",
+                },
+            ),
+            ("paper-3", "paper", {"title": "No date", "authors": ["A"], "year": 2020, "pmid": "3"}),
+        ],
+    )
+    with SqliteKernel(path) as kernel:
+        with kernel.locked() as conn:
+            rows = {
+                row["id"]: row["published_at"]
+                for row in conn.execute("SELECT id, published_at FROM corpus_entities")
+            }
+        assert rows == {"paper-1": "2019-03-04", "paper-2": None, "paper-3": None}
+        assert [
+            paper.id for paper in kernel.corpus().page(kind="paper", published_before="2020-01-01")
+        ] == ["paper-1"]
+
+
 def test_v1_duplicates_do_not_break_the_migration(tmp_path: Path) -> None:
     path = tmp_path / "legacy.db"
     payload = {"title": "Same", "authors": ["A"], "year": 2020, "pmid": "7"}

@@ -249,7 +249,8 @@ class SqliteKernel:
 новее пакета отвергается `SchemaError`; БД версии 1 мигрирует на месте до версии 2
 в одной транзакции, с обратным заполнением `dedupe_key` и `paper_identifiers` и
 без удаления строк. Версия 3 пересобирает `corpus_links` в append-only таблицу,
-где старые рёбра становятся версией 1. Повторная инициализация текущей схемы не
+где старые рёбра становятся версией 1, и добавляет `corpus_entities.published_at`
+с обратным заполнением из payload. Повторная инициализация текущей схемы не
 меняет результат.
 
 ## lise.store
@@ -277,12 +278,15 @@ class CorpusStore(Protocol):
     def get_many(self, entity_ids: Sequence[str]) -> dict[str, CorpusEntity]: ...
     def update_payload(self, entity_id: str, payload: Mapping[str, Any]) -> None: ...
     def search(self, query: str, *, kind: str | None = None,
-               topic_id: str | None = None, limit: int = 20) -> list[CorpusEntity]: ...
+               topic_id: str | None = None, limit: int = 20,
+               published_before: str | None = None) -> list[CorpusEntity]: ...
     def page(self, *, kind: str | None = None, topic_id: str | None = None,
              session_id: str | None = None, limit: int = 50,
-             offset: int = 0, before_id: str | None = None) -> list[CorpusEntity]: ...
+             offset: int = 0, before_id: str | None = None,
+             published_before: str | None = None) -> list[CorpusEntity]: ...
     def count(self, *, kind: str | None = None, topic_id: str | None = None,
-              session_id: str | None = None) -> int: ...
+              session_id: str | None = None,
+              published_before: str | None = None) -> int: ...
     def by_topic(self, topic_id: str, *, kind: str | None = None) -> list[CorpusEntity]: ...
     def by_session(self, session_id: str) -> list[CorpusEntity]: ...
     def links_of(self, entity_id: str, *, rel: str | None = None) -> list[Link]: ...
@@ -314,6 +318,10 @@ class SqliteCorpusStore:
 - `page` — страница в порядке убывания вставки (новейшие первыми) через
   LIMIT/OFFSET; `limit <= 0` возвращает пустой список; отрицательный
   `offset` считается нулём; `count` считает ту же область без материализации;
+- `published_before` — отсечка по дате публикации: строгое `<` по
+  `corpus_entities.published_at`, статьи с неизвестной датой в выборку не
+  попадают, не-ISO дата — отказ `ValueError`, а не пустая страница; колонка
+  заполняется из payload при каждой записи и бэкфиллится миграцией v3;
 - `page(before_id=...)` — keyset-продолжение: страница начинается строго ниже
   сущности с этим id по `rowid`, без `OFFSET`, поэтому глубокая страница стоит
   столько же, сколько первая; фильтры области применяются как обычно; `offset`
@@ -381,7 +389,8 @@ def citecheck(store, hypothesis_id: str, *,
 def list_entities(store, *, session_id: str | None = None,
                   topic_id: str | None = None, kind: str | None = None,
                   limit: int = 50, offset: int = 0,
-                  before_id: str | None = None) -> list[dict[str, Any]]: ...
+                  before_id: str | None = None,
+                  published_before: str | None = None) -> list[dict[str, Any]]: ...
 
 @dataclass(frozen=True)
 class CiteCheck:
@@ -483,9 +492,9 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 пишут — `init` (схема), `ingest` (сеть + корпус), `refresh` (сеть + корпус),
 `cache` (своя база кэша). Ни одна команда не придумывает цитаты.
 
-`list` принимает `--topic`, `--session`, `--kind`, `--limit` и один из
-`--offset`/`--before-id`: вторым флагом листают по курсору, не пересчитывая
-префикс.
+`list` принимает `--topic`, `--session`, `--kind`, `--limit`, `--published-before`
+и один из `--offset`/`--before-id`: вторым флагом листают по курсору, не
+пересчитывая префикс.
 `check` печатает JSON-отчёт `citecheck` и возвращает 0 или 1; с `--artifacts DIR`
 цитаты проверяются по файловому хранилищу артефактов, а `--require-artifacts`
 включает строгий режим.
