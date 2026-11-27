@@ -460,6 +460,8 @@ git commit -m "feat(store): index entity names and keep them in sync"
 | absent | more than one | `EntityResolution(None, None, sorted(owners))` — human gate |
 | absent | empty | `EntityResolution(None, None, ())` — safe to create |
 
+**Attach guard (added during implementation, ruling):** `resolve_entity` follows the table exactly, but `attach_entity` treats an alias-only match as a human gate when the incoming normalized label is not already a name of the matched node. A new label must not silently rename or absorb somebody else's node (`EntityConflictError` with `(node_id,)`). A caller that really means "this is a synonym" attaches the existing label, not a new one.
+
 - [ ] **Step 1: Write the failing tests**
 
 ```python
