@@ -15,7 +15,7 @@ Two rules are enforced here and nowhere else:
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping, MutableMapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from typing import Any
 
@@ -46,6 +46,7 @@ from lise.models import (
 from lise.store import Link, _day
 
 __all__ = [
+    "CITATION_OUTCOMES",
     "CLOSING_STATUSES",
     "EVIDENCE_RELATIONS",
     "HYPOTHESIS_STATUSES",
@@ -59,6 +60,7 @@ __all__ = [
     "attach_entity",
     "attach_method",
     "attach_paper",
+    "citation_outcome",
     "citecheck",
     "create_hypothesis",
     "evidence_of",
@@ -74,6 +76,19 @@ __all__ = [
 REL_CLAIM_ENTITY = "mentions"
 REL_CLAIM_PAPER = "claim_of"
 CLOSING_STATUSES = frozenset({"supported", "refuted"})
+
+#: The closed set of verdicts one citation can receive; the first failure wins.
+CITATION_OUTCOMES: tuple[str, ...] = (
+    "verified",
+    "unknown_paper",
+    "retracted_paper",
+    "token_mismatch",
+    "offset_mismatch",
+    "no_artifact_declared",
+    "artifact_unchecked",
+    "artifact_missing",
+    "artifact_digest_mismatch",
+)
 
 
 @dataclass(frozen=True)
@@ -1074,6 +1089,105 @@ def _evidence_rows(
     return result, claims, papers
 
 
+def citation_outcome(
+    claim: CorpusEntity,
+    paper: CorpusEntity | None,
+    *,
+    label: str = "claim",
+    artifact_store: ArtifactStore | None = None,
+    require_artifact: bool = False,
+    text_cache: MutableMapping[str, tuple[str, str] | None] | None = None,
+) -> tuple[str, tuple[str, ...]]:
+    """(outcome, every reason this claim cannot be cited).
+
+    The outcome is the first failure in the order below; the problems keep that
+    same order so a reader sees everything wrong with one citation at once. A
+    shared text_cache reads and hashes each artifact only once per run.
+    """
+    payload = claim.payload
+    paper_id = payload.get("paper_id")
+    if paper is None or paper.kind != "paper":
+        return "unknown_paper", (f"{label} {claim.id} cites unknown paper {paper_id}",)
+
+    outcome = "verified"
+    problems: list[str] = []
+    if paper.payload.get("is_retracted"):
+        problems.append(f"{label} {claim.id} cites retracted paper {paper.id}")
+        outcome = "retracted_paper"
+
+    token = payload.get("citation_token")
+    offsets = payload.get("quote_offsets")
+    quote = payload.get("quote")
+    span: tuple[int, int] | None = None
+    if isinstance(offsets, (list, tuple)) and len(offsets) == 2:
+        try:
+            span = (int(offsets[0]), int(offsets[1]))
+        except (TypeError, ValueError):
+            span = None
+    if not token:
+        problems.append(f"{label} {claim.id} has no citation token")
+        if outcome == "verified":
+            outcome = "token_mismatch"
+    if span is None:
+        problems.append(f"{label} {claim.id} has no quote offsets")
+        if outcome == "verified":
+            outcome = "offset_mismatch"
+    elif token and token != citation_token(str(paper_id), span, str(quote)):
+        problems.append(f"{label} {claim.id} citation token does not match its span")
+        if outcome == "verified":
+            outcome = "token_mismatch"
+
+    sha = paper.payload.get("artifact_sha256")
+    if not isinstance(sha, str) or not sha:
+        if require_artifact:
+            problems.append(
+                f"{label} {claim.id} cites paper {paper.id} without an artifact:"
+                " the quote was never checked against the text"
+            )
+            if outcome == "verified":
+                outcome = "no_artifact_declared"
+        return outcome, tuple(problems)
+    if artifact_store is None:
+        problems.append(
+            f"{label} {claim.id} cites paper {paper.id} whose artifact {sha} was not checked"
+        )
+        if outcome == "verified":
+            outcome = "artifact_unchecked"
+        return outcome, tuple(problems)
+
+    cache = text_cache if text_cache is not None else {}
+    if sha not in cache:
+        try:
+            raw = artifact_store.get(sha)
+        except LookupError:
+            cache[sha] = None
+        else:
+            text = normalize_text(raw)
+            cache[sha] = (text, sha256_of(text))
+    cached = cache[sha]
+    if cached is None:
+        problems.append(f"{label} {claim.id} artifact {sha} is missing")
+        if outcome == "verified":
+            outcome = "artifact_missing"
+        return outcome, tuple(problems)
+    text, digest = cached
+    if digest != sha:
+        # Report the broken digest and still check the span: both facts help a
+        # reader decide whether the store or the quote is at fault.
+        problems.append(
+            f"{label} {claim.id} artifact {sha} does not hash to its sha256 digest ({digest})"
+        )
+        if outcome == "verified":
+            outcome = "artifact_digest_mismatch"
+    if span is not None:
+        problem = check_quote(text, span, str(quote))
+        if problem is not None:
+            problems.append(f"{label} {claim.id} quote does not match artifact {sha}: {problem}")
+            if outcome == "verified":
+                outcome = "offset_mismatch"
+    return outcome, tuple(problems)
+
+
 def evidence_of(store: LiseStore, hypothesis_id: str) -> list[dict[str, Any]]:
     """Render the evidence edges of a hypothesis with their citation data."""
     return _evidence_rows(store, hypothesis_id)[0]
@@ -1111,11 +1225,22 @@ def citecheck(
             continue
         paper_id = item["paper_id"]
         paper = papers.get(paper_id) if isinstance(paper_id, str) else None
-        if paper is None or paper.kind != "paper":
-            problems.append(f"evidence {claim_id} cites unknown paper {paper_id}")
+        outcome, citation_problems = citation_outcome(
+            claim,
+            paper,
+            label="evidence",
+            artifact_store=artifact_store,
+            require_artifact=require_artifact,
+            text_cache=text_cache,
+        )
+        if outcome == "unknown_paper":
+            problems.extend(citation_problems)
             continue
-        if paper.payload.get("is_retracted"):
-            problems.append(f"evidence {claim_id} cites retracted paper {paper_id}")
+        # Citecheck has always printed the retraction verdict before the edge
+        # checks and every other citation problem after them.
+        if outcome == "retracted_paper":
+            problems.append(citation_problems[0])
+            citation_problems = citation_problems[1:]
         source = item["source"]
         if source is not None and source != paper_id:
             problems.append(
@@ -1126,58 +1251,7 @@ def citecheck(
                 problems.append(f"evidence {claim_id} edge has no justification")
             if not source:
                 problems.append(f"evidence {claim_id} edge has no source")
-        if not item["citation_token"]:
-            problems.append(f"evidence {claim_id} has no citation token")
-        if not item["quote_offsets"]:
-            problems.append(f"evidence {claim_id} has no quote offsets")
-        offsets = item["quote_offsets"]
-        if isinstance(offsets, (list, tuple)) and len(offsets) == 2:
-            expected = citation_token(
-                str(claim.payload.get("paper_id")),
-                (int(offsets[0]), int(offsets[1])),
-                str(claim.payload.get("quote")),
-            )
-            if item["citation_token"] and item["citation_token"] != expected:
-                problems.append(f"evidence {claim_id} citation token does not match its span")
-        sha = paper.payload.get("artifact_sha256")
-        if not isinstance(sha, str) or not sha:
-            if require_artifact:
-                problems.append(
-                    f"evidence {claim_id} cites paper {paper_id} without an artifact:"
-                    " the quote was never checked against the text"
-                )
-            continue
-        if artifact_store is None:
-            problems.append(
-                f"evidence {claim_id} cites paper {paper_id} whose artifact {sha} was not checked"
-            )
-            continue
-        if sha not in text_cache:
-            try:
-                raw = artifact_store.get(sha)
-            except LookupError:
-                text_cache[sha] = None
-            else:
-                text = normalize_text(raw)
-                text_cache[sha] = (text, sha256_of(text))
-        cached = text_cache[sha]
-        if cached is None:
-            problems.append(f"evidence {claim_id} artifact {sha} is missing")
-            continue
-        text, digest = cached
-        if digest != sha:
-            # Report the broken digest and still check the span: both facts help
-            # a reader decide whether the store or the quote is at fault.
-            problems.append(
-                f"evidence {claim_id} artifact {sha} does not hash to its sha256 digest ({digest})"
-            )
-        offsets = claim.payload.get("quote_offsets") or []
-        quote = claim.payload.get("quote") or ""
-        if len(offsets) != 2:
-            continue
-        problem = check_quote(text, (int(offsets[0]), int(offsets[1])), str(quote))
-        if problem is not None:
-            problems.append(f"evidence {claim_id} quote does not match artifact {sha}: {problem}")
+        problems.extend(citation_problems)
     return CiteCheck(
         hypothesis_id=hypothesis_id,
         ok=not problems,

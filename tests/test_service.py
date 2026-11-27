@@ -8,15 +8,26 @@ from pathlib import Path
 
 import pytest
 
-from lise.artifacts import FileArtifactStore
+from lise.artifacts import FileArtifactStore, InMemoryArtifactStore, normalize_text, sha256_of
 from lise.kernel import LiseStore, SqliteKernel
-from lise.models import Claim, EntityNode, Method, Paper, ValidationError, canonical_payload
+from lise.models import (
+    Claim,
+    CorpusEntity,
+    EntityNode,
+    Method,
+    Paper,
+    ValidationError,
+    canonical_payload,
+    citation_token,
+)
 from lise.service import (
+    CITATION_OUTCOMES,
     add_evidence,
     attach_claim,
     attach_entity,
     attach_method,
     attach_paper,
+    citation_outcome,
     citecheck,
     create_hypothesis,
     evidence_of,
@@ -965,6 +976,199 @@ def test_expire_edges_of_refuses_an_unknown_or_non_paper_id(kernel: SqliteKernel
     _, claim_id, _ = _dated_chain(kernel)
     with pytest.raises(ValidationError, match="not a paper"):
         expire_edges_of(kernel, claim_id, day="2026-02-01", session_id="s1")
+
+
+# --- the citation verdict shared by citecheck and lise.eval ---
+
+
+def _verdict_pair(
+    *,
+    paper_id: str = "paper-1",
+    quote: str = _QUOTE,
+    offsets: object = (0, len(_QUOTE)),
+    token: str | None = None,
+    retracted: bool = False,
+    artifact_sha256: str | None = None,
+) -> tuple[CorpusEntity, CorpusEntity]:
+    if token is None and isinstance(offsets, (list, tuple)) and len(offsets) == 2:
+        token = citation_token(paper_id, (int(offsets[0]), int(offsets[1])), quote)
+    claim = CorpusEntity(
+        id="c1",
+        kind="claim",
+        topic_id=None,
+        session_id="s1",
+        created_at="2026-01-01",
+        payload={
+            "paper_id": paper_id,
+            "quote": quote,
+            "quote_offsets": list(offsets) if isinstance(offsets, (list, tuple)) else offsets,
+            "citation_token": token or "",
+        },
+    )
+    paper = CorpusEntity(
+        id=paper_id,
+        kind="paper",
+        topic_id=None,
+        session_id="s1",
+        created_at="2026-01-01",
+        payload={
+            "is_retracted": retracted,
+            "retraction_checked_at": "2026-01-01T00:00:00Z" if retracted else None,
+            "artifact_sha256": artifact_sha256,
+        },
+    )
+    return claim, paper
+
+
+def test_citation_outcomes_is_a_closed_vocabulary() -> None:
+    assert CITATION_OUTCOMES == (
+        "verified",
+        "unknown_paper",
+        "retracted_paper",
+        "token_mismatch",
+        "offset_mismatch",
+        "no_artifact_declared",
+        "artifact_unchecked",
+        "artifact_missing",
+        "artifact_digest_mismatch",
+    )
+
+
+def test_citation_outcome_verified_claim() -> None:
+    claim, paper = _verdict_pair()
+
+    assert citation_outcome(claim, paper) == ("verified", ())
+
+
+def test_citation_outcome_unknown_paper() -> None:
+    claim, _ = _verdict_pair()
+    other = CorpusEntity("p2", "hypothesis", None, "s1", "2026-01-01", {})
+
+    assert citation_outcome(claim, None) == (
+        "unknown_paper",
+        ("claim c1 cites unknown paper paper-1",),
+    )
+    assert citation_outcome(claim, other) == (
+        "unknown_paper",
+        ("claim c1 cites unknown paper paper-1",),
+    )
+    assert citation_outcome(claim, None, label="evidence") == (
+        "unknown_paper",
+        ("evidence c1 cites unknown paper paper-1",),
+    )
+
+
+def test_citation_outcome_retracted_paper() -> None:
+    claim, paper = _verdict_pair(retracted=True)
+
+    assert citation_outcome(claim, paper) == (
+        "retracted_paper",
+        ("claim c1 cites retracted paper paper-1",),
+    )
+
+
+def test_citation_outcome_forged_token() -> None:
+    claim, paper = _verdict_pair(token="cdeadbeef000")
+
+    assert citation_outcome(claim, paper) == (
+        "token_mismatch",
+        ("claim c1 citation token does not match its span",),
+    )
+
+
+def test_citation_outcome_shifted_offsets() -> None:
+    claim, paper = _verdict_pair()
+    shifted = replace(claim, payload={**claim.payload, "quote_offsets": [1, len(_QUOTE) + 1]})
+
+    outcome, problems = citation_outcome(shifted, paper)
+
+    assert outcome == "token_mismatch"
+    assert problems == ("claim c1 citation token does not match its span",)
+
+
+def test_citation_outcome_missing_offsets() -> None:
+    claim, paper = _verdict_pair(offsets=None, token="cfixedtoken")
+
+    assert citation_outcome(claim, paper) == (
+        "offset_mismatch",
+        ("claim c1 has no quote offsets",),
+    )
+
+
+def test_citation_outcome_without_artifact_is_free_unless_required() -> None:
+    claim, paper = _verdict_pair()
+
+    assert citation_outcome(claim, paper) == ("verified", ())
+    assert citation_outcome(claim, paper, require_artifact=True) == (
+        "no_artifact_declared",
+        (
+            "claim c1 cites paper paper-1 without an artifact:"
+            " the quote was never checked against the text",
+        ),
+    )
+
+
+def test_citation_outcome_artifact_store_not_passed() -> None:
+    sha = sha256_of(normalize_text(_QUOTE))
+    claim, paper = _verdict_pair(artifact_sha256=sha)
+
+    assert citation_outcome(claim, paper) == (
+        "artifact_unchecked",
+        (f"claim c1 cites paper paper-1 whose artifact {sha} was not checked",),
+    )
+
+
+def test_citation_outcome_missing_artifact() -> None:
+    sha = sha256_of(normalize_text(_QUOTE))
+    claim, paper = _verdict_pair(artifact_sha256=sha)
+
+    assert citation_outcome(claim, paper, artifact_store=InMemoryArtifactStore()) == (
+        "artifact_missing",
+        (f"claim c1 artifact {sha} is missing",),
+    )
+
+
+def test_citation_outcome_digest_mismatch(tmp_path: Path) -> None:
+    store = FileArtifactStore(tmp_path / "artifacts")
+    reference = store.put(_QUOTE + " and more")
+    path = store.root / reference.sha256[:2] / f"{reference.sha256}.txt"
+    path.write_text("a different text", encoding="utf-8")
+    claim, paper = _verdict_pair(artifact_sha256=reference.sha256)
+
+    outcome, problems = citation_outcome(claim, paper, artifact_store=store)
+
+    assert outcome == "artifact_digest_mismatch"
+    assert any("does not hash to its sha256 digest" in problem for problem in problems)
+    assert any("quote does not match artifact" in problem for problem in problems)
+
+
+def test_citation_outcome_quote_mismatch() -> None:
+    store = InMemoryArtifactStore()
+    reference = store.put("X" * len(_QUOTE))
+    claim, paper = _verdict_pair(artifact_sha256=reference.sha256)
+
+    assert citation_outcome(claim, paper, artifact_store=store) == (
+        "offset_mismatch",
+        (
+            f"claim c1 quote does not match artifact {reference.sha256}:"
+            f" span (0, {len(_QUOTE)}) of the artifact does not read {_QUOTE!r}",
+        ),
+    )
+
+
+def test_citation_outcome_shares_one_artifact_read(tmp_path: Path) -> None:
+    store = CountingArtifactStore(tmp_path / "artifacts")
+    reference = store.put(_QUOTE)
+    claim, paper = _verdict_pair(artifact_sha256=reference.sha256)
+    cache: dict[str, tuple[str, str] | None] = {}
+
+    first = citation_outcome(claim, paper, artifact_store=store, text_cache=cache)
+    second = citation_outcome(
+        replace(claim, id="c2"), paper, artifact_store=store, text_cache=cache
+    )
+
+    assert first == second == ("verified", ())
+    assert store.reads == 1
 
 
 def test_expire_edges_of_refuses_a_malformed_day(kernel: SqliteKernel) -> None:
