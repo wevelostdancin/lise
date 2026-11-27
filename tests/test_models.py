@@ -14,6 +14,7 @@ from lise.models import (
     ValidationError,
     canonical_payload,
     citation_token,
+    identity_key,
     payload_size,
 )
 
@@ -256,3 +257,46 @@ def test_facet_vocabularies_are_closed() -> None:
         canonical_payload("claim", claim_payload(facets={"direction": "up"}))
     with pytest.raises(ValidationError, match="unknown study_type"):
         canonical_payload("claim", claim_payload(facets={"study_type": "wet_lab"}))
+
+
+def test_paper_accepts_an_arxiv_identifier() -> None:
+    body = canonical_payload(
+        "paper",
+        paper_payload(
+            doi=None,
+            pmid=None,
+            pmcid=None,
+            openalex_id=None,
+            arxiv_id="arXiv:2101.00001v2",
+            source="arxiv",
+        ),
+    )
+    assert body["arxiv_id"] == "2101.00001"
+    assert body["source"] == "arxiv"
+
+
+def test_paper_identity_falls_back_to_arxiv() -> None:
+    body = canonical_payload(
+        "paper",
+        paper_payload(doi=None, pmid=None, pmcid=None, openalex_id=None, arxiv_id="2101.00001"),
+    )
+    assert identity_key("paper", body) == "paper:arxiv:2101.00001"
+
+
+def test_artifact_map_requires_an_artifact() -> None:
+    with pytest.raises(ValidationError, match="needs artifact_sha256"):
+        canonical_payload("paper", paper_payload(artifact_map_sha256="a" * 64))
+
+
+def test_artifact_map_digest_is_validated_and_lowercased() -> None:
+    body = canonical_payload(
+        "paper",
+        paper_payload(artifact_sha256="b" * 64, artifact_map_sha256="A" * 64),
+    )
+    assert body["artifact_map_sha256"] == "a" * 64
+
+    with pytest.raises(ValidationError, match="artifact_map_sha256"):
+        canonical_payload(
+            "paper",
+            paper_payload(artifact_sha256="b" * 64, artifact_map_sha256="short"),
+        )

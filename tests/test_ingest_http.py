@@ -220,6 +220,12 @@ def test_user_agent_names_the_tool_and_contact() -> None:
     assert transport.calls[0].headers["User-Agent"] == "lise-test/1.0 (mailto:dev@example.org)"
 
 
+def test_client_exposes_its_contact_address() -> None:
+    client = make_client(FakeTransport(), contact="dev@example.org")
+
+    assert client.contact == "dev@example.org"
+
+
 def test_pacing_waits_between_calls_to_the_same_host() -> None:
     clock = FakeClock()
     transport = FakeTransport(responses=[raw(), raw()])

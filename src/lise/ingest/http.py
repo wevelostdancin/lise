@@ -298,6 +298,7 @@ class HttpClient:
         self._sleep = sleep or time.sleep
         self._now = now or (lambda: datetime.now(UTC))
         self._user_agent = f"{user_agent} (mailto:{contact})" if contact else user_agent
+        self._contact = contact
         self._identity = hashlib.sha256(contact.encode("utf-8")).hexdigest()[:12]
         self._max_bytes = max_bytes
         self._cache_size = max(0, cache_size)
@@ -314,6 +315,11 @@ class HttpClient:
     def allowed_hosts(self) -> frozenset[str]:
         """The hosts this client is allowed to contact."""
         return self._allowed_hosts
+
+    @property
+    def contact(self) -> str:
+        """The contact address sent to polite-pool APIs; empty when unknown."""
+        return self._contact
 
     def get(
         self,

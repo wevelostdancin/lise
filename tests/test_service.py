@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import asdict, replace
+from pathlib import Path
 
 import pytest
 
+from lise.artifacts import FileArtifactStore
 from lise.kernel import LiseStore, SqliteKernel
 from lise.models import Claim, Method, Paper, ValidationError, canonical_payload
 from lise.service import (
@@ -415,3 +418,98 @@ def test_citecheck_detects_a_forged_citation_token(kernel: SqliteKernel) -> None
     report = citecheck(kernel, hypothesis_id)
     assert not report.ok
     assert any("citation token does not match" in problem for problem in report.problems)
+
+
+def _offset_map(text: str) -> dict[str, object]:
+    return {
+        "schema": "lise.fulltext/1",
+        "chars": len(text),
+        "runs": [[0, len(text), 0, len(text), True]],
+        "blocks": [{"locator": "title", "kind": "title", "start": 0, "end": len(text)}],
+    }
+
+
+def test_attach_paper_stores_the_offset_map_artifact(kernel: SqliteKernel, tmp_path: Path) -> None:
+    artifacts = FileArtifactStore(tmp_path / "artifacts")
+    text = "Nanometre-scale thermometry in a living cell"
+    offset_map = _offset_map(text)
+
+    paper_id = attach_paper(
+        kernel,
+        _paper(),
+        session_id="s1",
+        artifact_store=artifacts,
+        artifact_text=text,
+        artifact_map=offset_map,
+    )
+
+    payload = SqliteCorpusStore(kernel).get(paper_id).payload
+    map_digest = payload["artifact_map_sha256"]
+    assert isinstance(map_digest, str) and len(map_digest) == 64
+    assert map_digest != payload["artifact_sha256"]
+    assert artifacts.has(map_digest)
+    assert json.loads(artifacts.get(map_digest)) == offset_map
+    assert kernel.get_artifact(map_digest) is not None
+
+
+def test_offset_map_digest_does_not_depend_on_key_order(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    artifacts = FileArtifactStore(tmp_path / "artifacts")
+    text = "Text"
+    first = attach_paper(
+        kernel,
+        _paper("First"),
+        session_id="s1",
+        artifact_store=artifacts,
+        artifact_text=text,
+        artifact_map={"schema": "lise.fulltext/1", "chars": 4},
+    )
+    second = attach_paper(
+        kernel,
+        _paper("Second"),
+        session_id="s1",
+        artifact_store=artifacts,
+        artifact_text=text,
+        artifact_map={"chars": 4, "schema": "lise.fulltext/1"},
+    )
+    corpus = SqliteCorpusStore(kernel)
+    assert (
+        corpus.get(first).payload["artifact_map_sha256"]
+        == corpus.get(second).payload["artifact_map_sha256"]
+    )
+
+
+def test_artifact_map_without_text_is_refused(kernel: SqliteKernel, tmp_path: Path) -> None:
+    artifacts = FileArtifactStore(tmp_path / "artifacts")
+
+    with pytest.raises(ValidationError, match="artifact_map"):
+        attach_paper(
+            kernel,
+            _paper(),
+            session_id="s1",
+            artifact_store=artifacts,
+            artifact_map=_offset_map("x"),
+        )
+
+
+def test_attach_paper_enriches_a_known_paper_with_the_map(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    artifacts = FileArtifactStore(tmp_path / "artifacts")
+    first = attach_paper(kernel, _paper(), session_id="s1")
+    text = "Full text"
+
+    second = attach_paper(
+        kernel,
+        _paper(),
+        session_id="s2",
+        artifact_store=artifacts,
+        artifact_text=text,
+        artifact_map=_offset_map(text),
+    )
+
+    assert first == second
+    payload = SqliteCorpusStore(kernel).get(first).payload
+    assert payload["artifact_sha256"]
+    assert payload["artifact_map_sha256"]
