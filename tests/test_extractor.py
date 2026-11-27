@@ -11,6 +11,7 @@ from lise.artifacts import InMemoryArtifactStore, check_quote, normalize_text, s
 from lise.extract import apply_extract_batch
 from lise.extractor import (
     EXTRACTION_SYSTEM_PROMPT,
+    EXTRACTION_USER_TEMPLATE,
     PROMPT_VERSION,
     RESPONSE_FORMAT,
     SCHEMA_SHA256,
@@ -106,7 +107,7 @@ def test_prompt_carries_title_text_and_stable_versions(
             (
                 EXTRACTION_SYSTEM_PROMPT
                 + "\n"
-                + "Extract the atomic claims of this paper. The text below is verbatim.\n"
+                + EXTRACTION_USER_TEMPLATE
                 + "\n"
                 + json.dumps(RESPONSE_FORMAT, sort_keys=True)
             ).encode()
@@ -180,6 +181,62 @@ def test_prompt_truncates_at_a_line_boundary(
     assert text[len(prompt.text)] == "\n"
     assert prompt.text in prompt.messages[1]["content"]
     assert check_quote(text, resolve_quote_offsets(prompt.text, "line 00"), "line 00") is None
+
+
+def test_prompt_hard_cuts_when_no_line_break_is_near_the_budget(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    text = "x" * 1200
+    paper_id = _attach(kernel, artifacts, text)
+    prompt = build_extraction_prompt(kernel, paper_id, artifact_store=artifacts, max_chars=500)
+
+    assert prompt.truncated is True
+    assert len(prompt.text) == 500
+    assert prompt.text == text[:500]
+
+
+def test_compile_refuses_a_quote_that_crosses_the_truncation_boundary(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    text = "x" * 500 + "TAIL ONLY AFTER THE CUT"
+    paper_id = _attach(kernel, artifacts, text)
+    prompt = build_extraction_prompt(kernel, paper_id, artifact_store=artifacts, max_chars=500)
+    raw = RawExtraction(
+        raw_json=json.dumps(
+            {"claims": [{"text": "t", "quote": "TAIL ONLY AFTER THE CUT", "locator": "p.1"}]}
+        )
+    )
+
+    with pytest.raises(ValidationError, match=r"claim\[0\]"):
+        compile_extract_batch(prompt, raw, session_id="s1")
+
+
+def test_compile_refuses_unknown_response_keys_and_entities(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    paper_id = _attach(kernel, artifacts)
+    prompt = build_extraction_prompt(kernel, paper_id, artifact_store=artifacts)
+
+    for payload in ({"claims": [], "notes": "extra"}, {"claims": [], "entities": []}):
+        raw = RawExtraction(raw_json=json.dumps(payload))
+        with pytest.raises(ValidationError, match="unknown response key"):
+            compile_extract_batch(prompt, raw, session_id="s1")
+
+
+def test_compile_forwards_the_lineage(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    from lise.models import Lineage
+
+    paper_id = _attach(kernel, artifacts)
+    prompt = build_extraction_prompt(kernel, paper_id, artifact_store=artifacts)
+    lineage = Lineage(model="m", prompt_version=PROMPT_VERSION, tool="test")
+
+    batch = compile_extract_batch(
+        prompt, RawExtraction(raw_json='{"claims": []}'), session_id="s1", lineage=lineage
+    )
+
+    assert batch.lineage == lineage
 
 
 def test_resolve_quote_offsets_exact_first_repeated_and_stripped() -> None:

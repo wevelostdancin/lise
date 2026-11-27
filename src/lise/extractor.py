@@ -28,6 +28,7 @@ from lise.service import paper_text
 
 __all__ = [
     "EXTRACTION_SYSTEM_PROMPT",
+    "EXTRACTION_USER_TEMPLATE",
     "MAX_PROMPT_CHARS",
     "PROMPT_VERSION",
     "RESPONSE_FORMAT",
@@ -65,8 +66,12 @@ EXTRACTION_SYSTEM_PROMPT = (
     "Answer with JSON only, with no prose before or after it."
 )
 
-#: The fixed opening of the user message; part of the versioned prompt material.
-_USER_PREAMBLE = "Extract the atomic claims of this paper. The text below is verbatim.\n"
+#: The user-message template: every fixed label lives here, so editing one
+#: changes PROMPT_VERSION instead of silently changing the prompt.
+EXTRACTION_USER_TEMPLATE = (
+    "Extract the atomic claims of this paper. The text below is verbatim.\n"
+    "Title: {title}\nYear: {year}\n\nFull text:\n"
+)
 
 #: sha256 over every fixed piece of the prompt, truncated to 12 hex characters.
 #: The paper text and title are per-call data, not template, so they stay out.
@@ -74,7 +79,7 @@ PROMPT_VERSION = hashlib.sha256(
     (
         EXTRACTION_SYSTEM_PROMPT
         + "\n"
-        + _USER_PREAMBLE
+        + EXTRACTION_USER_TEMPLATE
         + "\n"
         + json.dumps(RESPONSE_FORMAT, sort_keys=True)
     ).encode("utf-8")
@@ -169,8 +174,9 @@ def build_extraction_prompt(
 
     title = str(paper.payload.get("title") or "")
     year = str(paper.payload.get("year") or "")
+    # Replace, not format: the paper text may contain braces.
     user_message = (
-        _USER_PREAMBLE + "Title: " + title + "\nYear: " + year + "\n\nFull text:\n" + excerpt
+        EXTRACTION_USER_TEMPLATE.replace("{year}", year).replace("{title}", title) + excerpt
     )
     return ExtractionPrompt(
         paper_id=paper_id,
@@ -199,7 +205,9 @@ def resolve_quote_offsets(text: str, quote: str) -> tuple[int, int]:
 
 
 _CLAIM_KEYS = frozenset({"text", "quote", "locator", "facets"})
-_RESPONSE_KEYS = frozenset({"claims", "entities"})
+#: The model returns claims only: an LLM entity pass is a later decision, and a
+#: free-form entity body could smuggle a lineage past the run manifest.
+_RESPONSE_KEYS = frozenset({"claims"})
 
 
 def _required(value: object, field: str) -> str:
@@ -264,22 +272,10 @@ def compile_extract_batch(
         except ValidationError as exc:
             raise ValidationError(f"claim[{index}]: {exc}") from exc
 
-    raw_entities = data.get("entities", [])
-    if not isinstance(raw_entities, (list, tuple)):
-        raise ValidationError("entities must be a list")
-    entities: list[dict[str, Any]] = []
-    for index, item in enumerate(raw_entities):
-        try:
-            if not isinstance(item, Mapping):
-                raise ValidationError("entity must be an object")
-            entities.append(canonical_payload("entity", item))
-        except ValidationError as exc:
-            raise ValidationError(f"entity[{index}]: {exc}") from exc
-
     return ExtractBatch(
         session_id=session_id,
         claims=tuple(claims),
-        entities=tuple(entities),
+        entities=(),
         mentions=(),
         topic_id=topic_id,
         run_id=run_id,
