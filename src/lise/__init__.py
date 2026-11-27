@@ -6,21 +6,27 @@ the locator, the exact quote and its character offsets, and every hypothesis
 status is a version backed by evidence with a relation.
 """
 
+from lise.artifacts import ArtifactRef, FileArtifactStore, InMemoryArtifactStore
 from lise.models import (
     ENTITY_MODELS,
     Claim,
     CorpusEntity,
     Hypothesis,
+    Lineage,
     Method,
     Paper,
 )
 
 __all__ = [
     "ENTITY_MODELS",
+    "ArtifactRef",
     "Claim",
     "CorpusEntity",
+    "FileArtifactStore",
     "Hypothesis",
+    "InMemoryArtifactStore",
+    "Lineage",
     "Method",
     "Paper",
 ]
-__version__ = "0.2.0"
+__version__ = "0.3.0"

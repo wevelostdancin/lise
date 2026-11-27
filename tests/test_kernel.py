@@ -10,9 +10,9 @@ import pytest
 from lise.kernel import SCHEMA_VERSION, SchemaError, SqliteKernel
 
 
-def test_fresh_schema_reports_version_one(kernel: SqliteKernel) -> None:
-    assert SCHEMA_VERSION == 1
-    assert kernel.schema_version == 1
+def test_fresh_schema_reports_current_version(kernel: SqliteKernel) -> None:
+    assert SCHEMA_VERSION == 2
+    assert kernel.schema_version == 2
     with kernel.locked() as conn:
         tables = {
             row["name"]
@@ -27,6 +27,9 @@ def test_fresh_schema_reports_version_one(kernel: SqliteKernel) -> None:
         "corpus_links",
         "corpus_hypothesis_versions",
         "corpus_entities_fts",
+        "corpus_artifacts",
+        "corpus_runs",
+        "paper_identifiers",
     } <= tables
 
 
@@ -35,10 +38,10 @@ def test_reopening_is_idempotent_and_keeps_data(tmp_path: Path) -> None:
     with SqliteKernel(path) as opened:
         opened.add_audit("agent", "open", "s1", "first")
         opened.set_fact("s1", "topic", {"id": "t1"})
-        assert opened.schema_version == 1
+        assert opened.schema_version == SCHEMA_VERSION
 
     with SqliteKernel(path) as reopened:
-        assert reopened.schema_version == 1
+        assert reopened.schema_version == SCHEMA_VERSION
         assert reopened.get_fact("s1", "topic") == {"id": "t1"}
         with reopened.locked() as conn:
             audit_count = conn.execute("SELECT COUNT(*) FROM audit").fetchone()[0]

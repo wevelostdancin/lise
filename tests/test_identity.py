@@ -1,0 +1,135 @@
+"""Tests for canonical identity: one paper, one node; one span, one claim."""
+
+from __future__ import annotations
+
+import sqlite3
+from dataclasses import replace
+
+import pytest
+
+from lise.kernel import SqliteKernel
+from lise.models import (
+    Claim,
+    Paper,
+    canonical_identifiers,
+    canonical_payload,
+    identity_key,
+    normalize_identifier,
+)
+from lise.service import attach_claim, attach_paper, list_entities
+
+
+def _paper(**overrides: object) -> Paper:
+    fields: dict[str, object] = {
+        "title": "ROCK inhibition in the retinal pigment epithelium",
+        "authors": ("Doe J",),
+        "year": 2026,
+        "doi": "10.1000/XYZ",
+    }
+    fields.update(overrides)
+    return Paper(**fields)  # type: ignore[arg-type]
+
+
+def _claim(paper_id: str) -> Claim:
+    quote = "ROCK inhibition raised phagocytosis"
+    return Claim(
+        text=quote,
+        paper_id=paper_id,
+        locator="p.3:fig2",
+        quote=quote,
+        quote_offsets=(0, len(quote)),
+    )
+
+
+def test_doi_is_case_insensitive_and_urls_are_stripped() -> None:
+    assert normalize_identifier("doi", "10.1000/XYZ") == "10.1000/xyz"
+    assert normalize_identifier("doi", "https://doi.org/10.1000/XYZ") == "10.1000/xyz"
+    assert normalize_identifier("doi", "doi:10.1000/XYZ") == "10.1000/xyz"
+    assert normalize_identifier("doi", "   ") is None
+
+
+def test_pmcid_gets_the_pmc_prefix() -> None:
+    assert normalize_identifier("pmcid", "12345") == "PMC12345"
+    assert normalize_identifier("pmcid", "pmc12345") == "PMC12345"
+
+
+def test_openalex_ids_lose_their_url() -> None:
+    assert normalize_identifier("openalex_id", "https://openalex.org/w123") == "W123"
+    assert normalize_identifier("openalex_id", "w123") == "W123"
+
+
+def test_canonical_identifiers_follow_priority_order() -> None:
+    identifiers = canonical_identifiers({"doi": "10.1/A", "pmid": "42", "pmcid": None})
+    assert list(identifiers) == ["pmid", "doi"]
+    assert identifiers["doi"] == "10.1/a"
+
+
+def test_identity_key_of_a_paper_uses_its_best_identifier() -> None:
+    assert identity_key("paper", {"pmid": "42", "doi": "10.1/a"}) == "paper:pmid:42"
+    assert identity_key("paper", {"doi": "10.1/A"}) == "paper:doi:10.1/a"
+
+
+def test_identity_key_of_a_claim_is_the_citation_token() -> None:
+    assert identity_key("claim", {"citation_token": "cabc"}) == "claim:cabc"
+    assert identity_key("claim", {}) is None
+
+
+def test_methods_and_hypotheses_have_no_natural_identity() -> None:
+    assert identity_key("method", {"description": "d"}) is None
+    assert identity_key("hypothesis", {"text": "h"}) is None
+
+
+def test_the_same_paper_attached_twice_is_one_node(kernel: SqliteKernel) -> None:
+    first = attach_paper(kernel, _paper(), session_id="s1")
+    second = attach_paper(kernel, _paper(doi="https://doi.org/10.1000/xyz"), session_id="s2")
+    assert first == second
+    assert len(list_entities(kernel, kind="paper")) == 1
+
+
+def test_a_paper_found_by_a_different_identifier_is_reused(kernel: SqliteKernel) -> None:
+    first = attach_paper(kernel, _paper(doi="10.1000/xyz", pmid="123"), session_id="s1")
+    second = attach_paper(kernel, _paper(doi="10.1000/xyz"), session_id="s2")
+    assert first == second
+
+
+def test_the_database_refuses_a_second_row_for_the_same_paper(kernel: SqliteKernel) -> None:
+    paper_id = attach_paper(kernel, _paper(), session_id="s1")
+    entity = kernel.corpus().get(paper_id)
+    assert entity is not None
+    with pytest.raises(sqlite3.IntegrityError):
+        kernel.corpus().add_entity(
+            "paper",
+            canonical_payload(
+                "paper", {"title": "Other", "authors": ["A"], "year": 2026, "doi": "10.1000/xyz"}
+            ),
+            dedupe_key="paper:doi:10.1000/xyz",
+        )
+
+
+def test_the_same_span_attached_twice_is_one_claim(kernel: SqliteKernel) -> None:
+    paper_id = attach_paper(kernel, _paper(), session_id="s1")
+    first = attach_claim(kernel, _claim(paper_id), session_id="s1")
+    second = attach_claim(kernel, _claim(paper_id), session_id="s2")
+    assert first == second
+    assert len(list_entities(kernel, kind="claim")) == 1
+
+
+def test_a_different_span_is_a_different_claim(kernel: SqliteKernel) -> None:
+    paper_id = attach_paper(kernel, _paper(), session_id="s1")
+    first = attach_claim(kernel, _claim(paper_id), session_id="s1")
+    quote = "ROCK inhibition raised phagocytosis"
+    second = attach_claim(
+        kernel,
+        replace(_claim(paper_id), quote_offsets=(1, 1 + len(quote))),
+        session_id="s1",
+    )
+    assert first != second
+    assert len(list_entities(kernel, kind="claim")) == 2
+
+
+def test_paper_identifiers_are_indexed(kernel: SqliteKernel) -> None:
+    paper_id = attach_paper(kernel, _paper(), session_id="s1")
+    corpus = kernel.corpus()
+    assert corpus.identifiers_of(paper_id) == {"doi": "10.1000/xyz"}
+    assert corpus.resolve_paper({"doi": "10.1000/xyz"}) == paper_id
+    assert corpus.resolve_paper({"doi": "10.9999/missing"}) is None

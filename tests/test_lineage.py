@@ -1,0 +1,260 @@
+"""Tests for lineage, run manifests, pagination and the schema v2 migration."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from pathlib import Path
+
+import pytest
+
+from lise.kernel import SCHEMA_VERSION, V1_STATEMENTS, SqliteKernel
+from lise.models import Lineage, Paper, ValidationError, canonical_payload
+from lise.service import (
+    attach_paper,
+    create_hypothesis,
+    hypothesis_history,
+    list_entities,
+    update_hypothesis,
+)
+from lise.topics import create_topic, list_topics, set_session_topic
+
+
+def _paper(pmid: str, **overrides: object) -> Paper:
+    fields: dict[str, object] = {
+        "title": f"Paper {pmid}",
+        "authors": ("Doe J",),
+        "year": 2026,
+        "pmid": pmid,
+    }
+    fields.update(overrides)
+    return Paper(**fields)  # type: ignore[arg-type]
+
+
+# -- lineage --------------------------------------------------------------
+
+
+def test_lineage_is_stored_on_the_entity(kernel: SqliteKernel) -> None:
+    paper_id = attach_paper(
+        kernel,
+        _paper("1"),
+        session_id="s1",
+        lineage=Lineage(agent="scout", model="m-1", prompt_version="p7", tool="pubmed"),
+        run_id="run-1",
+    )
+    entity = kernel.corpus().get(paper_id)
+    assert entity is not None
+    assert entity.payload["lineage"] == {
+        "agent": "scout",
+        "model": "m-1",
+        "prompt_version": "p7",
+        "tool": "pubmed",
+        "run_id": "run-1",
+    }
+
+
+def test_empty_lineage_costs_no_bytes() -> None:
+    body = canonical_payload(
+        "paper",
+        {"title": "T", "authors": ["A"], "year": 2024, "doi": "10.1/x", "lineage": {}},
+    )
+    assert body["lineage"] is None
+
+
+def test_unknown_lineage_field_is_refused() -> None:
+    with pytest.raises(ValidationError, match="unknown lineage field"):
+        canonical_payload(
+            "paper",
+            {
+                "title": "T",
+                "authors": ["A"],
+                "year": 2024,
+                "doi": "10.1/x",
+                "lineage": {"temperature": "0.2"},
+            },
+        )
+
+
+def test_lineage_values_must_be_strings() -> None:
+    with pytest.raises(ValidationError, match="must be strings"):
+        canonical_payload(
+            "paper",
+            {
+                "title": "T",
+                "authors": ["A"],
+                "year": 2024,
+                "doi": "10.1/x",
+                "lineage": {"agent": 7},
+            },
+        )
+
+
+# -- run manifests --------------------------------------------------------
+
+
+def test_run_manifest_round_trip(kernel: SqliteKernel) -> None:
+    kernel.add_run(
+        "run-1",
+        model="m-1",
+        prompt_version="p7",
+        knowledge_cutoff="2022-01-01",
+        seed="42",
+        spend_usd=1.25,
+        payload={"topic": "t1"},
+    )
+    run = kernel.get_run("run-1")
+    assert run is not None
+    assert run["model"] == "m-1"
+    assert run["knowledge_cutoff"] == "2022-01-01"
+    assert run["seed"] == "42"
+    assert run["spend_usd"] == pytest.approx(1.25)
+    assert run["payload"] == {"topic": "t1"}
+    assert kernel.get_run("missing") is None
+
+
+def test_run_manifest_is_written_once(kernel: SqliteKernel) -> None:
+    kernel.add_run("run-1", model="first")
+    kernel.add_run("run-1", model="second")
+    run = kernel.get_run("run-1")
+    assert run is not None
+    assert run["model"] == "first"
+
+
+def test_run_id_reaches_the_audit_journal(kernel: SqliteKernel) -> None:
+    attach_paper(kernel, _paper("1"), session_id="s1", run_id="run-9")
+    with kernel.locked() as conn:
+        row = conn.execute(
+            "SELECT run_id FROM audit WHERE action = 'attach_paper' ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+    assert row is not None
+    assert row["run_id"] == "run-9"
+
+
+def test_run_id_reaches_hypothesis_versions(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(kernel, "H", session_id="s1", run_id="run-1")
+    update_hypothesis(kernel, hypothesis_id, status="open", session_id="s1", run_id="run-2")
+    assert [row["run_id"] for row in hypothesis_history(kernel, hypothesis_id)] == [
+        "run-1",
+        "run-2",
+    ]
+
+
+# -- pagination -----------------------------------------------------------
+
+
+def test_list_entities_pages_newest_first(kernel: SqliteKernel) -> None:
+    for index in range(5):
+        attach_paper(kernel, _paper(str(index)), session_id="s1")
+    page = list_entities(kernel, kind="paper", limit=2)
+    assert [row["payload"]["pmid"] for row in page] == ["4", "3"]
+    next_page = list_entities(kernel, kind="paper", limit=2, offset=2)
+    assert [row["payload"]["pmid"] for row in next_page] == ["2", "1"]
+
+
+def test_list_entities_asks_the_database_for_one_page(kernel: SqliteKernel) -> None:
+    for index in range(20):
+        attach_paper(kernel, _paper(str(index)), session_id="s1")
+    statements: list[str] = []
+    with kernel.locked() as conn:
+        conn.set_trace_callback(statements.append)
+        list_entities(kernel, kind="paper", limit=3, offset=4)
+        conn.set_trace_callback(None)
+    sql = " ".join(statements).upper()
+    assert "LIMIT" in sql
+    assert "OFFSET" in sql
+
+
+def test_list_topics_issues_one_query(kernel: SqliteKernel) -> None:
+    for index in range(5):
+        create_topic(kernel, f"Topic {index}")
+    statements: list[str] = []
+    with kernel.locked() as conn:
+        conn.set_trace_callback(statements.append)
+        topics = list_topics(kernel)
+        conn.set_trace_callback(None)
+    assert len(topics) == 5
+    selects = [sql for sql in statements if sql.strip().upper().startswith("SELECT")]
+    assert len(selects) == 1
+
+
+def test_topic_counts_still_include_session_entities(kernel: SqliteKernel) -> None:
+    topic = create_topic(kernel, "Topic")
+    set_session_topic(kernel, "s1", topic.id)
+    attach_paper(kernel, _paper("1"), session_id="s1")
+    attach_paper(kernel, _paper("2"), session_id="s1", topic_id=topic.id)
+    rows = {row["id"]: row for row in list_topics(kernel)}
+    assert rows[topic.id]["papers"] == 2
+
+
+# -- schema migration -----------------------------------------------------
+
+
+def _v1_database(path: Path, rows: list[tuple[str, str, dict[str, object]]]) -> None:
+    """Build a schema v1 database the way lise 0.2 left it."""
+    conn = sqlite3.connect(path)
+    for statement in V1_STATEMENTS:
+        conn.execute(statement)
+    conn.execute("INSERT INTO schema_meta (id, version) VALUES (1, 1)")
+    for entity_id, kind, payload in rows:
+        conn.execute(
+            "INSERT INTO corpus_entities"
+            " (id, kind, topic_id, session_id, created_at, payload)"
+            " VALUES (?, ?, NULL, 's1', '2026-01-01T00:00:00+00:00', ?)",
+            (entity_id, kind, json.dumps(payload, sort_keys=True)),
+        )
+    conn.commit()
+    conn.close()
+
+
+def test_v1_database_is_migrated_and_backfilled(tmp_path: Path) -> None:
+    path = tmp_path / "legacy.db"
+    _v1_database(
+        path,
+        [
+            (
+                "paper-1",
+                "paper",
+                {
+                    "title": "Legacy",
+                    "authors": ["A"],
+                    "year": 2020,
+                    "pmid": " 1 ",
+                    "doi": "https://doi.org/10.1/LEGACY",
+                },
+            ),
+            (
+                "claim-1",
+                "claim",
+                {
+                    "text": "Legacy claim",
+                    "paper_id": "paper-1",
+                    "locator": "p.1",
+                    "quote": "q",
+                    "quote_offsets": [0, 1],
+                    "citation_token": "clegacy000001",
+                },
+            ),
+        ],
+    )
+    with SqliteKernel(path) as kernel:
+        assert kernel.schema_version == SCHEMA_VERSION
+        corpus = kernel.corpus()
+        assert corpus.identifiers_of("paper-1") == {"pmid": "1", "doi": "10.1/legacy"}
+        assert corpus.find_by_dedupe_key("paper:pmid:1") is not None
+        assert corpus.find_by_dedupe_key("claim:clegacy000001") is not None
+        assert corpus.get("claim-1") is not None
+
+
+def test_v1_duplicates_do_not_break_the_migration(tmp_path: Path) -> None:
+    path = tmp_path / "legacy.db"
+    payload = {"title": "Same", "authors": ["A"], "year": 2020, "pmid": "7"}
+    _v1_database(path, [("paper-1", "paper", payload), ("paper-2", "paper", payload)])
+    with SqliteKernel(path) as kernel:
+        assert kernel.schema_version == SCHEMA_VERSION
+        with kernel.locked() as conn:
+            unkeyed = conn.execute(
+                "SELECT COUNT(*) AS n FROM corpus_entities WHERE dedupe_key IS NULL"
+            ).fetchone()
+        assert unkeyed is not None
+        assert unkeyed["n"] == 1
+        assert kernel.corpus().find_by_dedupe_key("paper:pmid:7") is not None

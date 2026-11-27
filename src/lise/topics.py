@@ -3,11 +3,12 @@
 A topic owns entities of its own and also gathers the corpus of every session
 whose latest topic fact points at it. The binding is append-only: rebinding a
 session writes a new fact revision rather than editing the old one.
+
+No SQL lives here: the store answers the questions, this module names them.
 """
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -36,14 +37,6 @@ COUNTER_KINDS = {
     "hypothesis": "hypotheses",
 }
 
-_LATEST_FACTS = (
-    "SELECT session_id, payload FROM session_facts AS f"
-    " WHERE f.kind = ? AND f.revision = ("
-    " SELECT MAX(g.revision) FROM session_facts AS g"
-    " WHERE g.session_id = f.session_id AND g.kind = f.kind"
-    " )"
-)
-
 
 @dataclass(frozen=True)
 class Topic:
@@ -62,14 +55,11 @@ def _now() -> str:
 
 def _topic_sessions(store: LiseStore) -> dict[str, list[str]]:
     """Group sessions by the topic named in their latest topic fact."""
-    with store.locked() as conn:
-        rows = conn.execute(_LATEST_FACTS, (FACT_TOPIC,)).fetchall()
     sessions: dict[str, list[str]] = {}
-    for row in rows:
-        payload = json.loads(row["payload"])
+    for session_id, payload in store.corpus().latest_facts(FACT_TOPIC):
         topic_id = payload.get("topic_id")
         if isinstance(topic_id, str):
-            sessions.setdefault(topic_id, []).append(str(row["session_id"]))
+            sessions.setdefault(topic_id, []).append(session_id)
     return sessions
 
 
@@ -84,10 +74,12 @@ def create_topic(store: LiseStore, title: str, question: str = "") -> Topic:
         question=question,
         created_at=_now(),
     )
-    with store.write_transaction() as conn:
-        conn.execute(
-            "INSERT INTO corpus_topics (id, title, question, created_at) VALUES (?, ?, ?, ?)",
-            (topic.id, topic.title, topic.question, topic.created_at),
+    with store.write_transaction():
+        store.corpus().add_topic(
+            topic.id,
+            title=topic.title,
+            question=topic.question,
+            created_at=topic.created_at,
         )
         store.add_audit("agent", "create_topic", None, f"topic {topic.id}")
     return topic
@@ -95,26 +87,21 @@ def create_topic(store: LiseStore, title: str, question: str = "") -> Topic:
 
 def get_topic(store: LiseStore, topic_id: str) -> Topic | None:
     """Return one topic by id, or None when it is absent."""
-    with store.locked() as conn:
-        row = conn.execute(
-            "SELECT id, title, question, created_at FROM corpus_topics WHERE id = ?",
-            (topic_id,),
-        ).fetchone()
+    row = store.corpus().get_topic(topic_id)
     if row is None:
         return None
     return Topic(
-        id=row["id"],
-        title=row["title"],
-        question=row["question"],
-        created_at=row["created_at"],
+        id=str(row["id"]),
+        title=str(row["title"]),
+        question=str(row["question"]),
+        created_at=str(row["created_at"]),
     )
 
 
 def set_session_topic(store: LiseStore, session_id: str, topic_id: str) -> None:
     """Bind a session to a known topic with a new fact revision."""
-    with store.write_transaction() as conn:
-        row = conn.execute("SELECT 1 FROM corpus_topics WHERE id = ?", (topic_id,)).fetchone()
-        if row is None:
+    with store.write_transaction():
+        if store.corpus().get_topic(topic_id) is None:
             raise ValueError(f"unknown topic {topic_id!r}")
         store.set_fact(session_id, FACT_TOPIC, {"topic_id": topic_id})
 
@@ -132,30 +119,18 @@ def topic_corpus(corpus: CorpusStore, store: LiseStore, topic_id: str) -> list[C
 
 def list_topics(store: LiseStore) -> list[dict[str, Any]]:
     """List every topic with its per-kind entity counts."""
-    sessions = _topic_sessions(store)
-    with store.locked() as conn:
-        rows = conn.execute(
-            "SELECT id, title, question, created_at FROM corpus_topics ORDER BY created_at, id"
-        ).fetchall()
-        result: list[dict[str, Any]] = []
-        for row in rows:
-            entry: dict[str, Any] = {
-                "id": row["id"],
-                "title": row["title"],
-                "question": row["question"],
-                "created_at": row["created_at"],
-            }
-            entry.update({name: 0 for name in COUNTER_KINDS.values()})
-            params: list[Any] = [row["id"]]
-            sql = "SELECT kind, COUNT(*) AS n FROM corpus_entities WHERE topic_id = ?"
-            bound = sessions.get(row["id"], [])
-            if bound:
-                sql += f" OR session_id IN ({', '.join('?' for _ in bound)})"
-                params.extend(bound)
-            sql += " GROUP BY kind"
-            for count in conn.execute(sql, params).fetchall():
-                name = COUNTER_KINDS.get(count["kind"])
-                if name is not None:
-                    entry[name] = int(count["n"])
-            result.append(entry)
+    result: list[dict[str, Any]] = []
+    for row in store.corpus().topic_summaries():
+        entry: dict[str, Any] = {
+            "id": row["id"],
+            "title": row["title"],
+            "question": row["question"],
+            "created_at": row["created_at"],
+        }
+        entry.update({name: 0 for name in COUNTER_KINDS.values()})
+        for kind, count in row["counts"].items():
+            name = COUNTER_KINDS.get(str(kind))
+            if name is not None:
+                entry[name] = int(count)
+        result.append(entry)
     return result

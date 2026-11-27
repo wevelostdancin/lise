@@ -30,7 +30,7 @@ def _paper(title: str = "Paper", *, retracted: bool = False) -> Paper:
         title=title,
         authors=("Doe J",),
         year=2026,
-        pmid="12345678",
+        pmid=f"pmid-{title}",
         is_retracted=retracted,
         retraction_checked_at="2026-01-01T00:00:00Z" if retracted else None,
     )
@@ -112,6 +112,7 @@ def test_create_hypothesis_starts_at_version_one(kernel: SqliteKernel) -> None:
         "note",
         "evidence_count",
         "actor",
+        "run_id",
         "created_at",
     }
     assert history[0]["version"] == 1
@@ -299,6 +300,7 @@ def test_evidence_of_exposes_citation_token_and_paper_title(kernel: SqliteKernel
         "locator",
         "quote_offsets",
         "is_retracted",
+        "artifact_sha256",
     }
     assert row["claim_id"] == claim_id
     assert row["relation"] == "supports"

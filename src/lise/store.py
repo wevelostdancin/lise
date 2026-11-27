@@ -1,8 +1,12 @@
 """Typed corpus storage over the durable kernel connection.
 
 Entities are small canonical JSON payloads; links record how evidence bears on
-a hypothesis. Search uses the FTS5 index with a substring fallback for
-databases built without it.
+a hypothesis. This module owns every SQL statement about corpus rows: the
+service, the topic layer and the CLI call methods, never a connection.
+
+Identity is enforced here as well as in the models: a paper is found by its
+canonical identifier, a claim by its citation token, so five agents that read
+the same paper end up with one node instead of five islands.
 """
 
 from __future__ import annotations
@@ -17,12 +21,41 @@ from typing import Any, Protocol
 from uuid import uuid4
 
 from lise.kernel import LiseStore
-from lise.models import CorpusEntity, EntityKind, ValidationError, canonical_payload
+from lise.models import (
+    CorpusEntity,
+    EntityKind,
+    ValidationError,
+    canonical_identifiers,
+    canonical_payload,
+)
 
 __all__ = ["CorpusStore", "Link", "SqliteCorpusStore"]
 
 _COLUMNS = "e.id, e.kind, e.topic_id, e.session_id, e.created_at, e.payload"
 _TOKEN = re.compile(r"\w+")
+_LATEST_FACTS = (
+    "SELECT f.session_id AS session_id, f.payload AS payload FROM session_facts AS f"
+    " WHERE f.kind = ? AND f.revision = ("
+    " SELECT MAX(g.revision) FROM session_facts AS g"
+    " WHERE g.session_id = f.session_id AND g.kind = f.kind"
+    " )"
+)
+
+#: One query for every topic and its per-kind counts, so listing topics does
+#: not issue a query per topic on a corpus with hundreds of research threads.
+_TOPIC_SUMMARIES = (
+    "SELECT t.id AS id, t.title AS title, t.question AS question,"
+    " t.created_at AS created_at, e.kind AS kind, COUNT(DISTINCT e.id) AS n"
+    " FROM corpus_topics AS t"
+    " LEFT JOIN session_facts AS f ON f.kind = 'topic_id'"
+    " AND f.revision = (SELECT MAX(g.revision) FROM session_facts AS g"
+    "                   WHERE g.session_id = f.session_id AND g.kind = f.kind)"
+    " AND json_extract(f.payload, '$.topic_id') = t.id"
+    " LEFT JOIN corpus_entities AS e"
+    " ON e.topic_id = t.id OR e.session_id = f.session_id"
+    " GROUP BY t.id, e.kind"
+    " ORDER BY t.created_at, t.id"
+)
 
 
 def _now() -> str:
@@ -65,6 +98,8 @@ class CorpusStore(Protocol):
         *,
         topic_id: str | None = None,
         session_id: str | None = None,
+        dedupe_key: str | None = None,
+        run_id: str | None = None,
     ) -> str: ...
 
     def link(
@@ -90,11 +125,59 @@ class CorpusStore(Protocol):
         limit: int = 20,
     ) -> list[CorpusEntity]: ...
 
+    def page(
+        self,
+        *,
+        kind: str | None = None,
+        topic_id: str | None = None,
+        session_id: str | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[CorpusEntity]: ...
+
+    def count(
+        self,
+        *,
+        kind: str | None = None,
+        topic_id: str | None = None,
+        session_id: str | None = None,
+    ) -> int: ...
+
     def by_topic(self, topic_id: str, *, kind: str | None = None) -> list[CorpusEntity]: ...
 
     def by_session(self, session_id: str) -> list[CorpusEntity]: ...
 
     def links_of(self, entity_id: str, *, rel: str | None = None) -> list[Link]: ...
+
+    def find_by_dedupe_key(self, dedupe_key: str) -> CorpusEntity | None: ...
+
+    def index_identifiers(self, paper_id: str, identifiers: Mapping[str, str]) -> None: ...
+
+    def identifiers_of(self, paper_id: str) -> dict[str, str]: ...
+
+    def resolve_paper(self, identifiers: Mapping[str, str]) -> str | None: ...
+
+    def add_hypothesis_version(
+        self,
+        hypothesis_id: str,
+        *,
+        version: int,
+        status: str,
+        note: str | None,
+        evidence_count: int,
+        actor: str,
+        run_id: str | None = None,
+    ) -> None: ...
+
+    def hypothesis_versions(self, hypothesis_id: str) -> list[dict[str, Any]]: ...
+
+    def add_topic(self, topic_id: str, *, title: str, question: str, created_at: str) -> None: ...
+
+    def get_topic(self, topic_id: str) -> dict[str, Any] | None: ...
+
+    def topic_summaries(self) -> list[dict[str, Any]]: ...
+
+    def latest_facts(self, kind: str) -> list[tuple[str, dict[str, Any]]]: ...
 
 
 class SqliteCorpusStore:
@@ -103,6 +186,8 @@ class SqliteCorpusStore:
     def __init__(self, store: LiseStore) -> None:
         self._store = store
 
+    # -- entities ---------------------------------------------------------
+
     def add_entity(
         self,
         kind: EntityKind,
@@ -110,16 +195,24 @@ class SqliteCorpusStore:
         *,
         topic_id: str | None = None,
         session_id: str | None = None,
+        dedupe_key: str | None = None,
+        run_id: str | None = None,
     ) -> str:
-        """Validate and append one entity; return its generated uuid."""
+        """Validate and append one entity; return its generated uuid.
+
+        A dedupe_key makes the row unique: two agents that read the same paper
+        cannot insert it twice, the second insert fails with IntegrityError.
+        """
         body = canonical_payload(kind, payload)
         entity_id = uuid4().hex
         text = json.dumps(body, ensure_ascii=False, sort_keys=True)
+        key = dedupe_key if dedupe_key is not None else None
         with self._store.write_transaction() as conn:
             conn.execute(
                 "INSERT INTO corpus_entities"
-                " (id, kind, topic_id, session_id, created_at, payload) VALUES (?, ?, ?, ?, ?, ?)",
-                (entity_id, kind, topic_id, session_id, _now(), text),
+                " (id, kind, topic_id, session_id, created_at, payload, dedupe_key, run_id)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (entity_id, kind, topic_id, session_id, _now(), text, key, run_id),
             )
         return entity_id
 
@@ -139,11 +232,136 @@ class SqliteCorpusStore:
             ).fetchone()
             if row is None:
                 raise ValidationError(f"unknown corpus entity {entity_id!r}")
-            body = canonical_payload(row["kind"], payload)
+            kind = row["kind"]
+            body = canonical_payload(kind, payload)
             conn.execute(
                 "UPDATE corpus_entities SET payload = ? WHERE id = ?",
                 (json.dumps(body, ensure_ascii=False, sort_keys=True), entity_id),
             )
+            if kind == "paper":
+                for scheme, value in canonical_identifiers(body).items():
+                    conn.execute(
+                        "INSERT OR IGNORE INTO paper_identifiers"
+                        " (scheme, value, paper_id, created_at) VALUES (?, ?, ?, ?)",
+                        (scheme, value, entity_id, _now()),
+                    )
+
+    def find_by_dedupe_key(self, dedupe_key: str) -> CorpusEntity | None:
+        """Return the entity that already owns this identity key, or None."""
+        with self._store.locked() as conn:
+            row = conn.execute(
+                f"SELECT {_COLUMNS} FROM corpus_entities AS e WHERE e.dedupe_key = ?",
+                (dedupe_key,),
+            ).fetchone()
+        return None if row is None else _as_entity(row)
+
+    # -- pagination -------------------------------------------------------
+
+    def _scope(
+        self,
+        *,
+        kind: str | None,
+        topic_id: str | None,
+        session_id: str | None,
+    ) -> tuple[str, list[Any]]:
+        """Build the WHERE clause shared by page and count."""
+        filters = ""
+        params: list[Any] = []
+        if kind is not None:
+            filters += " AND e.kind = ?"
+            params.append(kind)
+        if topic_id is not None:
+            filters += " AND e.topic_id = ?"
+            params.append(topic_id)
+        if session_id is not None:
+            filters += " AND e.session_id = ?"
+            params.append(session_id)
+        return filters, params
+
+    def page(
+        self,
+        *,
+        kind: str | None = None,
+        topic_id: str | None = None,
+        session_id: str | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[CorpusEntity]:
+        """Return one page of entities, newest first, without loading the rest."""
+        if limit <= 0:
+            return []
+        filters, params = self._scope(kind=kind, topic_id=topic_id, session_id=session_id)
+        sql = (
+            f"SELECT {_COLUMNS} FROM corpus_entities AS e WHERE 1 = 1{filters}"
+            " ORDER BY e.rowid DESC LIMIT ? OFFSET ?"
+        )
+        with self._store.locked() as conn:
+            rows = conn.execute(sql, (*params, limit, max(0, offset))).fetchall()
+        return [_as_entity(row) for row in rows]
+
+    def count(
+        self,
+        *,
+        kind: str | None = None,
+        topic_id: str | None = None,
+        session_id: str | None = None,
+    ) -> int:
+        """Count the entities in one scope without materialising them."""
+        filters, params = self._scope(kind=kind, topic_id=topic_id, session_id=session_id)
+        sql = f"SELECT COUNT(*) AS n FROM corpus_entities AS e WHERE 1 = 1{filters}"
+        with self._store.locked() as conn:
+            row = conn.execute(sql, params).fetchone()
+        return int(row["n"]) if row is not None else 0
+
+    # -- identity ---------------------------------------------------------
+
+    def index_identifiers(self, paper_id: str, identifiers: Mapping[str, str]) -> None:
+        """Record a paper under each of its canonical identifiers."""
+        if not identifiers:
+            return
+        with self._store.write_transaction() as conn:
+            for scheme, value in identifiers.items():
+                conn.execute(
+                    "INSERT OR IGNORE INTO paper_identifiers"
+                    " (scheme, value, paper_id, created_at) VALUES (?, ?, ?, ?)",
+                    (scheme, value, paper_id, _now()),
+                )
+
+    def identifiers_of(self, paper_id: str) -> dict[str, str]:
+        """Return the canonical identifiers recorded for one paper."""
+        with self._store.locked() as conn:
+            rows = conn.execute(
+                "SELECT scheme, value FROM paper_identifiers WHERE paper_id = ?",
+                (paper_id,),
+            ).fetchall()
+        return {row["scheme"]: row["value"] for row in rows}
+
+    def resolve_paper(self, identifiers: Mapping[str, str]) -> str | None:
+        """Return the paper already known under any of these identifiers."""
+        if not identifiers:
+            return None
+        schemes = list(identifiers)
+        clauses = " OR ".join("(scheme = ? AND value = ?)" for _ in schemes)
+        params: list[Any] = []
+        for scheme in schemes:
+            params.extend((scheme, identifiers[scheme]))
+        with self._store.locked() as conn:
+            row = conn.execute(
+                f"SELECT paper_id FROM paper_identifiers WHERE {clauses} ORDER BY rowid LIMIT 1",
+                params,
+            ).fetchone()
+            if row is not None:
+                return str(row["paper_id"])
+            for scheme in schemes:
+                key = f"paper:{scheme}:{identifiers[scheme]}"
+                found = conn.execute(
+                    "SELECT id FROM corpus_entities WHERE dedupe_key = ?", (key,)
+                ).fetchone()
+                if found is not None:
+                    return str(found["id"])
+        return None
+
+    # -- links ------------------------------------------------------------
 
     def link(
         self,
@@ -189,6 +407,104 @@ class SqliteCorpusStore:
             )
             for row in rows
         ]
+
+    # -- hypothesis versions ---------------------------------------------
+
+    def add_hypothesis_version(
+        self,
+        hypothesis_id: str,
+        *,
+        version: int,
+        status: str,
+        note: str | None,
+        evidence_count: int,
+        actor: str,
+        run_id: str | None = None,
+    ) -> None:
+        """Append one immutable version row of a hypothesis."""
+        with self._store.write_transaction() as conn:
+            conn.execute(
+                "INSERT INTO corpus_hypothesis_versions"
+                " (hypothesis_id, version, status, note, evidence_count, actor, run_id,"
+                "  created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (hypothesis_id, version, status, note, evidence_count, actor, run_id, _now()),
+            )
+
+    def hypothesis_versions(self, hypothesis_id: str) -> list[dict[str, Any]]:
+        """Return the append-only version history, oldest first."""
+        with self._store.locked() as conn:
+            rows = conn.execute(
+                "SELECT version, status, note, evidence_count, actor, run_id, created_at"
+                " FROM corpus_hypothesis_versions WHERE hypothesis_id = ? ORDER BY version",
+                (hypothesis_id,),
+            ).fetchall()
+        return [
+            {
+                "version": int(row["version"]),
+                "status": row["status"],
+                "note": row["note"],
+                "evidence_count": int(row["evidence_count"]),
+                "actor": row["actor"],
+                "run_id": row["run_id"],
+                "created_at": row["created_at"],
+            }
+            for row in rows
+        ]
+
+    # -- topics -----------------------------------------------------------
+
+    def add_topic(self, topic_id: str, *, title: str, question: str, created_at: str) -> None:
+        """Insert one research topic."""
+        with self._store.write_transaction() as conn:
+            conn.execute(
+                "INSERT INTO corpus_topics (id, title, question, created_at) VALUES (?, ?, ?, ?)",
+                (topic_id, title, question, created_at),
+            )
+
+    def get_topic(self, topic_id: str) -> dict[str, Any] | None:
+        """Return one topic as a plain row, or None."""
+        with self._store.locked() as conn:
+            row = conn.execute(
+                "SELECT id, title, question, created_at FROM corpus_topics WHERE id = ?",
+                (topic_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        return {
+            "id": row["id"],
+            "title": row["title"],
+            "question": row["question"],
+            "created_at": row["created_at"],
+        }
+
+    def topic_summaries(self) -> list[dict[str, Any]]:
+        """Return every topic with its per-kind entity counts in one query."""
+        with self._store.locked() as conn:
+            rows = conn.execute(_TOPIC_SUMMARIES).fetchall()
+        topics: dict[str, dict[str, Any]] = {}
+        for row in rows:
+            topic = topics.get(row["id"])
+            if topic is None:
+                topic = {
+                    "id": row["id"],
+                    "title": row["title"],
+                    "question": row["question"],
+                    "created_at": row["created_at"],
+                    "counts": {},
+                }
+                topics[row["id"]] = topic
+            kind = row["kind"]
+            if kind is not None:
+                topic["counts"][kind] = int(row["n"])
+        return list(topics.values())
+
+    def latest_facts(self, kind: str) -> list[tuple[str, dict[str, Any]]]:
+        """Return the latest revision of every session fact of one kind."""
+        with self._store.locked() as conn:
+            rows = conn.execute(_LATEST_FACTS, (kind,)).fetchall()
+        return [(str(row["session_id"]), json.loads(row["payload"])) for row in rows]
+
+    # -- reads ------------------------------------------------------------
 
     def search(
         self,

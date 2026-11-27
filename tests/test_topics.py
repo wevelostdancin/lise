@@ -12,7 +12,7 @@ _QUOTE = "quoted span"
 
 
 def _paper(title: str = "Paper") -> Paper:
-    return Paper(title=title, authors=("Doe J",), year=2026, pmid="12345678")
+    return Paper(title=title, authors=("Doe J",), year=2026, pmid=f"pmid-{title}")
 
 
 def _claim(paper_id: str) -> Claim:

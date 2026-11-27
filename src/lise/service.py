@@ -3,26 +3,36 @@
 This is the public write layer: every attach, evidence link or status change
 validates its provenance and commits the entity, its links, its audit record
 and, for hypotheses, its version row in one transaction.
+
+Two rules are enforced here and nowhere else:
+
+* a quote is verified against the artifact of its paper, not only against its
+  own length, so a hallucinated citation cannot enter the corpus;
+* an entity that already exists under its canonical identity is reused instead
+  of duplicated, so five agents reading the same paper produce one node.
 """
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
-from datetime import UTC, datetime
+import sqlite3
+from dataclasses import asdict, dataclass, replace
 from typing import Any
 
+from lise.artifacts import ArtifactStore, check_quote
 from lise.kernel import LiseStore
 from lise.models import (
     EVIDENCE_RELATIONS,
     HYPOTHESIS_STATUSES,
     Claim,
     CorpusEntity,
+    Lineage,
     Method,
     Paper,
     ValidationError,
+    canonical_identifiers,
     canonical_payload,
+    identity_key,
 )
-from lise.store import SqliteCorpusStore
 
 __all__ = [
     "CLOSING_STATUSES",
@@ -45,12 +55,6 @@ __all__ = [
 REL_CLAIM_PAPER = "claim_of"
 CLOSING_STATUSES = frozenset({"supported", "refuted"})
 
-_VERSION_INSERT = (
-    "INSERT INTO corpus_hypothesis_versions"
-    " (hypothesis_id, version, status, note, evidence_count, actor, created_at)"
-    " VALUES (?, ?, ?, ?, ?, ?, ?)"
-)
-
 
 @dataclass(frozen=True)
 class CiteCheck:
@@ -71,14 +75,30 @@ class CiteCheck:
         }
 
 
-def _now() -> str:
-    """Current time as an ISO-8601 UTC string."""
-    return datetime.now(UTC).isoformat()
+def _corpus(store: LiseStore) -> Any:
+    """The corpus facade of this store; the store owns the SQL, not the caller."""
+    return store.corpus()
 
 
-def _corpus(store: LiseStore) -> SqliteCorpusStore:
-    """The typed corpus facade over one durable store."""
-    return SqliteCorpusStore(store)
+def _payload(kind: str, entity: Any) -> dict[str, Any]:
+    """Validate one dataclass entity into its canonical stored payload."""
+    return canonical_payload(kind, asdict(entity))
+
+
+def _with_lineage(
+    payload: dict[str, Any],
+    lineage: Lineage | None,
+    run_id: str | None,
+) -> dict[str, Any]:
+    """Fold the producing agent, model and run into the payload."""
+    record: dict[str, Any] = {}
+    if lineage is not None:
+        record.update({key: value for key, value in asdict(lineage).items() if value})
+    if run_id:
+        record["run_id"] = run_id
+    if record:
+        payload["lineage"] = record
+    return payload
 
 
 def _live_paper(store: LiseStore, paper_id: str, *, owner: str) -> CorpusEntity:
@@ -91,6 +111,47 @@ def _live_paper(store: LiseStore, paper_id: str, *, owner: str) -> CorpusEntity:
     return paper
 
 
+def _artifact_text(
+    store: LiseStore,
+    paper: CorpusEntity,
+    *,
+    artifact_store: ArtifactStore | None,
+) -> str | None:
+    """The text of a paper's artifact, or None when the paper declares none.
+
+    A paper that declares an artifact must be verified against it: silently
+    skipping the check would turn the declaration into decoration.
+    """
+    sha = paper.payload.get("artifact_sha256")
+    if not isinstance(sha, str) or not sha:
+        return None
+    if artifact_store is None:
+        raise ValidationError(
+            f"paper {paper.id} declares artifact {sha}: pass artifact_store to verify its quotes"
+        )
+    try:
+        return artifact_store.get(sha)
+    except LookupError as exc:
+        raise ValidationError(f"artifact {sha} of paper {paper.id} is missing") from exc
+
+
+def _verify_claim(
+    store: LiseStore,
+    paper: CorpusEntity,
+    claim: Claim,
+    *,
+    artifact_store: ArtifactStore | None,
+) -> None:
+    """Refuse a quote that does not read exactly at its span in the artifact."""
+    text = _artifact_text(store, paper, artifact_store=artifact_store)
+    if text is None:
+        return
+    start, end = claim.quote_offsets
+    problem = check_quote(text, (start, end), claim.quote)
+    if problem is not None:
+        raise ValidationError(f"claim quote does not match paper {claim.paper_id}: {problem}")
+
+
 def attach_paper(
     store: LiseStore,
     paper: Paper,
@@ -98,14 +159,63 @@ def attach_paper(
     session_id: str,
     topic_id: str | None = None,
     audit: str = "",
+    artifact_store: ArtifactStore | None = None,
+    artifact_text: str | None = None,
+    lineage: Lineage | None = None,
+    run_id: str | None = None,
 ) -> str:
-    """Attach one publication and return its generated id."""
-    payload = canonical_payload("paper", asdict(paper))
-    with store.write_transaction():
-        entity_id = _corpus(store).add_entity(
-            "paper", payload, topic_id=topic_id, session_id=session_id
+    """Attach one publication and return its id, reusing a known one.
+
+    A paper is identified by its canonical external identifier: attaching the
+    same paper again returns the existing node instead of a duplicate. With
+    artifact_text the text is stored content-addressed, registered in the
+    corpus and bound to the paper, so its quotes can be verified later.
+    """
+    if artifact_text is not None:
+        if artifact_store is None:
+            raise ValidationError("artifact_text needs an artifact store")
+        reference = artifact_store.put(artifact_text)
+        paper = replace(
+            paper,
+            artifact_sha256=reference.sha256,
+            artifact_uri=reference.uri,
         )
-        store.add_audit("agent", "attach_paper", session_id, audit or f"paper {entity_id}")
+        store.put_artifact(
+            reference.sha256,
+            uri=reference.uri,
+            chars=reference.chars,
+            size=reference.bytes,
+        )
+    payload = _with_lineage(_payload("paper", paper), lineage, run_id)
+    corpus = _corpus(store)
+    identifiers = canonical_identifiers(payload)
+    existing = corpus.resolve_paper(identifiers)
+    if existing is not None:
+        store.add_audit(
+            "agent", "attach_paper", session_id, audit or f"paper {existing} reused", run_id
+        )
+        return str(existing)
+    key = identity_key("paper", payload)
+    try:
+        with store.write_transaction():
+            entity_id = corpus.add_entity(
+                "paper",
+                payload,
+                topic_id=topic_id,
+                session_id=session_id,
+                dedupe_key=key,
+                run_id=run_id,
+            )
+            corpus.index_identifiers(entity_id, identifiers)
+            store.add_audit(
+                "agent", "attach_paper", session_id, audit or f"paper {entity_id}", run_id
+            )
+    except sqlite3.IntegrityError:
+        # Two agents inserted the same paper at once: the loser reuses the winner.
+        existing = corpus.resolve_paper(identifiers)
+        if existing is None:
+            raise
+        return str(existing)
     return entity_id
 
 
@@ -116,15 +226,37 @@ def attach_claim(
     session_id: str,
     topic_id: str | None = None,
     audit: str = "",
+    artifact_store: ArtifactStore | None = None,
+    lineage: Lineage | None = None,
+    run_id: str | None = None,
 ) -> str:
-    """Attach a claim to an existing, non-retracted paper and link the two."""
-    payload = canonical_payload("claim", asdict(claim))
+    """Attach a claim to an existing, non-retracted paper and link the two.
+
+    The quote is verified against the paper artifact when the paper has one,
+    and a claim that already exists under its citation token is reused.
+    """
+    payload = _with_lineage(_payload("claim", claim), lineage, run_id)
+    corpus = _corpus(store)
+    key = identity_key("claim", payload)
     with store.write_transaction():
-        _live_paper(store, claim.paper_id, owner="claim")
-        corpus = _corpus(store)
-        entity_id = corpus.add_entity("claim", payload, topic_id=topic_id, session_id=session_id)
+        paper = _live_paper(store, claim.paper_id, owner="claim")
+        _verify_claim(store, paper, claim, artifact_store=artifact_store)
+        existing = corpus.find_by_dedupe_key(key) if key is not None else None
+        if existing is not None:
+            store.add_audit(
+                "agent", "attach_claim", session_id, audit or f"claim {existing.id} reused", run_id
+            )
+            return str(existing.id)
+        entity_id = corpus.add_entity(
+            "claim",
+            payload,
+            topic_id=topic_id,
+            session_id=session_id,
+            dedupe_key=key,
+            run_id=run_id,
+        )
         corpus.link(entity_id, claim.paper_id, REL_CLAIM_PAPER)
-        store.add_audit("agent", "attach_claim", session_id, audit or f"claim {entity_id}")
+        store.add_audit("agent", "attach_claim", session_id, audit or f"claim {entity_id}", run_id)
     return entity_id
 
 
@@ -135,15 +267,23 @@ def attach_method(
     session_id: str,
     topic_id: str | None = None,
     audit: str = "",
+    lineage: Lineage | None = None,
+    run_id: str | None = None,
 ) -> str:
     """Attach a method that cites an existing paper."""
-    payload = canonical_payload("method", asdict(method))
+    payload = _with_lineage(_payload("method", method), lineage, run_id)
     with store.write_transaction():
         _live_paper(store, method.paper_id, owner="method")
         entity_id = _corpus(store).add_entity(
-            "method", payload, topic_id=topic_id, session_id=session_id
+            "method",
+            payload,
+            topic_id=topic_id,
+            session_id=session_id,
+            run_id=run_id,
         )
-        store.add_audit("agent", "attach_method", session_id, audit or f"method {entity_id}")
+        store.add_audit(
+            "agent", "attach_method", session_id, audit or f"method {entity_id}", run_id
+        )
     return entity_id
 
 
@@ -154,20 +294,36 @@ def create_hypothesis(
     session_id: str,
     topic_id: str | None = None,
     note: str | None = None,
+    lineage: Lineage | None = None,
+    run_id: str | None = None,
 ) -> str:
     """Open a hypothesis at version 1 with its first history row."""
-    payload = canonical_payload(
-        "hypothesis", {"text": text, "status": "open", "version": 1, "note": note}
+    payload = _with_lineage(
+        canonical_payload(
+            "hypothesis", {"text": text, "status": "open", "version": 1, "note": note}
+        ),
+        lineage,
+        run_id,
     )
-    with store.write_transaction() as conn:
-        entity_id = _corpus(store).add_entity(
-            "hypothesis", payload, topic_id=topic_id, session_id=session_id
+    corpus = _corpus(store)
+    with store.write_transaction():
+        entity_id = corpus.add_entity(
+            "hypothesis",
+            payload,
+            topic_id=topic_id,
+            session_id=session_id,
+            run_id=run_id,
         )
-        conn.execute(
-            _VERSION_INSERT,
-            (entity_id, 1, "open", note, 0, "agent", _now()),
+        corpus.add_hypothesis_version(
+            entity_id,
+            version=1,
+            status="open",
+            note=note,
+            evidence_count=0,
+            actor="agent",
+            run_id=run_id,
         )
-        store.add_audit("agent", "create_hypothesis", session_id, f"hypothesis {entity_id}")
+        store.add_audit("agent", "create_hypothesis", session_id, f"hypothesis {entity_id}", run_id)
     return entity_id
 
 
@@ -181,6 +337,7 @@ def add_evidence(
     reviewer: str = "agent",
     session_id: str,
     audit: str = "",
+    run_id: str | None = None,
 ) -> dict[str, Any]:
     """Link a claim to a hypothesis; a repeated call updates the same link."""
     if relation not in EVIDENCE_RELATIONS:
@@ -211,6 +368,7 @@ def add_evidence(
             "add_evidence",
             session_id,
             audit or f"evidence {claim_id} {relation} {hypothesis_id}",
+            run_id,
         )
     return {
         "hypothesis_id": hypothesis_id,
@@ -248,10 +406,11 @@ def update_hypothesis(
     blocked_reason: str | None = None,
     session_id: str,
     actor: str = "agent",
+    run_id: str | None = None,
 ) -> dict[str, Any]:
     """Append one status version, after validating the closing evidence."""
-    with store.write_transaction() as conn:
-        corpus = _corpus(store)
+    corpus = _corpus(store)
+    with store.write_transaction():
         entity = corpus.get(hypothesis_id)
         if entity is None or entity.kind != "hypothesis":
             raise ValidationError(f"unknown hypothesis {hypothesis_id!r}")
@@ -288,23 +447,21 @@ def update_hypothesis(
                 "blocked_reason": reason,
             },
         )
-        conn.execute(
-            _VERSION_INSERT,
-            (
-                hypothesis_id,
-                version,
-                status,
-                note,
-                len(evidence),
-                actor,
-                _now(),
-            ),
+        corpus.add_hypothesis_version(
+            hypothesis_id,
+            version=version,
+            status=status,
+            note=note,
+            evidence_count=len(evidence),
+            actor=actor,
+            run_id=run_id,
         )
         store.add_audit(
             actor,
             "update_hypothesis",
             session_id,
             f"hypothesis {hypothesis_id} {status} v{version}",
+            run_id,
         )
     return {
         "hypothesis_id": hypothesis_id,
@@ -319,23 +476,7 @@ def update_hypothesis(
 
 def hypothesis_history(store: LiseStore, hypothesis_id: str) -> list[dict[str, Any]]:
     """Return the append-only version history, oldest first."""
-    with store.locked() as conn:
-        rows = conn.execute(
-            "SELECT version, status, note, evidence_count, actor, created_at"
-            " FROM corpus_hypothesis_versions WHERE hypothesis_id = ? ORDER BY version",
-            (hypothesis_id,),
-        ).fetchall()
-    return [
-        {
-            "version": int(row["version"]),
-            "status": row["status"],
-            "note": row["note"],
-            "evidence_count": int(row["evidence_count"]),
-            "actor": row["actor"],
-            "created_at": row["created_at"],
-        }
-        for row in rows
-    ]
+    return list(_corpus(store).hypothesis_versions(hypothesis_id))
 
 
 def evidence_of(store: LiseStore, hypothesis_id: str) -> list[dict[str, Any]]:
@@ -363,13 +504,23 @@ def evidence_of(store: LiseStore, hypothesis_id: str) -> list[dict[str, Any]]:
                 "locator": claim_payload.get("locator"),
                 "quote_offsets": claim_payload.get("quote_offsets"),
                 "is_retracted": paper_payload.get("is_retracted"),
+                "artifact_sha256": paper_payload.get("artifact_sha256"),
             }
         )
     return result
 
 
-def citecheck(store: LiseStore, hypothesis_id: str) -> CiteCheck:
-    """Check that every evidence edge still resolves to a citable claim."""
+def citecheck(
+    store: LiseStore,
+    hypothesis_id: str,
+    *,
+    artifact_store: ArtifactStore | None = None,
+) -> CiteCheck:
+    """Check that every evidence edge still resolves to a citable claim.
+
+    With an artifact store the check goes further than resolution: the quote
+    must read exactly at its offsets in the paper text.
+    """
     evidence = evidence_of(store, hypothesis_id)
     problems: list[str] = []
     if not evidence:
@@ -392,6 +543,26 @@ def citecheck(store: LiseStore, hypothesis_id: str) -> CiteCheck:
             problems.append(f"evidence {claim_id} has no citation token")
         if not item["quote_offsets"]:
             problems.append(f"evidence {claim_id} has no quote offsets")
+        sha = paper.payload.get("artifact_sha256")
+        if not isinstance(sha, str) or not sha:
+            continue
+        if artifact_store is None:
+            problems.append(
+                f"evidence {claim_id} cites paper {paper_id} whose artifact {sha} was not checked"
+            )
+            continue
+        try:
+            text = artifact_store.get(sha)
+        except LookupError:
+            problems.append(f"evidence {claim_id} artifact {sha} is missing")
+            continue
+        offsets = claim.payload.get("quote_offsets") or []
+        quote = claim.payload.get("quote") or ""
+        if len(offsets) != 2:
+            continue
+        problem = check_quote(text, (int(offsets[0]), int(offsets[1])), str(quote))
+        if problem is not None:
+            problems.append(f"evidence {claim_id} quote does not match artifact {sha}: {problem}")
     return CiteCheck(
         hypothesis_id=hypothesis_id,
         ok=not problems,
@@ -407,17 +578,16 @@ def list_entities(
     topic_id: str | None = None,
     kind: str | None = None,
     limit: int = 50,
+    offset: int = 0,
 ) -> list[dict[str, Any]]:
-    """List the latest matching entities as plain dictionaries."""
-    corpus = _corpus(store)
-    if topic_id is not None:
-        entities = corpus.by_topic(topic_id, kind=kind)
-    elif session_id is not None:
-        entities = [e for e in corpus.by_session(session_id) if kind is None or e.kind == kind]
-    else:
-        entities = corpus.search("", kind=kind, limit=limit)
-    if topic_id is not None or session_id is not None:
-        entities = entities[-limit:] if limit > 0 else []
+    """List one page of matching entities, newest first."""
+    entities = _corpus(store).page(
+        kind=kind,
+        topic_id=topic_id,
+        session_id=session_id,
+        limit=limit,
+        offset=offset,
+    )
     return [
         {
             "id": entity.id,

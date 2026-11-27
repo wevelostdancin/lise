@@ -10,6 +10,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from lise import __version__
+from lise.artifacts import FileArtifactStore
 from lise.bibtex import export_bibtex
 from lise.kernel import SqliteKernel
 from lise.service import citecheck, list_entities
@@ -57,6 +58,7 @@ def _cmd_list(args: argparse.Namespace) -> int:
             topic_id=args.topic,
             kind=args.kind,
             limit=args.limit,
+            offset=args.offset,
         )
     if not rows:
         print("no entities")
@@ -158,7 +160,8 @@ def _cmd_check(args: argparse.Namespace) -> int:
         if entity is None or entity.kind != "hypothesis":
             print(f"unknown hypothesis: {args.hypothesis_id}", file=sys.stderr)
             return 1
-        report = citecheck(kernel, args.hypothesis_id)
+        artifacts = FileArtifactStore(args.artifacts) if args.artifacts is not None else None
+        report = citecheck(kernel, args.hypothesis_id, artifact_store=artifacts)
     print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
     return 0 if report.ok else 1
 
@@ -182,6 +185,7 @@ def build_parser() -> argparse.ArgumentParser:
     listing.add_argument("--session")
     listing.add_argument("--kind")
     listing.add_argument("--limit", type=int, default=50)
+    listing.add_argument("--offset", type=int, default=0)
 
     show = add("show", _cmd_show)
     show.add_argument("entity_id")
@@ -197,6 +201,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     check = add("check", _cmd_check)
     check.add_argument("hypothesis_id")
+    check.add_argument("--artifacts", type=Path)
 
     return parser
 

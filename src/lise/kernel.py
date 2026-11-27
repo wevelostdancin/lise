@@ -6,14 +6,22 @@ import contextlib
 import json
 import sqlite3
 import threading
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
+
+from lise.models import canonical_identifiers, identity_key
+
+if TYPE_CHECKING:
+    from lise.store import CorpusStore
 
 __all__ = ["MIGRATIONS", "SCHEMA_VERSION", "LiseStore", "SchemaError", "SqliteKernel"]
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+
+#: One step of a migration: a statement, or Python work the SQL cannot express.
+MigrationStep = str | Callable[[sqlite3.Connection], None]
 
 
 class SchemaError(RuntimeError):
@@ -103,21 +111,121 @@ END""",
 END""",
 )
 
-MIGRATIONS: dict[int, tuple[str, ...]] = {1: V1_STATEMENTS}
+
+def _backfill_v2(conn: sqlite3.Connection) -> None:
+    """Key the rows written before schema v2 and index their identifiers.
+
+    An older database may already hold duplicates of the same paper. The first
+    row keeps the dedupe key, the rest stay unkeyed so a human can merge them;
+    nothing is deleted and no quote is touched.
+    """
+    rows = conn.execute("SELECT id, kind, payload FROM corpus_entities").fetchall()
+    for row in rows:
+        payload = json.loads(row["payload"])
+        key = identity_key(row["kind"], payload)
+        if key is not None:
+            try:
+                conn.execute(
+                    "UPDATE corpus_entities SET dedupe_key = ? WHERE id = ?", (key, row["id"])
+                )
+            except sqlite3.IntegrityError:
+                continue
+        if row["kind"] == "paper":
+            for scheme, value in canonical_identifiers(payload).items():
+                conn.execute(
+                    "INSERT OR IGNORE INTO paper_identifiers"
+                    " (scheme, value, paper_id, created_at) VALUES (?, ?, ?, ?)",
+                    (scheme, value, row["id"], _now()),
+                )
+
+
+# Schema v2 closes the provenance and identity holes of the embedded core:
+# a quote can be checked against a content-addressed artifact, a paper is
+# identified by a canonical key instead of a fresh uuid, and every run that
+# produced knowledge leaves a manifest behind.
+V2_STATEMENTS: tuple[MigrationStep, ...] = (
+    "ALTER TABLE corpus_entities ADD COLUMN dedupe_key TEXT",
+    "ALTER TABLE corpus_entities ADD COLUMN run_id TEXT",
+    """CREATE UNIQUE INDEX IF NOT EXISTS idx_corpus_entities_dedupe
+  ON corpus_entities (dedupe_key) WHERE dedupe_key IS NOT NULL""",
+    "CREATE INDEX IF NOT EXISTS idx_corpus_entities_run ON corpus_entities (run_id)",
+    """CREATE TABLE IF NOT EXISTS paper_identifiers (
+  scheme TEXT NOT NULL,
+  value TEXT NOT NULL,
+  paper_id TEXT NOT NULL REFERENCES corpus_entities(id),
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (scheme, value)
+)""",
+    "CREATE INDEX IF NOT EXISTS idx_paper_identifiers_paper ON paper_identifiers (paper_id)",
+    """CREATE TABLE IF NOT EXISTS corpus_artifacts (
+  sha256 TEXT PRIMARY KEY,
+  uri TEXT NOT NULL,
+  chars INTEGER NOT NULL,
+  bytes INTEGER NOT NULL,
+  created_at TEXT NOT NULL
+)""",
+    """CREATE TABLE IF NOT EXISTS corpus_runs (
+  id TEXT PRIMARY KEY,
+  created_at TEXT NOT NULL,
+  model TEXT NOT NULL DEFAULT '',
+  prompt_version TEXT NOT NULL DEFAULT '',
+  knowledge_cutoff TEXT NOT NULL DEFAULT '',
+  seed TEXT NOT NULL DEFAULT '',
+  spend_usd REAL NOT NULL DEFAULT 0,
+  payload TEXT NOT NULL DEFAULT '{}'
+)""",
+    "ALTER TABLE audit ADD COLUMN run_id TEXT",
+    "ALTER TABLE corpus_hypothesis_versions ADD COLUMN run_id TEXT",
+    _backfill_v2,
+)
+
+MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {1: V1_STATEMENTS, 2: V2_STATEMENTS}
 
 
 class LiseStore(Protocol):
-    """The durable connection the corpus layer depends on."""
+    """The durable connection the corpus layer depends on.
+
+    The protocol carries the semantic operations, never raw SQL: the corpus and
+    the topic layer call these methods, so a Postgres or a remote backend can
+    replace SQLite without touching the domain code.
+    """
 
     def locked(self) -> contextlib.AbstractContextManager[sqlite3.Connection]: ...
 
     def write_transaction(self) -> contextlib.AbstractContextManager[sqlite3.Connection]: ...
 
-    def add_audit(self, actor: str, action: str, session_id: str | None, detail: str) -> None: ...
+    def add_audit(
+        self,
+        actor: str,
+        action: str,
+        session_id: str | None,
+        detail: str,
+        run_id: str | None = None,
+    ) -> None: ...
 
     def set_fact(self, session_id: str, kind: str, payload: Mapping[str, Any]) -> None: ...
 
     def get_fact(self, session_id: str, kind: str) -> dict[str, Any] | None: ...
+
+    def corpus(self) -> CorpusStore: ...
+
+    def put_artifact(self, sha256: str, *, uri: str, chars: int, size: int) -> None: ...
+
+    def get_artifact(self, sha256: str) -> dict[str, Any] | None: ...
+
+    def add_run(
+        self,
+        run_id: str,
+        *,
+        model: str = "",
+        prompt_version: str = "",
+        knowledge_cutoff: str = "",
+        seed: str = "",
+        spend_usd: float = 0.0,
+        payload: Mapping[str, Any] | None = None,
+    ) -> None: ...
+
+    def get_run(self, run_id: str) -> dict[str, Any] | None: ...
 
 
 class SqliteKernel:
@@ -134,6 +242,7 @@ class SqliteKernel:
         self._conn = sqlite3.connect(str(db_path), check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._depth = 0
+        self._corpus: CorpusStore | None = None
         with self._lock:
             self._conn.execute("PRAGMA foreign_keys=ON")
             self._conn.execute("PRAGMA journal_mode=WAL")
@@ -167,8 +276,11 @@ class SqliteKernel:
                 )
 
             for version in range(current + 1, SCHEMA_VERSION + 1):
-                for statement in MIGRATIONS[version]:
-                    conn.execute(statement)
+                for step in MIGRATIONS[version]:
+                    if callable(step):
+                        step(conn)
+                    else:
+                        conn.execute(step)
             conn.execute(
                 "INSERT INTO schema_meta (id, version) VALUES (1, ?)"
                 " ON CONFLICT(id) DO UPDATE SET version = excluded.version",
@@ -232,13 +344,29 @@ class SqliteKernel:
             finally:
                 self._depth = 0
 
-    def add_audit(self, actor: str, action: str, session_id: str | None, detail: str) -> None:
+    def corpus(self) -> CorpusStore:
+        """The typed corpus facade over this connection, created once."""
+        with self._lock:
+            if self._corpus is None:
+                from lise.store import SqliteCorpusStore
+
+                self._corpus = SqliteCorpusStore(self)
+            return self._corpus
+
+    def add_audit(
+        self,
+        actor: str,
+        action: str,
+        session_id: str | None,
+        detail: str,
+        run_id: str | None = None,
+    ) -> None:
         """Append one attributed action to the audit journal."""
         with self.write_transaction() as conn:
             conn.execute(
-                "INSERT INTO audit (actor, action, session_id, detail, created_at)"
-                " VALUES (?, ?, ?, ?, ?)",
-                (actor, action, session_id, detail, _now()),
+                "INSERT INTO audit (actor, action, session_id, detail, run_id, created_at)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
+                (actor, action, session_id, detail, run_id, _now()),
             )
 
     def set_fact(self, session_id: str, kind: str, payload: Mapping[str, Any]) -> None:
@@ -264,6 +392,85 @@ class SqliteKernel:
         if row is not None:
             payload = json.loads(row["payload"])
         return payload
+
+    def put_artifact(self, sha256: str, *, uri: str, chars: int, size: int) -> None:
+        """Record one content-addressed artifact; a repeated sha is a no-op."""
+        with self.write_transaction() as conn:
+            conn.execute(
+                "INSERT INTO corpus_artifacts (sha256, uri, chars, bytes, created_at)"
+                " VALUES (?, ?, ?, ?, ?)"
+                " ON CONFLICT(sha256) DO UPDATE SET uri = excluded.uri",
+                (sha256, uri, chars, size, _now()),
+            )
+
+    def get_artifact(self, sha256: str) -> dict[str, Any] | None:
+        """Return one artifact record, or None when it was never registered."""
+        with self.locked() as conn:
+            row = conn.execute(
+                "SELECT sha256, uri, chars, bytes, created_at FROM corpus_artifacts"
+                " WHERE sha256 = ?",
+                (sha256,),
+            ).fetchone()
+        if row is None:
+            return None
+        return {
+            "sha256": row["sha256"],
+            "uri": row["uri"],
+            "chars": int(row["chars"]),
+            "bytes": int(row["bytes"]),
+            "created_at": row["created_at"],
+        }
+
+    def add_run(
+        self,
+        run_id: str,
+        *,
+        model: str = "",
+        prompt_version: str = "",
+        knowledge_cutoff: str = "",
+        seed: str = "",
+        spend_usd: float = 0.0,
+        payload: Mapping[str, Any] | None = None,
+    ) -> None:
+        """Register a run manifest once; a repeated id keeps the first record."""
+        with self.write_transaction() as conn:
+            conn.execute(
+                "INSERT INTO corpus_runs"
+                " (id, created_at, model, prompt_version, knowledge_cutoff, seed, spend_usd, payload)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+                " ON CONFLICT(id) DO NOTHING",
+                (
+                    run_id,
+                    _now(),
+                    model,
+                    prompt_version,
+                    knowledge_cutoff,
+                    seed,
+                    float(spend_usd),
+                    json.dumps(dict(payload or {}), ensure_ascii=False, sort_keys=True),
+                ),
+            )
+
+    def get_run(self, run_id: str) -> dict[str, Any] | None:
+        """Return one run manifest with its decoded payload, or None."""
+        with self.locked() as conn:
+            row = conn.execute(
+                "SELECT id, created_at, model, prompt_version, knowledge_cutoff, seed,"
+                " spend_usd, payload FROM corpus_runs WHERE id = ?",
+                (run_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        return {
+            "id": row["id"],
+            "created_at": row["created_at"],
+            "model": row["model"],
+            "prompt_version": row["prompt_version"],
+            "knowledge_cutoff": row["knowledge_cutoff"],
+            "seed": row["seed"],
+            "spend_usd": float(row["spend_usd"]),
+            "payload": json.loads(row["payload"]),
+        }
 
     def close(self) -> None:
         """Close the shared connection."""

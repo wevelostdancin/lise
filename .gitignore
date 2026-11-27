@@ -14,3 +14,4 @@ examples/repos/
 .env
 .env.*
 !.env.example
+.worktrees/

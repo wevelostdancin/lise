@@ -29,6 +29,8 @@ __all__ = [
     "ENTITY_MODELS",
     "EVIDENCE_RELATIONS",
     "HYPOTHESIS_STATUSES",
+    "IDENTIFIER_SCHEMES",
+    "LINEAGE_FIELDS",
     "MAX_ABSTRACT_CHARS",
     "MAX_PAYLOAD_BYTES",
     "MAX_QUOTE_CHARS",
@@ -37,11 +39,15 @@ __all__ = [
     "CorpusEntity",
     "EntityKind",
     "Hypothesis",
+    "Lineage",
     "Method",
     "Paper",
     "ValidationError",
+    "canonical_identifiers",
     "canonical_payload",
     "citation_token",
+    "identity_key",
+    "normalize_identifier",
     "payload_size",
 ]
 
@@ -85,6 +91,122 @@ class ValidationError(ValueError):
     """An entity would lose its provenance or exceed the payload budget."""
 
 
+#: The external identifiers a paper may carry, in dedupe priority order.
+IDENTIFIER_SCHEMES: tuple[str, ...] = ("pmid", "pmcid", "doi", "openalex_id")
+
+#: The fields of a lineage record: who produced an entity and from what.
+LINEAGE_FIELDS: tuple[str, ...] = ("agent", "model", "prompt_version", "tool", "query", "run_id")
+
+_HEX = frozenset("0123456789abcdef")
+_DOI_PREFIXES = (
+    "https://doi.org/",
+    "http://doi.org/",
+    "https://dx.doi.org/",
+    "http://dx.doi.org/",
+    "doi:",
+)
+_OPENALEX_PREFIXES = ("https://openalex.org/", "http://openalex.org/", "openalex:")
+
+
+@dataclass(frozen=True)
+class Lineage:
+    """Who produced an entity, with which model, prompt, tool and query.
+
+    Lineage is what makes a corpus row auditable months later: a claim without
+    it is evidence of nothing but a model opinion. Empty fields are dropped
+    from the stored payload, so an empty lineage costs no bytes.
+    """
+
+    agent: str = ""
+    model: str = ""
+    prompt_version: str = ""
+    tool: str = ""
+    query: str = ""
+    run_id: str = ""
+
+
+def normalize_identifier(scheme: str, value: str) -> str | None:
+    """Normalise one external identifier to its canonical spelling.
+
+    DOIs are case-insensitive and often arrive as URLs; PMC ids arrive with or
+    without the PMC prefix; OpenAlex ids arrive as URLs or bare work ids. Two
+    records of the same paper must produce the same key, or dedupe fails.
+    """
+    text = value.strip()
+    if not text:
+        return None
+    lowered = text.lower()
+    if scheme == "doi":
+        for prefix in _DOI_PREFIXES:
+            if lowered.startswith(prefix):
+                text = text[len(prefix) :]
+                break
+        return text.strip().lower() or None
+    if scheme == "pmcid":
+        upper = text.upper()
+        return upper if upper.startswith("PMC") else f"PMC{upper}"
+    if scheme == "openalex_id":
+        for prefix in _OPENALEX_PREFIXES:
+            if lowered.startswith(prefix):
+                return text[len(prefix) :].strip().upper() or None
+        return text.upper()
+    return text
+
+
+def canonical_identifiers(payload: Mapping[str, Any]) -> dict[str, str]:
+    """The normalised identifiers of a paper payload, in dedupe priority order."""
+    identifiers: dict[str, str] = {}
+    for scheme in IDENTIFIER_SCHEMES:
+        value = payload.get(scheme)
+        if isinstance(value, str):
+            normalized = normalize_identifier(scheme, value)
+            if normalized:
+                identifiers[scheme] = normalized
+    return identifiers
+
+
+def identity_key(kind: str, payload: Mapping[str, Any]) -> str | None:
+    """The key that decides whether two entities are the same knowledge.
+
+    Papers collide on their best external identifier, claims on the deterministic
+    citation token. Methods and hypotheses have no natural key: two hypotheses
+    are never assumed to be the same hypothesis.
+    """
+    if kind == "paper":
+        for scheme, value in canonical_identifiers(payload).items():
+            return f"paper:{scheme}:{value}"
+        return None
+    if kind == "claim":
+        token = payload.get("citation_token")
+        if isinstance(token, str) and token:
+            return f"claim:{token}"
+    return None
+
+
+def _lineage(value: object) -> dict[str, str] | None:
+    """Validate a lineage record and drop its empty fields."""
+    if value is None:
+        return None
+    if isinstance(value, Lineage):
+        value = asdict(value)
+    if not isinstance(value, Mapping):
+        raise ValidationError("lineage must be a mapping of lineage fields")
+    clean: dict[str, str] = {}
+    for key, item in value.items():
+        if key not in LINEAGE_FIELDS:
+            raise ValidationError(
+                f"unknown lineage field {key!r}: expected one of {LINEAGE_FIELDS}"
+            )
+        if item is None:
+            continue
+        if not isinstance(item, str):
+            raise ValidationError("lineage values must be strings")
+        text = item.strip()
+        if text:
+            clean[key] = text
+    return clean or None
+
+
 @dataclass(frozen=True)
 class Paper:
     """A publication, with the identifiers and the freshness of its record."""
@@ -110,6 +232,12 @@ class Paper:
     is_retracted: bool = False
     #: When retraction was last checked. Required once is_retracted is set.
     retraction_checked_at: str | None = None
+    #: sha256 of the normalised full text every quote of this paper is checked against.
+    artifact_sha256: str | None = None
+    #: Where that text lives; resolved by the artifact store, not by the corpus.
+    artifact_uri: str = ""
+    #: Who attached this record: agent, model, prompt version, tool, query, run.
+    lineage: Lineage | None = None
 
 
 @dataclass(frozen=True)
@@ -127,6 +255,8 @@ class Claim:
     #: What the model prints instead of a DOI: resolved by the renderer, so a
     #: hallucinated identifier cannot survive into a report.
     citation_token: str = ""
+    #: Who read this claim out of the paper, with which model and prompt.
+    lineage: Lineage | None = None
 
 
 @dataclass(frozen=True)
@@ -136,6 +266,8 @@ class Method:
     description: str
     paper_id: str
     locator: str
+    #: Who recorded this method, with which model and prompt.
+    lineage: Lineage | None = None
 
 
 @dataclass(frozen=True)
@@ -150,6 +282,8 @@ class Hypothesis:
     note: str | None = None
     #: Why the hypothesis is blocked (only for status "blocked").
     blocked_reason: str | None = None
+    #: Who opened this hypothesis, with which model and prompt.
+    lineage: Lineage | None = None
 
 
 #: The dataclass that types the payload of each entity kind.
@@ -203,9 +337,10 @@ def _validate_paper(body: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(authors, (list, tuple)) or not authors:
         raise ValidationError("a paper needs at least one author")
     clean_authors = [_text(author, "author") for author in authors]
-    for name in ("pmid", "pmcid", "doi", "openalex_id"):
-        body[name] = _optional_text(body.get(name))
-    if not any(body[name] for name in ("pmid", "pmcid", "doi", "openalex_id")):
+    for name in IDENTIFIER_SCHEMES:
+        raw = _optional_text(body.get(name))
+        body[name] = normalize_identifier(name, raw) if raw is not None else None
+    if not any(body[name] for name in IDENTIFIER_SCHEMES):
         raise ValidationError(
             "a paper needs at least one identifier (pmid, pmcid, doi or openalex_id)"
         )
@@ -233,6 +368,14 @@ def _validate_paper(body: dict[str, Any]) -> dict[str, Any]:
     checked = _optional_text(body.get("retraction_checked_at"))
     if retracted and not checked:
         raise ValidationError("a retracted paper needs retraction_checked_at")
+    sha = _optional_text(body.get("artifact_sha256"))
+    if sha is not None:
+        sha = sha.lower()
+        if len(sha) != 64 or any(char not in _HEX for char in sha):
+            raise ValidationError("artifact_sha256 must be a sha256 hex digest (64 characters)")
+    uri = str(body.get("artifact_uri") or "").strip()
+    if sha is None and uri:
+        raise ValidationError("artifact_uri needs artifact_sha256")
     return {
         **body,
         "authors": clean_authors,
@@ -244,6 +387,9 @@ def _validate_paper(body: dict[str, Any]) -> dict[str, Any]:
         "retrieved_at": str(body.get("retrieved_at") or ""),
         "published_at": str(body.get("published_at") or ""),
         "license": str(body.get("license") or ""),
+        "artifact_sha256": sha,
+        "artifact_uri": uri,
+        "lineage": _lineage(body.get("lineage")),
     }
 
 
@@ -276,6 +422,7 @@ def _validate_claim(body: dict[str, Any]) -> dict[str, Any]:
         "quote": quote,
         "quote_offsets": list(offsets),
         "citation_token": citation_token(body["paper_id"], offsets, quote),
+        "lineage": _lineage(body.get("lineage")),
     }
 
 
@@ -285,6 +432,7 @@ def _validate_method(body: dict[str, Any]) -> dict[str, Any]:
         "description": _text(body.get("description"), "description"),
         "paper_id": _text(body.get("paper_id"), "paper_id"),
         "locator": _text(body.get("locator"), "locator"),
+        "lineage": _lineage(body.get("lineage")),
     }
 
 
@@ -312,6 +460,7 @@ def _validate_hypothesis(body: dict[str, Any]) -> dict[str, Any]:
         "version": version,
         "note": note,
         "blocked_reason": reason,
+        "lineage": _lineage(body.get("lineage")),
     }
 
 
