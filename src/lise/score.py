@@ -132,6 +132,10 @@ QUOTE_MATCH_MODES: tuple[str, ...] = ("exact", "contains")
 
 
 def _quotes_match(expected: str, produced: str, mode: str) -> bool:
+    # An empty quote is not evidence of anything: without this guard the
+    # containment branch would match it against the first golden claim.
+    if not expected or not produced:
+        return False
     if mode == "exact":
         return produced == expected
     return expected in produced or produced in expected

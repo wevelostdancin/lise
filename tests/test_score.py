@@ -301,6 +301,14 @@ def test_contains_matching_consumes_one_produced_quote_once() -> None:
     assert report["claims"] == {"expected": 2, "matched": 1, "missed": 1, "extra": 0}
 
 
+def test_contains_matching_never_matches_an_empty_quote() -> None:
+    case = _case(claims=(_claim(_QUOTE_A, {"system": "gut"}),))
+
+    for blank in ("", "   ", "\n"):
+        report = score_case(case, [_produced(blank, {"system": "gut"})], match_quotes="contains")
+        assert report["claims"] == {"expected": 1, "matched": 0, "missed": 1, "extra": 1}
+
+
 def test_an_unknown_quote_match_mode_is_refused() -> None:
     with pytest.raises(ValidationError, match="quote match mode"):
         score_case(_case(claims=(_claim(_QUOTE_A, {}),)), [], match_quotes="fuzzy")
