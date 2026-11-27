@@ -8,7 +8,13 @@ from pathlib import Path
 
 import pytest
 
-from lise.kernel import SCHEMA_VERSION, V1_STATEMENTS, V2_STATEMENTS, SqliteKernel
+from lise.kernel import (
+    SCHEMA_VERSION,
+    V1_STATEMENTS,
+    V2_STATEMENTS,
+    V3_STATEMENTS,
+    SqliteKernel,
+)
 from lise.models import (
     Claim,
     Lineage,
@@ -287,7 +293,13 @@ def test_evidence_reads_are_batched(kernel: SqliteKernel) -> None:
             ),
             session_id="s1",
         )
-        add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+        add_evidence(
+            kernel,
+            hypothesis_id,
+            claim_id,
+            session_id="s1",
+            justification="the claim supports the hypothesis",
+        )
 
     statements: list[str] = []
     with kernel.locked() as conn:
@@ -368,6 +380,78 @@ def _v2_database(
         )
     conn.commit()
     conn.close()
+
+
+def _v3_database(
+    path: Path,
+    rows: list[tuple[str, str, dict[str, object]]],
+    links: list[tuple[str, str, str]] | None = None,
+) -> None:
+    """Build a schema v3 database the way lise 0.4 left it."""
+    conn = sqlite3.connect(path)
+    for statement in (*V1_STATEMENTS, *V2_STATEMENTS, *V3_STATEMENTS):
+        if callable(statement):
+            statement(conn)
+        else:
+            conn.execute(statement)
+    conn.execute("INSERT INTO schema_meta (id, version) VALUES (1, 3)")
+    for entity_id, kind, payload in rows:
+        conn.execute(
+            "INSERT INTO corpus_entities"
+            " (id, kind, topic_id, session_id, created_at, payload)"
+            " VALUES (?, ?, NULL, 's1', '2026-01-01T00:00:00+00:00', ?)",
+            (entity_id, kind, json.dumps(payload, sort_keys=True)),
+        )
+    for src_id, dst_id, rel in links or []:
+        conn.execute(
+            "INSERT INTO corpus_links"
+            " (src_id, dst_id, rel, confidence, reviewer_id, created_at)"
+            " VALUES (?, ?, ?, 1.0, 'agent', '2026-01-01T00:00:00+00:00')",
+            (src_id, dst_id, rel),
+        )
+    conn.commit()
+    conn.close()
+
+
+def test_v3_database_upgrades_to_provenanced_edges(tmp_path: Path) -> None:
+    path = tmp_path / "v3.db"
+    _v3_database(
+        path,
+        [
+            ("paper-1", "paper", {"title": "T", "authors": ["A"], "year": 2020, "pmid": "1"}),
+            (
+                "claim-1",
+                "claim",
+                {
+                    "text": "C",
+                    "paper_id": "paper-1",
+                    "locator": "p.1",
+                    "quote": "q",
+                    "quote_offsets": [0, 1],
+                },
+            ),
+        ],
+        links=[("claim-1", "paper-1", "claim_of")],
+    )
+    with SqliteKernel(path) as kernel:
+        assert kernel.schema_version == SCHEMA_VERSION
+        corpus = kernel.corpus()
+        (legacy,) = corpus.links_of("claim-1")
+        assert (legacy.version, legacy.justification, legacy.source) == (1, None, None)
+        with (
+            pytest.raises(
+                sqlite3.DatabaseError, match="requires non-empty justification and source"
+            ),
+            kernel.locked() as conn,
+        ):
+            conn.execute(
+                "INSERT INTO corpus_links"
+                " (src_id, dst_id, rel, version, confidence, reviewer_id, created_at)"
+                " VALUES ('claim-1', 'paper-1', 'claim_of', 2, 1.0, 'agent', 'now')"
+            )
+        corpus.link("claim-1", "paper-1", "claim_of", justification="the quote", source="paper-1")
+        latest = corpus.links_of("claim-1")[0]
+        assert (latest.version, latest.justification, latest.source) == (2, "the quote", "paper-1")
 
 
 def test_v2_database_upgrades_links_and_dates(tmp_path: Path) -> None:

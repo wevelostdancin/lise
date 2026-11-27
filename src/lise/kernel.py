@@ -26,7 +26,7 @@ __all__ = [
     "SqliteKernel",
 ]
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 #: One step of a migration: a statement, or Python work the SQL cannot express.
 MigrationStep = str | Callable[[sqlite3.Connection], None]
@@ -264,10 +264,34 @@ END""",
   ON corpus_entities (kind, published_at)""",
 )
 
+# Schema v4 gives every new edge a reason and a provenance pointer. Legacy
+# rows keep NULL: no backfill can honestly reconstruct why they were written.
+V4_STATEMENTS: tuple[MigrationStep, ...] = (
+    """CREATE TABLE IF NOT EXISTS corpus_entity_names (
+  type TEXT NOT NULL,
+  name TEXT NOT NULL,
+  node_id TEXT NOT NULL REFERENCES corpus_entities(id),
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (type, name)
+)""",
+    "CREATE INDEX IF NOT EXISTS idx_corpus_entity_names_node ON corpus_entity_names (node_id)",
+    "ALTER TABLE corpus_links ADD COLUMN justification TEXT",
+    "ALTER TABLE corpus_links ADD COLUMN source TEXT",
+    "ALTER TABLE corpus_links ADD COLUMN resolve_method TEXT",
+    """CREATE TRIGGER IF NOT EXISTS corpus_links_require_provenance
+BEFORE INSERT ON corpus_links
+WHEN NEW.justification IS NULL OR trim(NEW.justification) = ''
+  OR NEW.source IS NULL OR trim(NEW.source) = ''
+BEGIN
+  SELECT RAISE(ABORT, 'corpus_links requires non-empty justification and source');
+END""",
+)
+
 MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {
     1: V1_STATEMENTS,
     2: V2_STATEMENTS,
     3: V3_STATEMENTS,
+    4: V4_STATEMENTS,
 }
 
 

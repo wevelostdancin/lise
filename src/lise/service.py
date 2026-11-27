@@ -385,7 +385,14 @@ def attach_claim(
                 dedupe_key=key,
                 run_id=run_id,
             )
-            corpus.link(entity_id, claim.paper_id, REL_CLAIM_PAPER, run_id=run_id)
+            corpus.link(
+                entity_id,
+                claim.paper_id,
+                REL_CLAIM_PAPER,
+                justification=claim.quote,
+                source=claim.paper_id,
+                run_id=run_id,
+            )
             store.add_audit(
                 "agent", "attach_claim", session_id, audit or f"claim {entity_id}", run_id
             )
@@ -473,6 +480,7 @@ def add_evidence(
     relation: str = "supports",
     confidence: float = 1.0,
     reviewer: str = "agent",
+    justification: str,
     session_id: str,
     audit: str = "",
     run_id: str | None = None,
@@ -487,6 +495,9 @@ def add_evidence(
     value = float(confidence)
     if not 0.0 <= value <= 1.0:
         raise ValidationError(f"confidence {confidence!r} is outside 0.0..1.0")
+    reason = justification.strip()
+    if not reason:
+        raise ValidationError("add_evidence needs a justification")
 
     with store.write_transaction():
         corpus = _corpus(store)
@@ -510,6 +521,8 @@ def add_evidence(
             hypothesis_id,
             claim_id,
             relation,
+            justification=reason,
+            source=paper_id,
             confidence=value,
             reviewer_id=reviewer,
             run_id=run_id,
@@ -527,6 +540,7 @@ def add_evidence(
         "relation": relation,
         "confidence": value,
         "reviewer": reviewer,
+        "justification": reason,
     }
 
 
@@ -665,6 +679,9 @@ def _evidence_rows(
                 "created_at": link.created_at,
                 "version": link.version,
                 "run_id": link.run_id,
+                "justification": link.justification,
+                "source": link.source,
+                "resolve_method": link.resolve_method,
                 "citation_token": claim_payload.get("citation_token"),
                 "paper_id": paper_id,
                 "paper_title": paper_payload.get("title"),

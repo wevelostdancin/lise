@@ -159,6 +159,9 @@ class Link:
     created_at: str
     version: int = 1
     run_id: str | None = None
+    justification: str | None = None
+    source: str | None = None
+    resolve_method: str | None = None
 
 
 def _as_link(row: sqlite3.Row) -> Link:
@@ -172,6 +175,9 @@ def _as_link(row: sqlite3.Row) -> Link:
         created_at=row["created_at"],
         version=row["version"],
         run_id=row["run_id"],
+        justification=row["justification"],
+        source=row["source"],
+        resolve_method=row["resolve_method"],
     )
 
 
@@ -195,9 +201,12 @@ class CorpusStore(Protocol):
         dst_id: str,
         rel: str,
         *,
+        justification: str,
+        source: str,
         confidence: float = 1.0,
         reviewer_id: str = "agent",
         run_id: str | None = None,
+        resolve_method: str | None = None,
     ) -> None: ...
 
     def get(self, entity_id: str) -> CorpusEntity | None: ...
@@ -579,22 +588,32 @@ class SqliteCorpusStore:
         dst_id: str,
         rel: str,
         *,
+        justification: str,
+        source: str,
         confidence: float = 1.0,
         reviewer_id: str = "agent",
         run_id: str | None = None,
+        resolve_method: str | None = None,
     ) -> None:
         """Append a version of one link when its state changes.
 
-        Re-asserting the same confidence, reviewer and run is a no-op, so the
-        idempotent service calls stay idempotent; anything else is a new fact
-        about the same edge and gets the next version. Missing endpoints raise
-        IntegrityError.
+        Re-asserting the same state is a no-op, so idempotent service calls stay
+        idempotent; a changed justification, source or resolve method is a new
+        fact about the same edge and gets the next version. Missing endpoints
+        raise IntegrityError.
         """
         if not math.isfinite(confidence) or not 0.0 <= confidence <= 1.0:
             raise ValidationError(f"confidence {confidence!r} is outside 0.0..1.0")
+        reason = justification.strip()
+        if not reason or len(reason) > 2000:
+            raise ValidationError(f"justification {justification!r} must be 1..2000 characters")
+        origin = source.strip()
+        if not origin or len(origin) > 200:
+            raise ValidationError(f"source {source!r} must be 1..200 characters")
         with self._store.write_transaction() as conn:
             current = conn.execute(
-                "SELECT version, confidence, reviewer_id, run_id FROM corpus_links"
+                "SELECT version, confidence, reviewer_id, run_id,"
+                " justification, source, resolve_method FROM corpus_links"
                 " WHERE src_id = ? AND dst_id = ? AND rel = ?"
                 " ORDER BY version DESC LIMIT 1",
                 (src_id, dst_id, rel),
@@ -604,14 +623,30 @@ class SqliteCorpusStore:
                 and current["confidence"] == confidence
                 and current["reviewer_id"] == reviewer_id
                 and current["run_id"] == run_id
+                and current["justification"] == reason
+                and current["source"] == origin
+                and current["resolve_method"] == resolve_method
             ):
                 return
             version = int(current["version"]) + 1 if current is not None else 1
             conn.execute(
                 "INSERT INTO corpus_links"
-                " (src_id, dst_id, rel, version, confidence, reviewer_id, run_id, created_at)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (src_id, dst_id, rel, version, confidence, reviewer_id, run_id, _now()),
+                " (src_id, dst_id, rel, version, confidence, reviewer_id, run_id, created_at,"
+                " justification, source, resolve_method)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    src_id,
+                    dst_id,
+                    rel,
+                    version,
+                    confidence,
+                    reviewer_id,
+                    run_id,
+                    _now(),
+                    reason,
+                    origin,
+                    resolve_method,
+                ),
             )
 
     def links_to(self, entity_id: str, *, rel: str | None = None) -> list[Link]:
@@ -623,7 +658,8 @@ class SqliteCorpusStore:
         """
         sql = (
             f"SELECT l.src_id, l.dst_id, l.rel, l.confidence, l.reviewer_id,"
-            f" l.created_at, l.version, l.run_id FROM corpus_links AS l"
+            f" l.created_at, l.version, l.run_id, l.justification, l.source,"
+            f" l.resolve_method FROM corpus_links AS l"
             f" WHERE l.dst_id = ? AND {_LATEST_VERSION}"
         )
         params: list[Any] = [entity_id]
@@ -639,7 +675,8 @@ class SqliteCorpusStore:
         """Return the outgoing links of an entity, latest version of each."""
         sql = (
             f"SELECT l.src_id, l.dst_id, l.rel, l.confidence, l.reviewer_id,"
-            f" l.created_at, l.version, l.run_id FROM corpus_links AS l"
+            f" l.created_at, l.version, l.run_id, l.justification, l.source,"
+            f" l.resolve_method FROM corpus_links AS l"
             f" WHERE l.src_id = ? AND {_LATEST_VERSION}"
         )
         params: list[Any] = [entity_id]
@@ -656,7 +693,7 @@ class SqliteCorpusStore:
         with self._store.locked() as conn:
             rows = conn.execute(
                 "SELECT src_id, dst_id, rel, confidence, reviewer_id, created_at,"
-                " version, run_id FROM corpus_links"
+                " version, run_id, justification, source, resolve_method FROM corpus_links"
                 " WHERE src_id = ? AND dst_id = ? AND rel = ? ORDER BY version",
                 (src_id, dst_id, rel),
             ).fetchall()

@@ -123,23 +123,68 @@ def test_create_hypothesis_starts_at_version_one(kernel: SqliteKernel) -> None:
     assert history[0]["evidence_count"] == 0
 
 
+def _claim_and_hypothesis(kernel: SqliteKernel) -> tuple[str, str]:
+    paper_id = attach_paper(kernel, _paper(), session_id="s1")
+    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+    hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
+    return hypothesis_id, claim_id
+
+
+def test_add_evidence_requires_justification(kernel: SqliteKernel) -> None:
+    hypothesis_id, claim_id = _claim_and_hypothesis(kernel)
+    with pytest.raises(ValidationError, match="justification"):
+        add_evidence(kernel, hypothesis_id, claim_id, justification="", session_id="s1")
+
+
+def test_evidence_rows_carry_edge_provenance(kernel: SqliteKernel) -> None:
+    hypothesis_id, claim_id = _claim_and_hypothesis(kernel)
+    add_evidence(
+        kernel, hypothesis_id, claim_id, justification="the trial supports it", session_id="s1"
+    )
+    (row,) = evidence_of(kernel, hypothesis_id)
+    paper_id = kernel.corpus().get(claim_id).payload["paper_id"]
+    assert row["justification"] == "the trial supports it"
+    assert row["source"] == paper_id
+    assert row["resolve_method"] is None
+
+
 def test_add_evidence_rejects_unknown_relation(kernel: SqliteKernel) -> None:
     _, claim_id, hypothesis_id = _chain(kernel)
     with pytest.raises(ValidationError, match="expected one of"):
-        add_evidence(kernel, hypothesis_id, claim_id, relation="causes", session_id="s1")
+        add_evidence(
+            kernel,
+            hypothesis_id,
+            claim_id,
+            relation="causes",
+            session_id="s1",
+            justification="the claim supports the hypothesis",
+        )
 
 
 @pytest.mark.parametrize("confidence", [-0.1, 1.1, True, "0.5"])
 def test_add_evidence_rejects_invalid_confidence(kernel: SqliteKernel, confidence: object) -> None:
     _, claim_id, hypothesis_id = _chain(kernel)
     with pytest.raises(ValidationError, match="confidence"):
-        add_evidence(kernel, hypothesis_id, claim_id, confidence=confidence, session_id="s1")
+        add_evidence(
+            kernel,
+            hypothesis_id,
+            claim_id,
+            confidence=confidence,
+            session_id="s1",
+            justification="the claim supports the hypothesis",
+        )
 
 
 def test_add_evidence_unknown_claim_fails(kernel: SqliteKernel) -> None:
     _, _, hypothesis_id = _chain(kernel)
     with pytest.raises(ValidationError, match="not a claim"):
-        add_evidence(kernel, hypothesis_id, "missing", session_id="s1")
+        add_evidence(
+            kernel,
+            hypothesis_id,
+            "missing",
+            session_id="s1",
+            justification="the claim supports the hypothesis",
+        )
 
 
 def test_add_evidence_retracted_paper_fails(kernel: SqliteKernel) -> None:
@@ -150,7 +195,13 @@ def test_add_evidence_retracted_paper_fails(kernel: SqliteKernel) -> None:
     )
     hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
     with pytest.raises(ValidationError, match="retracted"):
-        add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+        add_evidence(
+            kernel,
+            hypothesis_id,
+            claim_id,
+            session_id="s1",
+            justification="the claim supports the hypothesis",
+        )
 
 
 def test_add_evidence_is_idempotent_and_updates_confidence(kernel: SqliteKernel) -> None:
@@ -162,6 +213,7 @@ def test_add_evidence_is_idempotent_and_updates_confidence(kernel: SqliteKernel)
         confidence=0.4,
         reviewer="reviewer-1",
         session_id="s1",
+        justification="the claim supports the hypothesis",
     )
     second = add_evidence(
         kernel,
@@ -170,6 +222,7 @@ def test_add_evidence_is_idempotent_and_updates_confidence(kernel: SqliteKernel)
         confidence=0.9,
         reviewer="reviewer-2",
         session_id="s1",
+        justification="the claim supports the hypothesis",
     )
     links = SqliteCorpusStore(kernel).links_of(hypothesis_id)
     assert len(links) == 1
@@ -182,13 +235,30 @@ def test_add_evidence_is_idempotent_and_updates_confidence(kernel: SqliteKernel)
         "relation": "supports",
         "confidence": pytest.approx(0.9),
         "reviewer": "reviewer-2",
+        "justification": "the claim supports the hypothesis",
     }
 
 
 def test_add_evidence_records_the_run_on_the_edge(kernel: SqliteKernel) -> None:
     _, claim_id, hypothesis_id = _chain(kernel)
-    add_evidence(kernel, hypothesis_id, claim_id, confidence=0.5, session_id="s1", run_id="run-1")
-    add_evidence(kernel, hypothesis_id, claim_id, confidence=0.5, session_id="s1", run_id="run-2")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        confidence=0.5,
+        session_id="s1",
+        run_id="run-1",
+        justification="the claim supports the hypothesis",
+    )
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        confidence=0.5,
+        session_id="s1",
+        run_id="run-2",
+        justification="the claim supports the hypothesis",
+    )
 
     corpus = SqliteCorpusStore(kernel)
     versions = corpus.link_versions(hypothesis_id, claim_id, "supports")
@@ -198,14 +268,28 @@ def test_add_evidence_records_the_run_on_the_edge(kernel: SqliteKernel) -> None:
 
 def test_supported_requires_supports_edge(kernel: SqliteKernel) -> None:
     _, claim_id, hypothesis_id = _chain(kernel)
-    add_evidence(kernel, hypothesis_id, claim_id, relation="neutral", session_id="s1")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        relation="neutral",
+        session_id="s1",
+        justification="the claim is neutral evidence",
+    )
     with pytest.raises(ValidationError, match="supports"):
         update_hypothesis(kernel, hypothesis_id, status="supported", session_id="s1")
 
 
 def test_supported_appends_second_version(kernel: SqliteKernel) -> None:
     _, claim_id, hypothesis_id = _chain(kernel)
-    add_evidence(kernel, hypothesis_id, claim_id, relation="supports", session_id="s1")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        relation="supports",
+        session_id="s1",
+        justification="the claim supports the hypothesis",
+    )
     result = update_hypothesis(
         kernel, hypothesis_id, status="supported", note="checked", session_id="s1"
     )
@@ -227,11 +311,25 @@ def test_supported_appends_second_version(kernel: SqliteKernel) -> None:
 
 def test_refuted_requires_refutes_edge(kernel: SqliteKernel) -> None:
     _, claim_id, hypothesis_id = _chain(kernel)
-    add_evidence(kernel, hypothesis_id, claim_id, relation="supports", session_id="s1")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        relation="supports",
+        session_id="s1",
+        justification="the claim supports the hypothesis",
+    )
     with pytest.raises(ValidationError, match="refutes"):
         update_hypothesis(kernel, hypothesis_id, status="refuted", session_id="s1")
 
-    add_evidence(kernel, hypothesis_id, claim_id, relation="refutes", session_id="s1")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        relation="refutes",
+        session_id="s1",
+        justification="the claim refutes the hypothesis",
+    )
     result = update_hypothesis(kernel, hypothesis_id, status="refuted", session_id="s1")
     assert result["version"] == 2
     assert result["evidence_count"] == 2
@@ -280,7 +378,14 @@ def test_closing_rechecks_paper_retraction(kernel: SqliteKernel) -> None:
     paper_id = attach_paper(kernel, paper, session_id="s1")
     claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
     hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
-    add_evidence(kernel, hypothesis_id, claim_id, relation="supports", session_id="s1")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        relation="supports",
+        session_id="s1",
+        justification="the claim supports the hypothesis",
+    )
     _retract(kernel, paper_id, paper)
 
     with pytest.raises(ValidationError, match="retracted"):
@@ -297,7 +402,13 @@ def test_failed_attach_claim_leaves_no_entity(kernel: SqliteKernel) -> None:
 
 def test_evidence_of_exposes_citation_token_and_paper_title(kernel: SqliteKernel) -> None:
     _, claim_id, hypothesis_id = _chain(kernel)
-    add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        session_id="s1",
+        justification="the claim supports the hypothesis",
+    )
     rows = evidence_of(kernel, hypothesis_id)
 
     assert len(rows) == 1
@@ -317,6 +428,9 @@ def test_evidence_of_exposes_citation_token_and_paper_title(kernel: SqliteKernel
         "quote_offsets",
         "is_retracted",
         "artifact_sha256",
+        "justification",
+        "source",
+        "resolve_method",
     }
     assert row["claim_id"] == claim_id
     assert row["relation"] == "supports"
@@ -331,7 +445,13 @@ def test_evidence_of_exposes_citation_token_and_paper_title(kernel: SqliteKernel
 
 def test_citecheck_ok_on_valid_chain(kernel: SqliteKernel) -> None:
     _, claim_id, hypothesis_id = _chain(kernel)
-    add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        session_id="s1",
+        justification="the claim supports the hypothesis",
+    )
     report = citecheck(kernel, hypothesis_id)
 
     assert report.ok
@@ -358,7 +478,13 @@ def test_citecheck_reports_retracted_paper(kernel: SqliteKernel) -> None:
     paper_id = attach_paper(kernel, paper, session_id="s1")
     claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
     hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
-    add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        session_id="s1",
+        justification="the claim supports the hypothesis",
+    )
     _retract(kernel, paper_id, paper)
 
     report = citecheck(kernel, hypothesis_id)
@@ -401,11 +527,25 @@ def test_status_change_is_audited_under_the_actor(kernel: SqliteKernel) -> None:
 
 def test_evidence_on_a_closed_hypothesis_is_refused(kernel: SqliteKernel) -> None:
     _, claim_id, hypothesis_id = _chain(kernel)
-    add_evidence(kernel, hypothesis_id, claim_id, relation="supports", session_id="s1")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        relation="supports",
+        session_id="s1",
+        justification="the claim supports the hypothesis",
+    )
     update_hypothesis(kernel, hypothesis_id, status="supported", session_id="s1")
 
     with pytest.raises(ValidationError, match="reopen it"):
-        add_evidence(kernel, hypothesis_id, claim_id, relation="refutes", session_id="s1")
+        add_evidence(
+            kernel,
+            hypothesis_id,
+            claim_id,
+            relation="refutes",
+            session_id="s1",
+            justification="the claim refutes the hypothesis",
+        )
 
 
 def test_a_claim_cannot_be_rewritten_in_place(kernel: SqliteKernel) -> None:
@@ -420,7 +560,13 @@ def test_citecheck_detects_a_forged_citation_token(kernel: SqliteKernel) -> None
     import json
 
     _, claim_id, hypothesis_id = _chain(kernel)
-    add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        session_id="s1",
+        justification="the claim supports the hypothesis",
+    )
     entity = SqliteCorpusStore(kernel).get(claim_id)
     assert entity is not None
     payload = dict(entity.payload)
@@ -610,8 +756,20 @@ def test_citecheck_reads_each_paper_artifact_once(kernel: SqliteKernel, tmp_path
         artifact_store=artifacts,
     )
     hypothesis = create_hypothesis(kernel, "ROCK inhibition helps RPE", session_id="s1")
-    add_evidence(kernel, hypothesis, first, session_id="s1")
-    add_evidence(kernel, hypothesis, second, session_id="s1")
+    add_evidence(
+        kernel,
+        hypothesis,
+        first,
+        session_id="s1",
+        justification="the claim supports the hypothesis",
+    )
+    add_evidence(
+        kernel,
+        hypothesis,
+        second,
+        session_id="s1",
+        justification="the claim supports the hypothesis",
+    )
     artifacts.reads = 0
 
     report = citecheck(kernel, hypothesis, artifact_store=artifacts)

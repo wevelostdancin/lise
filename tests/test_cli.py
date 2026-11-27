@@ -210,7 +210,14 @@ def test_check_returns_zero_with_supported_chain(
         paper_id = attach_paper(kernel, _paper(), session_id="s1")
         claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
         hypothesis_id = create_hypothesis(kernel, "A hypothesis", session_id="s1")
-        add_evidence(kernel, hypothesis_id, claim_id, relation="supports", session_id="s1")
+        add_evidence(
+            kernel,
+            hypothesis_id,
+            claim_id,
+            relation="supports",
+            session_id="s1",
+            justification="the claim supports the hypothesis",
+        )
         update_hypothesis(kernel, hypothesis_id, status="supported", session_id="s1")
     assert main(["check", "--db", str(db), hypothesis_id]) == 0
     report = json.loads(capsys.readouterr().out)
@@ -235,7 +242,13 @@ def test_check_require_artifacts_fails_when_no_artifact_was_checked(
         paper_id = attach_paper(kernel, _paper(), session_id="s1")
         claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
         hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
-        add_evidence(kernel, hypothesis_id, claim_id, session_id="s1")
+        add_evidence(
+            kernel,
+            hypothesis_id,
+            claim_id,
+            session_id="s1",
+            justification="the claim supports the hypothesis",
+        )
 
     assert main(["check", "--db", str(db), hypothesis_id]) == 0
     assert main(["check", "--db", str(db), "--require-artifacts", hypothesis_id]) == 1
