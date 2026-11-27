@@ -30,7 +30,7 @@ from lise.ingest.records import SourceId, parse_source_id
 from lise.ingest.retraction import RetractionVerdict, RetractionWatcher
 from lise.ingest.sources.base import FetchOutcome, SourceAdapter
 from lise.kernel import LiseStore
-from lise.models import Lineage, ValidationError
+from lise.models import Lineage, Paper, ValidationError
 from lise.service import attach_paper
 
 __all__ = [
@@ -39,6 +39,7 @@ __all__ = [
     "IngestPolicy",
     "IngestReport",
     "Ingestor",
+    "LocalText",
     "ParsedFullText",
     "parse_jats_full_text",
 ]
@@ -93,6 +94,23 @@ def parse_jats_full_text(raw: bytes) -> ParsedFullText:
         license=metadata.license,
         published_at=metadata.published_at,
     )
+
+
+@dataclass(frozen=True)
+class LocalText:
+    """One hand-supplied article and the metadata the caller vouches for.
+
+    Nothing here is fetched: the text is the evidence, and the caller-supplied
+    local id is its honest identity when the article has no DOI or PMID.
+    """
+
+    identifier: str | SourceId
+    text: str
+    title: str
+    authors: tuple[str, ...]
+    year: int
+    license: str = ""
+    published_at: str = ""
 
 
 @dataclass(frozen=True)
@@ -181,7 +199,7 @@ class Ingestor:
         store: LiseStore,
         artifacts: ArtifactStore,
         *,
-        client: HttpClient,
+        client: HttpClient | None = None,
         cache: HttpCache | None = None,
         adapters: Mapping[str, SourceAdapter] | None = None,
         full_text_parser: FullTextParser | None = None,
@@ -419,9 +437,178 @@ class Ingestor:
             freshness_sha256=freshness,
         )
 
+    def ingest_local(
+        self,
+        entries: Sequence[LocalText],
+        *,
+        session_id: str,
+        topic_id: str | None = None,
+        run_id: str | None = None,
+        policy: IngestPolicy | None = None,
+        now: datetime | None = None,
+    ) -> IngestReport:
+        """Attach caller-supplied texts, with no network and no invented metadata."""
+        moment = now or _now()
+        chosen = policy or IngestPolicy()
+        run = run_id or uuid4().hex
+        self._store.add_run(
+            run,
+            payload={
+                "tool": "lise.ingest.local",
+                "requested": len(entries),
+                "sources": ["local_file"],
+                "policy": {
+                    "allow_non_commercial": chosen.allow_non_commercial,
+                    "full_text": chosen.full_text,
+                    "retraction_check": chosen.retraction_check,
+                    "enrich_known": chosen.enrich_known,
+                },
+            },
+        )
+        corpus = self._store.corpus()
+        items: list[IngestItem] = []
+        digests: dict[str, str] = {}
+        full_texts = 0
+        for entry in entries:
+            try:
+                sid = (
+                    entry.identifier
+                    if isinstance(entry.identifier, SourceId)
+                    else parse_source_id(entry.identifier)
+                )
+            except ValueError as exc:
+                items.append(
+                    IngestItem(
+                        source="local_file",
+                        key=str(entry.identifier),
+                        status="error",
+                        problem=str(exc),
+                    )
+                )
+                continue
+            if sid.scheme != "local":
+                items.append(
+                    IngestItem(
+                        source="local_file",
+                        key=sid.key,
+                        status="error",
+                        problem=f"identifier scheme {sid.scheme!r} is not local",
+                    )
+                )
+                continue
+            if not entry.text.strip():
+                items.append(
+                    IngestItem(
+                        source="local_file", key=sid.key, status="error", problem="empty local text"
+                    )
+                )
+                continue
+            digest = sha256_of(normalize_text(entry.text))
+            allowed_use, rejection = LicensePolicy(chosen.allow_non_commercial).decide(
+                entry.license
+            )
+            if rejection is not None:
+                items.append(
+                    IngestItem(
+                        source="local_file", key=sid.key, status="skipped", problem=rejection
+                    )
+                )
+                continue
+            existing = corpus.resolve_paper({"local": sid.value})
+            if existing is not None:
+                current = corpus.get(str(existing))
+                declared = current.payload.get("artifact_sha256") if current else None
+                if declared == digest:
+                    items.append(
+                        IngestItem(
+                            source="local_file",
+                            key=sid.key,
+                            status="known",
+                            paper_id=str(existing),
+                        )
+                    )
+                    digests[sid.key] = digest
+                    continue
+                items.append(
+                    IngestItem(
+                        source="local_file",
+                        key=sid.key,
+                        status="error",
+                        problem=(
+                            f"local id {sid.key} already has text digest {declared};"
+                            " import the new text under a new local id"
+                        ),
+                    )
+                )
+                continue
+            paper = Paper(
+                title=entry.title,
+                authors=tuple(entry.authors),
+                year=entry.year,
+                local_id=sid.value,
+                source="local_file",
+                retrieved_at=moment.isoformat(),
+                published_at=entry.published_at,
+                license=entry.license,
+                allowed_use=allowed_use,
+                artifact_sha256=digest,
+            )
+            try:
+                paper_id = attach_paper(
+                    self._store,
+                    paper,
+                    session_id=session_id,
+                    topic_id=topic_id,
+                    audit=f"ingested local text ({sid.key})",
+                    artifact_store=self._artifacts,
+                    artifact_text=entry.text,
+                    lineage=Lineage(
+                        agent="lise.ingest",
+                        tool="lise.ingest.local",
+                        query=sid.key,
+                        run_id=run,
+                    ),
+                    run_id=run,
+                )
+            except ValidationError as exc:
+                items.append(
+                    IngestItem(source="local_file", key=sid.key, status="error", problem=str(exc))
+                )
+                continue
+            full_texts += 1
+            digests[sid.key] = digest
+            items.append(
+                IngestItem(
+                    source="local_file",
+                    key=sid.key,
+                    status="attached",
+                    paper_id=paper_id,
+                    full_text=True,
+                )
+            )
+        freshness = self._write_freshness(
+            (),
+            (),
+            run,
+            moment,
+            session_id,
+            known_ids=set(),
+            full_text_digests=set(digests.values()),
+            local=digests,
+        )
+        return IngestReport(
+            run_id=run,
+            requested=len(entries),
+            items=tuple(items),
+            full_texts=full_texts,
+            freshness_sha256=freshness,
+        )
+
     # -- internals ------------------------------------------------------
 
     def _ensure_adapters(self) -> dict[str, SourceAdapter]:
+        if self._client is None:
+            raise ValueError("this ingestor has no HTTP client: pass one to fetch from sources")
         if self._adapters:
             return self._adapters
         from lise.ingest.sources import SOURCE_NAMES, build_adapter
@@ -476,6 +663,7 @@ class Ingestor:
         *,
         known_ids: set[str],
         full_text_digests: set[str],
+        local: Mapping[str, str] | None = None,
     ) -> str:
         tallies: dict[str, _SourceTally] = {}
         for _sid, name, outcome in attempts:
@@ -490,9 +678,14 @@ class Ingestor:
             if outcome.record is not None and outcome.record.raw_sha256:
                 tally.digests.add(outcome.record.raw_sha256)
         if known_ids:
-            local = tallies.setdefault("local", _SourceTally())
-            local.requested += len(known_ids)
-            local.ok += len(known_ids)
+            known = tallies.setdefault("local", _SourceTally())
+            known.requested += len(known_ids)
+            known.ok += len(known_ids)
+        if local:
+            tally = tallies.setdefault("local_file", _SourceTally())
+            tally.requested += len(local)
+            tally.ok += len(local)
+            tally.digests.update(local.values())
         manifest = {
             "schema": "lise.freshness/1",
             "run_id": run,

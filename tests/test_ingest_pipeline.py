@@ -455,3 +455,165 @@ def test_freshness_manifest_records_every_attempted_source(
     by_source = {entry["source"]: entry for entry in manifest["sources"]}
     assert by_source["openalex"]["not_found"] == 1
     assert by_source["crossref"]["ok"] == 1
+
+
+# -- local text import ---------------------------------------------------
+
+
+def _local(**overrides: Any) -> Any:
+    from lise.ingest.pipeline import LocalText
+
+    values: dict[str, Any] = {
+        "identifier": "local:case-1",
+        "text": "A synthetic article about ROCK inhibition in the retina.",
+        "title": "Synthetic",
+        "authors": ("A",),
+        "year": 2024,
+        "license": "cc-by",
+    }
+    values.update(overrides)
+    return LocalText(**values)
+
+
+def test_ingest_local_attaches_a_verified_artifact(kernel: SqliteKernel, tmp_path: Path) -> None:
+    from lise.artifacts import normalize_text, sha256_of
+    from lise.models import Claim
+    from lise.service import attach_claim
+
+    ingestor, artifacts = build(kernel, tmp_path, {})
+    text = "ROCK inhibition raised phagocytosis in the retina."
+    report = ingestor.ingest_local([_local(text=text)], session_id="s1", now=NOW)
+
+    assert report.requested == 1
+    item = report.items[0]
+    assert item.status == "attached"
+    assert item.full_text is True
+    payload = SqliteCorpusStore(kernel).get(item.paper_id).payload
+    assert payload["local_id"] == "case-1"
+    assert payload["source"] == "local_file"
+    expected = sha256_of(normalize_text(text))
+    assert payload["artifact_sha256"] == expected
+
+    quote = "raised phagocytosis"
+    start = text.find(quote)
+    claim_id = attach_claim(
+        kernel,
+        Claim(
+            text="ROCK inhibition raises phagocytosis",
+            paper_id=item.paper_id,
+            locator="p.1",
+            quote=quote,
+            quote_offsets=(start, start + len(quote)),
+        ),
+        session_id="s1",
+        artifact_store=artifacts,
+    )
+    assert claim_id
+
+
+def test_ingest_local_is_idempotent(kernel: SqliteKernel, tmp_path: Path) -> None:
+    ingestor, _ = build(kernel, tmp_path, {})
+    entry = _local()
+    first = ingestor.ingest_local([entry], session_id="s1", now=NOW)
+
+    second = ingestor.ingest_local([entry], session_id="s2", now=NOW)
+
+    assert second.items[0].status == "known"
+    assert SqliteCorpusStore(kernel).page(kind="paper", limit=10)[0].id == first.items[0].paper_id
+    with kernel.locked() as conn:
+        papers = conn.execute("SELECT COUNT(*) FROM corpus_entities WHERE kind='paper'").fetchone()[
+            0
+        ]
+        texts = conn.execute(
+            "SELECT COUNT(*) FROM corpus_artifacts WHERE sha256 NOT IN (?, ?)",
+            (first.freshness_sha256, second.freshness_sha256),
+        ).fetchone()[0]
+    assert papers == 1
+    assert texts == 1
+
+
+def test_ingest_local_refuses_a_different_text_under_the_same_id(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    ingestor, artifacts = build(kernel, tmp_path, {})
+    first = ingestor.ingest_local([_local()], session_id="s1", now=NOW)
+    digest = SqliteCorpusStore(kernel).get(first.items[0].paper_id).payload["artifact_sha256"]
+
+    report = ingestor.ingest_local(
+        [_local(text="A completely different article under the same slug.")],
+        session_id="s2",
+        now=NOW,
+    )
+
+    item = report.items[0]
+    assert item.status == "error"
+    assert "case-1" in item.problem
+    assert "new local id" in item.problem
+    assert (
+        SqliteCorpusStore(kernel).get(first.items[0].paper_id).payload["artifact_sha256"] == digest
+    )
+    from lise.artifacts import normalize_text, sha256_of
+
+    assert (
+        artifacts.has(
+            sha256_of(normalize_text("A completely different article under the same slug."))
+        )
+        is False
+    )
+
+
+def test_ingest_local_reports_bad_identifiers_and_empty_text(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    ingestor, _ = build(kernel, tmp_path, {})
+
+    report = ingestor.ingest_local(
+        [_local(identifier="doi:10.1000/x"), _local(text="   ")],
+        session_id="s1",
+        now=NOW,
+    )
+
+    assert [item.status for item in report.items] == ["error", "error"]
+    assert "doi" in report.items[0].problem
+    assert not SqliteCorpusStore(kernel).page(kind="paper", limit=10)
+
+
+def test_ingest_local_gates_non_commercial_licenses(kernel: SqliteKernel, tmp_path: Path) -> None:
+    ingestor, _ = build(kernel, tmp_path, {})
+
+    report = ingestor.ingest_local([_local(license="cc-by-nc")], session_id="s1", now=NOW)
+
+    assert report.items[0].status == "skipped"
+    assert not SqliteCorpusStore(kernel).page(kind="paper", limit=10)
+
+
+def test_ingest_local_writes_a_local_only_freshness_manifest(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    ingestor, artifacts = build(kernel, tmp_path, {})
+    entries = [_local(), _local(identifier="local:case-2", title="Another")]
+
+    report = ingestor.ingest_local(entries, session_id="s1", now=NOW)
+
+    manifest = json.loads(artifacts.get(report.freshness_sha256))
+    by_source = {entry["source"]: entry for entry in manifest["sources"]}
+    assert set(by_source) == {"local_file"}
+    tally = by_source["local_file"]
+    assert tally["requested"] == tally["ok"] == 2
+    assert tally["response_digest"]
+    from lise.artifacts import normalize_text, sha256_of
+
+    assert set(manifest["full_texts"]) == {
+        sha256_of(normalize_text(entry.text)) for entry in entries
+    }
+    run = kernel.get_run(report.run_id)
+    assert run is not None
+    assert run["payload"]["tool"] == "lise.ingest.local"
+
+
+def test_a_local_ingestor_has_no_network_client(kernel: SqliteKernel, tmp_path: Path) -> None:
+    artifacts = FileArtifactStore(tmp_path / "artifacts")
+    ingestor = Ingestor(kernel, artifacts, client=None)
+
+    with pytest.raises(ValueError, match="no HTTP client"):
+        ingestor.ingest(["doi:10.1000/x"], session_id="s1", now=NOW)
