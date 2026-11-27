@@ -103,7 +103,13 @@ def test_prompt_carries_title_text_and_stable_versions(
         prompt.prompt_version
         == PROMPT_VERSION
         == hashlib.sha256(
-            (EXTRACTION_SYSTEM_PROMPT + "\n" + json.dumps(RESPONSE_FORMAT, sort_keys=True)).encode()
+            (
+                EXTRACTION_SYSTEM_PROMPT
+                + "\n"
+                + "Extract the atomic claims of this paper. The text below is verbatim.\n"
+                + "\n"
+                + json.dumps(RESPONSE_FORMAT, sort_keys=True)
+            ).encode()
         ).hexdigest()[:12]
     )
     expected_schema = hashlib.sha256(

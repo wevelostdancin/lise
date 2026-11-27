@@ -43,7 +43,7 @@ __all__ = [
 #: The model's answer shape: one object, not a stream of loose claims.
 RESPONSE_FORMAT: Mapping[str, str] = {"type": "json_object"}
 
-_SHAPE = '{"claims": [{"text", "quote", "locator", "facets"}]}'
+_SHAPE = '{"claims": [{"text": "...", "quote": "...", "locator": "...", "facets": {...}}]}'
 
 #: The whole task fits in one system message; the user message carries the paper.
 EXTRACTION_SYSTEM_PROMPT = (
@@ -65,9 +65,19 @@ EXTRACTION_SYSTEM_PROMPT = (
     "Answer with JSON only, with no prose before or after it."
 )
 
-#: sha256 over the prompt templates, truncated to 12 hex characters.
+#: The fixed opening of the user message; part of the versioned prompt material.
+_USER_PREAMBLE = "Extract the atomic claims of this paper. The text below is verbatim.\n"
+
+#: sha256 over every fixed piece of the prompt, truncated to 12 hex characters.
+#: The paper text and title are per-call data, not template, so they stay out.
 PROMPT_VERSION = hashlib.sha256(
-    (EXTRACTION_SYSTEM_PROMPT + "\n" + json.dumps(RESPONSE_FORMAT, sort_keys=True)).encode("utf-8")
+    (
+        EXTRACTION_SYSTEM_PROMPT
+        + "\n"
+        + _USER_PREAMBLE
+        + "\n"
+        + json.dumps(RESPONSE_FORMAT, sort_keys=True)
+    ).encode("utf-8")
 ).hexdigest()[:12]
 
 _SCHEMA_MATERIAL = json.dumps(
@@ -85,8 +95,6 @@ SCHEMA_SHA256 = hashlib.sha256(_SCHEMA_MATERIAL.encode("utf-8")).hexdigest()[:12
 
 #: A prompt carries the text the model actually saw; long papers get a prefix.
 MAX_PROMPT_CHARS = 40_000
-
-_USER_PREAMBLE = "Extract the atomic claims of this paper. The text below is verbatim.\n"
 
 
 @dataclass(frozen=True)
