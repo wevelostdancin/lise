@@ -115,8 +115,8 @@ def test_score_case_missing_claim_is_missed_without_touching_facet_counters() ->
 
     assert report["claims"] == {"expected": 2, "matched": 1, "missed": 1, "extra": 0}
     assert report["facets"]["system"] == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
-    # The matched pair scores outcome "both absent -> correct"; the missed claim adds nothing.
-    assert report["facets"]["outcome"] == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
+    # A facet neither side claims is not measured; the missed claim adds nothing.
+    assert report["facets"]["outcome"] == {"correct": 0, "wrong": 0, "missed": 0, "extra": 0}
 
 
 def test_score_case_extra_claim_never_counts_its_facets() -> None:
@@ -132,9 +132,9 @@ def test_score_case_extra_claim_never_counts_its_facets() -> None:
 
     assert report["claims"] == {"expected": 1, "matched": 1, "missed": 0, "extra": 1}
     assert report["facets"]["system"] == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
-    # Only the matched pair is counted: "both absent -> correct" gives one correct,
-    # and the extra claim's direction facet adds no extra or wrong.
-    assert report["facets"]["direction"] == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
+    # Only the matched pair is counted, and only for facets either side claims:
+    # the extra claim's direction facet adds no extra or wrong.
+    assert report["facets"]["direction"] == {"correct": 0, "wrong": 0, "missed": 0, "extra": 0}
 
 
 def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
@@ -171,25 +171,25 @@ def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
         "f1": 0.6667,
     }
     assert totals["direction"] == {
-        "correct": 1,
+        "correct": 0,
         "wrong": 1,
         "missed": 0,
         "extra": 0,
-        "precision": 0.5,
-        "recall": 0.5,
-        "f1": 0.5,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
     }
     assert totals["study_type"] == {
-        "correct": 1,
+        "correct": 0,
         "wrong": 0,
         "missed": 0,
         "extra": 1,
-        "precision": 0.5,
-        "recall": 1.0,
-        "f1": 0.6667,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
     }
     assert totals["outcome"] == {
-        "correct": 2,
+        "correct": 1,
         "wrong": 0,
         "missed": 0,
         "extra": 0,
@@ -198,22 +198,22 @@ def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
         "f1": 1.0,
     }
     assert totals["sample_size"] == {
-        "correct": 1,
+        "correct": 0,
         "wrong": 0,
         "missed": 0,
         "extra": 1,
-        "precision": 0.5,
-        "recall": 1.0,
-        "f1": 0.6667,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
     }
     assert totals["intervention"] == {
-        "correct": 2,
+        "correct": 0,
         "wrong": 0,
         "missed": 0,
         "extra": 0,
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1": 1.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
     }
 
 

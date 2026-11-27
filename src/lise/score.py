@@ -1,4 +1,10 @@
-"""Measure facet extraction against a hand-labelled golden set."""
+"""Measure facet extraction against a hand-labelled golden set.
+
+A produced claim is matched to an expected one by its verbatim quote, and only
+the facets either side actually claims are measured: a facet nobody annotated
+says nothing about the extractor, and counting it as correct would let a model
+that emits no facets score well.
+"""
 
 from __future__ import annotations
 
@@ -133,8 +139,10 @@ def score_case(case: GoldenCase, produced: Sequence[Mapping[str, Any]]) -> dict[
             expected_value = expected.facets.get(key)
             produced_value = produced_facets.get(key)
             if expected_value is None and produced_value is None:
-                outcome = "correct"
-            elif expected_value is None:
+                # Neither side claims this facet: nothing to measure, and
+                # counting it as correct would let a silent model score well.
+                continue
+            if expected_value is None:
                 outcome = "extra"
             elif produced_value is None:
                 outcome = "missed"
