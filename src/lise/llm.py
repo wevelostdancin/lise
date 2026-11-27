@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import sqlite3
 import time
 import urllib.error
@@ -40,6 +41,8 @@ DEFAULT_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_MAX_ATTEMPTS = 3
 
 _RETRY_STATUSES = frozenset({429, 500, 502, 503, 504})
+#: A server that asks for an hour is not a reason to hang the caller.
+_MAX_RETRY_DELAY = 60.0
 _EXCERPT_CHARS = 200
 
 _SCHEMA = (
@@ -177,6 +180,9 @@ class LlmCache:
         row = self._conn.execute("SELECT * FROM llm_cache WHERE key = ?", (key,)).fetchone()
         if row is None:
             return None
+        # A row that no longer hashes to its recorded digest is a miss, not a hit.
+        if hashlib.sha256(row["raw_json"].encode("utf-8")).hexdigest() != row["response_sha256"]:
+            return None
         return LlmCacheRow(
             raw_json=row["raw_json"],
             model=row["model"],
@@ -243,9 +249,12 @@ def _retry_after(headers: Mapping[str, str]) -> float | None:
     if value is None:
         return None
     try:
-        return max(0.0, float(value))
+        seconds = float(value)
     except (TypeError, ValueError):
         return None
+    if not math.isfinite(seconds) or seconds < 0:
+        return None
+    return min(seconds, _MAX_RETRY_DELAY)
 
 
 def _excerpt(body: bytes) -> str:

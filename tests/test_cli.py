@@ -12,7 +12,7 @@ from lise.artifacts import FileArtifactStore
 from lise.cli import main
 from lise.extractor import RawExtraction
 from lise.kernel import SCHEMA_VERSION, SqliteKernel
-from lise.models import Claim, EntityNode, Paper
+from lise.models import Claim, EntityNode, Paper, ValidationError
 from lise.service import (
     add_evidence,
     attach_claim,
@@ -424,6 +424,28 @@ def test_extract_claims_cli_writes_a_manifest_before_the_claims(
     assert run["payload"]["cached"] is False
     assert run["payload"]["response_sha256"] == "response-digest"
     assert run["prompt_version"] == report["prompt_version"]
+
+
+def test_extract_claims_config_reads_the_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from argparse import Namespace
+
+    from lise.cli import _llm_config
+
+    monkeypatch.setenv("LISE_LLM_MODEL", "env-model")
+    monkeypatch.setenv("LISE_LLM_BASE_URL", "https://env.example.com/v1")
+    monkeypatch.setenv("LISE_LLM_API_KEY", "env-key")
+
+    config = _llm_config(Namespace(model=None, base_url=None))
+
+    assert config.model == "env-model"
+    assert config.base_url == "https://env.example.com/v1"
+    assert config.api_key == "env-key"
+
+    monkeypatch.delenv("LISE_LLM_MODEL")
+    with pytest.raises(ValidationError, match="model is required"):
+        _llm_config(Namespace(model=None, base_url=None))
 
 
 def test_extract_claims_unknown_paper_returns_one(

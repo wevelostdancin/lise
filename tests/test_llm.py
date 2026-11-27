@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Iterator, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -292,7 +292,7 @@ def test_cache_hit_makes_no_request_and_marks_result_cached(cache: LlmCache) -> 
         system_fingerprint="fp_cached",
         prompt_tokens=3,
         completion_tokens=4,
-        response_sha256="cached-digest",
+        response_sha256=hashlib.sha256(CONTENT.encode("utf-8")).hexdigest(),
     )
     cache.put(_key(CONFIG, _prompt()), row)
     transport = FakeTransport()
@@ -305,7 +305,7 @@ def test_cache_hit_makes_no_request_and_marks_result_cached(cache: LlmCache) -> 
         system_fingerprint="fp_cached",
         prompt_tokens=3,
         completion_tokens=4,
-        response_sha256="cached-digest",
+        response_sha256=hashlib.sha256(CONTENT.encode("utf-8")).hexdigest(),
         cached=True,
     )
     assert transport.requests == []
@@ -351,7 +351,7 @@ def test_llm_cache_round_trips_and_survives_reopen(tmp_path: Path) -> None:
         system_fingerprint="fp",
         prompt_tokens=9,
         completion_tokens=2,
-        response_sha256="digest",
+        response_sha256=hashlib.sha256(CONTENT.encode("utf-8")).hexdigest(),
     )
     opened = LlmCache(path)
     opened.put("round-trip", row)
@@ -374,6 +374,82 @@ def test_offline_cache_miss_raises_without_a_network_call(cache: LlmCache) -> No
 
     assert "not cached" in str(caught.value)
     assert transport.requests == []
+
+
+def test_urllib_transport_turns_a_redirect_into_a_status() -> None:
+    import io
+    import urllib.error
+
+    from lise.llm import UrllibTransport
+
+    def _raise_redirect(*_: Any, **__: Any) -> Any:
+        raise urllib.error.HTTPError(
+            "https://api.example.com/v1/chat/completions",
+            302,
+            "Found",
+            {"Location": "https://evil.example.com/"},
+            io.BytesIO(b"moved"),
+        )
+
+    transport = UrllibTransport()
+    transport._opener.open = _raise_redirect  # type: ignore[method-assign]
+
+    status, headers, body = transport.post(
+        "https://api.example.com/v1/chat/completions",
+        headers={"Authorization": "Bearer secret"},
+        body=b"{}",
+        timeout=1.0,
+    )
+
+    assert status == 302
+    assert headers["Location"] == "https://evil.example.com/"
+    assert body == b"moved"
+
+
+@pytest.mark.parametrize("value", ["nan", "inf", "-5", "soon"])
+def test_a_hostile_retry_after_falls_back_to_backoff(value: str) -> None:
+    sleeps: list[float] = []
+    transport = FakeTransport(responses=[(429, {"Retry-After": value}, b"slow down"), _ok()])
+    client = _client(transport, sleeps=sleeps)
+
+    result = client.complete(_prompt())
+
+    assert result.raw_json == CONTENT
+    assert sleeps == [2.0]
+
+
+def test_a_corrupted_cache_row_is_a_miss(cache: LlmCache) -> None:
+    transport = FakeTransport(responses=[_ok()])
+    client = _client(transport, cache=cache)
+    client.complete(_prompt())
+
+    cache._conn.execute("UPDATE llm_cache SET raw_json = ?", ('{"claims": [1]}',))
+    second = FakeTransport(responses=[_ok()])
+    result = _client(second, cache=cache).complete(_prompt())
+
+    assert result.cached is False
+    assert len(second.requests) == 1
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"model": "other-model"},
+        {"seed": 7},
+        {"temperature": 0.5},
+        {"base_url": "https://other.example.com/v1"},
+    ],
+)
+def test_cache_key_changes_with_every_setting(cache: LlmCache, changes: dict[str, Any]) -> None:
+    transport = FakeTransport(responses=[_ok()])
+    _client(transport, cache=cache).complete(_prompt())
+
+    other = FakeTransport(responses=[_ok()])
+    config = replace(CONFIG, **changes)
+    result = _client(other, config=config, cache=cache).complete(_prompt())
+
+    assert result.cached is False
+    assert len(other.requests) == 1
 
 
 def test_repr_does_not_expose_the_api_key() -> None:

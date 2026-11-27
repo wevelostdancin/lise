@@ -29,7 +29,7 @@ from lise.ingest.retraction import RetractionWatcher
 from lise.ingest.sources.base import SourceAdapter
 from lise.kernel import SqliteKernel
 from lise.llm import DEFAULT_BASE_URL, LlmCache, LlmConfig, OpenAiCompatibleClient
-from lise.models import ValidationError
+from lise.models import Lineage, ValidationError
 from lise.resolve import contradiction_matrix
 from lise.service import citecheck, list_entities
 from lise.store import SqliteCorpusStore
@@ -222,7 +222,9 @@ def _cmd_extract(args: argparse.Namespace) -> int:
 
 def _cmd_extract_claims(args: argparse.Namespace) -> int:
     """Call a model, register its manifest, then apply the validated batch."""
-    artifacts = FileArtifactStore(args.artifacts) if args.artifacts is not None else None
+    # Same default as ingest: a paper's text lives beside the database unless
+    # the caller points somewhere else.
+    artifacts = FileArtifactStore(_artifacts_path(args))
     cache_path = args.cache if args.cache is not None else Path(f"{args.db}.llm-cache.db")
     try:
         config = _llm_config(args)
@@ -235,8 +237,14 @@ def _cmd_extract_claims(args: argparse.Namespace) -> int:
                 raw = client.complete(prompt)
             finally:
                 cache.close()
+            model = raw.model or config.model
             batch = compile_extract_batch(
-                prompt, raw, session_id=args.session, topic_id=args.topic, run_id=run_id
+                prompt,
+                raw,
+                session_id=args.session,
+                topic_id=args.topic,
+                run_id=run_id,
+                lineage=Lineage(model=model, prompt_version=prompt.prompt_version, run_id=run_id),
             )
             kernel.add_run(
                 run_id,
