@@ -28,8 +28,8 @@ def _now() -> str:
 
 
 # The corpus tables and the FTS5 index/triggers are copied verbatim (apart from
-# the column comments) from loom/store/schema.py:533-583 and 716-739. The other
-# tables follow loom's definitions trimmed to what atlas needs. Every statement
+# the column comments) from the Loom project (see NOTICE). The other
+# tables are trimmed to what atlas needs. Every statement
 # is idempotent, so reopening a database is just another init.
 _SCHEMA: tuple[str, ...] = (
     # -- audit / explore facts / run registry -------------------------------
@@ -58,7 +58,7 @@ _SCHEMA: tuple[str, ...] = (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   version INTEGER NOT NULL
 )""",
-    # -- loom/store/schema.py:533-583 ---------------------------------------
+    # -- corpus tables (derived from Loom, Apache-2.0) -----------------------
     # Typed research corpus: metadata rows only. The payload is a small typed
     # JSON body; bulk data lives on disk and only its path + sha256 enters.
     """CREATE TABLE IF NOT EXISTS corpus_entities (
@@ -102,7 +102,7 @@ _SCHEMA: tuple[str, ...] = (
   approved_by TEXT
 )""",
     "CREATE INDEX IF NOT EXISTS idx_corpus_promotions_algorithm ON corpus_promotions (algorithm_id)",
-    # -- loom/store/schema.py:716-739 ---------------------------------------
+    # -- FTS5 index over the corpus payloads --------------------------------
     # FTS5 over corpus payloads. corpus_entities.id is a TEXT uuid while an
     # external-content FTS5 table keys on an INTEGER rowid: the index follows
     # the implicit rowid of the table instead. unicode61 folds case for every

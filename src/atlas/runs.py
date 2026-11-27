@@ -1,6 +1,6 @@
 """Run registration for evidence-backed corpus provenance.
 
-Replaces loom.execution.ledger.RunLedger in the corpus layer, where only
+The corpus layer needs exactly one operation of a run ledger: find a run by
 find(run_id=...) is needed to resolve which session produced a run.
 """
 
