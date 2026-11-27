@@ -1,0 +1,200 @@
+"""Deterministic, offline quality measurements over an existing corpus.
+
+Every function in this module reads rows that are already in the corpus (or
+batches already on disk): no model, no network, no writes. Rates always carry
+their numerator and denominator so an empty scope reports 0.0 instead of a
+misleading percentage.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from datetime import date
+from typing import Any
+
+from lise.artifacts import ArtifactStore
+from lise.kernel import LiseStore
+from lise.models import EVIDENCE_RELATIONS, CorpusEntity, ValidationError, published_day
+from lise.service import CITATION_OUTCOMES, citation_outcome
+
+__all__ = [
+    "ANSWER_STATES",
+    "citation_fidelity",
+    "retraction_free_rate",
+    "temporal_holdout",
+]
+
+ANSWER_STATES: tuple[str, ...] = ("clean", "unchecked", "exposed")
+
+_BUCKETS = ("pre_cutoff", "post_cutoff", "undated")
+
+
+def _rate(numerator: int, denominator: int) -> dict[str, int | float]:
+    return {
+        "numerator": numerator,
+        "denominator": denominator,
+        "rate": round(numerator / denominator, 4) if denominator else 0.0,
+    }
+
+
+def _cited_papers(store: LiseStore, claims: Sequence[CorpusEntity]) -> dict[str, CorpusEntity]:
+    """Fetch every paper cited by these claims in one batched read."""
+    paper_ids = [
+        paper_id
+        for claim in claims
+        if isinstance(paper_id := claim.payload.get("paper_id"), str) and paper_id
+    ]
+    return store.corpus().get_many(paper_ids)
+
+
+def citation_fidelity(
+    store: LiseStore,
+    claims: Sequence[CorpusEntity],
+    *,
+    artifact_store: ArtifactStore | None = None,
+) -> dict[str, Any]:
+    """How many claims survive the same citation verdict as lise check.
+
+    One batched paper read and one shared artifact cache keep this linear in
+    papers, not in claims; a missing paper is an outcome, never an exception.
+    """
+    papers = _cited_papers(store, claims)
+    text_cache: dict[str, tuple[str, str] | None] = {}
+    outcomes = {key: 0 for key in CITATION_OUTCOMES}
+    problems: list[dict[str, Any]] = []
+    for claim in claims:
+        paper_id = claim.payload.get("paper_id")
+        paper = papers.get(paper_id) if isinstance(paper_id, str) else None
+        outcome, why = citation_outcome(
+            claim,
+            paper,
+            artifact_store=artifact_store,
+            text_cache=text_cache,
+        )
+        outcomes[outcome] += 1
+        if outcome != "verified":
+            problems.append({"claim_id": claim.id, "outcome": outcome, "problems": list(why)})
+    paper_ids = {
+        paper_id
+        for claim in claims
+        if isinstance(paper_id := claim.payload.get("paper_id"), str) and paper_id
+    }
+    return {
+        "claims": len(claims),
+        "papers": len(paper_ids),
+        "verified": _rate(outcomes["verified"], len(claims)),
+        "outcomes": outcomes,
+        "problems": problems,
+    }
+
+
+def retraction_free_rate(
+    store: LiseStore,
+    hypotheses: Sequence[CorpusEntity],
+) -> dict[str, Any]:
+    """Classify each hypothesis with evidence as clean, unchecked or exposed.
+
+    A paper is clean only when its record says it is not retracted and that
+    someone actually checked; no check is unchecked, never clean. Any retracted
+    citation exposes the answer, even when other citations are clean. A
+    hypothesis without evidence is counted separately, not as a clean answer.
+    """
+    corpus = store.corpus()
+    states = {key: 0 for key in ANSWER_STATES}
+    unchecked_answers: list[dict[str, Any]] = []
+    exposed_answers: list[dict[str, Any]] = []
+    no_evidence = 0
+    for hypothesis in hypotheses:
+        links = [link for link in corpus.links_of(hypothesis.id) if link.rel in EVIDENCE_RELATIONS]
+        if not links:
+            no_evidence += 1
+            continue
+        claims = corpus.get_many([link.dst_id for link in links])
+        paper_ids: list[str] = []
+        for claim in claims.values():
+            if claim.kind != "claim":
+                continue
+            paper_id = claim.payload.get("paper_id")
+            if isinstance(paper_id, str) and paper_id:
+                paper_ids.append(paper_id)
+        papers = corpus.get_many(paper_ids)
+        cited: list[tuple[str, CorpusEntity | None]] = []
+        for paper_id in dict.fromkeys(paper_ids):
+            cited.append((paper_id, papers.get(paper_id)))
+        retracted = [
+            paper_id
+            for paper_id, paper in cited
+            if paper is not None and paper.payload.get("is_retracted")
+        ]
+        if retracted:
+            states["exposed"] += 1
+            exposed_answers.append({"hypothesis_id": hypothesis.id, "papers": retracted})
+            continue
+        unchecked = [
+            paper_id
+            for paper_id, paper in cited
+            if paper is None or not paper.payload.get("retraction_checked_at")
+        ]
+        if unchecked:
+            states["unchecked"] += 1
+            unchecked_answers.append({"hypothesis_id": hypothesis.id, "papers": unchecked})
+        else:
+            states["clean"] += 1
+    answers = len(hypotheses) - no_evidence
+    return {
+        "answers": answers,
+        **states,
+        "no_evidence": no_evidence,
+        "share_without_retracted": _rate(states["clean"] + states["unchecked"], answers),
+        "verified_clean_rate": _rate(states["clean"], answers),
+        "exposed_answers": exposed_answers,
+        "unchecked_answers": unchecked_answers,
+    }
+
+
+def temporal_holdout(
+    store: LiseStore,
+    claims: Sequence[CorpusEntity],
+    *,
+    cutoff: str,
+) -> dict[str, Any]:
+    """Split claims and their papers by publication day, exposing the leakage.
+
+    The cutoff is inclusive on the post side: a paper published on the cutoff
+    day is post-cutoff. A paper with no usable publication day is undated, never
+    silently placed before the cutoff.
+    """
+    if not isinstance(cutoff, str) or len(cutoff) != 10:
+        raise ValidationError(f"cutoff must be an ISO date (YYYY-MM-DD): {cutoff!r}")
+    try:
+        date.fromisoformat(cutoff)
+    except ValueError as exc:
+        raise ValidationError(f"cutoff must be an ISO date (YYYY-MM-DD): {cutoff!r}") from exc
+
+    papers = _cited_papers(store, claims)
+    claim_counts = {key: 0 for key in _BUCKETS}
+    paper_counts = {key: 0 for key in _BUCKETS}
+    for claim in claims:
+        paper_id = claim.payload.get("paper_id")
+        paper = papers.get(paper_id) if isinstance(paper_id, str) else None
+        day = published_day(paper.payload) if paper is not None else None
+        if day is None:
+            claim_counts["undated"] += 1
+        elif day < cutoff:
+            claim_counts["pre_cutoff"] += 1
+        else:
+            claim_counts["post_cutoff"] += 1
+    for paper in papers.values():
+        day = published_day(paper.payload)
+        if day is None:
+            paper_counts["undated"] += 1
+        elif day < cutoff:
+            paper_counts["pre_cutoff"] += 1
+        else:
+            paper_counts["post_cutoff"] += 1
+    return {
+        "cutoff": cutoff,
+        "claims": claim_counts,
+        "papers": paper_counts,
+        "leakage": _rate(paper_counts["post_cutoff"], len(papers)),
+    }
