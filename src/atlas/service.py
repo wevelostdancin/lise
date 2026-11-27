@@ -15,6 +15,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
+from atlas.kernel import AtlasStore
 from atlas.models import (
     Algorithm,
     Claim,
@@ -23,7 +24,6 @@ from atlas.models import (
     ValidationError,
     canonical_payload,
 )
-from atlas.kernel import AtlasStore
 from atlas.runs import RunRegistry
 from atlas.store import SqliteCorpusStore
 

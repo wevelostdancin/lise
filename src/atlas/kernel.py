@@ -17,7 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
-__all__ = ["AtlasStore", "SCHEMA_VERSION", "SqliteKernel"]
+__all__ = ["SCHEMA_VERSION", "AtlasStore", "SqliteKernel"]
 
 SCHEMA_VERSION = 1
 
@@ -267,7 +267,7 @@ class SqliteKernel:
         with self._lock:
             self._conn.close()
 
-    def __enter__(self) -> "SqliteKernel":
+    def __enter__(self) -> SqliteKernel:
         return self
 
     def __exit__(self, *exc: object) -> None:

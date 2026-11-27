@@ -240,7 +240,6 @@ def test_a_run_of_the_session_is_evidence(kernel: SqliteKernel, runs: SqliteRunR
 
 
 def test_the_change_leaves_an_audit_trail(kernel: SqliteKernel) -> None:
-    store = SqliteCorpusStore(kernel)
     hypothesis = _hypothesis(kernel)
     note = _note(kernel)
 
@@ -262,7 +261,6 @@ def test_the_change_leaves_an_audit_trail(kernel: SqliteKernel) -> None:
 
 
 def test_the_evidence_link_is_recorded(kernel: SqliteKernel) -> None:
-    store = SqliteCorpusStore(kernel)
     hypothesis = _hypothesis(kernel)
     note = _note(kernel)
 
@@ -284,7 +282,6 @@ def test_the_evidence_link_is_recorded(kernel: SqliteKernel) -> None:
 
 
 def test_the_inventory_lists_hypotheses_with_their_status(kernel: SqliteKernel) -> None:
-    store = SqliteCorpusStore(kernel)
     hypothesis = _hypothesis(kernel)
     _note(kernel)
     update_hypothesis(
@@ -320,7 +317,6 @@ def test_the_tool_answers_a_refused_change_as_a_result(kernel: SqliteKernel) -> 
 
 
 def test_the_list_tool_returns_the_corpus(kernel: SqliteKernel) -> None:
-    store = SqliteCorpusStore(kernel)
     _hypothesis(kernel)
     _note(kernel)
     tools = CorpusTools(store=kernel, session_id="s1")

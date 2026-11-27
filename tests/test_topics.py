@@ -52,8 +52,7 @@ def _fact_versions(kernel: SqliteKernel, session_id: str, kind: str = FACT_TOPIC
     """Every stored revision of one session fact, oldest first."""
     with kernel.locked() as conn:
         rows = conn.execute(
-            "SELECT payload FROM session_facts"
-            " WHERE session_id = ? AND kind = ? ORDER BY revision",
+            "SELECT payload FROM session_facts WHERE session_id = ? AND kind = ? ORDER BY revision",
             (session_id, kind),
         ).fetchall()
     return [json.loads(str(row["payload"])) for row in rows]

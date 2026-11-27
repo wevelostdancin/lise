@@ -13,7 +13,6 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
-from typing import Any
 
 import pytest
 import yaml
@@ -24,9 +23,9 @@ from atlas.models import Algorithm
 from atlas.promote import (
     PromoteError,
     PromoteNotFound,
-    PromotionRegistry,
     PromoteStateError,
     Promotion,
+    PromotionRegistry,
     approve_proposal,
     create_proposal,
     get_proposal,
@@ -557,7 +556,9 @@ SCRIPT = """workflow {
     channel.empty()
 }
 """
-SCRIPT_PIPELINE_CONTENT = PIPELINE_CONTENT.replace("pipeline: nf-core/rnaseq", "pipeline: maize_score.nf")
+SCRIPT_PIPELINE_CONTENT = PIPELINE_CONTENT.replace(
+    "pipeline: nf-core/rnaseq", "pipeline: maize_score.nf"
+)
 
 
 @pytest.fixture()
@@ -596,9 +597,7 @@ def _attach_script(
     )
 
 
-def _script_roots(
-    artifact_root: Path, workspace: Path, roots: dict[str, Path]
-) -> tuple[Path, ...]:
+def _script_roots(artifact_root: Path, workspace: Path, roots: dict[str, Path]) -> tuple[Path, ...]:
     """All roots the promotion may read and write under."""
     return (artifact_root, workspace, roots["pipeline"])
 
@@ -621,9 +620,7 @@ def test_a_pipeline_promotion_copies_the_script_next_to_the_manifest(
         == hashlib.sha256(proposal.payload["content"].encode("utf-8")).hexdigest()
     )
 
-    result = _approve(
-        kernel, registry, proposal, _script_roots(artifact_root, workspace, roots)
-    )
+    result = _approve(kernel, registry, proposal, _script_roots(artifact_root, workspace, roots))
 
     pipeline_dir = roots["pipeline"] / SLUG
     manifest = pipeline_dir / "pipeline.yaml"
@@ -703,9 +700,7 @@ def test_a_python_artifact_still_writes_only_the_manifest(
         kernel, registry, algorithm, roots, target="pipeline", content=PIPELINE_CONTENT
     )
 
-    result = _approve(
-        kernel, registry, proposal, _script_roots(artifact_root, workspace, roots)
-    )
+    result = _approve(kernel, registry, proposal, _script_roots(artifact_root, workspace, roots))
 
     pipeline_dir = roots["pipeline"] / SLUG
     assert (pipeline_dir / "pipeline.yaml").read_text(encoding="utf-8") == PIPELINE_CONTENT

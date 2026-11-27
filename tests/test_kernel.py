@@ -9,14 +9,13 @@ from atlas.runs import RunRecord
 
 
 def test_write_transaction_rolls_back_on_exception(kernel: SqliteKernel) -> None:
-    with pytest.raises(RuntimeError, match="boom"):
-        with kernel.write_transaction() as conn:
-            conn.execute(
-                "INSERT INTO audit (actor, action, session_id, detail, created_at)"
-                " VALUES (?, ?, ?, ?, '2026-01-01')",
-                ("alice", "test.doomed", None, "doomed"),
-            )
-            raise RuntimeError("boom")
+    with pytest.raises(RuntimeError, match="boom"), kernel.write_transaction() as conn:
+        conn.execute(
+            "INSERT INTO audit (actor, action, session_id, detail, created_at)"
+            " VALUES (?, ?, ?, ?, '2026-01-01')",
+            ("alice", "test.doomed", None, "doomed"),
+        )
+        raise RuntimeError("boom")
 
     with kernel.locked() as conn:
         assert conn.execute("SELECT COUNT(*) FROM audit").fetchone()[0] == 0
@@ -63,7 +62,9 @@ def test_add_audit_writes_row(kernel: SqliteKernel) -> None:
 
 def test_fts5_table_and_triggers_created(kernel: SqliteKernel) -> None:
     with kernel.locked() as conn:
-        objects = {row["name"]: row["sql"] for row in conn.execute("SELECT name, sql FROM sqlite_master")}
+        objects = {
+            row["name"]: row["sql"] for row in conn.execute("SELECT name, sql FROM sqlite_master")
+        }
 
     assert "corpus_entities_fts" in objects
     assert "fts5" in objects["corpus_entities_fts"].lower()

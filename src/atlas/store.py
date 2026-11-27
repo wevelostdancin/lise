@@ -16,8 +16,8 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any, Protocol, runtime_checkable
 
-from atlas.models import CorpusEntity, EntityKind, ValidationError, canonical_payload
 from atlas.kernel import AtlasStore
+from atlas.models import CorpusEntity, EntityKind, ValidationError, canonical_payload
 
 __all__ = ["CorpusStore", "SqliteCorpusStore"]
 

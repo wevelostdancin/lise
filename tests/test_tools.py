@@ -412,9 +412,10 @@ def test_promote_tool_creates_a_pending_proposal(kernel: AtlasStore, tmp_path: P
     assert proposal["target"] == "skill"
     assert proposal["name"] == "demo-skill"
     assert proposal["payload"]["content"] == SKILL_CONTENT
-    assert proposal["payload"]["content_sha256"] == hashlib.sha256(
-        SKILL_CONTENT.encode("utf-8")
-    ).hexdigest()
+    assert (
+        proposal["payload"]["content_sha256"]
+        == hashlib.sha256(SKILL_CONTENT.encode("utf-8")).hexdigest()
+    )
     assert proposal["target_path"] == str((root / "demo-skill" / "SKILL.md").resolve())
     # The proposal writes nothing outside the database until a human approves.
     assert not (root / "demo-skill").exists()

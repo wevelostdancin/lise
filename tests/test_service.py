@@ -123,8 +123,7 @@ def test_attach_claim_commits_entity_link_audit_fact_atomically(
         # Facts are append-only: the failed attachment left no second revision.
         assert (
             conn.execute(
-                "SELECT COUNT(*) AS n FROM session_facts"
-                " WHERE session_id = ? AND kind = ?",
+                "SELECT COUNT(*) AS n FROM session_facts WHERE session_id = ? AND kind = ?",
                 ("s1", "corpus_attach"),
             ).fetchone()["n"]
             == 1

@@ -152,7 +152,6 @@ def test_a_complete_payload_is_stored_audited_and_returned(kernel: SqliteKernel)
 
 
 def test_padj_is_preferred_over_p_value_in_the_audit(kernel: SqliteKernel) -> None:
-    store = SqliteCorpusStore(kernel)
     hypothesis = _hypothesis(kernel)
     statistics = _statistics(p_value=0.03, padj=0.01)
 
@@ -174,7 +173,6 @@ def test_padj_is_preferred_over_p_value_in_the_audit(kernel: SqliteKernel) -> No
 
 
 def test_p_value_alone_is_enough(kernel: SqliteKernel) -> None:
-    store = SqliteCorpusStore(kernel)
     hypothesis = _hypothesis(kernel)
     statistics = _statistics(padj=None, p_value=0.02)
 
@@ -197,7 +195,6 @@ def test_p_value_alone_is_enough(kernel: SqliteKernel) -> None:
 
 
 def test_an_effect_size_may_be_a_label(kernel: SqliteKernel) -> None:
-    store = SqliteCorpusStore(kernel)
     hypothesis = _hypothesis(kernel)
 
     result = update_hypothesis(
@@ -213,7 +210,6 @@ def test_an_effect_size_may_be_a_label(kernel: SqliteKernel) -> None:
 
 
 def test_confounders_may_be_declared_as_none_identified(kernel: SqliteKernel) -> None:
-    store = SqliteCorpusStore(kernel)
     hypothesis = _hypothesis(kernel)
 
     result = update_hypothesis(
@@ -254,7 +250,6 @@ def test_open_still_validates_the_statistics_it_is_given(kernel: SqliteKernel) -
 
 
 def test_the_inventory_exposes_the_statistics(kernel: SqliteKernel) -> None:
-    store = SqliteCorpusStore(kernel)
     hypothesis = _hypothesis(kernel)
     statistics = _statistics()
     update_hypothesis(
@@ -296,7 +291,6 @@ def test_the_tool_passes_statistics_through(kernel: SqliteKernel) -> None:
 
 
 def test_the_tool_refuses_a_close_without_statistics(kernel: SqliteKernel) -> None:
-    store = SqliteCorpusStore(kernel)
     hypothesis = _hypothesis(kernel)
     registry = ToolRegistry()
     CorpusTools(store=kernel, session_id="s1").register(registry)

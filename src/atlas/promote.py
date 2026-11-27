@@ -38,10 +38,10 @@ __all__ = [
     "PROMOTE_TARGETS",
     "PromoteError",
     "PromoteNotFound",
-    "PromotionRegistry",
     "PromoteRegistry",
     "PromoteStateError",
     "Promotion",
+    "PromotionRegistry",
     "PromotionTarget",
     "approve_proposal",
     "create_proposal",
@@ -218,9 +218,7 @@ def _relative_script(source: str) -> bool:
     return not Path(source).is_absolute()
 
 
-def _normalized_pipeline(
-    content: str, *, slug: str, algorithm: Algorithm, target: str
-) -> str:
+def _normalized_pipeline(content: str, *, slug: str, algorithm: Algorithm, target: str) -> str:
     """Point a promoted manifest at the script the approval copies next to it.
 
     The agent writes the manifest before the promotion exists, so a relative
@@ -472,7 +470,16 @@ def create_proposal(
             "INSERT INTO corpus_promotions"
             " (id, algorithm_id, session_id, target, status, slug, payload, created_at)"
             " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (proposal_id, entity_id, session, resolved.name, "pending", clean_slug, body, created_at),
+            (
+                proposal_id,
+                entity_id,
+                session,
+                resolved.name,
+                "pending",
+                clean_slug,
+                body,
+                created_at,
+            ),
         )
     return Promotion(
         proposal_id,

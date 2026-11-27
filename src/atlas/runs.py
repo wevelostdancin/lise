@@ -48,4 +48,6 @@ class SqliteRunRegistry:
             row = conn.execute(
                 "SELECT run_id, session_id FROM atlas_runs WHERE run_id = ?", (run_id,)
             ).fetchone()
-        return None if row is None else RunRecord(run_id=row["run_id"], session_id=row["session_id"])
+        return (
+            None if row is None else RunRecord(run_id=row["run_id"], session_id=row["session_id"])
+        )
