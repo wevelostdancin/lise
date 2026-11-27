@@ -239,6 +239,19 @@ def test_check_unknown_hypothesis_returns_one(
     assert "unknown hypothesis: nope" in capsys.readouterr().err
 
 
+def test_check_accepts_require_edge_provenance(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db) as kernel:
+        hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
+
+    assert main(["check", "--db", str(db), hypothesis_id]) == 1
+    assert "the hypothesis cites no evidence" in json.loads(capsys.readouterr().out)["problems"]
+    assert main(["check", "--db", str(db), "--require-edge-provenance", hypothesis_id]) == 1
+    assert "the hypothesis cites no evidence" in json.loads(capsys.readouterr().out)["problems"]
+
+
 def test_check_require_artifacts_fails_when_no_artifact_was_checked(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

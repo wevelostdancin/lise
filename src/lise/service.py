@@ -671,6 +671,7 @@ def link_mention(
         paper_id = claim.payload.get("paper_id")
         if not isinstance(paper_id, str) or not paper_id:
             raise ValidationError(f"mention {claim_id!r} cites unknown paper {paper_id}")
+        _live_paper(store, paper_id, owner=f"claim {claim_id}")
         corpus.link(
             claim_id,
             entity_id,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import asdict, replace
 from typing import Any
 
 import pytest
@@ -239,6 +240,19 @@ def test_link_mention_refuses_a_non_numeric_confidence(kernel: SqliteKernel) -> 
         link_mention(
             kernel, claim_id, node, resolve_method="label", confidence="1.0", session_id="s1"
         )
+
+
+def test_link_mention_refuses_a_retracted_paper(kernel: SqliteKernel) -> None:
+    paper_id = attach_paper(kernel, _paper(), session_id="s1")
+    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+    node, _ = attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
+    retracted = canonical_payload(
+        "paper",
+        asdict(replace(_paper(), is_retracted=True, retraction_checked_at="2026-02-01T00:00:00Z")),
+    )
+    SqliteCorpusStore(kernel).update_payload(paper_id, retracted)
+    with pytest.raises(ValidationError, match="retracted"):
+        link_mention(kernel, claim_id, node, resolve_method="label", session_id="s1")
 
 
 def test_attach_entity_recovers_from_a_resolution_race(

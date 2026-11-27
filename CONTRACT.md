@@ -632,7 +632,8 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 показывает счётчик `entities=N` (для ненулевого счётчика).
 `check` печатает JSON-отчёт `citecheck` и возвращает 0 или 1; с `--artifacts DIR`
 цитаты проверяются по файловому хранилищу артефактов, а `--require-artifacts`
-включает строгий режим.
+включает строгий режим. `--require-edge-provenance` дополнительно требует
+обоснование и источник у каждого ребра доказательства.
 
 `ingest` принимает повторяемый `--id` (doi:/pmid:/pmcid:/openalex_id:/arxiv:),
 `--session`, `--topic`, `--source`, `--cache`, `--artifacts`, `--mailto`,
