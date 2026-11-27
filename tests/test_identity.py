@@ -231,3 +231,20 @@ def test_two_assertions_on_one_span_are_two_claims(kernel: SqliteKernel) -> None
     )
     assert first != second
     assert len(list_entities(kernel, kind="claim")) == 2
+
+
+def test_split_identity_does_not_fail_the_ingest(kernel: SqliteKernel) -> None:
+    first = attach_paper(kernel, _paper(doi="10.1/split"), session_id="s1")
+    second = attach_paper(kernel, _paper(doi=None, pmid="555"), session_id="s1")
+    assert first != second
+
+    merged = attach_paper(kernel, _paper(doi="10.1/split", pmid="555"), session_id="s1")
+    assert merged == first
+    # The identifier was not stolen from the other node: merging is a human call.
+    assert kernel.corpus().resolve_paper({"pmid": "555"}) == second
+    with kernel.locked() as conn:
+        row = conn.execute(
+            "SELECT detail FROM audit WHERE action = 'attach_paper' ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+    assert row is not None
+    assert "identity conflicts" in row["detail"]

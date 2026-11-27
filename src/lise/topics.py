@@ -53,16 +53,6 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
-def _topic_sessions(store: LiseStore) -> dict[str, list[str]]:
-    """Group sessions by the topic named in their latest topic fact."""
-    sessions: dict[str, list[str]] = {}
-    for session_id, payload in store.corpus().latest_facts(FACT_TOPIC):
-        topic_id = payload.get("topic_id")
-        if isinstance(topic_id, str):
-            sessions.setdefault(topic_id, []).append(session_id)
-    return sessions
-
-
 def create_topic(store: LiseStore, title: str, question: str = "") -> Topic:
     """Create one topic with a non-empty title."""
     clean_title = title.strip()
@@ -107,14 +97,15 @@ def set_session_topic(store: LiseStore, session_id: str, topic_id: str) -> None:
 
 
 def topic_corpus(corpus: CorpusStore, store: LiseStore, topic_id: str) -> list[CorpusEntity]:
-    """Merge the topic's entities with those of its sessions, without duplicates."""
-    found: dict[str, CorpusEntity] = {}
-    for session_id in _topic_sessions(store).get(topic_id, []):
-        for entity in corpus.by_session(session_id):
-            found[entity.id] = entity
-    for entity in corpus.by_topic(topic_id):
-        found[entity.id] = entity
-    return sorted(found.values(), key=lambda entity: (entity.created_at, entity.id))
+    """Return the topic's corpus: the store already scopes tags and bound sessions.
+
+    The store parameter stays in the signature so a host can pass its own
+    store; the read itself is one scoped query, not a walk over every session.
+    """
+    return sorted(
+        corpus.by_topic(topic_id),
+        key=lambda entity: (entity.created_at, entity.id),
+    )
 
 
 def list_topics(store: LiseStore) -> list[dict[str, Any]]:

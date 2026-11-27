@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import math
 import sqlite3
 import threading
 from collections.abc import Callable, Iterator, Mapping
@@ -46,6 +47,14 @@ class DuplicateKeyError(RuntimeError):
 def _now() -> str:
     """Current time as an ISO-8601 UTC string."""
     return datetime.now(UTC).isoformat()
+
+
+def _amount(value: float) -> float:
+    """A spend amount: finite and non-negative, because NaN lands in SQLite as NULL."""
+    amount = float(value)
+    if not math.isfinite(amount) or amount < 0:
+        raise ValueError(f"spend must be a finite non-negative number, got {value!r}")
+    return amount
 
 
 # Every statement is idempotent, so opening a database twice is a no-op. The
@@ -487,7 +496,7 @@ class SqliteKernel:
                     prompt_version,
                     knowledge_cutoff,
                     seed,
-                    float(spend_usd),
+                    _amount(spend_usd),
                     json.dumps(dict(payload or {}), ensure_ascii=False, sort_keys=True),
                 ),
             )
@@ -522,7 +531,7 @@ class SqliteKernel:
         with self.write_transaction() as conn:
             row = conn.execute(
                 "UPDATE corpus_runs SET spend_usd = spend_usd + ? WHERE id = ? RETURNING spend_usd",
-                (float(delta_usd), run_id),
+                (_amount(delta_usd), run_id),
             ).fetchone()
         if row is None:
             raise KeyError(f"unknown run {run_id!r}")

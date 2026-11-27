@@ -22,6 +22,7 @@ from lise.kernel import DuplicateKeyError, LiseStore
 from lise.models import (
     EVIDENCE_RELATIONS,
     HYPOTHESIS_STATUSES,
+    IDENTIFIER_SCHEMES,
     Claim,
     CorpusEntity,
     Lineage,
@@ -150,10 +151,19 @@ def _enrich_paper(
             return False
         current = dict(entity.payload)
         changed = False
+        conflicts: list[str] = []
         for field in _ENRICHABLE_PAPER_FIELDS:
             value = incoming.get(field)
             if not value or current.get(field):
                 continue
+            if field in IDENTIFIER_SCHEMES:
+                # Two records of one paper may exist when the identifiers were
+                # learned separately. Merging them is a human decision: taking
+                # the identifier here would steal it from the other node.
+                owner = corpus.resolve_paper({field: str(value)})
+                if owner is not None and str(owner) != paper_id:
+                    conflicts.append(f"{field}:{value}")
+                    continue
             current[field] = value
             changed = True
         if current.get("source") == "manual" and incoming.get("source") not in (
@@ -167,10 +177,14 @@ def _enrich_paper(
             current["is_retracted"] = True
             current["retraction_checked_at"] = incoming.get("retraction_checked_at")
             changed = True
-        if not changed:
+        if not changed and not conflicts:
             return False
-        corpus.update_payload(paper_id, current)
-        store.add_audit("agent", "attach_paper", session_id, f"paper {paper_id} enriched", run_id)
+        if changed:
+            corpus.update_payload(paper_id, current)
+        detail = f"paper {paper_id} enriched"
+        if conflicts:
+            detail += f"; identity conflicts left for a human gate: {', '.join(conflicts)}"
+        store.add_audit("agent", "attach_paper", session_id, detail, run_id)
         return True
 
 

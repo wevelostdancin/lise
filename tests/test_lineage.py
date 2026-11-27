@@ -329,3 +329,15 @@ def test_run_spend_accumulates(kernel: SqliteKernel) -> None:
     assert run["model"] == "m"
     with pytest.raises(KeyError, match="unknown run"):
         kernel.record_run_spend("missing", 1.0)
+
+
+def test_run_spend_refuses_non_finite_amounts(kernel: SqliteKernel) -> None:
+    kernel.add_run("run-1")
+    for bad in (float("nan"), float("inf"), -1.0):
+        with pytest.raises(ValueError, match="finite non-negative"):
+            kernel.record_run_spend("run-1", bad)
+    with pytest.raises(ValueError, match="finite non-negative"):
+        kernel.add_run("run-2", spend_usd=float("nan"))
+    run = kernel.get_run("run-1")
+    assert run is not None
+    assert run["spend_usd"] == pytest.approx(0.0)
