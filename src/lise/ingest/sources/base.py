@@ -22,7 +22,7 @@ from datetime import UTC, datetime
 from lise.ingest.cache import CacheEntry, HttpCache
 from lise.ingest.errors import HttpNotFound, IngestError
 from lise.ingest.http import HttpClient
-from lise.ingest.records import SOURCE_ID_SCHEMES, SourceId, SourceRecord
+from lise.ingest.records import NETWORK_ID_SCHEMES, SourceId, SourceRecord
 
 __all__ = ["FetchOutcome", "FullTextPayload", "SourceAdapter"]
 
@@ -68,7 +68,7 @@ class SourceAdapter(ABC):
     #: The identifier schemes this source can actually resolve. Sending the
     #: others would waste a request and poison the cache with a false
     #: "not found" for an item the source never supported.
-    supported_schemes: frozenset[str] = frozenset(SOURCE_ID_SCHEMES)
+    supported_schemes: frozenset[str] = frozenset(NETWORK_ID_SCHEMES)
     #: How many identifiers one request may carry.
     batch_size: int = 50
     #: How long a fetched record stays fresh, in seconds.

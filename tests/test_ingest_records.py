@@ -349,3 +349,21 @@ def test_adapter_writes_fetched_records_in_one_cache_batch(tmp_path: Path) -> No
 
     assert cache.batches == 1
     assert cache.items == 2
+
+
+def test_local_identifier_round_trips_and_normalises() -> None:
+    sid = parse_source_id("local:Case-1")
+    assert (sid.scheme, sid.value, sid.key) == ("local", "case-1", "local:case-1")
+
+
+def test_a_bare_slug_is_not_guessed_as_a_local_identifier() -> None:
+    with pytest.raises(ValueError):
+        parse_source_id("case-1")
+
+
+def test_network_adapters_do_not_claim_local_identifiers() -> None:
+    from lise.ingest.records import NETWORK_ID_SCHEMES
+    from lise.ingest.sources.openalex import OpenAlexSource
+
+    assert "local" not in NETWORK_ID_SCHEMES
+    assert "local" not in OpenAlexSource.supported_schemes

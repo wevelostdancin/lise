@@ -22,6 +22,7 @@ from lise.models import (
 )
 
 __all__ = [
+    "NETWORK_ID_SCHEMES",
     "SOURCE_ID_SCHEMES",
     "SourceId",
     "SourceRecord",
@@ -30,8 +31,13 @@ __all__ = [
 
 #: Schemes an ingestion request may name. The first four are corpus identity
 #: schemes; arxiv is a preprint identity that a paper may carry until it gains
-#: a DOI.
-SOURCE_ID_SCHEMES: tuple[str, ...] = ("doi", "pmid", "pmcid", "openalex_id", "arxiv")
+#: a DOI. "local" is a hand-supplied identity: it is never fetched over a network.
+SOURCE_ID_SCHEMES: tuple[str, ...] = ("doi", "pmid", "pmcid", "openalex_id", "arxiv", "local")
+
+#: The subset an adapter may resolve: a local id names no fetchable source.
+NETWORK_ID_SCHEMES: tuple[str, ...] = tuple(
+    scheme for scheme in SOURCE_ID_SCHEMES if scheme != "local"
+)
 
 #: What a value may look like after normalisation. These are not just identity
 #: checks: a value goes into a query string or a filter expression, so a pipe,
@@ -42,6 +48,7 @@ _VALUE_PATTERNS: dict[str, re.Pattern[str]] = {
     "pmcid": re.compile(r"PMC[0-9]+"),
     "openalex_id": re.compile(r"W[0-9]+"),
     "arxiv": re.compile(r"(?:[0-9]{4}\.[0-9]{4,5}|[a-z][a-z.-]*/[0-9]{7})"),
+    "local": re.compile(r"[a-z0-9][a-z0-9._-]{0,63}"),
 }
 
 
@@ -104,7 +111,7 @@ def parse_source_id(text: str) -> SourceId:
         return SourceId("arxiv", cleaned)
     raise ValueError(
         f"cannot tell what kind of identifier {text!r} is;"
-        " use a scheme prefix such as doi:, pmid:, pmcid:, openalex_id: or arxiv:"
+        " use a scheme prefix such as doi:, pmid:, pmcid:, openalex_id:, arxiv: or local:"
     )
 
 

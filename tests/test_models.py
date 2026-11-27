@@ -390,3 +390,45 @@ def test_entity_identity_needs_a_string_type() -> None:
 def test_entity_license_must_be_a_string() -> None:
     with pytest.raises(ValidationError, match="license"):
         canonical_payload("entity", {"type": "gene", "label": "X", "license": 0})
+
+
+def test_local_identifier_is_an_identity_of_last_resort() -> None:
+    from dataclasses import asdict
+
+    from lise.models import Paper, canonical_identifiers
+
+    paper = Paper(
+        title="Synthetic",
+        authors=("A",),
+        year=2024,
+        local_id="LOCAL:Case-1",
+        source="local_file",
+    )
+    payload = canonical_payload("paper", asdict(paper))
+    assert payload["local_id"] == "case-1"
+    assert canonical_identifiers(payload) == {"local": "case-1"}
+    assert identity_key("paper", payload) == "paper:local:case-1"
+
+
+def test_a_doi_still_wins_over_a_local_id() -> None:
+    payload = canonical_payload(
+        "paper",
+        {"title": "T", "authors": ["A"], "year": 2024, "doi": "10.1/x", "local_id": "case-1"},
+    )
+    assert identity_key("paper", payload) == "paper:doi:10.1/x"
+
+
+def test_a_local_id_must_be_a_slug() -> None:
+    with pytest.raises(ValidationError):
+        canonical_payload(
+            "paper", {"title": "T", "authors": ["A"], "year": 2024, "local_id": "has space"}
+        )
+    with pytest.raises(ValidationError):
+        canonical_payload(
+            "paper", {"title": "T", "authors": ["A"], "year": 2024, "local_id": "-leading-dash"}
+        )
+
+
+def test_a_paper_without_any_identifier_is_still_refused() -> None:
+    with pytest.raises(ValidationError):
+        canonical_payload("paper", {"title": "T", "authors": ["A"], "year": 2024})

@@ -8,7 +8,7 @@ artifact on disk and only a path plus a digest enters the corpus.
 Rules enforced here, and in lise.service:
 
 * a paper names at least one identifier (pmid, pmcid, doi, openalex_id,
-  arxiv) -- a paper nobody can look up is not evidence;
+  arxiv, local) -- a paper nobody can look up is not evidence;
 * a claim names the paper, the locator and the exact quote, with the character
   offsets of that quote in the source, and carries a citation token;
 * a method names the paper and the locator that documents it;
@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import unicodedata
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
@@ -120,6 +121,7 @@ SOURCE_KINDS = frozenset(
         "unpaywall",
         "arxiv",
         "manual",
+        "local_file",
     }
 )
 
@@ -171,10 +173,10 @@ class ValidationError(ValueError):
 
 
 #: The external identifiers a paper may carry, in dedupe priority order.
-IDENTIFIER_SCHEMES: tuple[str, ...] = ("pmid", "pmcid", "doi", "openalex_id", "arxiv")
+IDENTIFIER_SCHEMES: tuple[str, ...] = ("pmid", "pmcid", "doi", "openalex_id", "arxiv", "local")
 
 #: Payload field that carries each identifier scheme; most match their scheme.
-IDENTIFIER_FIELDS: dict[str, str] = {"arxiv": "arxiv_id"}
+IDENTIFIER_FIELDS: dict[str, str] = {"arxiv": "arxiv_id", "local": "local_id"}
 
 #: The fields of a lineage record: who produced an entity and from what.
 LINEAGE_FIELDS: tuple[str, ...] = ("agent", "model", "prompt_version", "tool", "query", "run_id")
@@ -194,6 +196,9 @@ _ARXIV_PREFIXES = (
     "http://arxiv.org/abs/",
     "arxiv.org/abs/",
 )
+
+#: A hand-supplied local id is a short, lowercase slug.
+_LOCAL_SLUG = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")
 
 
 @dataclass(frozen=True)
@@ -259,6 +264,9 @@ def normalize_identifier(scheme: str, value: str) -> str | None:
         if separator and base and version.isdigit():
             text = base
         return text.lower() or None
+    if scheme == "local":
+        slug = (text[6:] if lowered.startswith("local:") else text).strip().lower()
+        return slug if _LOCAL_SLUG.fullmatch(slug) else None
     return text
 
 
@@ -459,6 +467,8 @@ class Paper:
     lineage: Lineage | None = None
     #: arXiv id for preprints that have no DOI yet; the last identity fallback.
     arxiv_id: str | None = None
+    #: Hand-supplied identity for an article with no DOI/PMID; last dedupe fallback.
+    local_id: str | None = None
     #: Digest of the offset map that translates artifact offsets back to the raw
     #: source (JATS bytes, PDF text). It needs the artifact it describes.
     artifact_map_sha256: str | None = None
@@ -597,7 +607,7 @@ def _validate_paper(body: dict[str, Any]) -> dict[str, Any]:
         body[field] = normalize_identifier(scheme, raw) if raw is not None else None
     if not any(body[IDENTIFIER_FIELDS.get(scheme, scheme)] for scheme in IDENTIFIER_SCHEMES):
         raise ValidationError(
-            "a paper needs at least one identifier (pmid, pmcid, doi, openalex_id or arxiv)"
+            "a paper needs at least one identifier (pmid, pmcid, doi, openalex_id, arxiv or local)"
         )
     year = body.get("year")
     if isinstance(year, bool) or not isinstance(year, int):

@@ -172,6 +172,7 @@ _ENRICHABLE_PAPER_FIELDS = (
     "doi",
     "openalex_id",
     "arxiv_id",
+    "local_id",
     "artifact_sha256",
     "artifact_uri",
     "artifact_map_sha256",
