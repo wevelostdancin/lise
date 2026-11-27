@@ -669,4 +669,14 @@ git commit -m "docs(contract): publish schema v4 entity nodes and provenanced ed
 
 ## Outcome (after implementation)
 
-_To be filled by the lead after the final review: what the measured/verified result was and which plan details changed during implementation._
+The increment landed as schema v4 and `lise 0.5.0`: 19 commits on `feat/l2-claim-graph`, 513 tests green, `ruff check` / `ruff format --check` / `mypy src` clean, final whole-branch review by Gemini 4 Argon: **READY TO MERGE**, 0 Critical / 0 Important.
+
+What changed from the plan while implementing:
+
+- **Attach guard.** The resolution table treats a unique alias match as a match, but `attach_entity` now refuses an alias-only match when the incoming label is new (`EntityConflictError` with `(node_id,)`): a new label must not silently rename or absorb somebody else's node. `resolve_entity` itself stays on the table. Recorded in Task 4 and in the contract.
+- **Task 4 ran as 4a + 4b** (resolution/attach, then mentions/strict citecheck/topic/CLI) to keep each dispatch small; the split changed no interface.
+- **Stored spelling.** The first models pass stored the normalized label and aliases; the review caught that display provenance was being lost. The payload now keeps the original spelling and only the name index/matching normalizes.
+- **CLI parity.** `topics` needed its own `_COUNT_FIELDS["entity"]` (not just `topics.COUNTER_KINDS`) to print `entities=N`; the final review then asked for `check --require-edge-provenance` and a retraction guard in `link_mention`, both added.
+- **No benchmark task.** Entity resolution is a single indexed lookup and no index/plan choice depended on measuring it; a bench scenario is deferred until the graph is large enough for the number to change a decision.
+
+Known gaps, unchanged and deliberate: temporal bounds `valid_from`/`valid_to` (granularity undecided, no v4 columns), embedding/LLM resolution and external KG imports, entity-to-entity edges, `display_relation`/per-edge `license`, a dedicated merge API, and a CLI resolution command.
