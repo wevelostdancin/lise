@@ -14,6 +14,7 @@ import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
+from uuid import uuid4
 
 _HEX = frozenset("0123456789abcdef")
 
@@ -133,9 +134,15 @@ class FileArtifactStore:
         path = self._path(digest)
         if not path.exists():
             path.parent.mkdir(parents=True, exist_ok=True)
-            temporary = path.with_suffix(".tmp")
+            # A unique temporary name: two agents storing the same text must not
+            # race for one file, and a lost race is not an error because the
+            # winner wrote the same bytes under the same digest.
+            temporary = path.with_name(f"{digest}.{uuid4().hex}.tmp")
             temporary.write_text(normalized, encoding="utf-8")
-            os.replace(temporary, path)
+            try:
+                os.replace(temporary, path)
+            except FileNotFoundError:
+                temporary.unlink(missing_ok=True)
         return ArtifactRef(
             sha256=digest,
             uri=path.resolve().as_uri(),
@@ -146,9 +153,15 @@ class FileArtifactStore:
     def get(self, sha256: str) -> str:
         path = self._path(sha256)
         try:
-            return path.read_text(encoding="utf-8")
+            # O_NOFOLLOW: a symlink planted at the digest path must not become a
+            # way to serve a different file under a valid digest.
+            descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
         except FileNotFoundError:
             raise LookupError(f"artifact {sha256} is not in {self._root}") from None
+        except OSError as exc:
+            raise LookupError(f"artifact {sha256} is not readable: {exc}") from None
+        with os.fdopen(descriptor, "r", encoding="utf-8") as handle:
+            return handle.read()
 
     def has(self, sha256: str) -> bool:
         try:

@@ -18,7 +18,7 @@ import sqlite3
 from dataclasses import asdict, dataclass, replace
 from typing import Any
 
-from lise.artifacts import ArtifactStore, check_quote
+from lise.artifacts import ArtifactStore, check_quote, normalize_text, sha256_of
 from lise.kernel import LiseStore
 from lise.models import (
     EVIDENCE_RELATIONS,
@@ -130,9 +130,16 @@ def _artifact_text(
             f"paper {paper.id} declares artifact {sha}: pass artifact_store to verify its quotes"
         )
     try:
-        return artifact_store.get(sha)
+        raw = artifact_store.get(sha)
     except LookupError as exc:
         raise ValidationError(f"artifact {sha} of paper {paper.id} is missing") from exc
+    text = normalize_text(raw)
+    digest = sha256_of(text)
+    if digest != sha:
+        raise ValidationError(
+            f"artifact {sha} of paper {paper.id} does not hash to its digest ({digest})"
+        )
+    return text
 
 
 def _verify_claim(
@@ -171,6 +178,9 @@ def attach_paper(
     artifact_text the text is stored content-addressed, registered in the
     corpus and bound to the paper, so its quotes can be verified later.
     """
+    # Validate the record before touching any store: an invalid paper must not
+    # leave an artifact row behind.
+    _payload("paper", paper)
     if artifact_text is not None:
         if artifact_store is None:
             raise ValidationError("artifact_text needs an artifact store")
@@ -238,25 +248,38 @@ def attach_claim(
     payload = _with_lineage(_payload("claim", claim), lineage, run_id)
     corpus = _corpus(store)
     key = identity_key("claim", payload)
-    with store.write_transaction():
-        paper = _live_paper(store, claim.paper_id, owner="claim")
-        _verify_claim(store, paper, claim, artifact_store=artifact_store)
-        existing = corpus.find_by_dedupe_key(key) if key is not None else None
-        if existing is not None:
-            store.add_audit(
-                "agent", "attach_claim", session_id, audit or f"claim {existing.id} reused", run_id
+    try:
+        with store.write_transaction():
+            paper = _live_paper(store, claim.paper_id, owner="claim")
+            _verify_claim(store, paper, claim, artifact_store=artifact_store)
+            existing = corpus.find_by_dedupe_key(key) if key is not None else None
+            if existing is not None:
+                store.add_audit(
+                    "agent",
+                    "attach_claim",
+                    session_id,
+                    audit or f"claim {existing.id} reused",
+                    run_id,
+                )
+                return str(existing.id)
+            entity_id = corpus.add_entity(
+                "claim",
+                payload,
+                topic_id=topic_id,
+                session_id=session_id,
+                dedupe_key=key,
+                run_id=run_id,
             )
-            return str(existing.id)
-        entity_id = corpus.add_entity(
-            "claim",
-            payload,
-            topic_id=topic_id,
-            session_id=session_id,
-            dedupe_key=key,
-            run_id=run_id,
-        )
-        corpus.link(entity_id, claim.paper_id, REL_CLAIM_PAPER)
-        store.add_audit("agent", "attach_claim", session_id, audit or f"claim {entity_id}", run_id)
+            corpus.link(entity_id, claim.paper_id, REL_CLAIM_PAPER)
+            store.add_audit(
+                "agent", "attach_claim", session_id, audit or f"claim {entity_id}", run_id
+            )
+    except sqlite3.IntegrityError:
+        # A concurrent writer inserted the same span first: reuse its row.
+        existing = corpus.find_by_dedupe_key(key) if key is not None else None
+        if existing is None:
+            raise
+        return str(existing.id)
     return entity_id
 
 
@@ -570,10 +593,18 @@ def citecheck(
             )
             continue
         try:
-            text = artifact_store.get(sha)
+            raw = artifact_store.get(sha)
         except LookupError:
             problems.append(f"evidence {claim_id} artifact {sha} is missing")
             continue
+        text = normalize_text(raw)
+        digest = sha256_of(text)
+        if digest != sha:
+            # Report the broken digest and still check the span: both facts help
+            # a reader decide whether the store or the quote is at fault.
+            problems.append(
+                f"evidence {claim_id} artifact {sha} does not hash to its sha256 digest ({digest})"
+            )
         offsets = claim.payload.get("quote_offsets") or []
         quote = claim.payload.get("quote") or ""
         if len(offsets) != 2:
