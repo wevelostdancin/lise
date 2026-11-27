@@ -8,10 +8,12 @@ Lise хранит статьи, прочитанные из них утверж�
 доказательством. Через месяц после сессии можно ответить на вопросы «откуда
 это взялось?» и «какое доказательство это подтверждает?».
 
-Версия 0.11.0: схема БД v5, цитата проверяется по реальному тексту статьи,
-корпус наполняется детерминированным сетевым инжестом (L0), граф получает
-производителя: детерминированные `mentions` и батч-контракт экстрактора,
-а фасетный экстрактор — трёхфазный шов с stdlib-транспортом и кэшем ответов.
+Версия 0.13.0: схема БД v5, цитата проверяется по реальному тексту статьи,
+корпус наполняется детерминированным сетевым инжестом (L0) и локальным текстом
+(статья без DOI получает честный `local:<slug>`), граф получает производителя:
+детерминированные `mentions` и батч-контракт экстрактора, а поверх —
+детерминированный слой L5 eval: точность цитат, доля ответов без отозванных
+источников, temporal leakage и арена прогонов на golden set.
 
 ## Чем отличается
 
@@ -162,7 +164,10 @@ with tempfile.TemporaryDirectory(prefix="lise-") as tmp:
         hyp = create_hypothesis(
             store, "ROCK inhibition helps RPE", session_id="s1", run_id="run-1",
         )
-        add_evidence(store, hyp, claim_id, relation="supports", session_id="s1")
+        add_evidence(
+            store, hyp, claim_id, relation="supports", session_id="s1",
+            justification="ROCK inhibition raised phagocytosis",
+        )
         update_hypothesis(store, hyp, status="supported", session_id="s1", run_id="run-1")
         print(json.dumps(citecheck(store, hyp, artifact_store=artifacts).as_dict(), indent=2))
 ```
@@ -247,11 +252,12 @@ lise cache --db research.db --purge-expired                              # кэ�
 lise sources                                                             # источники и политики
 ```
 
-У всех команд, кроме `sources`, `score-facets` и `eval arena`, обязателен `--db`.
-Читают БД `topics`, `list`, `show`, `bibtex`, `audit`, `check`, `eval corpus`; пишут
-`init` (схема), `extract` (батч claim/entity/mention), `mentions`
-(детерминированные рёбра), `ingest` и `refresh` (сеть + корпус), `cache`
-(своя база кэша). Ни одна команда не выдумывает цитаты.
+У всех команд, кроме `sources`, `score-facets` и `eval arena`, обязателен `--db`
+(у `cache` допустим `--cache` вместо `--db`). Читают БД `topics`, `list`, `show`,
+`bibtex`, `audit`, `check`, `contradictions`, `eval corpus`; пишут `init` (схема),
+`extract` (батч claim/entity/mention), `extract-claims` (модель + батч),
+`mentions` (детерминированные рёбра), `ingest` и `refresh` (сеть/файл + корпус),
+`cache` (своя база кэша). Ни одна команда не выдумывает цитаты.
 
 ## Оценка качества (L5)
 
