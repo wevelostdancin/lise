@@ -609,8 +609,10 @@ class CiteCheck:
   публикации статьи (`published_day(paper.payload)` → `valid_from`); статья без
   пригодной даты даёт `NULL`, а не сегодняшний день;
 - `expire_edges_of(store, paper_id, *, day, session_id, run_id=None, audit="")`
-  закрывает все актуальные рёбра, которые статья утвердила: её `claim_of` и
-  исходящие рёбра её claim'ов. Каждое закрытие — новая версия с `valid_to=day`,
+  закрывает все актуальные рёбра, которые статья утвердила: её `claim_of`,
+  исходящие рёбра её claim'ов и evidence-рёбра (`hypothesis → claim`), у которых
+  `source` — эта статья; ребро, сославшееся на claim из другой статьи, остаётся
+  открытым. Каждое закрытие — новая версия с `valid_to=day`,
   прежний провенанс, confidence, reviewer и resolve_method сохраняются; уже
   закрытые рёбра пропускаются, повтор вызова идемпотентен. Рёбра без
   `justification`/`source` не замалчиваются: они перечисляются в detail аудита.
@@ -810,7 +812,7 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 `mentions` требует ровно один из `--session`/`--topic`/`--paper`, принимает
 необязательный `--run-id` и печатает `MentionReport` как JSON.
 
-Версия пакета: `lise.__version__ == "0.6.0"`. Runtime-зависимостей нет.
+Версия пакета: `lise.__version__ == "0.7.0"`. Runtime-зависимостей нет.
 
 ## lise.ingest — детерминированный ввод (L0)
 
