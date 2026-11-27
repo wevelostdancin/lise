@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import unicodedata
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from typing import Any, Literal
@@ -28,6 +29,7 @@ __all__ = [
     "ALLOWED_USE",
     "EFFECT_DIRECTIONS",
     "ENTITY_MODELS",
+    "ENTITY_TYPES",
     "EVIDENCE_RELATIONS",
     "FACET_KEYS",
     "HYPOTHESIS_STATUSES",
@@ -35,28 +37,37 @@ __all__ = [
     "IDENTIFIER_SCHEMES",
     "LINEAGE_FIELDS",
     "MAX_ABSTRACT_CHARS",
+    "MAX_CURIE_CHARS",
+    "MAX_ENTITY_ALIASES",
+    "MAX_ENTITY_NAME_CHARS",
+    "MAX_ENTITY_SOURCE_CHARS",
     "MAX_FACET_CHARS",
     "MAX_PAYLOAD_BYTES",
     "MAX_QUOTE_CHARS",
+    "RESOLVE_METHODS",
     "SOURCE_KINDS",
     "STUDY_TYPES",
     "Claim",
     "CorpusEntity",
     "EntityKind",
+    "EntityNode",
     "Hypothesis",
     "Lineage",
     "Method",
     "Paper",
     "ValidationError",
+    "canonical_entity_names",
     "canonical_identifiers",
     "canonical_payload",
     "citation_token",
     "identity_key",
+    "normalize_curie",
+    "normalize_entity_name",
     "normalize_identifier",
     "payload_size",
 ]
 
-EntityKind = Literal["paper", "claim", "method", "hypothesis"]
+EntityKind = Literal["paper", "claim", "method", "hypothesis", "entity"]
 
 #: Upper bound on the JSON payload of one entity (bytes, UTF-8).
 MAX_PAYLOAD_BYTES = 4 * 1024
@@ -119,6 +130,38 @@ HYPOTHESIS_STATUSES = frozenset({"open", "supported", "refuted", "blocked"})
 
 #: How a piece of evidence bears on a hypothesis.
 EVIDENCE_RELATIONS = frozenset({"supports", "refutes", "neutral"})
+
+#: The closed vocabulary of named entity kinds.
+ENTITY_TYPES: frozenset[str] = frozenset(
+    {
+        "gene",
+        "protein",
+        "chemical",
+        "disease",
+        "phenotype",
+        "pathway",
+        "cell_type",
+        "anatomy",
+        "organism",
+        "dataset",
+        "concept",
+    }
+)
+
+#: How an entity name was resolved to a node: by CURIE, label, alias or by hand.
+RESOLVE_METHODS: frozenset[str] = frozenset({"curie", "label", "alias", "manual"})
+
+#: One entity name is a label, not a paragraph.
+MAX_ENTITY_NAME_CHARS = 200
+
+#: Aliases are a cheap index, not an unbounded list of spellings.
+MAX_ENTITY_ALIASES = 16
+
+#: A CURIE is short: a prefix and a local reference.
+MAX_CURIE_CHARS = 128
+
+#: Where an entity record came from, e.g. "manual" or an adapter name.
+MAX_ENTITY_SOURCE_CHARS = 200
 
 
 class ValidationError(ValueError):
@@ -217,6 +260,48 @@ def normalize_identifier(scheme: str, value: str) -> str | None:
     return text
 
 
+def normalize_entity_name(value: str) -> str:
+    """Fold a name for matching, keeping internal punctuation intact.
+
+    NFKC first, so compatibility forms (full-width letters, NBSP) collapse into
+    their ordinary spellings; then whitespace is collapsed and case folded.
+    "IL-6" and "IL6" stay different names on purpose.
+    """
+    if not isinstance(value, str):
+        raise ValidationError("entity name must be a string")
+    text = " ".join(unicodedata.normalize("NFKC", value).split()).casefold().strip()
+    if not text:
+        raise ValidationError("entity name must be a non-empty string")
+    return text
+
+
+def normalize_curie(value: str) -> str:
+    """Normalise a CURIE: uppercase prefix, original local reference.
+
+    Identifiers.org URLs and a repeated prefix are accepted, so the same
+    identifier always produces the same identity key.
+    """
+    if not isinstance(value, str):
+        raise ValidationError("curie must be a string")
+    text = unicodedata.normalize("NFKC", value).strip()
+    prefix_url = "https://identifiers.org/"
+    if text.lower().startswith(prefix_url):
+        text = text[len(prefix_url) :]
+    prefix, separator, reference = text.partition(":")
+    prefix = prefix.strip().upper()
+    reference = reference.strip()
+    if not separator or not prefix or not reference:
+        raise ValidationError(f"curie {value!r} must be PREFIX:REF")
+    while reference.upper().startswith(f"{prefix}:"):
+        reference = reference[len(prefix) + 1 :].strip()
+    if not reference:
+        raise ValidationError(f"curie {value!r} must be PREFIX:REF")
+    curie = f"{prefix}:{reference}"
+    if len(curie) > MAX_CURIE_CHARS:
+        raise ValidationError(f"curie is {len(curie)} characters; the limit is {MAX_CURIE_CHARS}")
+    return curie
+
+
 def canonical_identifiers(payload: Mapping[str, Any]) -> dict[str, str]:
     """The normalised identifiers of a paper payload, in dedupe priority order."""
     identifiers: dict[str, str] = {}
@@ -227,6 +312,17 @@ def canonical_identifiers(payload: Mapping[str, Any]) -> dict[str, str]:
             if normalized:
                 identifiers[scheme] = normalized
     return identifiers
+
+
+def canonical_entity_names(payload: Mapping[str, Any]) -> tuple[str, ...]:
+    """The normalised label and aliases, label first, duplicates removed."""
+    names: list[str] = []
+    raw = (payload.get("label"), *(payload.get("aliases") or ()))
+    for value in raw:
+        name = normalize_entity_name(value)
+        if name not in names:
+            names.append(name)
+    return tuple(names)
 
 
 def _claim_fingerprint(text: str) -> str:
@@ -256,6 +352,10 @@ def identity_key(kind: str, payload: Mapping[str, Any]) -> str | None:
         text = payload.get("text")
         if isinstance(token, str) and token and isinstance(text, str):
             return f"claim:{token}:{_claim_fingerprint(text)}"
+    if kind == "entity":
+        curie = payload.get("curie")
+        if isinstance(curie, str) and curie.strip():
+            return f"entity:{payload.get('type')}:{normalize_curie(curie)}"
     return None
 
 
@@ -406,12 +506,26 @@ class Hypothesis:
     lineage: Lineage | None = None
 
 
+@dataclass(frozen=True)
+class EntityNode:
+    """A named biological or research entity, resolvable across claims."""
+
+    type: str
+    label: str
+    curie: str | None = None
+    aliases: tuple[str, ...] = ()
+    source: str = "manual"
+    license: str = ""
+    lineage: Lineage | None = None
+
+
 #: The dataclass that types the payload of each entity kind.
 ENTITY_MODELS: dict[str, type[Any]] = {
     "paper": Paper,
     "claim": Claim,
     "method": Method,
     "hypothesis": Hypothesis,
+    "entity": EntityNode,
 }
 
 
@@ -594,7 +708,55 @@ def _validate_hypothesis(body: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _validate_entity(body: dict[str, Any]) -> dict[str, Any]:
+    raw_type = body.get("type")
+    if not isinstance(raw_type, str):
+        raise ValidationError("entity type must be a string")
+    entity_type = raw_type.casefold()
+    if entity_type not in ENTITY_TYPES:
+        raise ValidationError(
+            f"unknown entity type {raw_type!r}: expected one of {sorted(ENTITY_TYPES)}"
+        )
+    label = normalize_entity_name(_text(body.get("label"), "label", limit=MAX_ENTITY_NAME_CHARS))
+    raw_curie = _optional_text(body.get("curie"))
+    curie = normalize_curie(raw_curie) if raw_curie is not None else None
+    aliases = body.get("aliases")
+    if aliases is None:
+        aliases = []
+    if not isinstance(aliases, (list, tuple)):
+        raise ValidationError("aliases must be a list of strings")
+    if len(aliases) > MAX_ENTITY_ALIASES:
+        raise ValidationError(
+            f"aliases has {len(aliases)} entries; the limit is {MAX_ENTITY_ALIASES}"
+        )
+    clean_aliases: list[str] = []
+    seen = {label}
+    for alias in aliases:
+        name = normalize_entity_name(_text(alias, "alias", limit=MAX_ENTITY_NAME_CHARS))
+        if name in seen:
+            continue
+        seen.add(name)
+        clean_aliases.append(name)
+    source = _text(body.get("source"), "source", limit=MAX_ENTITY_SOURCE_CHARS)
+    license_value = body.get("license") or ""
+    if not isinstance(license_value, str):
+        raise ValidationError("license must be a string")
+    if len(license_value) > 200:
+        raise ValidationError("license is 200+ characters; the limit is 200")
+    return {
+        **body,
+        "type": entity_type,
+        "label": label,
+        "curie": curie,
+        "aliases": clean_aliases,
+        "source": source,
+        "license": license_value,
+        "lineage": _lineage(body.get("lineage")),
+    }
+
+
 _VALIDATORS = {
+    "entity": _validate_entity,
     "paper": _validate_paper,
     "claim": _validate_claim,
     "method": _validate_method,

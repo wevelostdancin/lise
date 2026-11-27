@@ -8,13 +8,17 @@ from typing import Any
 import pytest
 
 from lise.models import (
+    MAX_ENTITY_ALIASES,
     MAX_PAYLOAD_BYTES,
     MAX_QUOTE_CHARS,
     CorpusEntity,
     ValidationError,
+    canonical_entity_names,
     canonical_payload,
     citation_token,
     identity_key,
+    normalize_curie,
+    normalize_entity_name,
     normalize_identifier,
     payload_size,
 )
@@ -311,3 +315,53 @@ def test_artifact_map_digest_is_validated_and_lowercased() -> None:
             "paper",
             paper_payload(artifact_sha256="b" * 64, artifact_map_sha256="short"),
         )
+
+
+def test_entity_name_normalization_keeps_internal_punctuation() -> None:
+    assert normalize_entity_name("  TP53  ") == "tp53"
+    assert normalize_entity_name("IL-6") != normalize_entity_name("IL6")
+    assert normalize_entity_name("β-catenin") == normalize_entity_name("β-CATENIN")
+
+
+def test_curie_normalization_uppercases_the_prefix_only() -> None:
+    assert normalize_curie("hgnc:11998") == "HGNC:11998"
+    assert normalize_curie("https://identifiers.org/HGNC:11998") == "HGNC:11998"
+    assert normalize_curie("HGNC:HGNC:11998") == "HGNC:11998"
+    with pytest.raises(ValidationError, match="curie"):
+        normalize_curie("not-a-curie")
+
+
+def test_entity_payload_dedupes_aliases_and_drops_the_label() -> None:
+    body = canonical_payload(
+        "entity",
+        {"type": "gene", "label": "TP53", "aliases": ["p53", "P53", " TP53 "]},
+    )
+    assert body["aliases"] == ["p53"]
+    assert body["source"] == "manual"
+
+
+def test_entity_payload_requires_a_known_type_and_a_label() -> None:
+    with pytest.raises(ValidationError, match="unknown entity type"):
+        canonical_payload("entity", {"type": "starship", "label": "X"})
+    with pytest.raises(ValidationError, match="label"):
+        canonical_payload("entity", {"type": "gene", "label": "   "})
+
+
+def test_entity_payload_refuses_more_than_sixteen_aliases() -> None:
+    aliases = [f"alias-{index}" for index in range(MAX_ENTITY_ALIASES + 1)]
+    with pytest.raises(ValidationError, match="aliases"):
+        canonical_payload("entity", {"type": "gene", "label": "X", "aliases": aliases})
+
+
+def test_entity_identity_is_the_curie_only() -> None:
+    assert identity_key("entity", {"type": "gene", "curie": "HGNC:11998"}) == (
+        "entity:gene:HGNC:11998"
+    )
+    assert identity_key("entity", {"type": "gene", "label": "TP53"}) is None
+
+
+def test_canonical_entity_names_are_normalized_and_ordered() -> None:
+    body = canonical_payload(
+        "entity", {"type": "gene", "label": "TP53", "aliases": ["p53", "TRP53"]}
+    )
+    assert canonical_entity_names(body) == ("tp53", "p53", "trp53")
