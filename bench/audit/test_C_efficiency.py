@@ -164,14 +164,17 @@ def test_C23_disk_and_duplicate_growth(tmp_path, expect):
     expect("second run: +0 entities, +0 artifact files, DB size growth < 5%")
     copy = copy_corpus("real", tmp_path, "copy")
     arts = Path(str(copy) + ".artifacts")
+    con = sqlite3.connect(copy)
+    con.execute("UPDATE corpus_entities SET session_id='audit'")
+    con.commit(); con.close()
+    # The UPDATE above fires the FTS trigger and rewrites the index: on the
+    # current corpus it grew the database by 278 KB, and the growth assertion
+    # below charged that to the repeated ingest. Measure after it, not before.
     files_before = sum(1 for _ in arts.rglob("*.gz"))
     con = sqlite3.connect(copy)
     entities_before = con.execute("SELECT count(*) FROM corpus_entities").fetchone()[0]
     con.close()
     size_before = copy.stat().st_size + sum(p.stat().st_size for p in arts.rglob("*") if p.is_file())
-    con = sqlite3.connect(copy)
-    con.execute("UPDATE corpus_entities SET session_id='audit'")
-    con.commit(); con.close()
     with SqliteKernel(copy) as kernel:
         store = file_store(copy)
         digest = store.put("some repeated text").sha256
