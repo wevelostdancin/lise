@@ -356,18 +356,20 @@ def resume_hydration(
             continue
         # Present without text: request again with enrichment allowed.
         retry.append(item.identifier)
-    queue.record_many(run_id, settled)
+    queue.record_many(run_id, settled, attempt=False)
     # Enrichment is what makes a second attempt useful for a paper whose first
     # attach stored no text; without it the pipeline answers "known" and does
     # nothing, forever.
     enriching = replace(chosen, enrich_known=True)
     full_texts = 0
     for batch in _chunks(retry, max(1, chunk)):
+        # No run_id: this batch is its own corpus run, so its manifest reports
+        # what it asked for instead of being frozen by the first batch of the
+        # hydration run (add_run ignores a repeated id).
         report = ingestor.ingest(
             list(batch),
             session_id=str(header["session_id"]),
             topic_id=header["topic_id"],
-            run_id=run_id,
             policy=enriching,
         )
         queue.record_many(run_id, _outcomes(report))

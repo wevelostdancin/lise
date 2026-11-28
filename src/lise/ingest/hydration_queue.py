@@ -211,15 +211,23 @@ class HydrationQueue:
         self,
         run_id: str,
         outcomes: Sequence[tuple[str, str, str | None, str, str]],
+        *,
+        attempt: bool = True,
     ) -> None:
-        """Write the outcomes of one batch in a single transaction."""
+        """Write the outcomes of one batch in a single transaction.
+
+        `attempt=False` records a status that needed no request — a paper the
+        corpus already held — so the attempt counter keeps meaning "we asked the
+        source", which is what a retry budget reads.
+        """
         if not outcomes:
             return
         moment = _now()
+        attempts = "attempts + 1" if attempt else "attempts"
         with self._conn:
             self._conn.executemany(
                 "UPDATE items SET status = ?, paper_id = ?, last_error = ?,"
-                " corpus_run_id = ?, attempts = attempts + 1, updated_at = ?"
+                f" corpus_run_id = ?, attempts = {attempts}, updated_at = ?"
                 " WHERE run_id = ? AND identifier = ?",
                 [
                     (status, paper_id, error, corpus_run, moment, run_id, identifier)
