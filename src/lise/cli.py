@@ -539,9 +539,9 @@ def _cmd_pool_build(args: argparse.Namespace) -> int:
         refresh_quartiles,
     )
 
-    if not (args.scimago or args.openalex or args.pmc_inventory):
+    if not (args.topics or args.scimago or args.openalex or args.pmc_inventory):
         print(
-            "pool-build: pass at least one of --scimago, --openalex, --pmc-inventory",
+            "pool-build: pass at least one of --topics, --scimago, --openalex, --pmc-inventory",
             file=sys.stderr,
         )
         return 2
@@ -631,7 +631,10 @@ def _hydrate_ingestor(kernel: SqliteKernel, args: argparse.Namespace, cache: Htt
     client = _build_client(args)
     return Ingestor(
         kernel,
-        FileArtifactStore(_artifacts_path(args)),
+        FileArtifactStore(
+            _artifacts_path(args),
+            compresslevel=resolve_profile(getattr(args, "profile", None)).artifact_compresslevel,
+        ),
         client=client,
         cache=cache,
         adapters=_adapters(client, cache),
@@ -1197,6 +1200,7 @@ def build_parser() -> argparse.ArgumentParser:
     ingest.add_argument("--no-retraction-check", action="store_true")
     ingest.add_argument("--allow-non-commercial", action="store_true")
     ingest.add_argument("--enrich-known", action="store_true")
+    ingest.add_argument("--profile", choices=PROFILE_NAMES, help="machine budget")
     ingest.add_argument("--json", action="store_true")
 
     ingest_pmc = add("ingest-pmc", _cmd_ingest_pmc)
@@ -1280,6 +1284,7 @@ def build_parser() -> argparse.ArgumentParser:
     hydrate.add_argument("--queue", type=Path, help="the sidecar file (default: <db>.hydrate.db)")
     hydrate.add_argument("--cache", type=Path)
     hydrate.add_argument("--artifacts", type=Path)
+    hydrate.add_argument("--profile", choices=PROFILE_NAMES, help="machine budget")
     hydrate.add_argument("--mailto", default="")
     hydrate.add_argument("--allow-non-commercial", action="store_true", dest="allow_non_commercial")
     hydrate.add_argument("--no-full-text", action="store_true", dest="no_full_text")
