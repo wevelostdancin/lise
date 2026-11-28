@@ -493,8 +493,9 @@ class Claim:
     #: Who read this claim out of the paper, with which model and prompt.
     lineage: Lineage | None = None
     #: Structured context: system, intervention, outcome, direction, study_type,
-    #: sample_size. Optional, because a manual record may not carry it yet, but
-    #: an automated ingest must fill it while the text is still in hand.
+    #: sample_size. Optional annotation: omit a facet the text does not state
+    #: rather than guess it, because a guessed facet is noise for the delta
+    #: engine, not evidence.
     facets: dict[str, str] | None = None
 
 
