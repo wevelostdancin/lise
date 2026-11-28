@@ -309,31 +309,6 @@ class PmcOaImporter:
         self._parser = parser or parse_jats_full_text
         self._policy = policy or LicensePolicy()
 
-    def import_version(
-        self,
-        version: str,
-        *,
-        session_id: str,
-        run_id: str,
-        moment: datetime,
-        topic_id: str | None = None,
-    ) -> PmcImportItem:
-        prepared = self._prepare_safely(version)
-        try:
-            return self._admit(
-                prepared,
-                session_id=session_id,
-                run_id=run_id,
-                moment=moment,
-                topic_id=topic_id,
-            )
-        except ValidationError as exc:
-            # A record the corpus refuses (no authors, no year) is incomplete,
-            # not a transport failure: the run reports it apart from errors.
-            return PmcImportItem(version=version, status="skipped_incomplete", problem=str(exc))
-        except (IngestError, ValueError, OSError) as exc:
-            return PmcImportItem(version=version, status="error", problem=str(exc))
-
     def _prepare_safely(self, version: str) -> PreparedVersion:
         """Prepare one version, turning any failure into a reportable state."""
         try:

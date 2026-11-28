@@ -40,13 +40,6 @@ _COLUMNS = "e.id, e.kind, e.topic_id, e.session_id, e.created_at, e.payload"
 #: SQLite builds differ on the parameter limit; batches stay well under it.
 _GET_MANY_CHUNK = 500
 _TOKEN = re.compile(r"\w+")
-_LATEST_FACTS = (
-    "SELECT f.session_id AS session_id, f.payload AS payload FROM session_facts AS f"
-    " WHERE f.kind = ? AND f.revision = ("
-    " SELECT MAX(g.revision) FROM session_facts AS g"
-    " WHERE g.session_id = f.session_id AND g.kind = f.kind"
-    " )"
-)
 
 #: A topic owns the entities tagged with it and the entities of the sessions
 #: bound to it. Every reader must use this fragment, or counters and listings
@@ -337,8 +330,6 @@ class CorpusStore(Protocol):
     def get_topic(self, topic_id: str) -> dict[str, Any] | None: ...
 
     def topic_summaries(self) -> list[dict[str, Any]]: ...
-
-    def latest_facts(self, kind: str) -> list[tuple[str, dict[str, Any]]]: ...
 
 
 class SqliteCorpusStore:
@@ -1063,12 +1054,6 @@ class SqliteCorpusStore:
             if kind is not None:
                 topic["counts"][kind] = int(row["n"])
         return list(topics.values())
-
-    def latest_facts(self, kind: str) -> list[tuple[str, dict[str, Any]]]:
-        """Return the latest revision of every session fact of one kind."""
-        with self._store.locked() as conn:
-            rows = conn.execute(_LATEST_FACTS, (kind,)).fetchall()
-        return [(str(row["session_id"]), json.loads(row["payload"])) for row in rows]
 
     # -- reads ------------------------------------------------------------
 

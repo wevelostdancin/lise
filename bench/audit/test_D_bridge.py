@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -32,9 +31,9 @@ def test_D25_missing_bucket_object_is_not_found_not_version_guess(tmp_path, expe
     client, _ = fake_client(respond, host=S3_HOST)
     with SqliteKernel(tmp_path / "d.db") as kernel:
         importer = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "arts"), client)
-        item = importer.import_version("PMC1.2", session_id="s1", run_id="r1",
-                                       moment=datetime.now(UTC))
-    assert item.status == "not_found", item
+        report = importer.import_versions(["PMC1.2"], session_id="s1", run_id="r1")
+    assert report.requested == 1, report.as_dict()
+    assert [item.status for item in report.items] == ["not_found"], report.as_dict()
     assert any("PMC1.2" in u for u in requested), requested
     assert not any("PMC1.1" in u for u in requested), requested
 

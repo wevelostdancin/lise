@@ -44,7 +44,6 @@ def test_reopening_is_idempotent_and_keeps_data(tmp_path: Path) -> None:
 
     with SqliteKernel(path) as reopened:
         assert reopened.schema_version == SCHEMA_VERSION
-        assert reopened.get_fact("s1", "topic") == {"id": "t1"}
         with reopened.locked() as conn:
             audit_count = conn.execute("SELECT COUNT(*) FROM audit").fetchone()[0]
     assert audit_count == 1
@@ -133,14 +132,11 @@ def test_add_audit_writes_one_row(kernel: SqliteKernel) -> None:
     assert row["created_at"]
 
 
-def test_set_fact_accumulates_revisions_and_get_fact_returns_latest(
+def test_set_fact_accumulates_revisions(
     kernel: SqliteKernel,
 ) -> None:
-    assert kernel.get_fact("s1", "profile") is None
     kernel.set_fact("s1", "profile", {"n": 1})
     kernel.set_fact("s1", "profile", {"n": 2})
-
-    assert kernel.get_fact("s1", "profile") == {"n": 2}
     with kernel.locked() as conn:
         revisions = [
             row["revision"]
