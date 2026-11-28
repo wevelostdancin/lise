@@ -122,9 +122,15 @@ class SourceAdapter(ABC):
     def fetch_full_text(
         self, record: SourceRecord, *, now: datetime | None = None
     ) -> FullTextPayload | None:
-        """Fetch the full text of a record when the source offers one."""
-        url = self._full_text_url(record)
-        if not url:
+        """Fetch the full text from the first provider that answers.
+
+        A record may be served by several providers (the fast NCBI PMC copy and
+        the slower Europe PMC copy). A dead or slow provider must not hide a
+        working one, so the providers are tried in order and the first success
+        is cached.
+        """
+        urls = self._full_text_urls(record)
+        if not urls:
             return None
         moment = now or _now()
         cache_source = f"{self.name}:fulltext"
@@ -138,28 +144,30 @@ class SourceAdapter(ABC):
                     url=entry.url,
                     sha256=entry.sha256,
                 )
-        try:
-            response = self._client.get(url)
-        except IngestError:
-            return None
-        payload = FullTextPayload(
-            kind=self.full_text_kind,
-            raw=response.body,
-            url=url,
-            sha256=response.sha256,
-        )
-        if self._cache is not None:
-            self._cache.store(
-                source=cache_source,
-                item_key=cache_key,
-                status="ok",
-                body=response.body,
+        for url in urls:
+            try:
+                response = self._client.get(url)
+            except IngestError:
+                continue
+            payload = FullTextPayload(
+                kind=self.full_text_kind,
+                raw=response.body,
                 url=url,
-                content_type="application/xml",
-                ttl_seconds=self.full_text_ttl,
-                now=moment,
+                sha256=response.sha256,
             )
-        return payload
+            if self._cache is not None:
+                self._cache.store(
+                    source=cache_source,
+                    item_key=cache_key,
+                    status="ok",
+                    body=response.body,
+                    url=url,
+                    content_type="application/xml",
+                    ttl_seconds=self.full_text_ttl,
+                    now=moment,
+                )
+            return payload
+        return None
 
     # -- source-specific hooks ------------------------------------------
 
@@ -170,6 +178,11 @@ class SourceAdapter(ABC):
     def _full_text_url(self, record: SourceRecord) -> str | None:
         """Where this source serves the full text of a record, if it does."""
         return None
+
+    def _full_text_urls(self, record: SourceRecord) -> tuple[str, ...]:
+        """Every provider that serves this record's full text, best first."""
+        url = self._full_text_url(record)
+        return (url,) if url else ()
 
     # -- internals ------------------------------------------------------
 

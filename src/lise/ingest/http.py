@@ -83,8 +83,12 @@ class HostPolicy:
 DEFAULT_POLICIES: tuple[HostPolicy, ...] = (
     HostPolicy("api.openalex.org", min_interval=0.1),
     HostPolicy("api.crossref.org", min_interval=0.05),
-    HostPolicy("eutils.ncbi.nlm.nih.gov", min_interval=0.4),
-    HostPolicy("www.ebi.ac.uk", min_interval=0.2),
+    # NCBI answers a full-text efetch in about a second; a long article can
+    # take longer, so the timeout is generous and retries stay cheap.
+    HostPolicy("eutils.ncbi.nlm.nih.gov", min_interval=0.4, timeout=30.0),
+    # Europe PMC regularly takes 20+ seconds for a JATS body. The old 20 s
+    # timeout turned a working but slow source into a hang, then into a failure.
+    HostPolicy("www.ebi.ac.uk", min_interval=0.2, timeout=60.0, retries=1),
     HostPolicy("export.arxiv.org", min_interval=3.0),
     HostPolicy("api.biorxiv.org", min_interval=0.1),
 )

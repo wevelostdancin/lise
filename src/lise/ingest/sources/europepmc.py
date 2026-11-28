@@ -17,6 +17,9 @@ from lise.ingest.xml import strip_markup
 __all__ = ["EuropePmcSource"]
 
 _FULL_TEXT_BASE = "https://www.ebi.ac.uk/europepmc/webservices/rest/"
+#: NCBI serves the same PMC JATS body and answers in under a second, while the
+#: Europe PMC endpoint regularly needs twenty; the fast copy goes first.
+_NCBI_PMC_EFETCH = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi"
 
 
 def _clause(sid: SourceId) -> str:
@@ -90,6 +93,24 @@ class EuropePmcSource(SourceAdapter):
 
     def _full_text_url(self, record: SourceRecord) -> str | None:
         return record.full_text_url or None
+
+    def _full_text_urls(self, record: SourceRecord) -> tuple[str, ...]:
+        """NCBI efetch first, Europe PMC as the fallback provider.
+
+        The licence gate stays where the adapter already put it: a record with
+        no full-text URL is not open access, and its PMCID alone is not a
+        permission to fetch the body.
+        """
+        url = self._full_text_url(record)
+        if not url:
+            return ()
+        urls: list[str] = []
+        pmcid = (record.pmcid or "").strip()
+        if pmcid:
+            urls.append(f"{_NCBI_PMC_EFETCH}?db=pmc&id={pmcid}&rettype=xml")
+        if url not in urls:
+            urls.append(url)
+        return tuple(urls)
 
     @staticmethod
     def _map_hit(hit: Mapping[str, object], response: HttpResponse) -> SourceRecord | None:

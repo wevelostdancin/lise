@@ -679,7 +679,9 @@ def test_epmc_full_text_only_when_in_epmc_with_pmcid() -> None:
     no_pmcid = _epmc_hit(pmid="44", id="44", pmcid="")
 
     def responder(request: HttpRequest) -> bytes:
-        return jats if request.url.endswith("/fullTextXML") else _epmc_body(hit, no_epmc, no_pmcid)
+        if "efetch.fcgi" in request.url or request.url.endswith("/fullTextXML"):
+            return jats
+        return _epmc_body(hit, no_epmc, no_pmcid)
 
     client, calls = _client(responder)
     adapter = EuropePmcSource(client)
@@ -696,11 +698,42 @@ def test_epmc_full_text_only_when_in_epmc_with_pmcid() -> None:
     assert payload is not None
     assert payload.kind == "jats"
     assert payload.raw == jats
-    assert payload.url == records["pmid:42"].full_text_url
+    assert payload.url.startswith("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi")
+    assert "PMC4221854" in payload.url
     assert payload.sha256 == _sha(jats)
     assert calls[-1].url == payload.url
     assert adapter.fetch_full_text(records["pmid:43"], now=NOW) is None
     assert adapter.fetch_full_text(records["pmid:44"], now=NOW) is None
+
+
+def test_full_text_falls_back_to_epmc_when_ncbi_fails() -> None:
+    jats = b"<article><title>Full text</title></article>"
+    hit = _epmc_hit()
+    calls: list[str] = []
+
+    def transport(request: HttpRequest) -> RawResponse:
+        calls.append(request.url)
+        if "efetch.fcgi" in request.url:
+            return RawResponse(status=404, headers={}, body=b"", url=request.url)
+        if request.url.endswith("/fullTextXML"):
+            return RawResponse(status=200, headers={}, body=jats, url=request.url)
+        return RawResponse(status=200, headers={}, body=_epmc_body(hit), url=request.url)
+
+    client = HttpClient(
+        transport=transport,
+        clock=lambda: 0.0,
+        sleep=lambda _: None,
+        now=lambda: NOW,
+    )
+    adapter = EuropePmcSource(client)
+    record = adapter._fetch_batch([SourceId("pmid", "42")])["pmid:42"]
+
+    payload = adapter.fetch_full_text(record, now=NOW)
+
+    assert payload is not None
+    assert payload.raw == jats
+    assert payload.url.endswith("/PMC4221854/fullTextXML")
+    assert any("efetch.fcgi" in url for url in calls)
 
 
 def test_epmc_full_text_requires_open_access() -> None:
