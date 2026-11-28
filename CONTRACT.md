@@ -2241,6 +2241,12 @@ def parse_jats_full_text(raw: bytes) -> ParsedFullText
   распарсенного JATS, но уже stated источником значения не перезаписываются;
 - полный текст и его карта прикрепляются одной транзакцией; сбой парсинга
   оставляет metadata-запись и пишет `problem`, а не теряет статью;
+- тихая деградация запрещена: при `policy.full_text=True` пустой `problem`
+  гарантирует `full_text is True` и `artifact_sha256`; иначе причина
+  обязательна (`no open full text available`, если источник тела не дал, или
+  `full text was not attached: <причина>`, если тело не распарсилось);
+  `counts()` даёт `full_texts` и `metadata_only` рядом со статусами, чтобы
+  статья без доказательства была видна в отчёте, а не выводилась вызывающим;
 - один сбойный item не отменяет остальные; каждый item получает статус
   `attached`, `enriched`, `known`, `skipped`, `not_found` или `error`;
 - обнаружение supplementary идёт от метаданных (`media_urls`), а не от
@@ -2281,7 +2287,8 @@ class SupplementFetcher:
     def __init__(self, store, artifacts, client, *, policy=None,
                  max_bytes=MAX_SUPPLEMENT_BYTES) -> None: ...
     def fetch(self, rows, *, run_id: str,
-              kinds: Sequence[str] | None = None) -> SupplementReport: ...
+              kinds: Sequence[str] | None = None,
+              include_figures: bool = False) -> SupplementReport: ...
 ```
 
 Supplementary-материалы отделены от текста намеренно: метаданные PMC называют
@@ -2293,10 +2300,15 @@ Supplementary-материалы отделены от текста намере
 
 - обнаружение пишет строку `discovered` с URL, медиатипом (по расширению),
   лицензией статьи и `allowed_use` из `classify_license`; байтов не трогает;
-- качать можно только при `allowed_use = open`; `unknown` — только с
-  `allow_unknown_license`; `non_commercial` — только с
-  `allow_non_commercial`; `unknown` (например `TDM` или пустая лицензия) не
-  открыто, файл получает `skipped_license` с причиной, а не качается;
+- качать можно только при `allowed_use = open`; `unknown` (например `TDM` или
+  пустая лицензия) — только с `allow_unknown_license`, `non_commercial` —
+  только с `allow_non_commercial`; иначе файл получает `skipped_license` с
+  причиной, а не качается;
+- `fetch(..., kinds=None, include_figures=False)` по умолчанию качает табличные,
+  текстовые и архивные вложения, а растровые фигуры и видео получает как
+  `skipped_kind` без единого запроса: строка остаётся `discovered`, поэтому
+  явный `include_figures=True` или `kinds` скачает её позже; явный фильтр
+  `kinds` сильнее дефолта;
 - отдельного поля лицензии у supplementary в PMC нет: наследуется лицензия
   статьи, поэтому и гейт тот же;
 - размер проверяется после загрузки: файл больше `max_bytes` (по умолчанию
