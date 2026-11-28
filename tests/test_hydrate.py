@@ -126,6 +126,35 @@ def test_plan_orders_by_quartile_and_marks_known_and_retracted(
     assert planned[3].identifier == ""
 
 
+def test_plan_carries_the_version_the_catalogue_recorded(tmp_path: Path) -> None:
+    """A row whose body sits in the bucket names the object, not just the PMCID."""
+    from lise.pool_build import import_fulltext
+
+    pool_path = _pool_with(
+        tmp_path,
+        [
+            _work(openalex_id="W1", pmcid="PMC1", doi="10.1000/a", cited_by_count=50),
+            _work(openalex_id="W2", pmcid="PMC2", doi="10.1000/b", cited_by_count=5),
+        ],
+        {"1111-1111": "Q1"},
+    )
+    import_fulltext(
+        pool_path,
+        [
+            {"pmcid": "PMC1", "pmc_version": "PMC1.10", "source": "pmc-oa"},
+            {"pmcid": "PMC2", "pmc_version": "latest", "source": "pmc-oa"},
+        ],
+    )
+
+    planned = plan_hydration(Pool(pool_path), None, HydrationQuery())
+
+    assert [(item.openalex_id, item.pmc_version) for item in planned] == [
+        ("W1", "PMC1.10"),
+        ("W2", None),
+    ]
+    assert planned[0].as_dict()["pmc_version"] == "PMC1.10"
+
+
 def test_plan_without_a_corpus_treats_every_row_as_unknown(tmp_path: Path) -> None:
     """A dry run over a corpus that does not exist yet opens no database."""
     pool_path = _pool_with(
@@ -749,6 +778,87 @@ def test_plan_stores_the_known_paper_id_in_the_sidecar(tmp_path: Path) -> None:
         sidecar.close()
 
 
+def _write_v1_sidecar(path: Path, *, version: int = 1) -> None:
+    """A bookmark written before the version column existed."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(path) as connection:
+        connection.executescript(
+            """
+            CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+            CREATE TABLE runs (
+                run_id TEXT PRIMARY KEY, created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL, session_id TEXT NOT NULL, topic_id TEXT
+            );
+            CREATE TABLE items (
+                run_id TEXT NOT NULL, openalex_id TEXT NOT NULL,
+                identifier TEXT NOT NULL DEFAULT '',
+                identifiers TEXT NOT NULL DEFAULT '{}',
+                title TEXT NOT NULL DEFAULT '', year INTEGER NOT NULL DEFAULT 0,
+                quartile TEXT, status TEXT NOT NULL, paper_id TEXT,
+                attempts INTEGER NOT NULL DEFAULT 0,
+                last_error TEXT NOT NULL DEFAULT '',
+                corpus_run_id TEXT NOT NULL DEFAULT '',
+                updated_at TEXT NOT NULL,
+                PRIMARY KEY (run_id, openalex_id)
+            );
+            """
+        )
+        connection.execute(
+            "INSERT INTO meta(key, value) VALUES ('schema_version', ?)", (str(version),)
+        )
+        connection.execute("INSERT INTO runs VALUES ('r1', 'now', 'now', 's1', NULL)")
+        connection.execute(
+            "INSERT INTO items(run_id, openalex_id, identifier, status, updated_at)"
+            " VALUES ('r1', 'W1', 'pmcid:PMC1', 'pending', 'now')"
+        )
+
+
+def test_sidecar_migrates_a_run_recorded_before_versions(tmp_path: Path) -> None:
+    """An old bookmark keeps its rows; the new column arrives empty, not invented."""
+    from lise.ingest.hydration_queue import QUEUE_SCHEMA_VERSION, HydrationQueue
+
+    path = tmp_path / "run.db"
+    _write_v1_sidecar(path)
+
+    sidecar = HydrationQueue(path)
+    try:
+        assert [item.identifier for item in sidecar.retryable("r1")] == ["pmcid:PMC1"]
+        assert sidecar.retryable("r1")[0].pmc_version is None
+        with sqlite3.connect(path) as connection:
+            stored = connection.execute(
+                "SELECT value FROM meta WHERE key = 'schema_version'"
+            ).fetchone()[0]
+        assert int(stored) == QUEUE_SCHEMA_VERSION
+    finally:
+        sidecar.close()
+
+
+def test_sidecar_refuses_a_schema_this_build_cannot_read(tmp_path: Path) -> None:
+    """Silently rewriting a newer bookmark would lose what it recorded."""
+    from lise.ingest.hydration_queue import HydrationQueue
+
+    path = tmp_path / "run.db"
+    _write_v1_sidecar(path, version=99)
+
+    with pytest.raises(ValueError, match="schema 99"):
+        HydrationQueue(path)
+
+
+def test_sidecar_keeps_the_version_a_run_was_planned_with(tmp_path: Path) -> None:
+    """A resumed run must still know which bucket object to ask for."""
+    from lise.ingest.hydration_queue import HydrationQueue
+
+    path = tmp_path / "run.db"
+    sidecar = HydrationQueue(path)
+    try:
+        planned = (HydrationCandidate("W1", "A", 2024, pmcid="PMC1", pmc_version="PMC1.2"),)
+        sidecar.create_run("r1", session_id="s1", topic_id=None, candidates=planned)
+        item = sidecar.retryable("r1")[0]
+        assert item.pmc_version == "PMC1.2"
+    finally:
+        sidecar.close()
+
+
 def test_hydrate_sends_one_request_per_identifier(tmp_path: Path) -> None:
     """Two rows sharing a DOI ask the source once, even through a sidecar."""
     from lise.ingest.hydration_queue import HydrationQueue
@@ -772,6 +882,240 @@ def test_hydrate_sends_one_request_per_identifier(tmp_path: Path) -> None:
         assert fake.batches == [["doi:10.1/x"]]
         assert report.counts() == {"planned": 2, "attached": 2}
         assert sidecar.counts("r1")["attached"] == 2
+    finally:
+        sidecar.close()
+
+
+class _FakePmc:
+    """The bucket door, answering from a fixed table of versions."""
+
+    def __init__(self, items: dict[str, Any]) -> None:
+        self.items = items
+        self.batches: list[list[str]] = []
+        self.topics: list[str | None] = []
+        self.runs: list[str] = []
+
+    def import_batch(
+        self,
+        versions: Any,
+        *,
+        session_id: str,
+        run_id: str,
+        topic_id: str | None = None,
+        workers: int = 1,
+    ) -> tuple[str, list[Any]]:
+        self.batches.append(list(versions))
+        self.topics.append(topic_id)
+        self.runs.append(run_id)
+        return "corpus-1", [self.items[version] for version in versions if version in self.items]
+
+
+def _pmc_item(version: str, status: str, paper_id: str = "", problem: str = "") -> Any:
+    from lise.ingest.pmc_s3 import PmcImportItem
+
+    return PmcImportItem(
+        version=version,
+        status=status,
+        paper_id=paper_id,
+        problem=problem,
+        full_text=status == "attached",
+    )
+
+
+def test_hydrate_asks_the_bucket_for_a_versioned_row() -> None:
+    """A row the catalogue versioned skips the API door and its supplements arrive."""
+    planned = (
+        HydrationCandidate(
+            "W1", "A", 2024, pmcid="PMC1", pmc_version="PMC1.2", identifier="pmcid:PMC1"
+        ),
+        HydrationCandidate("W2", "B", 2024, doi="10.1/x", identifier="doi:10.1/x"),
+    )
+    fake_ingest = _FakeIngestor(
+        (IngestItem(source="openalex", key="doi:10.1/x", status="attached", paper_id="p-2"),)
+    )
+    fake_pmc = _FakePmc({"PMC1.2": _pmc_item("PMC1.2", "attached", paper_id="p-1")})
+
+    report = hydrate(planned, ingestor=fake_ingest, session_id="s1", pmc=fake_pmc)  # type: ignore[arg-type]
+
+    assert fake_ingest.requested == ["doi:10.1/x"]
+    assert fake_pmc.batches == [["PMC1.2"]]
+    assert [item.status for item in report.candidates] == ["attached", "attached"]
+    assert [item.paper_id for item in report.candidates] == ["p-1", "p-2"]
+    assert report.full_texts == 2
+
+
+def test_hydrate_without_a_bucket_door_keeps_the_api_route() -> None:
+    """A library caller that passes no importer keeps the old behaviour."""
+    planned = (
+        HydrationCandidate(
+            "W1", "A", 2024, pmcid="PMC1", pmc_version="PMC1.2", identifier="pmcid:PMC1"
+        ),
+    )
+    fake = _FakeIngestor(
+        (IngestItem(source="europepmc", key="pmcid:PMC1", status="attached", paper_id="p-1"),)
+    )
+
+    report = hydrate(planned, ingestor=fake, session_id="s1")  # type: ignore[arg-type]
+
+    assert fake.requested == ["pmcid:PMC1"]
+    assert report.candidates[0].status == "attached"
+
+
+def test_hydrate_without_full_text_keeps_the_api_route() -> None:
+    """No body was asked for, so the bucket has nothing to add."""
+    planned = (
+        HydrationCandidate(
+            "W1", "A", 2024, pmcid="PMC1", pmc_version="PMC1.2", identifier="pmcid:PMC1"
+        ),
+    )
+    fake = _FakeIngestor(
+        (IngestItem(source="europepmc", key="pmcid:PMC1", status="attached", paper_id="p-1"),)
+    )
+    fake_pmc = _FakePmc({"PMC1.2": _pmc_item("PMC1.2", "attached", paper_id="p-9")})
+
+    report = hydrate(
+        planned,
+        ingestor=fake,  # type: ignore[arg-type]
+        session_id="s1",
+        policy=IngestPolicy(full_text=False),
+        pmc=fake_pmc,
+    )
+
+    assert fake.requested == ["pmcid:PMC1"]
+    assert fake_pmc.batches == []
+    assert report.candidates[0].paper_id == "p-1"
+
+
+def test_hydrate_maps_bucket_refusals_onto_pipeline_statuses() -> None:
+    """A licence, a retraction and a broken body stay distinguishable by reason."""
+    planned = tuple(
+        HydrationCandidate(
+            f"W{index}",
+            "A",
+            2024,
+            pmcid=f"PMC{index}",
+            pmc_version=f"PMC{index}.1",
+            identifier=f"pmcid:PMC{index}",
+        )
+        for index in range(1, 5)
+    )
+    fake_pmc = _FakePmc(
+        {
+            "PMC1.1": _pmc_item("PMC1.1", "skipped_retracted"),
+            "PMC2.1": _pmc_item("PMC2.1", "skipped_license", problem="licence CC BY-NC"),
+            "PMC3.1": _pmc_item("PMC3.1", "skipped_incomplete", problem="no authors"),
+            "PMC4.1": _pmc_item("PMC4.1", "not_found"),
+        }
+    )
+
+    report = hydrate(
+        planned,
+        ingestor=_FakeIngestor(()),  # type: ignore[arg-type]
+        session_id="s1",
+        pmc=fake_pmc,
+    )
+
+    assert [item.status for item in report.candidates] == [
+        "skipped",
+        "skipped",
+        "skipped",
+        "not_found",
+    ]
+    assert report.counts()["skipped"] == 3
+
+
+def test_hydrate_asks_once_for_two_rows_sharing_a_version() -> None:
+    """Two catalogue rows can name one article; the bucket is asked once."""
+    planned = (
+        HydrationCandidate("W1", "A", 2024, pmcid="PMC1", pmc_version="PMC1.1"),
+        HydrationCandidate("W2", "B", 2024, pmcid="PMC1", pmc_version="PMC1.1"),
+    )
+    fake_pmc = _FakePmc({"PMC1.1": _pmc_item("PMC1.1", "attached", paper_id="p-1")})
+
+    report = hydrate(
+        planned,
+        ingestor=_FakeIngestor(()),  # type: ignore[arg-type]
+        session_id="s1",
+        chunk=1,
+        pmc=fake_pmc,
+    )
+
+    assert fake_pmc.batches == [["PMC1.1"]]
+    assert [item.paper_id for item in report.candidates] == ["p-1", "p-1"]
+
+
+def test_hydrate_records_the_bucket_outcome_in_the_sidecar(tmp_path: Path) -> None:
+    """A recorded run keeps the version, the corpus run and the mapped status."""
+    from lise.ingest.hydration_queue import HydrationQueue
+
+    planned = (
+        HydrationCandidate(
+            "W1", "A", 2024, pmcid="PMC1", pmc_version="PMC1.2", identifier="pmcid:PMC1"
+        ),
+        HydrationCandidate(
+            "W2", "B", 2024, pmcid="PMC2", pmc_version="PMC2.1", identifier="pmcid:PMC2"
+        ),
+    )
+    fake_pmc = _FakePmc(
+        {
+            "PMC1.2": _pmc_item("PMC1.2", "attached", paper_id="p-1"),
+            "PMC2.1": _pmc_item("PMC2.1", "skipped_license", problem="no"),
+        }
+    )
+    sidecar = HydrationQueue(tmp_path / "run.db")
+    try:
+        report = hydrate(
+            planned,
+            ingestor=_FakeIngestor(()),  # type: ignore[arg-type]
+            session_id="s1",
+            topic_id="topic-1",
+            queue=sidecar,
+            run_id="r1",
+            pmc=fake_pmc,
+        )
+
+        assert report.counts() == {"planned": 2, "attached": 1, "skipped": 1}
+        assert fake_pmc.topics == ["topic-1"]
+        rows = {item.openalex_id: item for item in sidecar.items("r1")}
+        assert rows["W1"].status == "attached"
+        assert rows["W1"].corpus_run_id == "corpus-1"
+        assert rows["W1"].pmc_version == "PMC1.2"
+        assert rows["W2"].status == "skipped"
+        assert rows["W2"].last_error == "no"
+        assert sidecar.retryable("r1") == []
+    finally:
+        sidecar.close()
+
+
+def test_resume_sends_a_recorded_version_back_to_the_bucket(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    """The sidecar's version survives a restart, so the retry keeps its door."""
+    from lise.ingest.hydration_queue import HydrationQueue
+
+    planned = (
+        HydrationCandidate(
+            "W1", "A", 2024, pmcid="PMC1", pmc_version="PMC1.2", identifier="pmcid:PMC1"
+        ),
+    )
+    sidecar = HydrationQueue(tmp_path / "run.db")
+    try:
+        sidecar.create_run("r1", session_id="s1", topic_id=None, candidates=planned)
+        fake_pmc = _FakePmc({"PMC1.2": _pmc_item("PMC1.2", "attached", paper_id="p-1")})
+        fake_ingest = _FakeIngestor(())
+
+        report = resume_hydration(
+            sidecar,
+            "r1",
+            ingestor=fake_ingest,  # type: ignore[arg-type]
+            corpus=kernel.corpus(),
+            pmc=fake_pmc,
+        )
+
+        assert fake_ingest.requested == []
+        assert fake_pmc.batches == [["PMC1.2"]]
+        assert fake_pmc.runs == ["r1"]
+        assert report.counts() == {"planned": 1, "attached": 1}
     finally:
         sidecar.close()
 

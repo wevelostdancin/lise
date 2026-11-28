@@ -42,6 +42,7 @@ __all__ = [
     "PmcImportReport",
     "PmcOaImporter",
     "PreparedVersion",
+    "article_version",
     "count_versions",
     "list_article_prefixes",
     "read_inventory",
@@ -65,6 +66,18 @@ def _version(key: str) -> str:
     if not _VERSION.match(name):
         raise ValueError(f"not a PMC article version: {key!r}")
     return name
+
+
+def article_version(value: object) -> str:
+    """The version when it addresses a bucket object, or "" when it does not.
+
+    The catalogue stores whatever an inventory or a caller put in the column;
+    only `PMC123.4` names an object, and anything else is not a route.
+    """
+    if not isinstance(value, str):
+        return ""
+    text = value.strip()
+    return text if _VERSION.match(text) else ""
 
 
 def read_inventory(path: Path) -> Iterator[str]:
@@ -226,6 +239,9 @@ class PmcImportItem:
     status: str
     paper_id: str = ""
     problem: str = ""
+    #: Whether this attempt put a body into the corpus, so a bridge can count
+    #: the texts it actually stored instead of the rows it asked about.
+    full_text: bool = False
 
 
 @dataclass(frozen=True)
@@ -267,6 +283,7 @@ class PmcImportReport:
                     "status": item.status,
                     "paper_id": item.paper_id,
                     "problem": item.problem,
+                    "full_text": item.full_text,
                 }
                 for item in self.items
             ],
@@ -298,10 +315,17 @@ class PmcOaImporter:
         session_id: str,
         run_id: str,
         moment: datetime,
+        topic_id: str | None = None,
     ) -> PmcImportItem:
         prepared = self._prepare_safely(version)
         try:
-            return self._admit(prepared, session_id=session_id, run_id=run_id, moment=moment)
+            return self._admit(
+                prepared,
+                session_id=session_id,
+                run_id=run_id,
+                moment=moment,
+                topic_id=topic_id,
+            )
         except ValidationError as exc:
             # A record the corpus refuses (no authors, no year) is incomplete,
             # not a transport failure: the run reports it apart from errors.
@@ -362,6 +386,7 @@ class PmcOaImporter:
         session_id: str,
         run_id: str,
         moment: datetime,
+        topic_id: str | None = None,
     ) -> PmcImportItem:
         """Write one prepared version into the corpus: the only writer's half."""
         if prepared.status != "prepared" or prepared.parsed is None:
@@ -378,7 +403,7 @@ class PmcOaImporter:
         identifiers = _identifiers(meta, version)
         existing = self._store.corpus().resolve_paper(identifiers) if identifiers else None
         if existing is not None:
-            status, problem = self._fill_missing_text(
+            status, problem, filled = self._fill_missing_text(
                 str(existing),
                 meta,
                 parsed,
@@ -388,6 +413,7 @@ class PmcOaImporter:
                 run_id=run_id,
                 license_code=license_code,
                 allowed_use=allowed_use,
+                topic_id=topic_id,
             )
             # The metadata is already in hand, so a paper imported before
             # supplements were recorded still learns what it ships.
@@ -400,6 +426,7 @@ class PmcOaImporter:
                 status=status,
                 paper_id=str(existing),
                 problem=problem,
+                full_text=filled,
             )
         paper = self._paper(
             meta,
@@ -419,9 +446,10 @@ class PmcOaImporter:
             artifact_map=parsed.offset_map,
             lineage=_lineage(version, run_id),
             run_id=run_id,
+            topic_id=topic_id,
         )
         self._discover_supplements(paper_id, meta, license_code, session_id, run_id)
-        return PmcImportItem(version=version, status="attached", paper_id=paper_id)
+        return PmcImportItem(version=version, status="attached", paper_id=paper_id, full_text=True)
 
     def _paper(
         self,
@@ -462,7 +490,8 @@ class PmcOaImporter:
         run_id: str,
         license_code: str,
         allowed_use: str,
-    ) -> tuple[str, str]:
+        topic_id: str | None = None,
+    ) -> tuple[str, str, bool]:
         """Give a known paper without text the body of this version.
 
         A paper can enter the corpus by DOI without its text (a scout, or the
@@ -471,25 +500,27 @@ class PmcOaImporter:
         stores the first artifact on purpose, and a newer version must not
         silently rewrite the evidence older quotes were checked against.
 
-        Returns the status this version deserves and a problem, if any: a
-        declared artifact missing from the store, or a version that cannot
-        rebuild the paper, is not silently "known".
+        Returns the status this version deserves, a problem if any and whether
+        the body was stored: a declared artifact missing from the store, or a
+        version that cannot rebuild the paper, is not silently "known".
         """
         entity = self._store.corpus().get(paper_id)
         if entity is None:
-            return "known", ""
+            return "known", "", False
         digest = entity.payload.get("artifact_sha256")
         if isinstance(digest, str) and digest:
             if self._artifacts.has(digest):
-                return "known", ""
+                return "known", "", False
             return (
                 "skipped_incomplete",
                 "the known paper declares an artifact that is missing from the store",
+                False,
             )
         if not parsed.authors:
             return (
                 "skipped_incomplete",
                 "the known paper has no text and the version carries no authors",
+                False,
             )
         try:
             paper = self._paper(
@@ -501,7 +532,7 @@ class PmcOaImporter:
                 allowed_use=allowed_use,
             )
         except ValidationError as exc:
-            return "skipped_incomplete", f"the known paper has no text: {exc}"
+            return "skipped_incomplete", f"the known paper has no text: {exc}", False
         attach_paper(
             self._store,
             paper,
@@ -512,8 +543,9 @@ class PmcOaImporter:
             artifact_map=parsed.offset_map,
             lineage=_lineage(version, run_id),
             run_id=run_id,
+            topic_id=topic_id,
         )
-        return "known", ""
+        return "known", "", True
 
     def _discover_supplements(
         self,
@@ -658,7 +690,7 @@ class PmcOaImporter:
         skip: set[str] | None = None,
     ) -> int:
         """Import one batch and hand its outcomes to the run's tally."""
-        count, results = self._import_batch(
+        count, results, _ = self._import_batch(
             batch,
             queue=queue,
             run=run,
@@ -680,8 +712,10 @@ class PmcOaImporter:
         moment: datetime,
         workers: int,
         skip: set[str] | None = None,
-    ) -> tuple[int, list[PmcImportItem]]:
-        """Fetch and admit one batch; return the skipped count and its outcomes.
+        topic_id: str | None = None,
+        tool: str = "ingest-pmc",
+    ) -> tuple[int, list[PmcImportItem], str]:
+        """Fetch and admit one batch; return the skipped count, outcomes, run id.
 
         The bookmark is consulted before the network and written after the
         corpus, in that order: a crash leaves rows behind the truth, and the
@@ -701,7 +735,7 @@ class PmcOaImporter:
             if todo:
                 queue.plan(run, todo)
         if not todo:
-            return skipped, []
+            return skipped, [], ""
         prepared: list[PreparedVersion]
         if workers > 1 and len(todo) > 1:
             with ThreadPoolExecutor(max_workers=workers) as pool:
@@ -711,18 +745,25 @@ class PmcOaImporter:
         # Each batch that can touch the corpus is its own run: a manifest is
         # immutable and add_run keeps the first record of an id, so a resumed
         # run cannot share one. A batch of pure refusals writes no manifest.
-        corpus_run = f"{run}-{uuid4().hex[:12]}"
+        corpus_run = ""
         if any(one.status == "prepared" for one in prepared):
+            corpus_run = f"{run}-{uuid4().hex[:12]}"
             self._store.add_run(
                 corpus_run,
                 payload={
-                    "tool": "ingest-pmc",
+                    "tool": tool,
                     "bookmark_run_id": run,
                     "requested": len(todo),
                 },
             )
         results = [
-            self._admit_safely(one, session_id=session_id, run_id=corpus_run, moment=moment)
+            self._admit_safely(
+                one,
+                session_id=session_id,
+                run_id=corpus_run,
+                moment=moment,
+                topic_id=topic_id,
+            )
             for one in prepared
         ]
         if queue is not None:
@@ -739,7 +780,36 @@ class PmcOaImporter:
                     for item in results
                 ],
             )
-        return skipped, results
+        return skipped, results, corpus_run
+
+    def import_batch(
+        self,
+        versions: Sequence[str],
+        *,
+        session_id: str,
+        run_id: str,
+        topic_id: str | None = None,
+        workers: int = 1,
+    ) -> tuple[str, list[PmcImportItem]]:
+        """Fetch and admit one batch on behalf of the hydration bridge.
+
+        The bridge owns the plan and its bookmark; this call owns the corpus:
+        it writes one manifest for the batch and returns its id (empty when the
+        batch stored nothing), so the caller can record what each of its rows
+        became. Admission is the same code the bulk import runs, so the licence,
+        retraction and provenance rules cannot drift between the two doors.
+        """
+        _, results, corpus_run = self._import_batch(
+            versions,
+            queue=None,
+            run=run_id,
+            session_id=session_id,
+            moment=datetime.now(UTC),
+            workers=workers,
+            topic_id=topic_id,
+            tool="hydrate-pmc",
+        )
+        return corpus_run, results
 
     def _admit_safely(
         self,
@@ -748,10 +818,17 @@ class PmcOaImporter:
         session_id: str,
         run_id: str,
         moment: datetime,
+        topic_id: str | None = None,
     ) -> PmcImportItem:
         """Admit one prepared version, turning a refusal into a reportable item."""
         try:
-            return self._admit(prepared, session_id=session_id, run_id=run_id, moment=moment)
+            return self._admit(
+                prepared,
+                session_id=session_id,
+                run_id=run_id,
+                moment=moment,
+                topic_id=topic_id,
+            )
         except ValidationError as exc:
             return PmcImportItem(
                 version=prepared.version, status="skipped_incomplete", problem=str(exc)

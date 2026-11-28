@@ -17,6 +17,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from lise.models import normalize_identifier
+
 __all__ = [
     "POOL_SCHEMA_VERSION",
     "SCHEMA",
@@ -156,6 +158,9 @@ _TOPIC_ID = re.compile(r"T\d+")
 _MAX_TOPIC_TOKENS = 12
 #: Short words make a prefix search return noise ("or" -> anything starting "or").
 _PREFIX_MIN_CHARS = 3
+
+#: SQLite's default parameter ceiling is 999; a plan may name more PMCIDs.
+_PARAM_LIMIT = 500
 
 #: Words that carry no topic. The vocabulary is English, so its function words
 #: are exactly the tokens that turn "the of and" into five unrelated topics.
@@ -488,6 +493,36 @@ class Pool:
                 f"SELECT * FROM works WHERE {column} = ? LIMIT 1", (value,)
             ).fetchone()
             return dict(row) if row is not None else None
+
+    def pmc_versions(self, pmcids: Sequence[str]) -> dict[str, str]:
+        """The PMC object version recorded for each PMCID the catalogue knows.
+
+        The bridge asks the bucket for one exact object (`PMC123.2`) instead of
+        guessing `.1`, so the version belongs to the answer. A PMCID the
+        catalogue knows without a recorded version is absent from the mapping,
+        not mapped to an invented one.
+        """
+        # An ordered set, not a list: a 10k-row plan must not pay a quadratic
+        # membership check over every PMCID it has already seen.
+        wanted: dict[str, None] = {}
+        for value in pmcids:
+            normalised = normalize_identifier("pmcid", value) if value else None
+            if normalised:
+                wanted[normalised] = None
+        found: dict[str, str] = {}
+        with self.connect() as connection:
+            for start in range(0, len(wanted), _PARAM_LIMIT):
+                chunk = list(wanted)[start : start + _PARAM_LIMIT]
+                marks = ",".join("?" for _ in chunk)
+                rows = connection.execute(
+                    "SELECT pmcid, pmc_version FROM fulltext"
+                    " WHERE pmc_version IS NOT NULL AND pmc_version <> ''"
+                    f" AND pmcid IN ({marks})",
+                    chunk,
+                ).fetchall()
+                for pmcid, version in rows:
+                    found[str(pmcid)] = str(version)
+        return found
 
     def stats(self) -> dict[str, int]:
         with self.connect() as connection:

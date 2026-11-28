@@ -247,6 +247,69 @@ def test_reimport_of_a_known_article_still_discovers_supplements(
     assert [row["filename"] for row in kernel.corpus().supplements_of(paper_id)] == ["s1.pdf"]
 
 
+def test_import_batch_reports_the_manifest_and_binds_the_topic(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    """The bridge needs one batch with its own manifest and its corpus thread."""
+    body = FIXTURE.read_bytes()
+
+    def responder(request: Any) -> bytes:
+        return _metadata() if "/metadata/" in request.url else body
+
+    client, _ = _client(responder)
+    importer = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "artifacts"), client)
+
+    corpus_run, items = importer.import_batch(
+        ["PMC1.1"], session_id="s1", run_id="hyd-1", topic_id="topic-1"
+    )
+
+    assert [item.status for item in items] == ["attached"]
+    assert items[0].full_text is True
+    manifest = kernel.get_run(corpus_run)
+    assert manifest is not None
+    assert manifest["payload"]["bookmark_run_id"] == "hyd-1"
+    entity = kernel.corpus().get(items[0].paper_id)
+    assert entity is not None and entity.topic_id == "topic-1"
+
+
+def test_import_batch_of_nothing_writes_no_manifest(kernel: SqliteKernel, tmp_path: Path) -> None:
+    """An empty batch is not a run: nothing is asked and nothing is recorded."""
+    client, calls = _client(lambda request: _metadata())
+    importer = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "artifacts"), client)
+
+    corpus_run, items = importer.import_batch([], session_id="s1", run_id="hyd-1")
+
+    assert (corpus_run, items) == ("", [])
+    assert calls == []
+
+
+def test_import_batch_filling_a_known_paper_counts_the_text(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    """A paper known by DOI gains the body, and the report says so."""
+    from lise.models import Paper
+    from lise.service import attach_paper
+
+    attach_paper(
+        kernel,
+        Paper(title="Known", authors=("A",), year=2024, doi="10.1000/pmc1"),
+        session_id="s1",
+    )
+    body = FIXTURE.read_bytes()
+
+    def responder(request: Any) -> bytes:
+        return _metadata() if "/metadata/" in request.url else body
+
+    client, _ = _client(responder)
+    importer = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "artifacts"), client)
+
+    _, items = importer.import_batch(["PMC1.1"], session_id="s1", run_id="hyd-1")
+
+    assert [item.status for item in items] == ["known"]
+    assert items[0].full_text is True
+    assert kernel.corpus().get(items[0].paper_id).payload["artifact_sha256"]
+
+
 def test_parallel_import_gives_the_same_report_as_sequential(
     kernel: SqliteKernel, tmp_path: Path
 ) -> None:

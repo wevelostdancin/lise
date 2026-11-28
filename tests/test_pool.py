@@ -163,6 +163,42 @@ def test_fulltext_import_marks_the_work(tmp_path: Path) -> None:
     assert pool.stats()["with_full_text"] == 1
 
 
+def test_pmc_versions_reads_the_version_the_catalogue_recorded(tmp_path: Path) -> None:
+    """The bridge asks for a version, so the catalogue must not hide it."""
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    import_works(pool_path, [_work(pmcid="PMC1"), _work(openalex_id="W2", pmcid="PMC2")])
+    import_fulltext(
+        pool_path,
+        [
+            {"pmcid": "PMC1", "pmc_version": "PMC1.3", "source": "pmc-oa"},
+            {"pmcid": "PMC2", "source": "pmc-oa"},
+            {"pmcid": "PMC3", "pmc_version": "", "source": "pmc-oa"},
+        ],
+    )
+
+    versions = Pool(pool_path).pmc_versions(["pmc1", "PMC2", "PMC3", "PMC404", ""])
+
+    assert versions == {"PMC1": "PMC1.3"}
+    assert Pool(pool_path).pmc_versions([]) == {}
+
+
+def test_pmc_versions_ask_in_batches_the_database_can_take(tmp_path: Path) -> None:
+    """A plan of ten thousand rows must not hit SQLite's parameter limit."""
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    rows = [
+        {"pmcid": f"PMC{index}", "pmc_version": f"PMC{index}.1", "source": "pmc-oa"}
+        for index in range(1, 1202)
+    ]
+    import_fulltext(pool_path, rows)
+
+    versions = Pool(pool_path).pmc_versions([row["pmcid"] for row in rows])
+
+    assert len(versions) == 1201
+    assert versions["PMC1201"] == "PMC1201.1"
+
+
 def test_get_resolves_doi_and_pmcid(tmp_path: Path) -> None:
     pool_path = tmp_path / "pool.db"
     init_pool(pool_path)

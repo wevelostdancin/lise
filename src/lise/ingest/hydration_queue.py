@@ -33,7 +33,7 @@ __all__ = [
     "queue_path",
 ]
 
-QUEUE_SCHEMA_VERSION = 1
+QUEUE_SCHEMA_VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -58,6 +58,9 @@ CREATE TABLE IF NOT EXISTS items (
     title TEXT NOT NULL DEFAULT '',
     year INTEGER NOT NULL DEFAULT 0,
     quartile TEXT,
+    -- The bucket object the row was planned against (PMC123.2); a resume that
+    -- forgot it would fall back to the API door and lose the supplements.
+    pmc_version TEXT,
     status TEXT NOT NULL,
     paper_id TEXT,
     attempts INTEGER NOT NULL DEFAULT 0,
@@ -97,6 +100,7 @@ class QueuedItem:
     title: str = ""
     year: int = 0
     quartile: str | None = None
+    pmc_version: str | None = None
     paper_id: str | None = None
     attempts: int = 0
     last_error: str = ""
@@ -115,7 +119,42 @@ class HydrationQueue:
         self._conn.execute("PRAGMA busy_timeout=5000")
         # Batches here are small and a checkpoint mid-run only adds latency.
         self._conn.execute("PRAGMA wal_autocheckpoint=65536")
+        try:
+            self._migrate()
+        except Exception:
+            self._conn.close()
+            raise
+
+    def _migrate(self) -> None:
+        """Create the sidecar or bring an older one to the current schema.
+
+        A bookmark has no rebuild path — it is the only record of what a killed
+        run had asked for — so a version this build cannot read is refused
+        instead of being silently stamped with a newer number.
+        """
+        stored = 0
+        try:
+            row = self._conn.execute(
+                "SELECT value FROM meta WHERE key = 'schema_version'"
+            ).fetchone()
+        except sqlite3.DatabaseError:
+            row = None
+        if row is not None:
+            try:
+                stored = int(row[0])
+            except (TypeError, ValueError):
+                raise ValueError(
+                    f"bookmark {self.path} has an unreadable schema {row[0]!r}"
+                ) from None
+        if stored > QUEUE_SCHEMA_VERSION:
+            raise ValueError(
+                f"bookmark {self.path} has schema {stored}, this build needs"
+                f" {QUEUE_SCHEMA_VERSION}; remove it and start a new run"
+            )
         self._conn.executescript(SCHEMA)
+        columns = {str(item[1]) for item in self._conn.execute("PRAGMA table_info(items)")}
+        if "pmc_version" not in columns:
+            self._conn.execute("ALTER TABLE items ADD COLUMN pmc_version TEXT")
         self._conn.execute(
             "INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', ?)",
             (str(QUEUE_SCHEMA_VERSION),),
@@ -145,8 +184,8 @@ class HydrationQueue:
             self._conn.executemany(
                 "INSERT OR IGNORE INTO items("
                 " run_id, openalex_id, identifier, identifiers, title, year, quartile,"
-                " status, paper_id, updated_at)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " pmc_version, status, paper_id, updated_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [
                     (
                         run_id,
@@ -156,6 +195,7 @@ class HydrationQueue:
                         str(candidate.title),
                         int(candidate.year),
                         candidate.quartile,
+                        getattr(candidate, "pmc_version", None),
                         str(candidate.status),
                         candidate.paper_id,
                         moment,
@@ -189,7 +229,8 @@ class HydrationQueue:
         """Select the items of a run, optionally only those in given statuses."""
         sql = (
             "SELECT openalex_id, identifier, identifiers, status, title, year, quartile,"
-            " paper_id, attempts, last_error, corpus_run_id FROM items WHERE run_id = ?"
+            " pmc_version, paper_id, attempts, last_error, corpus_run_id"
+            " FROM items WHERE run_id = ?"
         )
         params: list[Any] = [run_id]
         if statuses is not None:
@@ -215,6 +256,7 @@ class HydrationQueue:
             title=str(row["title"]),
             year=int(row["year"]),
             quartile=row["quartile"],
+            pmc_version=row["pmc_version"],
             paper_id=row["paper_id"],
             attempts=int(row["attempts"]),
             last_error=str(row["last_error"]),

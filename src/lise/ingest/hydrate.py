@@ -16,12 +16,13 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import Any
+from typing import Any, Protocol
 from uuid import uuid4
 
 from lise.artifacts import ArtifactStore
 from lise.ingest.hydration_queue import HydrationQueue, QueuedItem
 from lise.ingest.pipeline import Ingestor, IngestPolicy, IngestReport
+from lise.ingest.pmc_s3 import PmcImportItem, article_version
 from lise.models import normalize_identifier
 from lise.pool import Pool
 from lise.store import CorpusStore
@@ -31,6 +32,7 @@ __all__ = [
     "HydrationCandidate",
     "HydrationQuery",
     "HydrationReport",
+    "PmcImporter",
     "candidate_of",
     "hydrate",
     "plan_hydration",
@@ -43,6 +45,25 @@ PENDING = "pending"
 #: Identifier schemes in the order the bridge prefers them: a PMCID resolves to
 #: a body the fastest, an OpenAlex id only to metadata.
 _ROUTES: tuple[str, ...] = ("pmcid", "doi", "pmid", "openalex_id")
+
+
+class PmcImporter(Protocol):
+    """The PMC OA door: one batch of object versions and its own manifest.
+
+    `PmcOaImporter` is the implementation; a test can answer from a table. The
+    protocol is what keeps the bridge from importing the bulk importer's whole
+    surface just to ask for one batch.
+    """
+
+    def import_batch(
+        self,
+        versions: Sequence[str],
+        *,
+        session_id: str,
+        run_id: str,
+        topic_id: str | None = None,
+        workers: int = 1,
+    ) -> tuple[str, list[PmcImportItem]]: ...
 
 
 @dataclass(frozen=True)
@@ -72,6 +93,9 @@ class HydrationCandidate:
     doi: str | None = None
     pmid: str | None = None
     pmcid: str | None = None
+    #: The bucket object version the catalogue recorded for the PMCID. When it
+    #: is set the body is fetched from PMC OA, which is what brings supplements.
+    pmc_version: str | None = None
     quartile: str | None = None
     has_full_text: bool = False
     is_retracted: bool = False
@@ -92,6 +116,7 @@ class HydrationCandidate:
             "doi": self.doi,
             "pmid": self.pmid,
             "pmcid": self.pmcid,
+            "pmc_version": self.pmc_version,
             "quartile": self.quartile,
             "has_full_text": self.has_full_text,
             "is_retracted": self.is_retracted,
@@ -171,10 +196,14 @@ def plan_hydration(
         limit=query.limit,
         offset=query.offset,
     )
+    # One batched lookup: the version turns a PMCID into a bucket object, and the
+    # plan says which door the row should go through before any request is made.
+    versions = pool.pmc_versions([str(row.get("pmcid") or "") for row in rows])
     candidates: list[HydrationCandidate] = []
     for row in rows:
         identifiers = _identifiers(row)
         identifier = _route(identifiers)
+        pmc_version = article_version(versions.get(identifiers.get("pmcid", ""))) or None
         existing = corpus.resolve_paper(identifiers) if corpus is not None else None
         if bool(row.get("is_retracted")):
             status = "skipped_retracted"
@@ -192,6 +221,7 @@ def plan_hydration(
                 doi=row.get("doi"),
                 pmid=row.get("pmid"),
                 pmcid=row.get("pmcid"),
+                pmc_version=pmc_version,
                 quartile=row.get("quartile"),
                 has_full_text=bool(row.get("has_full_text")),
                 is_retracted=bool(row.get("is_retracted")),
@@ -238,6 +268,117 @@ def _outcomes(
     return rows
 
 
+#: A bulk import reports a refusal with its own status; the bridge keeps the
+#: pipeline's vocabulary and puts the reason into the problem instead.
+_PMC_STATUS = {
+    "attached": "attached",
+    "known": "known",
+    "not_found": "not_found",
+    "error": "error",
+}
+_PMC_REFUSAL = {
+    "skipped_retracted": "the article is retracted",
+    "skipped_license": "the licence does not allow keeping this article",
+    "skipped_incomplete": "the article cannot become a paper",
+}
+
+
+def _split_routes(
+    candidates: Sequence[Any], *, pmc: PmcImporter | None, policy: IngestPolicy
+) -> tuple[list[Any], list[Any]]:
+    """Split a plan between the API door and the PMC OA bucket.
+
+    A row goes to the bucket only when the catalogue named the exact object and
+    the caller asked for a body: without either, the bucket has nothing the API
+    path would not do.
+    """
+    api: list[Any] = []
+    bucket: list[Any] = []
+    for candidate in candidates:
+        if pmc is not None and policy.full_text and candidate.pmc_version:
+            bucket.append(candidate)
+        else:
+            api.append(candidate)
+    return api, bucket
+
+
+def _by_version(
+    candidates: Sequence[HydrationCandidate] | Sequence[QueuedItem],
+) -> dict[str, list[str]]:
+    """Group catalogue rows by the bucket object a fetch would use."""
+    groups: dict[str, list[str]] = {}
+    for candidate in candidates:
+        version = candidate.pmc_version
+        if not version:
+            continue
+        groups.setdefault(str(version), []).append(str(candidate.openalex_id))
+    return groups
+
+
+def _pmc_batch(
+    versions: Sequence[str],
+    groups: Mapping[str, Sequence[str]],
+    *,
+    pmc: PmcImporter,
+    session_id: str,
+    topic_id: str | None,
+    run_id: str,
+) -> tuple[list[tuple[str, str, str | None, str, str]], int]:
+    """Ask the bucket for one batch; return its rows and the texts it stored."""
+    corpus_run, items = pmc.import_batch(
+        list(versions), session_id=session_id, run_id=run_id, topic_id=topic_id
+    )
+    outcomes = {item.version: item for item in items}
+    rows: list[tuple[str, str, str | None, str, str]] = []
+    texts = 0
+    for version in versions:
+        openalex_ids = groups[version]
+        item = outcomes.get(version)
+        if item is None:
+            # Nothing was reported for this version: its rows stay pending
+            # instead of turning into an invented failure.
+            continue
+        texts += 1 if item.full_text else 0
+        status = _PMC_STATUS.get(item.status)
+        problem = item.problem
+        if status is None:
+            status = "skipped"
+            problem = problem or _PMC_REFUSAL.get(item.status, item.status)
+        for openalex_id in openalex_ids:
+            rows.append(
+                (
+                    openalex_id,
+                    status,
+                    item.paper_id or None,
+                    problem,
+                    corpus_run if status in {"attached", "known"} else "",
+                )
+            )
+    return rows, texts
+
+
+def _resolve(
+    planned: Sequence[HydrationCandidate],
+    rows: Sequence[tuple[str, str, str | None, str, str]],
+) -> tuple[HydrationCandidate, ...]:
+    """Put the outcomes of both doors back onto the planned rows."""
+    outcomes = {
+        openalex_id: (status, paper_id) for openalex_id, status, paper_id, _problem, _run in rows
+    }
+    resolved: list[HydrationCandidate] = []
+    for candidate in planned:
+        if candidate.status != PENDING:
+            resolved.append(candidate)
+            continue
+        outcome = outcomes.get(candidate.openalex_id)
+        if outcome is None:
+            resolved.append(candidate)
+            continue
+        status, paper_id = outcome
+        resolved.append(replace(candidate, status=status, paper_id=paper_id))
+    return tuple(resolved)
+
+
 def hydrate(
     planned: Sequence[HydrationCandidate],
     *,
@@ -248,53 +389,67 @@ def hydrate(
     queue: HydrationQueue | None = None,
     run_id: str | None = None,
     chunk: int = 50,
+    pmc: PmcImporter | None = None,
 ) -> HydrationReport:
-    """Request the pending candidates through the ingest pipeline.
+    """Request the pending candidates through the door each row is aimed at.
 
-    The pipeline returns one outcome per identifier; the candidate keeps that
-    outcome verbatim, so a licence refusal, a retraction and a missing body stay
-    distinguishable in the report instead of collapsing into "failed".
+    A row the catalogue versioned goes to the PMC OA bucket, which carries the
+    same body plus the metadata that names its supplements; every other row keeps
+    the API pipeline. Both doors apply the same licence policy and provenance
+    rules, and both report in the pipeline's status vocabulary, so a licence
+    refusal, a retraction and a missing body stay distinguishable.
 
     With a sidecar the plan is written down before the first request and the
     outcomes are flushed per batch, so a killed process resumes at the batch it
     was in rather than at the start of the run.
     """
+    chosen = policy or IngestPolicy()
     pending = [candidate for candidate in planned if candidate.status == PENDING]
     if queue is None:
         if not pending:
             return HydrationReport(run_id="", candidates=tuple(planned))
-        groups = _by_identifier(pending)
-        report = ingestor.ingest(
-            list(groups),
-            session_id=session_id,
-            topic_id=topic_id,
-            policy=policy,
-        )
-        outcomes = {item.key: item for item in report.items}
-        resolved: list[HydrationCandidate] = []
-        for candidate in planned:
-            if candidate.status != PENDING:
-                resolved.append(candidate)
-                continue
-            outcome = outcomes.get(candidate.identifier)
-            if outcome is None:
-                # The pipeline reported nothing for this identifier, so nothing is
-                # known about it: it stays pending instead of inventing a failure.
-                resolved.append(candidate)
-                continue
-            resolved.append(replace(candidate, status=outcome.status, paper_id=outcome.paper_id))
+        api, bucket = _split_routes(pending, pmc=pmc, policy=chosen)
+        run = run_id or (uuid4().hex if bucket else "")
+        rows: list[tuple[str, str, str | None, str, str]] = []
+        full_texts = 0
+        if api:
+            groups = _by_identifier(api)
+            report = ingestor.ingest(
+                list(groups),
+                session_id=session_id,
+                topic_id=topic_id,
+                policy=policy,
+                run_id=run or None,
+            )
+            rows.extend(_outcomes(report, groups))
+            full_texts += report.full_texts
+            run = run or report.run_id
+        versions = _by_version(bucket)
+        for batch in _chunks(list(versions), max(1, chunk)):
+            assert pmc is not None  # the route exists only with its door
+            batch_rows, texts = _pmc_batch(
+                batch,
+                versions,
+                pmc=pmc,
+                session_id=session_id,
+                topic_id=topic_id,
+                run_id=run,
+            )
+            rows.extend(batch_rows)
+            full_texts += texts
         return HydrationReport(
-            run_id=report.run_id,
-            candidates=tuple(resolved),
-            full_texts=report.full_texts,
+            run_id=run,
+            candidates=_resolve(planned, rows),
+            full_texts=full_texts,
         )
 
     run = run_id or uuid4().hex
     queue.create_run(run, session_id=session_id, topic_id=topic_id, candidates=planned)
-    # One request per identifier: two rows can share a DOI.
-    todo = list(dict.fromkeys(item.identifier for item in queue.retryable(run)))
+    api, bucket = _split_routes(queue.retryable(run), pmc=pmc, policy=chosen)
     full_texts = 0
-    for batch in _chunks(todo, max(1, chunk)):
+    # One request per identifier: two rows can share a DOI.
+    groups = _by_identifier(api)
+    for batch in _chunks(list(groups), max(1, chunk)):
         # Each batch is its own corpus run: the manifest records what that
         # request set actually asked for, not the size of the whole plan.
         report = ingestor.ingest(
@@ -303,8 +458,21 @@ def hydrate(
             topic_id=topic_id,
             policy=policy,
         )
-        queue.record_many(run, _outcomes(report, _by_identifier(pending)))
+        queue.record_many(run, _outcomes(report, groups))
         full_texts += report.full_texts
+    versions = _by_version(bucket)
+    for batch in _chunks(list(versions), max(1, chunk)):
+        assert pmc is not None  # the route exists only with its door
+        batch_rows, texts = _pmc_batch(
+            batch,
+            versions,
+            pmc=pmc,
+            session_id=session_id,
+            topic_id=topic_id,
+            run_id=run,
+        )
+        queue.record_many(run, batch_rows)
+        full_texts += texts
     return _report(queue, run, full_texts)
 
 
@@ -315,6 +483,7 @@ def candidate_of(item: QueuedItem) -> HydrationCandidate:
         title=item.title,
         year=item.year,
         quartile=item.quartile,
+        pmc_version=item.pmc_version,
         status=item.status,
         identifier=item.identifier,
         paper_id=item.paper_id,
@@ -374,6 +543,7 @@ def resume_hydration(
     policy: IngestPolicy | None = None,
     chunk: int = 50,
     artifacts: ArtifactStore | None = None,
+    pmc: PmcImporter | None = None,
 ) -> HydrationReport:
     """Continue a run: ask the corpus first, then request only what is missing.
 
@@ -405,7 +575,8 @@ def resume_hydration(
     # nothing, forever.
     enriching = replace(chosen, enrich_known=True)
     full_texts = 0
-    groups = _by_identifier(retry)
+    api, bucket = _split_routes(retry, pmc=pmc, policy=chosen)
+    groups = _by_identifier(api)
     for batch in _chunks(list(groups), max(1, chunk)):
         # No run_id: this batch is its own corpus run, so its manifest reports
         # what it asked for instead of being frozen by the first batch of the
@@ -418,4 +589,17 @@ def resume_hydration(
         )
         queue.record_many(run_id, _outcomes(report, groups))
         full_texts += report.full_texts
+    versions = _by_version(bucket)
+    for batch in _chunks(list(versions), max(1, chunk)):
+        assert pmc is not None  # the route exists only with its door
+        batch_rows, texts = _pmc_batch(
+            batch,
+            versions,
+            pmc=pmc,
+            session_id=str(header["session_id"]),
+            topic_id=header["topic_id"],
+            run_id=run_id,
+        )
+        queue.record_many(run_id, batch_rows)
+        full_texts += texts
     return _report(queue, run_id, full_texts)

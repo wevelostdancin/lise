@@ -680,21 +680,49 @@ def _cmd_pool_stats(args: argparse.Namespace) -> int:
     return 0
 
 
-def _hydrate_ingestor(kernel: SqliteKernel, args: argparse.Namespace, cache: HttpCache) -> Ingestor:
+def _hydrate_artifacts(args: argparse.Namespace) -> FileArtifactStore:
+    """The artifact store both doors of a hydration run write into."""
+    return FileArtifactStore(
+        _artifacts_path(args),
+        compresslevel=resolve_profile(getattr(args, "profile", None)).artifact_compresslevel,
+    )
+
+
+def _hydrate_ingestor(
+    kernel: SqliteKernel,
+    args: argparse.Namespace,
+    cache: HttpCache,
+    client: HttpClient,
+    artifacts: FileArtifactStore,
+) -> Ingestor:
     """The pipeline a hydration run fetches through, wired like `ingest`."""
-    client = _build_client(args)
     return Ingestor(
         kernel,
-        FileArtifactStore(
-            _artifacts_path(args),
-            compresslevel=resolve_profile(getattr(args, "profile", None)).artifact_compresslevel,
-        ),
+        artifacts,
         client=client,
         cache=cache,
         adapters=_adapters(client, cache),
         full_text_resolver=PmcFullTextResolver(
             client, allow_non_commercial=args.allow_non_commercial
         ),
+    )
+
+
+def _hydrate_pmc(
+    kernel: SqliteKernel,
+    args: argparse.Namespace,
+    client: HttpClient,
+    artifacts: FileArtifactStore,
+) -> Any:
+    """The bucket door: the importer `ingest-pmc` runs, for versioned rows."""
+    from lise.ingest.license import LicensePolicy
+    from lise.ingest.pmc_s3 import PmcOaImporter
+
+    return PmcOaImporter(
+        kernel,
+        artifacts,
+        client,
+        policy=LicensePolicy(allow_non_commercial=args.allow_non_commercial),
     )
 
 
@@ -826,18 +854,21 @@ def _run_hydration(args: argparse.Namespace, sidecar: Any) -> int:
     from lise.ingest.hydrate import hydrate
 
     cache = HttpCache(_cache_path(args))
+    client = _build_client(args)
     try:
         with SqliteKernel(args.db) as kernel:
+            artifacts = _hydrate_artifacts(args)
             request = _hydration_plan(args, kernel)
             report = hydrate(
                 request.candidates,
-                ingestor=_hydrate_ingestor(kernel, args, cache),
+                ingestor=_hydrate_ingestor(kernel, args, cache, client, artifacts),
                 session_id=args.session,
                 topic_id=args.topic,
                 policy=_hydrate_policy(args),
                 queue=sidecar,
                 run_id=args.run_id,
                 chunk=args.chunk,
+                pmc=_hydrate_pmc(kernel, args, client, artifacts),
             )
     finally:
         sidecar.close()
@@ -850,16 +881,19 @@ def _run_resume(args: argparse.Namespace, sidecar: Any) -> int:
     from lise.ingest.hydrate import resume_hydration
 
     cache = HttpCache(_cache_path(args))
+    client = _build_client(args)
     try:
         with SqliteKernel(args.db) as kernel:
+            artifacts = _hydrate_artifacts(args)
             report = resume_hydration(
                 sidecar,
                 args.resume,
-                ingestor=_hydrate_ingestor(kernel, args, cache),
+                ingestor=_hydrate_ingestor(kernel, args, cache, client, artifacts),
                 corpus=kernel.corpus(),
                 policy=_hydrate_policy(args),
                 chunk=args.chunk,
-                artifacts=FileArtifactStore(_artifacts_path(args)),
+                artifacts=artifacts,
+                pmc=_hydrate_pmc(kernel, args, client, artifacts),
             )
     finally:
         sidecar.close()
