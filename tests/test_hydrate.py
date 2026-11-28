@@ -189,6 +189,7 @@ class _FakeIngestor:
         self.requested: list[str] = []
         self.batches: list[list[str]] = []
         self.policies: list[IngestPolicy] = []
+        self.run_ids: list[str | None] = []
 
     def ingest(
         self,
@@ -201,6 +202,7 @@ class _FakeIngestor:
     ) -> IngestReport:
         self.requested.extend(identifiers)
         self.batches.append(list(identifiers))
+        self.run_ids.append(run_id)
         if policy is not None:
             self.policies.append(policy)
         return IngestReport(
@@ -1022,6 +1024,64 @@ def test_hydrate_maps_bucket_refusals_onto_pipeline_statuses() -> None:
         "not_found",
     ]
     assert report.counts()["skipped"] == 3
+
+
+def test_hydrate_keeps_a_bucket_error_retryable(tmp_path: Path) -> None:
+    """A lost artifact is local state, so a resume must pick the row up again."""
+    from lise.ingest.hydration_queue import HydrationQueue
+
+    planned = (
+        HydrationCandidate(
+            "W1", "A", 2024, pmcid="PMC1", pmc_version="PMC1.1", identifier="pmcid:PMC1"
+        ),
+    )
+    fake_pmc = _FakePmc(
+        {"PMC1.1": _pmc_item("PMC1.1", "error", paper_id="p-1", problem="store lost it")}
+    )
+    sidecar = HydrationQueue(tmp_path / "run.db")
+    try:
+        report = hydrate(
+            planned,
+            ingestor=_FakeIngestor(()),  # type: ignore[arg-type]
+            session_id="s1",
+            queue=sidecar,
+            run_id="r1",
+            pmc=fake_pmc,
+        )
+
+        assert report.counts() == {"planned": 1, "error": 1}
+        assert [item.openalex_id for item in sidecar.retryable("r1")] == ["W1"]
+        assert sidecar.items("r1")[0].last_error == "store lost it"
+    finally:
+        sidecar.close()
+
+
+def test_hydrate_keeps_the_hydration_run_out_of_the_api_manifest() -> None:
+    """Two doors, two manifests: the corpus run id must stay the pipeline's."""
+    planned = (
+        HydrationCandidate(
+            "W1", "A", 2024, pmcid="PMC1", pmc_version="PMC1.2", identifier="pmcid:PMC1"
+        ),
+        HydrationCandidate("W2", "B", 2024, doi="10.1/x", identifier="doi:10.1/x"),
+    )
+    fake_ingest = _FakeIngestor(
+        (IngestItem(source="openalex", key="doi:10.1/x", status="attached", paper_id="p-2"),)
+    )
+    fake_pmc = _FakePmc({"PMC1.2": _pmc_item("PMC1.2", "attached", paper_id="p-1")})
+
+    report = hydrate(
+        planned,
+        ingestor=fake_ingest,  # type: ignore[arg-type]
+        session_id="s1",
+        run_id="R",
+        pmc=fake_pmc,
+    )
+
+    # A run id is not a corpus manifest id: add_run keeps the first payload for
+    # an id, so passing the hydration id to the pipeline would freeze it.
+    assert fake_ingest.run_ids == [None]
+    assert fake_pmc.runs == ["R"]
+    assert report.run_id == "R"
 
 
 def test_hydrate_asks_once_for_two_rows_sharing_a_version() -> None:

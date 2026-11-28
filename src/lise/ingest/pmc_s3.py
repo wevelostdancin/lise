@@ -511,8 +511,10 @@ class PmcOaImporter:
         if isinstance(digest, str) and digest:
             if self._artifacts.has(digest):
                 return "known", "", False
+            # Not a refusal of this version: the paper has a body and the store
+            # lost it. A retry can heal that, so it must stay retryable.
             return (
-                "skipped_incomplete",
+                "error",
                 "the known paper declares an artifact that is missing from the store",
                 False,
             )

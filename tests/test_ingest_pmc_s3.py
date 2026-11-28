@@ -308,6 +308,42 @@ def test_import_batch_records_a_request_that_admission_refused(
     assert kernel.corpus().resolve_paper({"pmcid": "PMC1"}) is None
 
 
+def test_import_batch_reports_a_missing_artifact_as_an_error(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    """A declared body that vanished from the store is a failure, not a refusal.
+
+    A refusal is final because the object version is immutable; a lost artifact
+    is local state that can come back, so the caller must be able to retry.
+    """
+    from lise.models import Paper
+    from lise.service import attach_paper
+
+    full = FileArtifactStore(tmp_path / "artifacts")
+    attach_paper(
+        kernel,
+        Paper(title="Known", authors=("A",), year=2024, doi="10.1000/pmc1"),
+        session_id="s1",
+        artifact_store=full,
+        artifact_text="The body the quotes were checked against.",
+    )
+    body = FIXTURE.read_bytes()
+
+    def responder(request: Any) -> bytes:
+        return _metadata() if "/metadata/" in request.url else body
+
+    client, _ = _client(responder)
+    empty = FileArtifactStore(tmp_path / "empty")
+    _, items = PmcOaImporter(kernel, empty, client).import_batch(
+        ["PMC1.1"], session_id="s1", run_id="hyd-1"
+    )
+
+    assert [item.status for item in items] == ["error"]
+    assert "missing from the store" in items[0].problem
+    assert items[0].paper_id
+    assert items[0].full_text is False
+
+
 def test_import_batch_of_nothing_writes_no_manifest(kernel: SqliteKernel, tmp_path: Path) -> None:
     """An empty batch is not a run: nothing is asked and nothing is recorded."""
     client, calls = _client(lambda request: _metadata())

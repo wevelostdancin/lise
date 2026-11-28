@@ -146,6 +146,56 @@ def test_hydrating_the_same_row_again_asks_the_bucket_nothing(
     assert len(kernel.corpus().supplements_of(paper_id)) == 1
 
 
+def test_resume_heals_a_missing_artifact_when_the_store_returns(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    """A lost artifact is retryable; once it is back the row settles without work."""
+    from lise.ingest.hydrate import resume_hydration
+    from lise.ingest.hydration_queue import HydrationQueue
+    from lise.models import Paper
+    from lise.service import attach_paper
+
+    artifacts = FileArtifactStore(tmp_path / "artifacts")
+    attach_paper(
+        kernel,
+        Paper(title="A fixture article", authors=("A",), year=2024, doi="10.1000/pmc1"),
+        session_id="s1",
+        artifact_store=artifacts,
+        artifact_text="The body the quotes were checked against.",
+    )
+    planned = plan_hydration(Pool(_pool(tmp_path)), None, HydrationQuery())
+    sidecar = HydrationQueue(tmp_path / "run.db")
+    try:
+        sidecar.create_run("r1", session_id="s1", topic_id=None, candidates=planned)
+        gone = FileArtifactStore(tmp_path / "empty")
+        client, calls = _client(_responder)
+
+        first = resume_hydration(
+            sidecar,
+            "r1",
+            ingestor=Ingestor(kernel, gone, client=client),
+            corpus=kernel.corpus(),
+            artifacts=gone,
+            pmc=PmcOaImporter(kernel, gone, client),
+        )
+        assert first.counts()["error"] == 1
+        calls.clear()
+
+        second = resume_hydration(
+            sidecar,
+            "r1",
+            ingestor=Ingestor(kernel, artifacts, client=client),
+            corpus=kernel.corpus(),
+            artifacts=artifacts,
+            pmc=PmcOaImporter(kernel, artifacts, client),
+        )
+
+        assert second.counts()["known"] == 1
+        assert calls == []
+    finally:
+        sidecar.close()
+
+
 def test_cli_hydrate_uses_the_bucket_and_records_supplements(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -414,16 +414,18 @@ def hydrate(
         full_texts = 0
         if api:
             groups = _by_identifier(api)
+            # No run_id: the batch is its own corpus run, and a hydration run id
+            # is not a manifest id (add_run keeps the first payload for an id).
             report = ingestor.ingest(
                 list(groups),
                 session_id=session_id,
                 topic_id=topic_id,
                 policy=policy,
-                run_id=run or None,
             )
             rows.extend(_outcomes(report, groups))
             full_texts += report.full_texts
-            run = run or report.run_id
+            if not bucket:
+                run = report.run_id
         versions = _by_version(bucket)
         for batch in _chunks(list(versions), max(1, chunk)):
             assert pmc is not None  # the route exists only with its door
