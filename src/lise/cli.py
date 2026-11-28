@@ -35,6 +35,7 @@ from lise.ingest.sources.base import SourceAdapter
 from lise.kernel import SqliteKernel
 from lise.llm import DEFAULT_BASE_URL, LlmCache, LlmConfig, OpenAiCompatibleClient
 from lise.models import Lineage, ValidationError
+from lise.profiles import PROFILE_NAMES, resolve_profile
 from lise.resolve import contradiction_matrix
 from lise.score import load_golden, score_case
 from lise.service import citecheck, list_entities
@@ -410,14 +411,15 @@ def _artifacts_path(args: argparse.Namespace) -> Path:
     return Path(f"{args.db}.artifacts")
 
 
-def _build_client(args: argparse.Namespace) -> HttpClient:
+def _build_client(args: argparse.Namespace, *, max_bytes: int | None = None) -> HttpClient:
     """The HTTP client of a network command; tests replace this seam."""
     api_key = os.environ.get("LISE_NCBI_API_KEY", "")
-    return HttpClient(
-        policies=default_policies(api_key),
-        contact=args.mailto or os.environ.get("LISE_MAILTO", ""),
-        ncbi_api_key=api_key,
-    )
+    contact = args.mailto or os.environ.get("LISE_MAILTO", "")
+    policies = default_policies(api_key)
+    if max_bytes is None:
+        return HttpClient(policies=policies, contact=contact, ncbi_api_key=api_key)
+    # A bulk supplement fetch may be allowed files the default ceiling refuses.
+    return HttpClient(policies=policies, contact=contact, ncbi_api_key=api_key, max_bytes=max_bytes)
 
 
 def _llm_config(args: argparse.Namespace) -> LlmConfig:
@@ -817,6 +819,8 @@ def _hint_and_print(report: Any, args: argparse.Namespace) -> int:
 
 def _cmd_fetch_supplements(args: argparse.Namespace) -> int:
     """Download the bytes of supplements the corpus already discovered."""
+    import math
+
     from lise.ingest.license import LicensePolicy
     from lise.ingest.supplements import SupplementFetcher
     from lise.service import supplements_of
@@ -824,35 +828,49 @@ def _cmd_fetch_supplements(args: argparse.Namespace) -> int:
     if args.paper is None and not args.all:
         print("fetch-supplements: pass --paper ID or --all", file=sys.stderr)
         return 2
-    max_bytes = int(args.max_mb * 1024 * 1024)
-    if max_bytes < 1:
-        print("fetch-supplements: --max-mb must be positive", file=sys.stderr)
+    if args.limit < 1:
+        print("fetch-supplements: --limit must be at least 1", file=sys.stderr)
         return 2
-    cache = HttpCache(_cache_path(args))
+    try:
+        profile = resolve_profile(args.profile)
+    except ValueError as exc:
+        print(f"fetch-supplements: {exc}", file=sys.stderr)
+        return 2
+    if args.max_mb is not None:
+        if not math.isfinite(args.max_mb) or args.max_mb <= 0:
+            print("fetch-supplements: --max-mb must be a positive number", file=sys.stderr)
+            return 2
+        max_bytes = int(args.max_mb * 1024 * 1024)
+    else:
+        max_bytes = profile.max_supplement_bytes
+    workers = args.workers if args.workers is not None else profile.fetch_workers
     try:
         with SqliteKernel(args.db) as kernel:
             if args.paper is not None:
+                if kernel.corpus().get(args.paper) is None:
+                    print(f"fetch-supplements: unknown paper {args.paper}", file=sys.stderr)
+                    return 1
                 rows = [
                     row
                     for row in supplements_of(kernel, args.paper)
                     if row["status"] in ("discovered", "error")
-                ]
+                ][: args.limit]
             else:
                 rows = kernel.corpus().pending_supplements(limit=args.limit)
             fetcher = SupplementFetcher(
                 kernel,
                 FileArtifactStore(_artifacts_path(args)),
-                _build_client(args),
+                # The client honours the same ceiling as the fetcher, or it
+                # would refuse a file the caller explicitly allowed.
+                _build_client(args, max_bytes=max_bytes + 1024 * 1024),
                 policy=LicensePolicy(allow_non_commercial=args.allow_non_commercial),
                 max_bytes=max_bytes,
             )
             run_id = f"supp-{datetime.now(UTC).strftime('%Y%m%dT%H%M%S')}"
-            report = fetcher.fetch(rows, run_id=run_id, kinds=args.kind)
-    except (OSError, ValueError, IngestError) as exc:
+            report = fetcher.fetch(rows, run_id=run_id, kinds=args.kind, workers=max(1, workers))
+    except (OSError, ValueError, IngestError, sqlite3.Error) as exc:
         print(f"fetch-supplements: {exc}", file=sys.stderr)
         return 1
-    finally:
-        cache.close()
     counts = report.counts()
     if args.json:
         print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
@@ -894,8 +912,14 @@ def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
                 client,
                 policy=LicensePolicy(allow_non_commercial=args.allow_non_commercial),
             )
+            profile = resolve_profile(args.profile)
+            workers = args.workers if args.workers is not None else profile.fetch_workers
             report = importer.import_versions(
-                versions, session_id=args.session, run_id=args.run_id, limit=args.limit
+                versions,
+                session_id=args.session,
+                run_id=args.run_id,
+                limit=args.limit,
+                workers=max(1, workers),
             )
     except (OSError, ValueError, IngestError) as exc:
         print(f"ingest-pmc: {exc}", file=sys.stderr)
@@ -1184,6 +1208,8 @@ def build_parser() -> argparse.ArgumentParser:
     ingest_pmc.add_argument("--artifacts", type=Path)
     ingest_pmc.add_argument("--mailto", default="")
     ingest_pmc.add_argument("--allow-non-commercial", action="store_true")
+    ingest_pmc.add_argument("--workers", type=int, help="parallel fetches (profile default)")
+    ingest_pmc.add_argument("--profile", choices=PROFILE_NAMES, help="machine budget")
     ingest_pmc.add_argument("--json", action="store_true")
 
     pool_init = commands.add_parser("pool-init", help="create an empty pool catalogue")
@@ -1265,7 +1291,11 @@ def build_parser() -> argparse.ArgumentParser:
     fetch_supplements.add_argument("--paper", help="only this paper's supplements")
     fetch_supplements.add_argument("--all", action="store_true", help="every pending supplement")
     fetch_supplements.add_argument("--limit", type=int, default=100)
-    fetch_supplements.add_argument("--max-mb", type=float, default=50.0, dest="max_mb")
+    fetch_supplements.add_argument("--max-mb", type=float, dest="max_mb")
+    fetch_supplements.add_argument(
+        "--workers", type=int, help="parallel downloads (profile default)"
+    )
+    fetch_supplements.add_argument("--profile", choices=PROFILE_NAMES, help="machine budget")
     fetch_supplements.add_argument(
         "--kind", action="append", help="only these extensions, e.g. --kind xlsx"
     )

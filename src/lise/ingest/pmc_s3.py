@@ -14,6 +14,7 @@ import csv
 import gzip
 import re
 from collections.abc import Iterable, Iterator, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -24,7 +25,7 @@ from lise.artifacts import ArtifactStore
 from lise.ingest.errors import IngestError
 from lise.ingest.http import HttpClient
 from lise.ingest.license import LicensePolicy
-from lise.ingest.pipeline import FullTextParser, parse_jats_full_text
+from lise.ingest.pipeline import FullTextParser, ParsedFullText, parse_jats_full_text
 from lise.ingest.supplements import supplement_entries
 from lise.ingest.xml import parse_xml
 from lise.kernel import LiseStore
@@ -38,6 +39,7 @@ __all__ = [
     "PmcImportItem",
     "PmcImportReport",
     "PmcOaImporter",
+    "PreparedVersion",
     "list_article_prefixes",
     "read_inventory",
 ]
@@ -125,6 +127,23 @@ def _year(meta: Mapping[str, Any], published_at: str) -> int:
 
 
 @dataclass(frozen=True)
+class PreparedVersion:
+    """One version fetched and parsed but not yet written.
+
+    It holds everything the writing half needs, so the network half can run in
+    a pool without touching the corpus.
+    """
+
+    version: str
+    status: str = "prepared"
+    meta: Mapping[str, Any] = field(default_factory=dict)
+    parsed: ParsedFullText | None = None
+    license_code: str = ""
+    allowed_use: str = "unknown"
+    problem: str = ""
+
+
+@dataclass(frozen=True)
 class PmcImportItem:
     """What happened to one article version."""
 
@@ -198,8 +217,9 @@ class PmcOaImporter:
         run_id: str,
         moment: datetime,
     ) -> PmcImportItem:
+        prepared = self._prepare_safely(version)
         try:
-            return self._import(version, session_id=session_id, run_id=run_id, moment=moment)
+            return self._admit(prepared, session_id=session_id, run_id=run_id, moment=moment)
         except ValidationError as exc:
             # A record the corpus refuses (no authors, no year) is incomplete,
             # not a transport failure: the run reports it apart from errors.
@@ -207,16 +227,70 @@ class PmcOaImporter:
         except (IngestError, ValueError, OSError) as exc:
             return PmcImportItem(version=version, status="error", problem=str(exc))
 
-    def _import(
-        self, version: str, *, session_id: str, run_id: str, moment: datetime
-    ) -> PmcImportItem:
+    def _prepare_safely(self, version: str) -> PreparedVersion:
+        """Prepare one version, turning any failure into a reportable state."""
+        try:
+            return self._prepare(version)
+        except ValidationError as exc:
+            return PreparedVersion(version, status="skipped_incomplete", problem=str(exc))
+        except (IngestError, ValueError, OSError) as exc:
+            return PreparedVersion(version, status="error", problem=str(exc))
+
+    def _prepare(self, version: str) -> PreparedVersion:
+        """Fetch and parse one version without touching the corpus.
+
+        This is the half that waits on the network, so it is the half a bulk run
+        may do in parallel: it writes nothing and has no shared mutable state
+        except the HTTP cache, which is lock-guarded.
+        """
         meta = self._metadata(version)
         if meta.get("is_retracted") is True:
-            return PmcImportItem(version=version, status="skipped_retracted")
+            return PreparedVersion(version, meta=meta, status="skipped_retracted")
         license_code = str(meta.get("license_code") or "")
         allowed_use, rejection = self._policy.decide(license_code)
         if rejection is not None:
-            return PmcImportItem(version=version, status="skipped_license", problem=rejection)
+            return PreparedVersion(version, meta=meta, status="skipped_license", problem=rejection)
+        xml_url = meta.get("xml_url")
+        if not isinstance(xml_url, str) or not xml_url:
+            return PreparedVersion(version, meta=meta, status="error", problem="no xml_url")
+        response = self._client.get(_https(xml_url))
+        parsed = self._parser(response.body)
+        if len(parsed.text) < MIN_ARTICLE_CHARS:
+            return PreparedVersion(
+                version,
+                meta=meta,
+                status="skipped_incomplete",
+                problem=f"body has only {len(parsed.text)} characters",
+            )
+        return PreparedVersion(
+            version,
+            meta=meta,
+            status="prepared",
+            parsed=parsed,
+            license_code=license_code,
+            allowed_use=allowed_use,
+        )
+
+    def _admit(
+        self,
+        prepared: PreparedVersion,
+        *,
+        session_id: str,
+        run_id: str,
+        moment: datetime,
+    ) -> PmcImportItem:
+        """Write one prepared version into the corpus: the only writer's half."""
+        if prepared.status != "prepared" or prepared.parsed is None:
+            return PmcImportItem(
+                version=prepared.version,
+                status=prepared.status,
+                problem=prepared.problem,
+            )
+        meta = prepared.meta
+        version = prepared.version
+        license_code = prepared.license_code
+        allowed_use = prepared.allowed_use
+        parsed = prepared.parsed
         pmcid = str(meta.get("pmcid") or version.split(".")[0])
         existing = self._store.corpus().resolve_paper({"pmcid": pmcid})
         if existing is not None:
@@ -224,17 +298,6 @@ class PmcOaImporter:
             # supplements were recorded still learns what it ships.
             self._discover_supplements(str(existing), meta, license_code, session_id, run_id)
             return PmcImportItem(version=version, status="known", paper_id=str(existing))
-        xml_url = meta.get("xml_url")
-        if not isinstance(xml_url, str) or not xml_url:
-            return PmcImportItem(version=version, status="error", problem="no xml_url")
-        response = self._client.get(_https(xml_url))
-        parsed = self._parser(response.body)
-        if len(parsed.text) < MIN_ARTICLE_CHARS:
-            return PmcImportItem(
-                version=version,
-                status="skipped_incomplete",
-                problem=f"body has only {len(parsed.text)} characters",
-            )
         year = _year(meta, parsed.published_at)
         pmid = meta.get("pmid")
         paper = Paper(
@@ -300,16 +363,39 @@ class PmcOaImporter:
         session_id: str,
         run_id: str | None = None,
         limit: int | None = None,
+        workers: int = 1,
     ) -> PmcImportReport:
+        """Import versions, fetching in parallel and writing in one thread.
+
+        The corpus has one writer by design; the network is what a bulk run
+        waits on, so preparing (metadata, body, parse) runs in a pool while
+        admitting stays sequential and ordered like the input.
+        """
         moment = datetime.now(UTC)
         run = run_id or "pmc-" + moment.strftime("%Y%m%dT%H%M%S")
-        items: list[PmcImportItem] = []
+        chosen: list[str] = []
         for index, version in enumerate(versions):
             if limit is not None and index >= limit:
                 break
-            items.append(
-                self.import_version(version, session_id=session_id, run_id=run, moment=moment)
-            )
+            chosen.append(version)
+        prepared: list[PreparedVersion]
+        if workers > 1 and len(chosen) > 1:
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                prepared = list(pool.map(self._prepare_safely, chosen))
+        else:
+            prepared = [self._prepare_safely(version) for version in chosen]
+        items: list[PmcImportItem] = []
+        for one in prepared:
+            try:
+                items.append(self._admit(one, session_id=session_id, run_id=run, moment=moment))
+            except ValidationError as exc:
+                items.append(
+                    PmcImportItem(
+                        version=one.version, status="skipped_incomplete", problem=str(exc)
+                    )
+                )
+            except (IngestError, ValueError, OSError) as exc:
+                items.append(PmcImportItem(version=one.version, status="error", problem=str(exc)))
         return PmcImportReport(
             run_id=run,
             requested=len(items),

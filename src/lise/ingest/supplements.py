@@ -12,6 +12,7 @@ licence is not open.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import PurePosixPath
@@ -157,54 +158,100 @@ class SupplementFetcher:
         *,
         run_id: str,
         kinds: Sequence[str] | None = None,
+        workers: int = 1,
     ) -> SupplementReport:
-        """Fetch the bytes of each row, reporting per file instead of failing."""
-        items: list[SupplementItem] = []
+        """Fetch the bytes of each row, reporting per file instead of failing.
+
+        The licence gate is decided before any request, downloads run in a pool
+        (waiting on the network is what a bulk fetch actually does), and the
+        corpus is written by this one thread afterwards.
+        """
+        wanted = {_suffix(kind) for kind in kinds} if kinds else None
+        plans: list[tuple[Mapping[str, Any], str, str]] = []
         for row in rows:
             filename = str(row["filename"])
-            paper_id = str(row["paper_id"])
-            if kinds and _suffix(filename) not in {_suffix(kind) for kind in kinds}:
+            if wanted is not None and _suffix(filename) not in wanted:
                 continue
-            items.append(self._fetch_one(row, paper_id=paper_id, filename=filename, run_id=run_id))
+            plans.append((row, str(row["paper_id"]), filename))
+        gates = [self._gate(row) for row, _, _ in plans]
+        downloads = [
+            (paper_id, filename, s3_https(str(row.get("source_url") or "")))
+            for (row, paper_id, filename), gate in zip(plans, gates, strict=True)
+            if gate is None
+        ]
+        blobs: dict[tuple[str, str], bytes | str] = {}
+        if downloads:
+            if workers > 1 and len(downloads) > 1:
+                with ThreadPoolExecutor(max_workers=workers) as pool:
+                    outcomes = list(pool.map(self._download, downloads))
+            else:
+                outcomes = [self._download(one) for one in downloads]
+            for (paper_id, filename, _), outcome in zip(downloads, outcomes, strict=True):
+                blobs[(paper_id, filename)] = outcome
+        items: list[SupplementItem] = []
+        for (_row, paper_id, filename), gate in zip(plans, gates, strict=True):
+            if gate is not None:
+                items.append(self._skip(paper_id, filename, gate))
+                continue
+            items.append(
+                self._record(paper_id, filename, blobs[(paper_id, filename)], run_id=run_id)
+            )
         return SupplementReport(run_id=run_id, items=tuple(items))
 
-    def _fetch_one(
-        self,
-        row: Mapping[str, Any],
-        *,
-        paper_id: str,
-        filename: str,
-        run_id: str,
-    ) -> SupplementItem:
-        """Fetch one supplement and record what happened to it."""
-        corpus = self._store.corpus()
+    def _gate(self, row: Mapping[str, Any]) -> str | None:
+        """Why this supplement may not be fetched, or None when it may."""
         allowed_use = str(row.get("allowed_use") or "unknown")
         if allowed_use == "non_commercial" and not self._policy.allow_non_commercial:
-            problem = "non-commercial supplement is disabled; pass allow_non_commercial"
-            corpus.mark_supplement(paper_id, filename, status="skipped_license", problem=problem)
-            return SupplementItem(paper_id, filename, "skipped_license", problem=problem)
+            return "non-commercial supplement is disabled; pass allow_non_commercial"
         if allowed_use not in ("open", "non_commercial"):
             # An unknown licence is not open: the bytes stay where they are.
-            problem = f"supplement licence {row.get('license') or 'unknown'!r} is not open"
-            corpus.mark_supplement(paper_id, filename, status="skipped_license", problem=problem)
-            return SupplementItem(paper_id, filename, "skipped_license", problem=problem)
-        url = str(row.get("source_url") or "")
+            return f"supplement licence {row.get('license') or 'unknown'!r} is not open"
+        return None
+
+    def _skip(self, paper_id: str, filename: str, problem: str) -> SupplementItem:
+        """Record a licence refusal without a request."""
+        self._store.corpus().mark_supplement(
+            paper_id, filename, status="skipped_license", problem=problem
+        )
+        return SupplementItem(paper_id, filename, "skipped_license", problem=problem)
+
+    def _download(self, plan: tuple[str, str, str]) -> bytes | str:
+        """Download one file; a failure becomes a message, not an exception."""
+        _, _, url = plan
         try:
-            response = self._client.get(s3_https(url))
+            return self._client.get(url).body
         except (IngestError, OSError, ValueError) as exc:
-            problem = f"{type(exc).__name__}: {exc}"
+            return f"{type(exc).__name__}: {exc}"
+
+    def _record(
+        self,
+        paper_id: str,
+        filename: str,
+        outcome: bytes | str,
+        *,
+        run_id: str,
+    ) -> SupplementItem:
+        """Store the bytes or record why they are not here."""
+        corpus = self._store.corpus()
+        if not isinstance(outcome, bytes):
+            corpus.mark_supplement(
+                paper_id, filename, status="error", problem=outcome, run_id=run_id
+            )
+            return SupplementItem(paper_id, filename, "error", problem=outcome)
+        if not outcome:
+            # A zero-byte file is a failed transfer, not a supplement.
+            problem = "supplement body is empty"
             corpus.mark_supplement(
                 paper_id, filename, status="error", problem=problem, run_id=run_id
             )
             return SupplementItem(paper_id, filename, "error", problem=problem)
-        data = response.body
-        if len(data) > self._max_bytes:
-            problem = f"supplement is {len(data)} bytes, over the {self._max_bytes} limit"
+        if len(outcome) > self._max_bytes:
+            problem = f"supplement is {len(outcome)} bytes, over the {self._max_bytes} limit"
             corpus.mark_supplement(
                 paper_id, filename, status="error", problem=problem, run_id=run_id
             )
             return SupplementItem(paper_id, filename, "error", problem=problem)
-        reference = self._artifacts.put_bytes(data)
+        reference = self._artifacts.put_bytes(outcome)
         moment = datetime.now(UTC).isoformat()
         corpus.mark_supplement(
             paper_id,
@@ -226,7 +273,11 @@ class SupplementFetcher:
 
 def _suffix(name: str) -> str:
     """The lowercase extension of a file name or of a caller's kind filter."""
-    return PurePosixPath(name).suffix.lower() if "." in name else f".{name.lower()}"
+    cleaned = name.strip().lower()
+    if cleaned.startswith("."):
+        return cleaned
+    suffix = PurePosixPath(cleaned).suffix.lower()
+    return suffix or f".{cleaned}"
 
 
 def allowed_use_of(license_text: str) -> str:

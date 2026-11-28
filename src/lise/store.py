@@ -236,6 +236,8 @@ class CorpusStore(Protocol):
 
     def supplements_of(self, paper_id: str) -> list[dict[str, Any]]: ...
 
+    def drop_discovered_supplements(self, paper_id: str, *, keep: Sequence[str]) -> int: ...
+
     def pending_supplements(self, *, limit: int = 100) -> list[dict[str, Any]]: ...
 
     def mark_supplement(
@@ -413,7 +415,11 @@ class SqliteCorpusStore:
         license: str = "",
         allowed_use: str = "unknown",
     ) -> None:
-        """Record a promised supplement without fetching it."""
+        """Record a promised supplement without fetching it.
+
+        A repeated discovery keeps what was already fetched, unless the URL
+        changed: a new URL may be a new file, and the old bytes stop being proof.
+        """
         with self._store.write_transaction() as conn:
             conn.execute(
                 "INSERT INTO paper_supplements"
@@ -423,7 +429,15 @@ class SqliteCorpusStore:
                 "   source_url = excluded.source_url,"
                 "   media_type = excluded.media_type,"
                 "   license = excluded.license,"
-                "   allowed_use = excluded.allowed_use",
+                "   allowed_use = excluded.allowed_use,"
+                "   status = CASE WHEN paper_supplements.source_url = excluded.source_url"
+                "     THEN paper_supplements.status ELSE 'discovered' END,"
+                "   artifact_sha256 = CASE WHEN paper_supplements.source_url ="
+                "     excluded.source_url THEN paper_supplements.artifact_sha256 ELSE NULL END,"
+                "   bytes = CASE WHEN paper_supplements.source_url = excluded.source_url"
+                "     THEN paper_supplements.bytes ELSE NULL END,"
+                "   retrieved_at = CASE WHEN paper_supplements.source_url ="
+                "     excluded.source_url THEN paper_supplements.retrieved_at ELSE NULL END",
                 (paper_id, filename, source_url, media_type, license, allowed_use),
             )
 
@@ -437,6 +451,23 @@ class SqliteCorpusStore:
                 (paper_id,),
             ).fetchall()
         return [dict(row) for row in rows]
+
+    def drop_discovered_supplements(self, paper_id: str, *, keep: Sequence[str]) -> int:
+        """Forget promises the source no longer makes; fetched bytes stay.
+
+        A file that vanished from the metadata was never really available, so a
+        row that never got its bytes is noise. A fetched row keeps its artifact:
+        the bytes are here even if the source stopped listing them.
+        """
+        with self._store.write_transaction() as conn:
+            marks = ", ".join("?" for _ in keep)
+            where = f" AND filename NOT IN ({marks})" if keep else ""
+            cursor = conn.execute(
+                "DELETE FROM paper_supplements WHERE paper_id = ? AND status = 'discovered'"
+                + where,
+                (paper_id, *keep),
+            )
+            return int(cursor.rowcount)
 
     def pending_supplements(self, *, limit: int = 100) -> list[dict[str, Any]]:
         """Supplements whose bytes were never fetched, oldest paper first."""
@@ -465,8 +496,12 @@ class SqliteCorpusStore:
         """Record the outcome of one supplement fetch."""
         with self._store.write_transaction() as conn:
             conn.execute(
-                "UPDATE paper_supplements SET status = ?, artifact_sha256 = ?,"
-                " bytes = ?, retrieved_at = ?, run_id = ?, problem = ?"
+                # A failure must not erase what an earlier success recorded.
+                "UPDATE paper_supplements SET status = ?,"
+                " artifact_sha256 = COALESCE(?, artifact_sha256),"
+                " bytes = COALESCE(?, bytes),"
+                " retrieved_at = COALESCE(?, retrieved_at),"
+                " run_id = COALESCE(?, run_id), problem = ?"
                 " WHERE paper_id = ? AND filename = ?",
                 (
                     status,

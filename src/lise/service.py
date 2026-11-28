@@ -319,25 +319,37 @@ def discover_supplements(
     Discovery is metadata work: the source already named the files, so the corpus
     can say what exists and under which licence without pulling a single byte.
     """
+    # Imported here: lise.ingest imports this module, so a top-level import of
+    # the licence classifier would close the cycle.
+    from lise.ingest.license import classify_license
+
     corpus = _corpus(store)
     if corpus.get(paper_id) is None:
         raise ValidationError(f"unknown paper {paper_id!r}")
     recorded = 0
+    seen: set[str] = set()
     with store.write_transaction():
         for entry in entries:
             filename = str(entry.get("filename") or "")
             source_url = str(entry.get("source_url") or "")
             if not filename or not source_url:
                 continue
+            license_text = str(entry.get("license") or "")
+            seen.add(filename)
             corpus.add_supplement(
                 paper_id,
                 filename=filename,
                 source_url=source_url,
                 media_type=str(entry.get("media_type") or ""),
-                license=str(entry.get("license") or ""),
-                allowed_use=str(entry.get("allowed_use") or "unknown"),
+                license=license_text,
+                # The licence decides what may be fetched, never the caller's
+                # label: a spoofed allowed_use must not open a closed file.
+                allowed_use=classify_license(license_text),
             )
             recorded += 1
+        # A file the source no longer lists stops being a promise; bytes that
+        # were never fetched go with it.
+        corpus.drop_discovered_supplements(paper_id, keep=sorted(seen))
         store.add_audit(
             "agent",
             "discover_supplements",

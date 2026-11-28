@@ -25,16 +25,16 @@ _OPEN = re.compile(
 
 
 def _normalise(text: str) -> str:
-    return " ".join(text.strip().lower().split())
+    return " ".join((text or "").strip().lower().split())
 
 
-def classify_license(text: str) -> str:
+def classify_license(text: str | None) -> str:
     """Map a license statement to one of open, non_commercial or unknown.
 
     The licence is matched as a token, not as a substring: "science" must not
     look like a non-commercial licence because it contains the letters nc.
     """
-    normalised = _normalise(text)
+    normalised = _normalise(text or "")
     if not normalised:
         return "unknown"
     if _NON_COMMERCIAL.search(normalised):
@@ -50,7 +50,7 @@ class LicensePolicy:
 
     allow_non_commercial: bool = False
 
-    def decide(self, license_text: str) -> tuple[str, str | None]:
+    def decide(self, license_text: str | None) -> tuple[str, str | None]:
         """Return (allowed_use, rejection_reason); reason is None when admitted."""
         allowed_use = classify_license(license_text)
         if allowed_use == "non_commercial" and not self.allow_non_commercial:

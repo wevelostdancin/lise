@@ -256,10 +256,14 @@ class ArtifactRef:
     chars: int
     bytes: int
 
+MAX_TEXT_CHARS = 64 * 1024 * 1024
+
 class ArtifactStore(Protocol):
     def put(self, text: str) -> ArtifactRef: ...
     def get(self, sha256: str) -> str: ...
     def has(self, sha256: str) -> bool: ...
+    def put_bytes(self, data: bytes) -> ArtifactRef: ...
+    def get_bytes(self, sha256: str) -> bytes: ...
 
 def normalize_text(text: str) -> str: ...
 def sha256_of(text: str) -> str: ...
@@ -269,14 +273,18 @@ class InMemoryArtifactStore:
     def put(self, text: str) -> ArtifactRef: ...
     def get(self, sha256: str) -> str: ...  # LookupError when absent
     def has(self, sha256: str) -> bool: ...
+    def put_bytes(self, data: bytes) -> ArtifactRef: ...
+    def get_bytes(self, sha256: str) -> bytes: ...
 
 class FileArtifactStore:
-    def __init__(self, root: str | Path) -> None: ...
+    def __init__(self, root: str | Path, *, compresslevel: int = 6) -> None: ...
     @property
     def root(self) -> Path: ...
     def put(self, text: str) -> ArtifactRef: ...
     def get(self, sha256: str) -> str: ...  # LookupError when absent
     def has(self, sha256: str) -> bool: ...
+    def put_bytes(self, data: bytes) -> ArtifactRef: ...
+    def get_bytes(self, sha256: str) -> bytes: ...  # LookupError when absent or swapped
 ```
 
 Правила артефактов:
@@ -296,7 +304,28 @@ class FileArtifactStore:
   с запрошенным digest, иначе стор врёт или повреждён, и это отказ (в
   `attach_claim`) или проблема (в `citecheck`);
 - `FileArtifactStore` читает с `O_NOFOLLOW`: symlink на месте digest не
-  становится способом отдать другой файл под валидным digest.
+  становится способом отдать другой файл под валидным digest; каталог-шард
+  (первые два символа) проверяется отдельно — symlink на него открывал бы чужой
+  каталог;
+- текст лежит сжатым (`<digest>.txt.gz`, gzip с `mtime=0` и пустым FNAME —
+  байты воспроизводимы), но digest и все проверки считаются от несжатого
+  текста: сжатие — деталь хранения, а не адресации. На реальных статьях это
+  78.7% экономии (523 КБ → 111 КБ на четырёх текстах) при ~0.9 мс на сжатие и
+  ~1.0 мс на распаковку одного артефакта; несжатый `<digest>.txt` старого стора
+  читается по-прежнему, битый .gz — `LookupError`, а не пустой текст;
+- текстовые и бинарные полезные нагрузки делят digest, но не форму хранения:
+  `put` пишет и проверяет только текстовые файлы, `put_bytes` — только `.bin`.
+  Иначе одинаковые байты, положенные однажды как файл, делали текст
+  «присутствующим», а `get` отдавал `LookupError`: статья получала висящий
+  `artifact_uri`, и цитаты переставали проверяться;
+- `get_bytes` сверяет digest прочитанного: для бинарной нагрузки ниже нет
+  проверяющего слоя, и подмена `.bin` иначе прошла бы молча. Текст проверяет
+  сервис (там различаются `digest_mismatch` и `artifact_missing`), поэтому
+  `get` намеренно отдаёт текст как есть;
+- распаковка ограничена `MAX_TEXT_CHARS` (64 Ми символов): gzip-бомба не должна
+  решать, сколько памяти потратить; превышение — `LookupError`;
+- `compresslevel` обязан быть целым 0–9; временный файл удаляется и при ошибке
+  записи, а не только при проигранной гонке.
 
 ## lise.kernel
 
@@ -1267,6 +1296,43 @@ def topic_corpus(corpus: CorpusStore, store, topic_id: str) -> list[CorpusEntity
 `FACT_TOPIC`. Корпус топика — объединение корпусов его сессий и сущностей топика.
 `list_topics` получает счётчики одним запросом стора.
 
+## lise.profiles
+
+```python
+DEFAULT_PROFILE = "laptop"
+PROFILE_NAMES = ("laptop", "desktop", "server")
+@dataclass(frozen=True)
+class Profile:
+    name: str
+    fetch_workers: int
+    max_supplement_bytes: int
+    artifact_compresslevel: int
+PROFILES: dict[str, Profile]
+def resolve_profile(name: str | None = None) -> Profile: ...
+```
+
+Профиль — это бюджет машины, а не флаг отдельной команды: на ноутбуке с
+несколькими гигабайтами свободного места и на сервере с зеркалом корпуса
+различается не только число потоков, и копировать серверную командную строку на
+ноутбук не должно быть опасно.
+
+| профиль | параллельных запросов | максимальный supplementary | gzip |
+|---|---|---|---|
+| `laptop` (по умолчанию) | 4 | 50 МБ | 6 |
+| `desktop` | 8 | 200 МБ | 6 |
+| `server` | 16 | 1 ГБ | 6 |
+
+Профиль выбирается `--profile` или `LISE_PROFILE`; явный флаг важнее
+окружения. Неизвестное имя — `ValueError`, а не тихий откат к ноутбуку:
+молчаливое ограничение на сервере делает долгий прогон непонятно медленным, а
+молчаливые серверные лимиты на ноутбуке забивают диск.
+
+Параллелизм — только сетевой: подготовка версии (метаданные, тело, разбор JATS)
+идёт в пуле, а запись в корпус остаётся в одном потоке и в порядке входа. Так
+опубликованный порядок отчёта не зависит от числа потоков, а SQLite не получает
+второго писателя. Замер на 10 статьях PMC OA: 1 поток — 13.3–15.3 с (1.3–1.5 с
+на статью), 4 потока — 4.3–4.6 с (0.43–0.46 с), те же 10 статей и те же статусы.
+
 ## lise.pool
 
 Локальный каталог научных работ поверх SQLite: `works`, `journals`, `fulltext`,
@@ -1423,11 +1489,15 @@ stderr, чтобы `--json` оставался машиночитаемым. `--
 `--no-retraction-check`, `--json` — как у `ingest`. Код возврата 1, если хотя бы
 один item — `error`. `pool-query` принимает `--work-topic` как синоним `--topic`.
 `fetch-supplements --db DB (--paper ID | --all) [--limit N] [--max-mb N]
-[--kind EXT] [--cache PATH] [--artifacts DIR] [--mailto M]
-[--allow-non-commercial] [--json]` качает байты уже обнаруженных
-supplementary: ровно один из `--paper`/`--all` (иначе код 2), `--kind` можно
-повторять (`--kind xlsx --kind pdf`), `--max-mb` по умолчанию 50. Код 1 —
-если хотя бы один файл получил статус `error`; отказ по лицензии — не ошибка.
+[--kind EXT] [--workers N] [--profile P] [--cache PATH] [--artifacts DIR]
+[--mailto M] [--allow-non-commercial] [--json]` качает байты уже
+обнаруженных supplementary: ровно один из `--paper`/`--all` (иначе код 2),
+`--kind` можно повторять (`--kind xlsx --kind pdf`, точка в расширении
+необязательна), `--max-mb` по умолчанию — лимит профиля, `--limit` меньше
+единицы и нечисловой `--max-mb` — код 2, неизвестная статья в `--paper` — код 1.
+Код 1 — если хотя бы один файл получил статус `error`; отказ по лицензии — не
+ошибка. Клиент поднимает собственный потолок тела до `--max-mb` + 1 МиБ, иначе
+запрошенный пользователем файл отвергался бы транспортом раньше лицензии.
 
 `refresh` принимает `--session`, `--max-age-days`, `--limit`, `--cache`,
 `--artifacts`, `--mailto`, `--json`.
@@ -1788,8 +1858,14 @@ CC BY-NC — только с `allow_non_commercial`), запись без авт
 
 CLI: `lise ingest-pmc --db DB --session SID (--inventory PATH | --limit N)`,
 плюс `--prefix`, `--run-id`, `--artifacts`, `--mailto`,
-`--allow-non-commercial`, `--json`. Без `--inventory` и без `--limit` команда
-отказывает (код 2): неограниченный листинг всего бакета — не прогон.
+`--allow-non-commercial`, `--workers`/`--profile` (по умолчанию — профиль),
+`--json`. Без `--inventory` и без `--limit` команда отказывает (код 2):
+неограниченный листинг всего бакета — не прогон.
+
+Подготовка версии (`_prepare`: метаданные, тело, разбор JATS) не пишет в
+корпус и потому может идти в пуле (`workers`), а `_admit` — единственный
+писатель и идёт последовательно в порядке входа. Порядок и статусы отчёта от
+числа потоков не зависят.
 ### lise.ingest.retraction
 
 ```python
@@ -1879,6 +1955,9 @@ def parse_jats_full_text(raw: bytes) -> ParsedFullText
   оставляет metadata-запись и пишет `problem`, а не теряет статью;
 - один сбойный item не отменяет остальные; каждый item получает статус
   `attached`, `enriched`, `known`, `skipped`, `not_found` или `error`;
+- обнаружение supplementary идёт от метаданных (`media_urls`), а не от
+  отдельного запроса, и лицензия для него берётся из лицензии статьи; загрузка
+  байтов — отдельная команда, статус и digest пишутся в `paper_supplements`;
 - каждый запуск пишет run-манифест и freshness-артефакт: все попытки фетча
   инжеста по каждому источнику (включая фолбэк-промахи), digest ответов, digest
   полных текстов и локальные попадания; проверка отзыва пишет свой

@@ -393,9 +393,10 @@ def test_fetch_supplements_downloads_and_reports(
         calls.append(request.url)
         return RawResponse(200, {"content-type": "application/pdf"}, b"%PDF-1.4", request.url)
 
-    def client(args: Any) -> HttpClient:
+    def client(args: Any, max_bytes: int | None = None) -> HttpClient:
         policies = [replace(policy, min_interval=0.0) for policy in DEFAULT_POLICIES]
-        return HttpClient(policies=policies, transport=transport, now=lambda: NOW)
+        extra = {"max_bytes": max_bytes} if max_bytes is not None else {}
+        return HttpClient(policies=policies, transport=transport, now=lambda: NOW, **extra)
 
     monkeypatch.setattr("lise.cli._build_client", client)
     with SqliteKernel(db) as kernel:

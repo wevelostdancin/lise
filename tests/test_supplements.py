@@ -336,3 +336,73 @@ def test_fetcher_filters_by_kind(kernel: SqliteKernel, tmp_path: Path) -> None:
     assert report.counts() == {"requested": 1, "fetched": 1}
     assert len(calls) == 1
     assert calls[0].endswith("b.xlsx")
+
+
+def test_parallel_fetch_gives_the_same_report(kernel: SqliteKernel, tmp_path: Path) -> None:
+    """The number of downloads in flight does not change what is recorded."""
+    paper_id = _paper(kernel)
+    rows = [
+        {
+            "filename": f"f{index}.pdf",
+            "source_url": f"s3://pmc-oa-opendata/PMC1.1/f{index}.pdf",
+            "media_type": "application/pdf",
+            "license": "CC BY",
+            "allowed_use": "open",
+        }
+        for index in range(4)
+    ]
+    discover_supplements(kernel, paper_id, rows, session_id="s1")
+    client, _ = _client(b"pdf-bytes")
+
+    report = SupplementFetcher(kernel, FileArtifactStore(tmp_path / "a"), client).fetch(
+        kernel.corpus().pending_supplements(), run_id="r1", workers=4
+    )
+
+    assert report.counts() == {"requested": 4, "fetched": 4}
+    assert [item.filename for item in report.items] == [f"f{index}.pdf" for index in range(4)]
+    assert all(row["status"] == "fetched" for row in supplements_of(kernel, paper_id))
+
+
+def test_discovery_derives_allowed_use_and_ignores_the_caller(tmp_path: Path) -> None:
+    """A caller cannot declare a closed file open."""
+    with SqliteKernel(tmp_path / "cli.db") as kernel:
+        paper_id = _paper(kernel)
+
+        discover_supplements(
+            kernel,
+            paper_id,
+            [
+                {
+                    "filename": "x.pdf",
+                    "source_url": "https://example.org/x.pdf",
+                    "license": "TDM",
+                    "allowed_use": "open",
+                }
+            ],
+            session_id="s1",
+        )
+
+        assert supplements_of(kernel, paper_id)[0]["allowed_use"] == "unknown"
+
+
+def test_rediscovery_drops_a_file_the_source_no_longer_lists(kernel: SqliteKernel) -> None:
+    """A promise that vanished from the metadata stops being a row."""
+    paper_id = _paper(kernel)
+    discover_supplements(
+        kernel,
+        paper_id,
+        [
+            {"filename": "a.pdf", "source_url": "https://e.org/a.pdf", "license": "CC BY"},
+            {"filename": "b.pdf", "source_url": "https://e.org/b.pdf", "license": "CC BY"},
+        ],
+        session_id="s1",
+    )
+
+    discover_supplements(
+        kernel,
+        paper_id,
+        [{"filename": "a.pdf", "source_url": "https://e.org/a.pdf", "license": "CC BY"}],
+        session_id="s1",
+    )
+
+    assert [row["filename"] for row in supplements_of(kernel, paper_id)] == ["a.pdf"]

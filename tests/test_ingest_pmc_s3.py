@@ -244,3 +244,33 @@ def test_reimport_of_a_known_article_still_discovers_supplements(
     )
 
     assert [row["filename"] for row in kernel.corpus().supplements_of(paper_id)] == ["s1.pdf"]
+
+
+def test_parallel_import_gives_the_same_report_as_sequential(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    """Order and outcomes do not depend on how many fetches run at once."""
+    body = FIXTURE.read_bytes()
+
+    def responder(request: Any) -> bytes:
+        if "/metadata/" in request.url:
+            version = request.url.rsplit("/", 1)[-1].split(".")[0]
+            return _metadata(pmcid=version)
+        return body
+
+    versions = ["PMC77401.1", "PMC77402.1", "PMC77403.1", "PMC77404.1"]
+    sequential_client, _ = _client(responder)
+    parallel_client, _ = _client(responder)
+
+    with SqliteKernel(tmp_path / "sequential.db") as first:
+        sequential = PmcOaImporter(
+            first, FileArtifactStore(tmp_path / "a1"), sequential_client
+        ).import_versions(versions, session_id="s1", workers=1)
+    with SqliteKernel(tmp_path / "parallel.db") as second:
+        parallel = PmcOaImporter(
+            second, FileArtifactStore(tmp_path / "a2"), parallel_client
+        ).import_versions(versions, session_id="s1", workers=4)
+
+    assert [item.version for item in parallel.items] == [item.version for item in sequential.items]
+    assert [item.status for item in parallel.items] == [item.status for item in sequential.items]
+    assert parallel.attached == sequential.attached == 4

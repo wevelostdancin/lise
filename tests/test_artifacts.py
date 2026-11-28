@@ -158,3 +158,65 @@ def test_memory_store_keeps_binary_payloads(tmp_path: Path) -> None:
     assert store.get_bytes(reference.sha256) == b"\x00\x01\x02"
     with pytest.raises(LookupError, match="binary artifact"):
         store.get_bytes("f" * 64)
+
+
+def test_the_same_digest_can_be_stored_as_text_and_as_bytes(tmp_path: Path) -> None:
+    """One digest, two forms: storing the bytes must not hide the text."""
+    store = FileArtifactStore(tmp_path)
+    payload = "text that is also bytes"
+    raw = payload.encode("utf-8")
+
+    as_bytes = store.put_bytes(raw)
+    as_text = store.put(payload)
+
+    assert as_bytes.sha256 == as_text.sha256
+    assert store.get(as_bytes.sha256) == payload
+    assert store.get_bytes(as_bytes.sha256) == raw
+    assert (tmp_path / as_bytes.sha256[:2] / f"{as_bytes.sha256}.bin").exists()
+    assert (tmp_path / as_bytes.sha256[:2] / f"{as_bytes.sha256}.txt.gz").exists()
+
+
+def test_the_compressed_bytes_are_reproducible(tmp_path: Path) -> None:
+    """Two stores produce identical gzip bytes for the same text."""
+    payload = "A long enough text to compress. " * 200
+
+    first = FileArtifactStore(tmp_path / "a").put(payload)
+    second = FileArtifactStore(tmp_path / "b").put(payload)
+
+    one = (tmp_path / "a" / first.sha256[:2] / f"{first.sha256}.txt.gz").read_bytes()
+    two = (tmp_path / "b" / second.sha256[:2] / f"{second.sha256}.txt.gz").read_bytes()
+    assert one == two
+    assert first.sha256 == second.sha256
+
+
+def test_get_bytes_detects_a_swapped_binary(tmp_path: Path) -> None:
+    """A binary payload that does not hash to its digest is refused by the store."""
+    store = FileArtifactStore(tmp_path)
+    reference = store.put_bytes(b"the real payload")
+    path = tmp_path / reference.sha256[:2] / f"{reference.sha256}.bin"
+    path.write_bytes(b"a different payload")
+
+    with pytest.raises(LookupError, match="does not hash"):
+        store.get_bytes(reference.sha256)
+
+
+def test_compresslevel_must_be_an_integer(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="integer"):
+        FileArtifactStore(tmp_path, compresslevel=2.5)  # type: ignore[arg-type]
+
+
+def test_a_symlinked_shard_is_refused(tmp_path: Path) -> None:
+    """A shard directory replaced by a symlink must not serve another file."""
+    root = tmp_path / "store"
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    payload = "secret text"
+    digest = sha256_of(payload)
+    (outside / f"{digest}.txt").write_text(payload, encoding="utf-8")
+    root.mkdir()
+    (root / digest[:2]).symlink_to(outside, target_is_directory=True)
+
+    store = FileArtifactStore(root)
+
+    with pytest.raises(LookupError, match="symlink"):
+        store.get(digest)
