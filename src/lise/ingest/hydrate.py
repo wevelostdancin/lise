@@ -14,11 +14,15 @@ decides *what to request*; the outcome of the request decides what enters.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
+from uuid import uuid4
 
-from lise.ingest.pipeline import Ingestor, IngestPolicy
+from lise.artifacts import ArtifactStore
+from lise.ingest.hydration_queue import RETRYABLE, HydrationQueue
+from lise.ingest.pipeline import Ingestor, IngestPolicy, IngestReport
+from lise.ingest.records import parse_source_id
 from lise.models import normalize_identifier
 from lise.pool import Pool
 from lise.store import CorpusStore
@@ -30,6 +34,7 @@ __all__ = [
     "HydrationReport",
     "hydrate",
     "plan_hydration",
+    "resume_hydration",
 ]
 
 #: The candidate still has to be requested; every other status is final.
@@ -194,6 +199,19 @@ def plan_hydration(
     return tuple(candidates)
 
 
+def _outcomes(report: IngestReport) -> list[tuple[str, str, str | None, str, str]]:
+    """The rows the sidecar records for one ingest batch."""
+    return [
+        (item.key, item.status, item.paper_id, item.problem, report.run_id) for item in report.items
+    ]
+
+
+def _chunks(items: Sequence[Any], size: int) -> Iterator[Sequence[Any]]:
+    """Split a plan into batches small enough to record as one transaction."""
+    for start in range(0, len(items), size):
+        yield items[start : start + size]
+
+
 def hydrate(
     planned: Sequence[HydrationCandidate],
     *,
@@ -201,35 +219,157 @@ def hydrate(
     session_id: str,
     topic_id: str | None = None,
     policy: IngestPolicy | None = None,
+    queue: HydrationQueue | None = None,
+    run_id: str | None = None,
+    chunk: int = 50,
 ) -> HydrationReport:
     """Request the pending candidates through the ingest pipeline.
 
     The pipeline returns one outcome per identifier; the candidate keeps that
     outcome verbatim, so a licence refusal, a retraction and a missing body stay
     distinguishable in the report instead of collapsing into "failed".
+
+    With a sidecar the plan is written down before the first request and the
+    outcomes are flushed per batch, so a killed process resumes at the batch it
+    was in rather than at the start of the run.
     """
     pending = [candidate for candidate in planned if candidate.status == PENDING]
-    if not pending:
-        return HydrationReport(run_id="", candidates=tuple(planned))
-    report = ingestor.ingest(
-        [candidate.identifier for candidate in pending],
-        session_id=session_id,
-        topic_id=topic_id,
-        policy=policy,
+    if queue is None:
+        if not pending:
+            return HydrationReport(run_id="", candidates=tuple(planned))
+        report = ingestor.ingest(
+            [candidate.identifier for candidate in pending],
+            session_id=session_id,
+            topic_id=topic_id,
+            policy=policy,
+        )
+        outcomes = {item.key: item for item in report.items}
+        resolved: list[HydrationCandidate] = []
+        for candidate in planned:
+            if candidate.status != PENDING:
+                resolved.append(candidate)
+                continue
+            outcome = outcomes.get(candidate.identifier)
+            if outcome is None:
+                resolved.append(replace(candidate, status="error", paper_id=None))
+                continue
+            resolved.append(replace(candidate, status=outcome.status, paper_id=outcome.paper_id))
+        return HydrationReport(
+            run_id=report.run_id,
+            candidates=tuple(resolved),
+            full_texts=report.full_texts,
+        )
+
+    run = run_id or uuid4().hex
+    queue.create_run(run, session_id=session_id, topic_id=topic_id, candidates=planned)
+    todo = [item.identifier for item in queue.retryable(run)]
+    full_texts = 0
+    for batch in _chunks(todo, max(1, chunk)):
+        # Each batch is its own corpus run: the manifest records what that
+        # request set actually asked for, not the size of the whole plan.
+        report = ingestor.ingest(
+            list(batch),
+            session_id=session_id,
+            topic_id=topic_id,
+            policy=policy,
+        )
+        queue.record_many(run, _outcomes(report))
+        full_texts += report.full_texts
+    return _report(queue, run, full_texts)
+
+
+def _report(queue: HydrationQueue, run_id: str, full_texts: int = 0) -> HydrationReport:
+    """Rebuild a report from what the sidecar recorded for a run."""
+    candidates = tuple(
+        HydrationCandidate(
+            openalex_id=item.openalex_id,
+            title=item.title,
+            year=item.year,
+            quartile=item.quartile,
+            status=item.status,
+            identifier=item.identifier,
+            paper_id=item.paper_id,
+        )
+        for item in queue.items(run_id)
     )
-    outcomes = {item.key: item for item in report.items}
-    resolved: list[HydrationCandidate] = []
-    for candidate in planned:
-        if candidate.status != PENDING:
-            resolved.append(candidate)
+    return HydrationReport(run_id=run_id, candidates=candidates, full_texts=full_texts)
+
+
+def _in_corpus(corpus: CorpusStore, identifier: str) -> str | None:
+    """The paper id the corpus already holds for this identifier, or None."""
+    try:
+        sid = parse_source_id(identifier)
+    except ValueError:
+        return None
+    return corpus.resolve_paper({sid.scheme: sid.value})
+
+
+def _has_text(corpus: CorpusStore, paper_id: str, artifacts: ArtifactStore | None = None) -> bool:
+    """Whether the stored paper carries the text its quotes are checked against.
+
+    A declared digest is not proof: when the caller hands the artifact store, the
+    bytes are checked too, because a digest pointing at a missing file leaves the
+    quotes unverifiable while the corpus looks complete.
+    """
+    entity = corpus.get(paper_id)
+    if entity is None:
+        return False
+    digest = entity.payload.get("artifact_sha256")
+    if not isinstance(digest, str) or not digest:
+        return False
+    return artifacts is None or artifacts.has(digest)
+
+
+def resume_hydration(
+    queue: HydrationQueue,
+    run_id: str,
+    *,
+    ingestor: Ingestor,
+    corpus: CorpusStore,
+    policy: IngestPolicy | None = None,
+    chunk: int = 50,
+    artifacts: ArtifactStore | None = None,
+) -> HydrationReport:
+    """Continue a run: ask the corpus first, then request only what is missing.
+
+    A crash between attaching a paper and recording its outcome leaves the sidecar
+    claiming work that is already done, so the corpus is consulted before every
+    retry. A paper that is present but has no text is still worth another request:
+    attaching it again fills the artifact the first attempt failed to store.
+    """
+    header = queue.get_run(run_id)
+    if header is None:
+        raise ValueError(f"unknown hydration run {run_id!r}")
+    chosen = policy or IngestPolicy()
+    retry: list[str] = []
+    settled: list[tuple[str, str, str | None, str, str]] = []
+    for item in queue.items(run_id):
+        if item.status not in (*RETRYABLE, "known", "attached"):
             continue
-        outcome = outcomes.get(candidate.identifier)
-        if outcome is None:
-            resolved.append(replace(candidate, status="error", paper_id=None))
+        paper_id = _in_corpus(corpus, item.identifier)
+        if paper_id is None:
+            retry.append(item.identifier)
             continue
-        resolved.append(replace(candidate, status=outcome.status, paper_id=outcome.paper_id))
-    return HydrationReport(
-        run_id=report.run_id,
-        candidates=tuple(resolved),
-        full_texts=report.full_texts,
-    )
+        if _has_text(corpus, paper_id, artifacts) or not chosen.full_text:
+            status = "attached" if item.status == "attached" else "known"
+            settled.append((item.identifier, status, paper_id, "", item.corpus_run_id))
+            continue
+        # Present without text: request again with enrichment allowed.
+        retry.append(item.identifier)
+    queue.record_many(run_id, settled)
+    # Enrichment is what makes a second attempt useful for a paper whose first
+    # attach stored no text; without it the pipeline answers "known" and does
+    # nothing, forever.
+    enriching = replace(chosen, enrich_known=True)
+    full_texts = 0
+    for batch in _chunks(retry, max(1, chunk)):
+        report = ingestor.ingest(
+            list(batch),
+            session_id=str(header["session_id"]),
+            topic_id=header["topic_id"],
+            run_id=run_id,
+            policy=enriching,
+        )
+        queue.record_many(run_id, _outcomes(report))
+        full_texts += report.full_texts
+    return _report(queue, run_id, full_texts)

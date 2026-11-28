@@ -1346,7 +1346,7 @@ local:), `--session`, `--topic`, `--source`, `--cache`, `--artifacts`,
 `--mailto`, `--no-full-text`, `--no-retraction-check`,
 `--allow-non-commercial`, `--enrich-known`, `--json`; код возврата 1, если хотя
 бы один item — `error`. Пути по умолчанию: кэш `<db>.http-cache.db`, артефакты
-`<db>.artifacts/`.
+`<db>.artifacts/`, закладка прогона гидратации `<db>.hydrate.db`.
 
 `ingest --file PATH --id local:SLUG --title T --author A [--author A2] --year Y
 [--license L] [--published-at D]` импортирует локальный UTF-8 текст без сети:
@@ -1359,8 +1359,13 @@ local:), `--session`, `--topic`, `--source`, `--cache`, `--artifacts`,
 (тема OpenAlex, подстрока `works.topic`), повторяемый `--quartile`, `--year-from`,
 `--year-to`, трёхзначные `--has-full-text`/`--license-open`, `--limit`,
 `--offset`; `--topic` — исследовательская нить корпуса, к которой привязываются
-статьи, как у `ingest`. `--dry-run` печатает план и не ходит в сеть;
-отсутствующий `--db` при `--dry-run` не создаётся. `--cache`, `--artifacts`,
+статьи, как у `ingest`. `--run-id` задаёт id, под которым прогон пишется в
+закладку `<db>.hydrate.db` (`--queue` переопределяет путь), `--chunk` — размер
+батча кандидатов на одну запись. `--resume RUN_ID` продолжает записанный
+прогон: `--pool` и `--session` тогда не нужны, повторяются только `pending` и
+`error`, а статья, уже лежащая в корпусе, закрывается без запроса. `--dry-run`
+печатает план и не ходит в сеть; отсутствующий `--db` при `--dry-run` не
+создаётся, и закладка тоже. `--cache`, `--artifacts`,
 `--mailto`, `--allow-non-commercial`, `--no-full-text`,
 `--no-retraction-check`, `--json` — как у `ingest`. Код возврата 1, если хотя бы
 один item — `error`. `pool-query` принимает `--work-topic` как синоним `--topic`.
@@ -1858,8 +1863,13 @@ class HydrationReport: run_id, candidates, full_texts=0
 def plan_hydration(pool: Pool, corpus: CorpusStore | None,
                    query: HydrationQuery) -> tuple[HydrationCandidate, ...]: ...
 def hydrate(planned, *, ingestor: Ingestor, session_id: str,
-            topic_id: str | None = None, policy: IngestPolicy | None = None)
-    -> HydrationReport: ...
+            topic_id: str | None = None, policy: IngestPolicy | None = None,
+            queue: HydrationQueue | None = None, run_id: str | None = None,
+            chunk: int = 50) -> HydrationReport: ...
+def resume_hydration(queue: HydrationQueue, run_id: str, *, ingestor: Ingestor,
+                     corpus: CorpusStore, policy: IngestPolicy | None = None,
+                     chunk: int = 50,
+                     artifacts: ArtifactStore | None = None) -> HydrationReport: ...
 ```
 
 Правила:
@@ -1881,6 +1891,59 @@ def hydrate(planned, *, ingestor: Ingestor, session_id: str,
   пустой `pending` — это не пустой run;
 - `corpus=None` допустим: так планируют dry-run по корпусу, которого ещё нет,
   не создавая базу.
+### lise.ingest.hydration_queue
+
+```python
+QUEUE_SCHEMA_VERSION = 1
+RETRYABLE = ("pending", "error")
+def queue_path(db_path: Path) -> Path: ...  # <db>.hydrate.db
+class QueuedItem: identifier, status, openalex_id="", title="", year=0,
+                  quartile=None, paper_id=None, attempts=0, last_error="",
+                  corpus_run_id=""
+class HydrationQueue:
+    def __init__(self, path: Path) -> None: ...
+    def create_run(self, run_id, *, session_id, topic_id, candidates) -> None: ...
+    def get_run(self, run_id) -> dict[str, Any] | None: ...
+    def items(self, run_id) -> list[QueuedItem]: ...
+    def retryable(self, run_id) -> list[QueuedItem]: ...
+    def record_many(self, run_id, outcomes) -> None: ...
+    def counts(self, run_id) -> dict[str, int]: ...
+    def close(self) -> None: ...
+```
+
+Закладка одного прогона гидратации. Живёт **рядом** с корпусом
+(`<db>.hydrate.db`), а не в каталоге: пересборка среза каталога не должна
+стирать историю прогона, и один срез можно гидрировать в несколько корпусов.
+Своя схема (`QUEUE_SCHEMA_VERSION`, WAL, `synchronous=NORMAL`,
+`busy_timeout=5000`, `wal_autocheckpoint=65536`) не трогает `SCHEMA_VERSION`
+корпуса.
+
+Правила:
+
+- закладка — не источник истины: перед повтором корпус спрашивается снова,
+  потому что крэш между `attach_paper` и записью статуса оставляет закладку
+  позади правды;
+- план пишется до первого запроса, исходы — батчем на каждый `chunk`
+  кандидатов, одной транзакцией; убитый процесс теряет батч, а не прогон;
+- id прогона гидратации и id run-манифеста корпуса — разные: каждая пачка
+  идёт в `Ingestor` без `run_id` и создаёт свой манифест (он честно говорит
+  `requested = размер пачки`), а закладка хранит этот `corpus_run_id` рядом со
+  статусом; переиспользовать один манифест на весь прогон нельзя — `add_run`
+  игнорирует повтор id, а манифест неизменяем;
+- повтор подхватывает только `pending`/`error`; статья, найденная в корпусе
+  **с** `artifact_sha256`, закрывается статусом `attached`/`known` без
+  запроса; если передан `ArtifactStore`, наличие digest'а проверяется и по
+  файлу — объявленный, но пропавший артефакт делает цитаты непроверяемыми, и
+  такая статья повторяется;
+- статья без текста запрашивается снова с `enrich_known=True` (иначе пайплайн
+  отвечает `known` и текст не появится никогда);
+- писатель в корпус один: `hydrate` не запускают параллельно с другим пишущим
+  процессом в тот же корпус (`BEGIN IMMEDIATE` держит write-lock, второй
+  писатель ждёт `busy_timeout` и падает), и сеть никогда не вызывается внутри
+  транзакции;
+- при `policy.full_text=False` статья без текста не повторяется: текста и не
+  просили;
+- `resume_hydration` неизвестного `run_id` — `ValueError`, а не пустой прогон.
 ## Правила провенанса (не ослабляются)
 
 1. Claim без `paper_id`, `locator` и `quote_offsets` — отказ.

@@ -13,7 +13,13 @@ import pytest
 from lise.artifacts import FileArtifactStore
 from lise.cli import main
 from lise.ingest.http import HostPolicy, HttpClient, RawResponse
-from lise.ingest.hydrate import HydrationCandidate, HydrationQuery, hydrate, plan_hydration
+from lise.ingest.hydrate import (
+    HydrationCandidate,
+    HydrationQuery,
+    hydrate,
+    plan_hydration,
+    resume_hydration,
+)
 from lise.ingest.pipeline import IngestItem, Ingestor, IngestPolicy, IngestReport
 from lise.ingest.records import SourceId, SourceRecord
 from lise.ingest.sources.base import SourceAdapter
@@ -152,6 +158,8 @@ class _FakeIngestor:
     def __init__(self, items: tuple[IngestItem, ...]) -> None:
         self.items = items
         self.requested: list[str] = []
+        self.batches: list[list[str]] = []
+        self.policies: list[IngestPolicy] = []
 
     def ingest(
         self,
@@ -159,9 +167,13 @@ class _FakeIngestor:
         *,
         session_id: str,
         topic_id: str | None = None,
+        run_id: str | None = None,
         policy: IngestPolicy | None = None,
     ) -> IngestReport:
         self.requested.extend(identifiers)
+        self.batches.append(list(identifiers))
+        if policy is not None:
+            self.policies.append(policy)
         return IngestReport(
             run_id="run-1",
             requested=len(identifiers),
@@ -339,3 +351,184 @@ def test_cli_hydrate_dry_run_marks_a_known_paper(
     assert code == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["counts"] == {"planned": 1, "known": 1}
+
+
+def test_queue_records_a_run_and_only_retries_open_items(tmp_path: Path) -> None:
+    """The sidecar keeps the plan, the outcomes and what a retry would pick up."""
+    from lise.ingest.hydration_queue import HydrationQueue
+
+    sidecar = HydrationQueue(tmp_path / "run.db")
+    try:
+        planned = (
+            HydrationCandidate("W1", "A", 2024, identifier="pmcid:PMC1"),
+            HydrationCandidate("W2", "B", 2024, identifier="pmcid:PMC2"),
+            HydrationCandidate("W3", "C", 2024, status="skipped_retracted"),
+        )
+        sidecar.create_run("r1", session_id="s1", topic_id=None, candidates=planned)
+        sidecar.record_many(
+            "r1",
+            [
+                ("pmcid:PMC1", "attached", "p-1", "", "run-a"),
+                ("pmcid:PMC2", "error", None, "timeout", "run-a"),
+            ],
+        )
+
+        assert [item.identifier for item in sidecar.retryable("r1")] == ["pmcid:PMC2"]
+        assert sidecar.counts("r1") == {
+            "planned": 3,
+            "attached": 1,
+            "error": 1,
+            "skipped_retracted": 1,
+        }
+        assert sidecar.get_run("r1")["session_id"] == "s1"
+        assert sidecar.get_run("nope") is None
+    finally:
+        sidecar.close()
+
+
+def test_hydrate_with_a_queue_does_not_request_settled_items_again(tmp_path: Path) -> None:
+    """A second run over the same id continues instead of refetching everything."""
+    from lise.ingest.hydration_queue import HydrationQueue
+
+    planned = (
+        HydrationCandidate("W1", "A", 2024, identifier="pmcid:PMC1"),
+        HydrationCandidate("W2", "B", 2024, identifier="pmcid:PMC2"),
+    )
+    sidecar = HydrationQueue(tmp_path / "run.db")
+    try:
+        first = _FakeIngestor(
+            (
+                IngestItem(source="europepmc", key="pmcid:PMC1", status="attached", paper_id="p-1"),
+                IngestItem(source="europepmc", key="pmcid:PMC2", status="error", problem="boom"),
+            )
+        )
+        hydrate(
+            planned,
+            ingestor=first,  # type: ignore[arg-type]
+            session_id="s1",
+            queue=sidecar,
+            run_id="r1",
+        )
+        assert first.requested == ["pmcid:PMC1", "pmcid:PMC2"]
+
+        second = _FakeIngestor(
+            (IngestItem(source="europepmc", key="pmcid:PMC2", status="attached", paper_id="p-2"),)
+        )
+        report = hydrate(
+            planned,
+            ingestor=second,  # type: ignore[arg-type]
+            session_id="s1",
+            queue=sidecar,
+            run_id="r1",
+        )
+
+        assert second.requested == ["pmcid:PMC2"]
+        assert report.counts() == {"planned": 2, "attached": 2}
+        assert report.run_id == "r1"
+    finally:
+        sidecar.close()
+
+
+def test_hydrate_flushes_the_queue_per_chunk(tmp_path: Path) -> None:
+    """A killed process loses one batch, not the whole run."""
+    from lise.ingest.hydration_queue import HydrationQueue
+
+    planned = tuple(
+        HydrationCandidate(f"W{i}", "A", 2024, identifier=f"pmcid:PMC{i}") for i in range(5)
+    )
+    sidecar = HydrationQueue(tmp_path / "run.db")
+    try:
+        fake = _FakeIngestor(())
+        hydrate(
+            planned,
+            ingestor=fake,  # type: ignore[arg-type]
+            session_id="s1",
+            queue=sidecar,
+            run_id="r1",
+            chunk=2,
+        )
+        # Three batches of at most two: 2, 2, 1.
+        assert [len(batch) for batch in fake.batches] == [2, 2, 1]
+        assert sidecar.counts("r1")["planned"] == 5
+    finally:
+        sidecar.close()
+
+
+def test_resume_settles_work_the_corpus_already_holds(kernel: SqliteKernel, tmp_path: Path) -> None:
+    """A crash after attaching but before recording is repaired by the corpus."""
+    from lise.ingest.hydration_queue import HydrationQueue
+
+    artifacts = FileArtifactStore(tmp_path / "artifacts")
+    attach_paper(
+        kernel,
+        Paper(title="Already", authors=("A",), year=2024, pmcid="PMC1"),
+        session_id="s1",
+        artifact_store=artifacts,
+        artifact_text="The full text of a paper that was already hydrated.",
+    )
+    planned = (HydrationCandidate("W1", "Already", 2024, pmcid="PMC1", identifier="pmcid:PMC1"),)
+    sidecar = HydrationQueue(tmp_path / "run.db")
+    try:
+        sidecar.create_run("r1", session_id="s1", topic_id=None, candidates=planned)
+        fake = _FakeIngestor(())
+
+        report = resume_hydration(
+            sidecar,
+            "r1",
+            ingestor=fake,  # type: ignore[arg-type]
+            corpus=kernel.corpus(),
+        )
+
+        assert fake.requested == []
+        assert report.counts() == {"planned": 1, "known": 1}
+    finally:
+        sidecar.close()
+
+
+def test_resume_retries_a_paper_that_has_no_text(kernel: SqliteKernel, tmp_path: Path) -> None:
+    """A paper without an artifact is asked for again, with enrichment allowed."""
+    from lise.ingest.hydration_queue import HydrationQueue
+
+    attach_paper(
+        kernel,
+        Paper(title="Bare", authors=("A",), year=2024, pmcid="PMC2"),
+        session_id="s1",
+    )
+    planned = (HydrationCandidate("W2", "Bare", 2024, pmcid="PMC2", identifier="pmcid:PMC2"),)
+    sidecar = HydrationQueue(tmp_path / "run.db")
+    try:
+        sidecar.create_run("r1", session_id="s1", topic_id=None, candidates=planned)
+        sidecar.record_many("r1", [("pmcid:PMC2", "known", "p-2", "", "run-a")])
+        fake = _FakeIngestor(
+            (IngestItem(source="europepmc", key="pmcid:PMC2", status="attached", paper_id="p-2"),)
+        )
+
+        report = resume_hydration(
+            sidecar,
+            "r1",
+            ingestor=fake,  # type: ignore[arg-type]
+            corpus=kernel.corpus(),
+        )
+
+        assert fake.requested == ["pmcid:PMC2"]
+        assert fake.policies[-1].enrich_known is True
+        assert report.counts() == {"planned": 1, "attached": 1}
+    finally:
+        sidecar.close()
+
+
+def test_resume_of_an_unknown_run_is_refused(kernel: SqliteKernel, tmp_path: Path) -> None:
+    """Resuming a run the sidecar never recorded is an error, not an empty run."""
+    from lise.ingest.hydration_queue import HydrationQueue
+
+    sidecar = HydrationQueue(tmp_path / "run.db")
+    try:
+        with pytest.raises(ValueError, match="unknown hydration run"):
+            resume_hydration(
+                sidecar,
+                "missing",
+                ingestor=_FakeIngestor(()),  # type: ignore[arg-type]
+                corpus=kernel.corpus(),
+            )
+    finally:
+        sidecar.close()
