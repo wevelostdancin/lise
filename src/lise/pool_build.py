@@ -14,6 +14,7 @@ import sqlite3
 from collections import defaultdict
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -206,6 +207,35 @@ def _nested_name(value: Any) -> str | None:
     """The display name of a nested vocabulary entry, or None."""
     name = _name(value)
     return name or None
+
+
+def _moment(text: str) -> datetime | None:
+    """Parse an ISO timestamp as a naive UTC moment, or None if it is not one."""
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is not None:
+        return parsed.astimezone(UTC).replace(tzinfo=None)
+    return parsed
+
+
+def _compare_updates(incoming: str, stored: str) -> int:
+    """Order a source row against the stored one: -1 older, 0 same, 1 newer.
+
+    An empty timestamp carries no signal, so the stored row wins. ISO strings
+    compared as text disagree when the same instant is spelled differently
+    ("Z" against "+00:00"), so timestamps are compared as moments; anything
+    that is not a timestamp falls back to text.
+    """
+    if not incoming:
+        return 0
+    if not stored:
+        return 1
+    left, right = _moment(incoming), _moment(stored)
+    if left is not None and right is not None:
+        return (left > right) - (left < right)
+    return (incoming > stored) - (incoming < stored)
 
 
 def _work_values(row: Mapping[str, Any]) -> tuple[Any, ...] | None:
@@ -498,8 +528,11 @@ def import_openalex_lines(
     """Stream JSONL lines (a file or stdin) without buffering them all."""
 
     def rows() -> Iterator[dict[str, Any]]:
-        for index, line in enumerate(lines):
-            if limit is not None and index >= limit:
+        # `limit` counts works, not lines: a malformed line produces no work and
+        # must not consume the budget, exactly as in the file path.
+        kept = 0
+        for line in lines:
+            if limit is not None and kept >= limit:
                 return
             text = line.strip()
             if not text:
@@ -511,6 +544,7 @@ def import_openalex_lines(
             if isinstance(work, Mapping):
                 row = openalex_row(work)
                 if row is not None:
+                    kept += 1
                     yield row
 
     return import_works(pool_path, rows())
@@ -575,7 +609,25 @@ def sync_pmc_inventory(
             nonlocal added, updated, unchanged, stale
             if not pending:
                 return
-            pmcids = list(dict.fromkeys(pmcid for pmcid, _ in pending))
+            # One PMCID, one decision: the inventory should list an article
+            # once, but a repeated key inside a batch must not count twice or
+            # let the older of the two versions win.
+            newest: dict[str, str] = {}
+            for pmcid, version in pending:
+                previous = newest.get(pmcid)
+                if previous is None:
+                    newest[pmcid] = version
+                    continue
+                if (_version_rank(version) or (-1, -1)) > (_version_rank(previous) or (-1, -1)):
+                    # The version dropped by the batch is stale next to the one
+                    # kept, so the counters still add up to `seen`.
+                    stale += 1
+                    newest[pmcid] = version
+                elif version == previous:
+                    unchanged += 1
+                else:
+                    stale += 1
+            pmcids = list(newest)
             connection.executemany(
                 "INSERT OR IGNORE INTO seen_pmc(pmcid) VALUES (?)",
                 [(pmcid,) for pmcid in pmcids],
@@ -589,7 +641,7 @@ def sync_pmc_inventory(
                 )
             }
             writes: list[tuple[str, str]] = []
-            for pmcid, version in pending:
+            for pmcid, version in newest.items():
                 current = known.get(pmcid)
                 if current is None:
                     added += 1
@@ -686,19 +738,20 @@ def sync_works(
     An OpenAlex snapshot is a full dump; the catalogue already holds most of it,
     so re-upserting every row pays for writes that change nothing. A row with an
     `updated_at` not newer than the stored one is skipped; when either side has
-    no timestamp the question cannot be answered, and the stored row wins.
+    no timestamp the question cannot be answered, and the stored row wins. A
+    work repeated inside one batch keeps its newest row, so a stale duplicate
+    cannot roll the catalogue back behind a row the same batch already saw.
     """
     seen = added = updated = unchanged = stale = 0
     changed: list[str] = []
     with sqlite3.connect(pool_path) as connection:
-        pending: list[tuple[Any, ...]] = []
-        rows: list[Mapping[str, Any]] = []
+        pending: dict[str, tuple[tuple[Any, ...], Mapping[str, Any]]] = {}
 
         def flush() -> None:
             nonlocal added, updated, unchanged, stale
             if not pending:
                 return
-            ids = [str(values[0]) for values in pending]
+            ids = list(pending)
             marks = ", ".join("?" for _ in ids)
             stored = {
                 str(row[0]): str(row[1] or "")
@@ -710,24 +763,18 @@ def sync_works(
             write: list[tuple[Any, ...]] = []
             links: list[tuple[str, str, float | None]] = []
             rewritten: list[str] = []
-            for values, row in zip(pending, rows, strict=True):
-                openalex_id = str(values[0])
-                incoming = str(values[-1] or "")
+            for openalex_id, (values, row) in pending.items():
                 current = stored.get(openalex_id)
-                if current is not None:
-                    if incoming and current:
-                        if incoming < current:
-                            stale += 1
-                            continue
-                        if incoming == current:
-                            unchanged += 1
-                            continue
-                    elif current:
-                        unchanged += 1
-                        continue
                 if current is None:
                     added += 1
                 else:
+                    order = _compare_updates(str(values[-1] or ""), current)
+                    if order < 0:
+                        stale += 1
+                        continue
+                    if order == 0:
+                        unchanged += 1
+                        continue
                     updated += 1
                 write.append(values)
                 if "work_topics" in row:
@@ -739,15 +786,26 @@ def sync_works(
                 changed.extend(str(values[0]) for values in write)
             connection.commit()
             pending.clear()
-            rows.clear()
 
         for row in works:
             values = _work_values(row)
             if values is None:
                 continue
             seen += 1
-            pending.append(values)
-            rows.append(row)
+            openalex_id = str(values[0])
+            previous = pending.get(openalex_id)
+            if previous is not None:
+                order = _compare_updates(str(values[-1] or ""), str(previous[0][-1] or ""))
+                if order < 0:
+                    stale += 1
+                    continue
+                if order == 0:
+                    unchanged += 1
+                    continue
+                # The row this one replaces is the older duplicate; counting it
+                # keeps added/updated/unchanged/stale summing to `seen`.
+                stale += 1
+            pending[openalex_id] = (values, row)
             if len(pending) >= batch:
                 flush()
         flush()
@@ -783,8 +841,10 @@ def sync_openalex_lines(
     """Sync the catalogue from JSONL lines (a file or stdin) without buffering."""
 
     def rows() -> Iterator[dict[str, Any]]:
-        for index, line in enumerate(lines):
-            if limit is not None and index >= limit:
+        # Same budget as sync_openalex: works, not raw lines.
+        kept = 0
+        for line in lines:
+            if limit is not None and kept >= limit:
                 return
             text = line.strip()
             if not text:
@@ -796,6 +856,7 @@ def sync_openalex_lines(
             if isinstance(work, Mapping):
                 projected = openalex_row(work)
                 if projected is not None:
+                    kept += 1
                     yield projected
 
     return sync_works(pool_path, rows())

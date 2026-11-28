@@ -213,6 +213,7 @@ def test_sync_works_writes_only_rows_that_are_new_or_newer(tmp_path: Path) -> No
             _work(title="Newer", updated_at="2025-01-01T00:00:00"),
             _work(openalex_id="W2", title="New work", updated_at="2024-06-01T00:00:00"),
         ],
+        batch=1,
     )
 
     assert (report.seen, report.added, report.updated, report.unchanged, report.stale) == (
@@ -363,3 +364,80 @@ def test_cli_pool_sync_reports_a_missing_inventory(
 
     assert code == 1
     assert "pool-sync:" in capsys.readouterr().err
+
+
+def test_a_duplicate_pmcid_in_one_batch_keeps_the_newest_version(tmp_path: Path) -> None:
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+
+    first = sync_pmc_inventory(_inventory(tmp_path / "a.csv.gz", ["PMC1.1", "PMC1.2"]), pool_path)
+    assert (first.added, first.updated, first.stale) == (1, 0, 1)
+    assert _fulltext(pool_path)["PMC1"]["pmc_version"] == "PMC1.2"
+
+    # The reversed order must not roll the row back to the older version.
+    second = sync_pmc_inventory(_inventory(tmp_path / "b.csv.gz", ["PMC1.2", "PMC1.1"]), pool_path)
+    assert (second.added, second.updated, second.unchanged, second.stale) == (0, 0, 1, 1)
+    assert _fulltext(pool_path)["PMC1"]["pmc_version"] == "PMC1.2"
+
+
+def test_equal_instants_spelled_differently_are_unchanged(tmp_path: Path) -> None:
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    import_works(pool_path, [_work(title="Stored", updated_at="2024-01-01T00:00:00Z")])
+
+    offset = sync_works(pool_path, [_work(title="Offset", updated_at="2024-01-01T00:00:00+00:00")])
+    zero = sync_works(pool_path, [_work(title="Z", updated_at="2024-01-01T00:00:00Z")])
+
+    assert (offset.unchanged, offset.stale, offset.updated) == (1, 0, 0)
+    assert (zero.unchanged, zero.stale, zero.updated) == (1, 0, 0)
+
+
+def test_both_missing_timestamps_leave_the_stored_row(tmp_path: Path) -> None:
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    import_works(pool_path, [_work(title="Stored", updated_at=None)])
+
+    report = sync_works(pool_path, [_work(title="Changed", updated_at=None)])
+
+    assert report.unchanged == 1
+    with Pool(pool_path).connect() as connection:
+        assert connection.execute("SELECT title FROM works").fetchone()[0] == "Stored"
+
+
+def test_a_duplicate_work_in_one_batch_keeps_the_newest_row(tmp_path: Path) -> None:
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+
+    report = sync_works(
+        pool_path,
+        [
+            _work(title="Newer", updated_at="2025-01-01T00:00:00"),
+            _work(title="Older", updated_at="2024-06-01T00:00:00"),
+        ],
+    )
+
+    assert (report.seen, report.added, report.updated, report.stale) == (2, 1, 0, 1)
+    with Pool(pool_path).connect() as connection:
+        assert connection.execute("SELECT title FROM works").fetchone()[0] == "Newer"
+
+
+def test_limit_counts_works_not_lines_for_file_and_stdin(tmp_path: Path) -> None:
+    from lise.pool_build import sync_openalex, sync_openalex_lines
+
+    lines = [
+        "not json",
+        json.dumps({"id": "W1", "title": "One", "publication_year": 2024}),
+        json.dumps({"id": "W2", "title": "Two", "publication_year": 2024}),
+    ]
+    path = tmp_path / "works.jsonl"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    from_file = tmp_path / "from_file.db"
+    init_pool(from_file)
+    file_report = sync_openalex(path, from_file, limit=1)
+
+    from_stdin = tmp_path / "from_stdin.db"
+    init_pool(from_stdin)
+    stdin_report = sync_openalex_lines(iter(lines), from_stdin, limit=1)
+
+    assert (file_report.added, stdin_report.added) == (1, 1)
