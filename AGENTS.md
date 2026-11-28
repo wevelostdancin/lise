@@ -31,7 +31,7 @@ uv run pytest tests/ -q
   paper+locator+quote_offsets, evidence не-claim или с неизвестным relation,
   blocked без blocked_reason, перезапись версии гипотезы — всё это отказ,
   а не предупреждение. Тест на каждое правило обязателен.
-- **Миграции идемпотентны и версионируются.** SCHEMA_VERSION = 5; новая колонка
+- **Миграции идемпотентны и версионируются.** SCHEMA_VERSION = 6; новая колонка
   — новая версия схемы; несовместимые БД отвергаются `SchemaError`.
 - **Bulk data — в артефакты.** Payload ≤ 4 KiB, проверяется в
   `canonical_payload`.
