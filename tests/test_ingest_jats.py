@@ -154,6 +154,33 @@ def test_excluded_content_and_metadata_only_text_are_absent() -> None:
         assert absent not in text
 
 
+def test_back_matter_carried_as_a_body_section_is_not_evidence() -> None:
+    """A publisher may put acknowledgements in the body; the category decides.
+
+    Europe PMC encodes the same article with `<sec sec-type="ack">` inside
+    `<body>` where PMC's own XML uses `<ack>` under `<back>`. Trusting the
+    element name alone made the canonical text depend on the fetch route.
+    """
+    raw = (
+        b"<article><front><article-meta><title-group>"
+        b"<article-title>Route independent</article-title></title-group>"
+        b"</article-meta></front><body>"
+        b'<sec sec-type="results"><title>Results</title><p>Finding.</p></sec>'
+        b'<sec sec-type="ack"><title>Acknowledgements</title><p>Thanks.</p></sec>'
+        b'<sec sec-type="kwd-group"><p>Keywords: x, y</p></sec>'
+        b'<sec sec-type="contrib-info"><title>Contributor Information</title>'
+        b"<p>Who.</p></sec>"
+        b"</body></article>"
+    )
+
+    document = parse_jats(raw)
+
+    assert "Finding." in document.text
+    assert "Thanks." not in document.text
+    assert "Keywords" not in document.text
+    assert "Who." not in document.text
+
+
 def test_raw_span_is_exact_for_a_plain_ascii_quote() -> None:
     full = parse_jats(RAW)
     quote = "Inhibition raised phagocytosis."

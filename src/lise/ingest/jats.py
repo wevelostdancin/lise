@@ -42,6 +42,12 @@ _EXCLUDED_ELEMENTS = frozenset(
         "article-categories",
     }
 )
+#: Back matter a publisher may encode as a body section instead of `<ack>` or
+#: `<kwd-group>`. Excluding it by element alone would make the canonical text
+#: depend on which route fetched the same article.
+_EXCLUDED_SEC_TYPES = frozenset(
+    {"ack", "acknowledgements", "kwd-group", "keywords", "contrib-info"}
+)
 _ENCODING_RE = re.compile(r"encoding\s*=\s*(['\"])([^'\"]+)\1", re.IGNORECASE)
 _SLUG_RE = re.compile(r"[^a-z0-9-]+")
 
@@ -88,6 +94,7 @@ class _Frame:
     pubdate_rank: int = 1
     ident: str = ""
     row: int = 0
+    excluded_section: bool = False
 
     def next(self, key: str) -> int:
         value = self.counters.get(key, 0) + 1
@@ -441,7 +448,10 @@ class _Parser:
         in_abstract = "abstract" in names
         in_body = "body" in names
 
-        if local in _EXCLUDED_ELEMENTS:
+        excluded_section = (
+            local == "sec" and attrs.get("sec-type", "").strip().lower() in _EXCLUDED_SEC_TYPES
+        )
+        if local in _EXCLUDED_ELEMENTS or excluded_section:
             self.excluded += 1
 
         if local == "journal-title" and "journal-meta" in names:
@@ -493,6 +503,7 @@ class _Parser:
             sec_path = parent.sec_path
 
         frame = _Frame(name=local, attrs=attrs, sec_path=sec_path)
+        frame.excluded_section = excluded_section
         if local == "contrib" and in_article_meta:
             frame.contrib_index = parent.next("contrib")
         if local == "pub-date" and in_article_meta:
@@ -594,7 +605,7 @@ class _Parser:
             if self.formula_depth == 0 and self.formula_implicit:
                 self.formula_implicit = False
                 self._close_block(local)
-        if local in _EXCLUDED_ELEMENTS and self.excluded > 0:
+        if (local in _EXCLUDED_ELEMENTS or frame.excluded_section) and self.excluded > 0:
             self.excluded -= 1
         if self.open_blocks and self.open_blocks[-1][0] == local:
             self._close_block(local)
