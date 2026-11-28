@@ -1147,6 +1147,40 @@ def test_hydrate_records_the_bucket_outcome_in_the_sidecar(tmp_path: Path) -> No
         sidecar.close()
 
 
+def test_resume_ignores_a_version_that_names_no_object(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    """A bookmark can be hand-edited; "latest" is not a bucket object."""
+    from lise.ingest.hydration_queue import HydrationQueue
+
+    planned = (
+        HydrationCandidate(
+            "W1", "A", 2024, pmcid="PMC1", pmc_version="latest", identifier="pmcid:PMC1"
+        ),
+    )
+    sidecar = HydrationQueue(tmp_path / "run.db")
+    try:
+        sidecar.create_run("r1", session_id="s1", topic_id=None, candidates=planned)
+        fake_pmc = _FakePmc({"latest": _pmc_item("latest", "attached", paper_id="p-9")})
+        fake_ingest = _FakeIngestor(
+            (IngestItem(source="europepmc", key="pmcid:PMC1", status="attached", paper_id="p-1"),)
+        )
+
+        report = resume_hydration(
+            sidecar,
+            "r1",
+            ingestor=fake_ingest,  # type: ignore[arg-type]
+            corpus=kernel.corpus(),
+            pmc=fake_pmc,
+        )
+
+        assert fake_pmc.batches == []
+        assert fake_ingest.requested == ["pmcid:PMC1"]
+        assert report.candidates[0].paper_id == "p-1"
+    finally:
+        sidecar.close()
+
+
 def test_resume_sends_a_recorded_version_back_to_the_bucket(
     kernel: SqliteKernel, tmp_path: Path
 ) -> None:

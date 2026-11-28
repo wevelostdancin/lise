@@ -295,7 +295,9 @@ def _split_routes(
     api: list[Any] = []
     bucket: list[Any] = []
     for candidate in candidates:
-        if pmc is not None and policy.full_text and candidate.pmc_version:
+        # The plan already filters this, but a bookmark can be hand-edited:
+        # only `PMC123.4` names an object, so only that is a bucket route.
+        if pmc is not None and policy.full_text and article_version(candidate.pmc_version):
             bucket.append(candidate)
         else:
             api.append(candidate)
@@ -308,10 +310,10 @@ def _by_version(
     """Group catalogue rows by the bucket object a fetch would use."""
     groups: dict[str, list[str]] = {}
     for candidate in candidates:
-        version = candidate.pmc_version
+        version = article_version(candidate.pmc_version)
         if not version:
             continue
-        groups.setdefault(str(version), []).append(str(candidate.openalex_id))
+        groups.setdefault(version, []).append(str(candidate.openalex_id))
     return groups
 
 
