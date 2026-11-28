@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import json
 from dataclasses import asdict, replace
 from pathlib import Path
@@ -1270,8 +1271,13 @@ def test_citation_outcome_missing_artifact() -> None:
 def test_citation_outcome_digest_mismatch(tmp_path: Path) -> None:
     store = FileArtifactStore(tmp_path / "artifacts")
     reference = store.put(_QUOTE + " and more")
-    path = store.root / reference.sha256[:2] / f"{reference.sha256}.txt"
-    path.write_text("a different text", encoding="utf-8")
+    # A store whose bytes do not hash to the digest they are filed under: the
+    # file is replaced with a valid artifact of another text.
+    decoy = InMemoryArtifactStore().put("a different text")
+    path = store.root / reference.sha256[:2] / f"{reference.sha256}.txt.gz"
+    with gzip.open(path, "wt", encoding="utf-8") as handle:
+        handle.write("a different text")
+    assert decoy.sha256 != reference.sha256
     claim, paper = _verdict_pair(artifact_sha256=reference.sha256)
 
     outcome, problems = citation_outcome(claim, paper, artifact_store=store)

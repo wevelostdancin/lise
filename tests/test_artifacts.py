@@ -72,9 +72,48 @@ def test_file_store_missing_artifact_raises_lookup_error(tmp_path: Path) -> None
 def test_file_store_layout_is_two_level(tmp_path: Path) -> None:
     store = FileArtifactStore(tmp_path)
     reference = store.put("payload")
-    path = tmp_path / reference.sha256[:2] / f"{reference.sha256}.txt"
+    path = tmp_path / reference.sha256[:2] / f"{reference.sha256}.txt.gz"
     assert path.exists()
     assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_file_store_stores_compressed_but_returns_the_text(tmp_path: Path) -> None:
+    """Compression is a storage detail: the digest and the text are unchanged."""
+    store = FileArtifactStore(tmp_path)
+    payload = "The same sentence, repeated. " * 500
+
+    reference = store.put(payload)
+
+    assert reference.sha256 == sha256_of(payload)
+    assert reference.bytes == len(payload.encode("utf-8"))
+    stored = tmp_path / reference.sha256[:2] / f"{reference.sha256}.txt.gz"
+    assert stored.stat().st_size < len(payload.encode("utf-8")) // 2
+    assert store.get(reference.sha256) == payload
+    assert store.has(reference.sha256) is True
+
+
+def test_file_store_reads_an_uncompressed_legacy_artifact(tmp_path: Path) -> None:
+    """A store written before compression keeps working."""
+    store = FileArtifactStore(tmp_path)
+    payload = "Legacy text"
+    digest = sha256_of(payload)
+    legacy = tmp_path / digest[:2] / f"{digest}.txt"
+    legacy.parent.mkdir(parents=True)
+    legacy.write_text(payload, encoding="utf-8")
+
+    assert store.has(digest) is True
+    assert store.get(digest) == payload
+
+
+def test_file_store_reports_a_corrupt_artifact(tmp_path: Path) -> None:
+    """A truncated gzip file is a lookup problem, not a silent empty text."""
+    store = FileArtifactStore(tmp_path)
+    reference = store.put("text that will be truncated")
+    path = tmp_path / reference.sha256[:2] / f"{reference.sha256}.txt.gz"
+    path.write_bytes(path.read_bytes()[:10])
+
+    with pytest.raises(LookupError, match="unreadable"):
+        store.get(reference.sha256)
 
 
 def test_file_store_refuses_a_key_that_is_not_a_digest(tmp_path: Path) -> None:

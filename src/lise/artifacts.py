@@ -8,6 +8,7 @@ of the normalised text, so normalisation happens once, on the way in.
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import os
 import unicodedata
@@ -110,14 +111,20 @@ class InMemoryArtifactStore:
 
 
 class FileArtifactStore:
-    """A content-addressed directory tree: root/ab/abcdef...txt.
+    """A content-addressed directory tree: root/ab/abcdefgh....txt.gz.
 
-    Writes are atomic (temporary file plus rename), so a crashed ingest leaves
-    no half-written artifact under a digest that claims to be complete.
+    The digest is always taken from the uncompressed canonical text, so the same
+    source text has the same address whether it is stored compressed or not and
+    whether the compression level changes later. Writes are atomic (temporary
+    file plus rename), so a crashed ingest leaves no half-written artifact under
+    a digest that claims to be complete.
     """
 
-    def __init__(self, root: str | Path) -> None:
+    def __init__(self, root: str | Path, *, compresslevel: int = 6) -> None:
+        if not 0 <= compresslevel <= 9:
+            raise ValueError("compresslevel must be between 0 and 9")
         self._root = Path(root)
+        self._compresslevel = compresslevel
         self._root.mkdir(parents=True, exist_ok=True)
 
     @property
@@ -125,35 +132,60 @@ class FileArtifactStore:
         """The directory artifacts are stored in."""
         return self._root
 
-    def _path(self, sha256: str) -> Path:
+    def _base(self, sha256: str) -> Path:
         if len(sha256) != 64 or any(char not in _HEX for char in sha256):
             raise LookupError(f"{sha256!r} is not a sha256 digest")
-        return self._root / sha256[:2] / f"{sha256}.txt"
+        return self._root / sha256[:2] / sha256
+
+    def _path(self, sha256: str) -> Path:
+        """The compressed path of an artifact; new artifacts are always gzipped."""
+        return self._base(sha256).with_name(f"{sha256}.txt.gz")
+
+    def _existing(self, sha256: str) -> Path | None:
+        """The path this digest already occupies, compressed or legacy."""
+        base = self._base(sha256)
+        compressed = base.with_name(f"{sha256}.txt.gz")
+        if compressed.exists():
+            return compressed
+        legacy = base.with_name(f"{sha256}.txt")
+        if legacy.exists():
+            return legacy
+        return None
 
     def put(self, text: str) -> ArtifactRef:
         normalized = normalize_text(text)
         digest = sha256_of(normalized)
-        path = self._path(digest)
-        if not path.exists():
+        if self._existing(digest) is None:
+            path = self._path(digest)
             path.parent.mkdir(parents=True, exist_ok=True)
             # A unique temporary name: two agents storing the same text must not
             # race for one file, and a lost race is not an error because the
             # winner wrote the same bytes under the same digest.
             temporary = path.with_name(f"{digest}.{uuid4().hex}.tmp")
-            temporary.write_text(normalized, encoding="utf-8")
+            with (
+                temporary.open("wb") as raw,
+                # mtime=0 keeps the compressed bytes reproducible: the digest is
+                # of the text, but an identical file is easier to verify.
+                gzip.GzipFile(
+                    fileobj=raw, mode="wb", compresslevel=self._compresslevel, mtime=0
+                ) as packed,
+            ):
+                packed.write(normalized.encode("utf-8"))
             try:
                 os.replace(temporary, path)
             except FileNotFoundError:
                 temporary.unlink(missing_ok=True)
         return ArtifactRef(
             sha256=digest,
-            uri=path.resolve().as_uri(),
+            uri=self._path(digest).resolve().as_uri(),
             chars=len(normalized),
             bytes=len(normalized.encode("utf-8")),
         )
 
     def get(self, sha256: str) -> str:
-        path = self._path(sha256)
+        path = self._existing(sha256)
+        if path is None:
+            raise LookupError(f"artifact {sha256} is not in {self._root}")
         try:
             # O_NOFOLLOW: a symlink planted at the digest path must not become a
             # way to serve a different file under a valid digest.
@@ -162,11 +194,20 @@ class FileArtifactStore:
             raise LookupError(f"artifact {sha256} is not in {self._root}") from None
         except OSError as exc:
             raise LookupError(f"artifact {sha256} is not readable: {exc}") from None
-        with os.fdopen(descriptor, "r", encoding="utf-8") as handle:
-            return handle.read()
+        try:
+            if path.suffix == ".gz":
+                with (
+                    os.fdopen(descriptor, "rb") as raw,
+                    gzip.open(raw, "rt", encoding="utf-8") as text,
+                ):
+                    return text.read()
+            with os.fdopen(descriptor, "r", encoding="utf-8") as handle:
+                return handle.read()
+        except (OSError, EOFError, UnicodeDecodeError) as exc:
+            raise LookupError(f"artifact {sha256} is unreadable: {exc}") from None
 
     def has(self, sha256: str) -> bool:
         try:
-            return self._path(sha256).exists()
+            return self._existing(sha256) is not None
         except LookupError:
             return False
