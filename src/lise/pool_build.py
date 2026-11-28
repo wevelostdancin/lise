@@ -560,6 +560,8 @@ def sync_pmc_inventory(
     """
     from lise.ingest.pmc_s3 import read_inventory
 
+    if prune and limit is not None:
+        raise ValueError("refusing to prune a truncated scan: drop limit")
     seen = added = updated = unchanged = stale = 0
     with sqlite3.connect(pool_path) as connection:
         # The inventory is millions of versions; the set of seen PMCIDs belongs
@@ -629,17 +631,20 @@ def sync_pmc_inventory(
 
         if prune and seen == 0:
             raise ValueError("refusing to prune against an inventory that lists no versions")
-
-        # Snapshot the absent PMCIDs once: deleting while a cursor over
-        # `fulltext` is open would make the rest of the scan unpredictable.
-        connection.execute("DROP TABLE IF EXISTS temp.gone_pmc")
-        connection.execute(
-            "CREATE TEMP TABLE gone_pmc AS SELECT f.pmcid AS pmcid FROM fulltext f"
-            " WHERE f.source = 'pmc-oa'"
-            " AND NOT EXISTS (SELECT 1 FROM seen_pmc s WHERE s.pmcid = f.pmcid)"
-        )
-        absent = int(connection.execute("SELECT COUNT(*) FROM gone_pmc").fetchone()[0])
+        absent = 0
         pruned = 0
+        if limit is None:
+            # Snapshot the absent PMCIDs once: deleting while a cursor over
+            # `fulltext` is open would make the rest of the scan unpredictable.
+            connection.execute("DROP TABLE IF EXISTS temp.gone_pmc")
+            connection.execute(
+                "CREATE TEMP TABLE gone_pmc AS SELECT f.pmcid AS pmcid FROM fulltext f"
+                " WHERE f.source = 'pmc-oa'"
+                " AND NOT EXISTS (SELECT 1 FROM seen_pmc s WHERE s.pmcid = f.pmcid)"
+            )
+            absent = int(connection.execute("SELECT COUNT(*) FROM gone_pmc").fetchone()[0])
+        # A truncated scan cannot establish absence: the rest of the inventory
+        # was never looked at, so every PMC row beyond the limit would look gone.
         if prune:
             while True:
                 chunk = [
@@ -659,7 +664,7 @@ def sync_pmc_inventory(
                 connection.commit()
                 pruned += len(chunk)
         connection.execute("DROP TABLE temp.seen_pmc")
-        connection.execute("DROP TABLE temp.gone_pmc")
+        connection.execute("DROP TABLE IF EXISTS temp.gone_pmc")
         connection.commit()
     return SyncReport(
         source="pmc-inventory",

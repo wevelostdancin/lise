@@ -131,6 +131,24 @@ def test_absent_rows_are_reported_and_only_pruned_on_request(tmp_path: Path) -> 
         )
 
 
+def test_a_truncated_scan_does_not_report_absence(tmp_path: Path) -> None:
+    """Only a full inventory can say a PMCID is gone."""
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    from lise.pool_build import import_pmc_inventory
+
+    import_pmc_inventory(
+        _inventory(tmp_path / "old.csv.gz", ["PMC1.1", "PMC2.1", "PMC3.1"]), pool_path
+    )
+    head = _inventory(tmp_path / "head.csv.gz", ["PMC1.1", "PMC2.1"])
+
+    report = sync_pmc_inventory(head, pool_path, limit=2)
+
+    assert (report.seen, report.absent) == (2, 0)
+    with pytest.raises(ValueError, match="truncated scan"):
+        sync_pmc_inventory(head, pool_path, limit=2, prune=True)
+
+
 def test_pruning_against_an_empty_inventory_is_refused(tmp_path: Path) -> None:
     pool_path = tmp_path / "pool.db"
     init_pool(pool_path)
