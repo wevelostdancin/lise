@@ -26,7 +26,7 @@ __all__ = [
     "SqliteKernel",
 ]
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 #: One step of a migration: a statement, or Python work the SQL cannot express.
 MigrationStep = str | Callable[[sqlite3.Connection], None]
@@ -358,12 +358,39 @@ END""",
 )
 
 
+#: Supplements: an article can ship tables, spreadsheets and images next to the
+#: text. Bytes are optional and fetched on request; the row exists so the corpus
+#: knows what was promised, under which licence, and what happened to it.
+V6_STATEMENTS: tuple[MigrationStep, ...] = (
+    """CREATE TABLE IF NOT EXISTS paper_supplements (
+  paper_id TEXT NOT NULL REFERENCES corpus_entities(id),
+  filename TEXT NOT NULL,
+  source_url TEXT NOT NULL,
+  media_type TEXT NOT NULL DEFAULT '',
+  license TEXT NOT NULL DEFAULT '',
+  allowed_use TEXT NOT NULL DEFAULT 'unknown'
+    CHECK (allowed_use IN ('open', 'non_commercial', 'unknown')),
+  status TEXT NOT NULL DEFAULT 'discovered'
+    CHECK (status IN ('discovered', 'fetched', 'skipped_license', 'error')),
+  artifact_sha256 TEXT,
+  bytes INTEGER CHECK (bytes IS NULL OR bytes >= 0),
+  retrieved_at TEXT,
+  run_id TEXT,
+  problem TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (paper_id, filename)
+)""",
+    """CREATE INDEX IF NOT EXISTS idx_paper_supplements_status
+  ON paper_supplements (status)""",
+)
+
+
 MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {
     1: V1_STATEMENTS,
     2: V2_STATEMENTS,
     3: V3_STATEMENTS,
     4: V4_STATEMENTS,
     5: V5_STATEMENTS,
+    6: V6_STATEMENTS,
 }
 
 

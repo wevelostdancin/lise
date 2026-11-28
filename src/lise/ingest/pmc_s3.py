@@ -25,10 +25,11 @@ from lise.ingest.errors import IngestError
 from lise.ingest.http import HttpClient
 from lise.ingest.license import LicensePolicy
 from lise.ingest.pipeline import FullTextParser, parse_jats_full_text
+from lise.ingest.supplements import supplement_entries
 from lise.ingest.xml import parse_xml
 from lise.kernel import LiseStore
 from lise.models import Paper, ValidationError
-from lise.service import attach_paper
+from lise.service import attach_paper, discover_supplements
 
 __all__ = [
     "INVENTORY_PREFIX",
@@ -219,6 +220,9 @@ class PmcOaImporter:
         pmcid = str(meta.get("pmcid") or version.split(".")[0])
         existing = self._store.corpus().resolve_paper({"pmcid": pmcid})
         if existing is not None:
+            # The metadata is already in hand, so a paper imported before
+            # supplements were recorded still learns what it ships.
+            self._discover_supplements(str(existing), meta, license_code, session_id, run_id)
             return PmcImportItem(version=version, status="known", paper_id=str(existing))
         xml_url = meta.get("xml_url")
         if not isinstance(xml_url, str) or not xml_url:
@@ -256,7 +260,31 @@ class PmcOaImporter:
             artifact_map=parsed.offset_map,
             run_id=run_id,
         )
+        self._discover_supplements(paper_id, meta, license_code, session_id, run_id)
         return PmcImportItem(version=version, status="attached", paper_id=paper_id)
+
+    def _discover_supplements(
+        self,
+        paper_id: str,
+        meta: Mapping[str, Any],
+        license_code: str,
+        session_id: str,
+        run_id: str,
+    ) -> None:
+        """Record the files the metadata names; their bytes are fetched later."""
+        raw = meta.get("media_urls")
+        if not isinstance(raw, list) or not raw:
+            return
+        entries = supplement_entries(raw, license=license_code)
+        if not entries:
+            return
+        discover_supplements(
+            self._store,
+            paper_id,
+            entries,
+            session_id=session_id,
+            run_id=run_id,
+        )
 
     def _metadata(self, version: str) -> Mapping[str, Any]:
         response = self._client.get(f"{S3_BASE}/metadata/{quote(version)}.json")

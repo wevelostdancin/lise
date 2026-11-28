@@ -301,7 +301,7 @@ class FileArtifactStore:
 ## lise.kernel
 
 ```python
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 class SchemaError(RuntimeError): ...
 
@@ -353,8 +353,13 @@ class SqliteKernel:
 `justification`, `source`, `resolve_method` — и BEFORE INSERT-триггер
 `corpus_links_require_provenance`: ребро без непустых `justification` и `source`
 отвергается. Строки v3 остаются с NULL-провенансом: миграция метаданная, без
-пересборки таблицы и без бэкфилла. Повторная инициализация текущей схемы не
-меняет результат.
+пересборки таблицы и без бэкфилла. Версия 5 даёт рёбрам дневную границу
+(`valid_from`/`valid_to`) с обратным заполнением из даты статьи. Версия 6
+добавляет `paper_supplements(paper_id, filename, source_url, media_type,
+license, allowed_use, status, artifact_sha256, bytes, retrieved_at, run_id,
+problem)` — с CHECK на `allowed_use` и `status` — и индекс по `status`;
+существующие статьи и рёбра не трогаются. Повторная инициализация текущей
+схемы не меняет результат.
 
 ## lise.store
 
@@ -424,6 +429,16 @@ class CorpusStore(Protocol):
     def get_topic(self, topic_id: str) -> dict[str, Any] | None: ...
     def topic_summaries(self) -> list[dict[str, Any]]: ...
     def latest_facts(self, kind: str) -> list[tuple[str, dict[str, Any]]]: ...
+    def add_supplement(self, paper_id: str, *, filename: str, source_url: str,
+                       media_type: str = "", license: str = "",
+                       allowed_use: str = "unknown") -> None: ...
+    def supplements_of(self, paper_id: str) -> list[dict[str, Any]]: ...
+    def pending_supplements(self, *, limit: int = 100) -> list[dict[str, Any]]: ...
+    def mark_supplement(self, paper_id: str, filename: str, *, status: str,
+                        artifact_sha256: str | None = None,
+                        bytes: int | None = None,
+                        retrieved_at: str | None = None,
+                        run_id: str | None = None, problem: str = "") -> None: ...
 
 class SqliteCorpusStore:
     def __init__(self, store: LiseStore) -> None: ...
@@ -433,6 +448,10 @@ class SqliteCorpusStore:
 
 - весь SQL корпуса живёт здесь; `lise.service`, `lise.topics` и `lise.cli`
   вызывают методы и не открывают соединение;
+- `add_supplement` идемпотентен по паре (paper_id, filename): повторное
+  обнаружение обновляет URL, тип и лицензию, но не сбрасывает уже полученный
+  статус; `mark_supplement` — единственный способ сменить статус, а CHECK схемы
+  не даёт записать статус вне `discovered|fetched|skipped_license|error`;
 - `page` — страница в порядке убывания вставки (новейшие первыми) через
   LIMIT/OFFSET; `limit <= 0` возвращает пустой список; отрицательный
   `offset` считается нулём; `count` считает ту же область без материализации;
@@ -1330,14 +1349,15 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 Команда `lise` (entry point `lise.cli:main`): `init`, `topics`, `list`,
 `show`, `bibtex`, `audit`, `check`, `contradictions`, `score-facets`, `eval`,
 `extract`, `extract-claims`, `mentions`,
-`ingest`, `ingest-pmc`, `hydrate`, `refresh`, `cache`, `sources`.
+`ingest`, `ingest-pmc`, `hydrate`, `fetch-supplements`, `refresh`, `cache`,
+`sources`.
 У всех, кроме `sources`, `score-facets` и `eval arena`, обязателен `--db`; у `cache`
 допустим `--cache` вместо `--db`. Читают БД `topics`, `list`, `show`, `bibtex`, `audit`,
 `check`, `contradictions`, `eval corpus`;
 пишут — `init` (схема), `extract` (батч claim/entity/mention),
 `extract-claims` (вызов модели + батч + манифест рана), `mentions`
-(детерминированные рёбра `mentions`), `ingest`, `ingest-pmc`, `hydrate`
-(сеть + корпус), `refresh`
+(детерминированные рёбра `mentions`), `ingest`, `ingest-pmc`, `hydrate`,
+`fetch-supplements` (сеть + артефакты), `refresh`
 (сеть + корпус), `cache` (своя база кэша). Ни одна команда не придумывает
 цитаты.
 
@@ -1402,6 +1422,13 @@ stderr, чтобы `--json` оставался машиночитаемым. `--
 `--mailto`, `--allow-non-commercial`, `--no-full-text`,
 `--no-retraction-check`, `--json` — как у `ingest`. Код возврата 1, если хотя бы
 один item — `error`. `pool-query` принимает `--work-topic` как синоним `--topic`.
+`fetch-supplements --db DB (--paper ID | --all) [--limit N] [--max-mb N]
+[--kind EXT] [--cache PATH] [--artifacts DIR] [--mailto M]
+[--allow-non-commercial] [--json]` качает байты уже обнаруженных
+supplementary: ровно один из `--paper`/`--all` (иначе код 2), `--kind` можно
+повторять (`--kind xlsx --kind pdf`), `--max-mb` по умолчанию 50. Код 1 —
+если хотя бы один файл получил статус `error`; отказ по лицензии — не ошибка.
+
 `refresh` принимает `--session`, `--max-age-days`, `--limit`, `--cache`,
 `--artifacts`, `--mailto`, `--json`.
 Сетевые команды читают окружение: `LISE_MAILTO` — контакт polite-пула (нужен
@@ -1871,6 +1898,47 @@ def parse_jats_full_text(raw: bytes) -> ParsedFullText
   `"tool": "lise.ingest.local"`; проверка отзыва не выполняется, и статья остаётся
   `unchecked`, а не «чистой»;
 
+### lise.ingest.supplements
+
+```python
+MAX_SUPPLEMENT_BYTES = 50 * 1024 * 1024
+def s3_https(url: str) -> str: ...
+def filename_of(url: str) -> str: ...
+def media_type_of(filename: str) -> str: ...
+def supplement_entries(media_urls, *, license: str) -> list[dict[str, Any]]: ...
+class SupplementItem: paper_id, filename, status, bytes=0, sha256="", problem=""
+class SupplementReport: run_id, items
+    def counts(self) -> dict[str, int]: ...
+    def as_dict(self) -> dict[str, Any]: ...
+class SupplementFetcher:
+    def __init__(self, store, artifacts, client, *, policy=None,
+                 max_bytes=MAX_SUPPLEMENT_BYTES) -> None: ...
+    def fetch(self, rows, *, run_id: str,
+              kinds: Sequence[str] | None = None) -> SupplementReport: ...
+```
+
+Supplementary-материалы отделены от текста намеренно: метаданные PMC называют
+файлы (`media_urls` — список `s3://pmc-oa-opendata/PMC1.1/<file>?md5=…`), так
+что обнаружение не стоит ни одного лишнего запроса, а байты качаются отдельной
+командой — один supplementary бывает крупнее тысячи статей.
+
+Правила:
+
+- обнаружение пишет строку `discovered` с URL, медиатипом (по расширению),
+  лицензией статьи и `allowed_use` из `classify_license`; байтов не трогает;
+- качать можно только при `allowed_use = open`; `non_commercial` — только с
+  `allow_non_commercial`; `unknown` (например `TDM` или пустая лицензия) не
+  открыто, файл получает `skipped_license` с причиной, а не качается;
+- отдельного поля лицензии у supplementary в PMC нет: наследуется лицензия
+  статьи, поэтому и гейт тот же;
+- размер проверяется после загрузки: файл больше `max_bytes` (по умолчанию
+  50 МБ) не сохраняется и получает `error` с причиной — он не должен незаметно
+  занять диск;
+- сбой транспорта — `error` у одного файла с `problem`, прогон продолжается;
+- успех — `fetched` с `artifact_sha256`, размером и временем: байты лежат в
+  артефактах как есть (`.bin`, без повторного сжатия: xlsx, pdf и jpg уже
+  сжаты), digest считается от самих байтов.
+
 ### lise.ingest.hydrate
 
 Мост между каталогом и корпусом. Каталог говорит, что существует, насколько
@@ -1924,6 +1992,11 @@ def resume_hydration(queue: HydrationQueue, run_id: str, *, ingestor: Ingestor,
   лицензии и отсутствие тела в отчёте не сливаются;
 - `pending`-кандидаты не запрашиваются повторно, если план уже ничего не ждёт:
   пустой `pending` — это не пустой run;
+- один идентификатор — один запрос, даже если он стоит у нескольких строк
+  каталога; исход записывается каждой строке;
+- если пайплайн ничего не сообщил об идентификаторе, кандидат остаётся
+  `pending`, а не превращается в выдуманный `error`: о нём просто ничего не
+  известно;
 - `corpus=None` допустим: так планируют dry-run по корпусу, которого ещё нет,
   не создавая базу.
 ### lise.ingest.hydration_queue
@@ -2113,7 +2186,7 @@ class HydrationQueue:
 
 ## Миграция схемы
 
-- `SCHEMA_VERSION = 5`; версия хранится в `schema_meta`.
+- `SCHEMA_VERSION = 6`; версия хранится в `schema_meta`.
 - База версии 1 открывается и мигрирует на месте: добавляются `dedupe_key`,
   `run_id`, `paper_identifiers`, `corpus_artifacts`, `corpus_runs` и колонки
   `run_id` в `audit` и `corpus_hypothesis_versions`.

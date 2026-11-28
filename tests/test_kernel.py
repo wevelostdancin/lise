@@ -12,7 +12,7 @@ from lise.kernel import MIGRATIONS, SCHEMA_VERSION, SchemaError, SqliteKernel
 
 
 def test_fresh_schema_reports_current_version(kernel: SqliteKernel) -> None:
-    assert SCHEMA_VERSION == 5
+    assert SCHEMA_VERSION == 6
     assert kernel.schema_version == SCHEMA_VERSION
     with kernel.locked() as conn:
         tables = {
@@ -31,6 +31,7 @@ def test_fresh_schema_reports_current_version(kernel: SqliteKernel) -> None:
         "corpus_artifacts",
         "corpus_runs",
         "paper_identifiers",
+        "paper_supplements",
     } <= tables
 
 
@@ -176,8 +177,8 @@ def test_reopening_does_not_rebuild_the_search_index(
     assert not any("rebuild" in statement for statement in captured)
 
 
-def test_schema_version_is_five() -> None:
-    assert SCHEMA_VERSION == 5
+def test_schema_version_is_six() -> None:
+    assert SCHEMA_VERSION == 6
 
 
 # --- schema v5: day-granular bounds on links --------------------------------
@@ -270,11 +271,10 @@ def _v5_link(
     )
 
 
-def test_v5_fresh_db_reports_five_and_has_bound_columns(
+def test_v5_fresh_db_has_bound_columns(
     kernel: SqliteKernel,
 ) -> None:
-    assert SCHEMA_VERSION == 5
-    assert kernel.schema_version == 5
+    assert kernel.schema_version == SCHEMA_VERSION
     with kernel.locked() as conn:
         columns = {
             row["name"]: row["notnull"] for row in conn.execute("PRAGMA table_info(corpus_links)")
@@ -390,7 +390,7 @@ def test_v5_upgrade_backfills_from_the_source_paper(tmp_path: Path) -> None:
         conn.close()
 
     with SqliteKernel(path) as upgraded:
-        assert upgraded.schema_version == 5
+        assert upgraded.schema_version == SCHEMA_VERSION
         with upgraded.locked() as check:
             rows = check.execute(
                 "SELECT rel, dst_id, valid_from FROM corpus_links ORDER BY rel"
@@ -468,3 +468,84 @@ def test_v5_upgrade_leaves_unknown_dates_null(tmp_path: Path) -> None:
             for row in check.execute("SELECT dst_id, valid_from FROM corpus_links")
         }
     assert rows == {"p1": None, "p2": None}
+
+
+def test_v6_upgrade_from_v5_keeps_links_and_adds_supplements(tmp_path: Path) -> None:
+    """A v5 corpus upgrades in place: its links survive and its supplements appear."""
+    path = tmp_path / "v5.db"
+    conn = sqlite3.connect(path)
+    try:
+        for version in (1, 2, 3, 4, 5):
+            _run_steps(conn, version)
+        conn.execute("INSERT INTO schema_meta (id, version) VALUES (1, 5)")
+        conn.execute(
+            "INSERT INTO corpus_entities (id, kind, created_at, payload)"
+            " VALUES ('c1', 'claim', 'now', '{}'), ('p1', 'paper', 'now', '{}')"
+        )
+        _v5_link(conn, "c1", "p1", source="p1")
+        conn.commit()
+    finally:
+        conn.close()
+
+    with SqliteKernel(path) as upgraded:
+        assert upgraded.schema_version == SCHEMA_VERSION
+        upgraded.corpus().add_supplement(
+            "p1",
+            filename="table-s1.xlsx",
+            source_url="https://example.org/table-s1.xlsx",
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            license="cc-by",
+            allowed_use="open",
+        )
+        with upgraded.locked() as check:
+            links = check.execute("SELECT COUNT(*) FROM corpus_links").fetchone()[0]
+        rows = upgraded.corpus().supplements_of("p1")
+
+    assert links == 1
+    assert [row["filename"] for row in rows] == ["table-s1.xlsx"]
+    assert rows[0]["status"] == "discovered"
+
+
+def test_supplements_are_recorded_and_marked(kernel: SqliteKernel) -> None:
+    """A discovered supplement is recorded once, then marked with its outcome."""
+    _seed_endpoints(kernel, "p1")
+    corpus = kernel.corpus()
+
+    corpus.add_supplement(
+        "p1",
+        filename="video.mp4",
+        source_url="https://example.org/video.mp4",
+        media_type="video/mp4",
+        license="cc-by-nc",
+        allowed_use="non_commercial",
+    )
+    corpus.add_supplement(
+        "p1",
+        filename="video.mp4",
+        source_url="https://example.org/video.mp4",
+        media_type="video/mp4",
+        license="cc-by-nc",
+        allowed_use="non_commercial",
+    )
+
+    assert len(corpus.supplements_of("p1")) == 1
+    assert corpus.supplements_of("p1")[0]["status"] == "discovered"
+
+    corpus.mark_supplement(
+        "p1",
+        "video.mp4",
+        status="skipped_license",
+        problem="non-commercial supplement",
+    )
+
+    assert corpus.pending_supplements() == []
+    assert corpus.supplements_of("p1")[0]["status"] == "skipped_license"
+    assert corpus.supplements_of("p1")[0]["problem"] == "non-commercial supplement"
+
+
+def test_supplement_status_is_constrained(kernel: SqliteKernel) -> None:
+    """An unknown supplement status is refused by the schema, not stored."""
+    _seed_endpoints(kernel, "p1")
+    kernel.corpus().add_supplement("p1", filename="x.pdf", source_url="https://example.org/x.pdf")
+    with pytest.raises(sqlite3.IntegrityError):
+        kernel.corpus().mark_supplement("p1", "x.pdf", status="maybe")

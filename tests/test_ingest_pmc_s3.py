@@ -187,3 +187,60 @@ def test_importing_the_same_version_twice_reports_it_as_known(
     assert first.attached == 1
     assert second.known == 1
     assert second.attached == 0
+
+
+def test_import_discovers_supplements_from_media_urls(kernel: SqliteKernel, tmp_path: Path) -> None:
+    """The metadata names the files, so discovery costs no extra request."""
+    body = FIXTURE.read_bytes()
+
+    def responder(request: Any) -> bytes:
+        if "/metadata/" in request.url:
+            return _metadata(
+                media_urls=[
+                    "s3://pmc-oa-opendata/PMC1.1/fig1.jpg?md5=abc",
+                    "s3://pmc-oa-opendata/PMC1.1/table%20s1.xlsx?md5=def",
+                ]
+            )
+        return body
+
+    client, calls = _client(responder)
+    importer = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "artifacts"), client)
+
+    importer.import_versions(["PMC1.1"], session_id="s1")
+
+    paper_id = kernel.corpus().resolve_paper({"pmcid": "PMC1"})
+    rows = kernel.corpus().supplements_of(paper_id)
+    assert [row["filename"] for row in rows] == ["fig1.jpg", "table s1.xlsx"]
+    assert {row["status"] for row in rows} == {"discovered"}
+    assert {row["allowed_use"] for row in rows} == {"open"}
+    assert rows[0]["media_type"] == "image/jpeg"
+    # Only the metadata and the body were fetched: no supplement bytes.
+    assert not any(url.endswith((".jpg", ".xlsx")) for url in calls)
+
+
+def test_reimport_of_a_known_article_still_discovers_supplements(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    """An article imported before this feature existed learns what it ships."""
+    body = FIXTURE.read_bytes()
+
+    def plain(request: Any) -> bytes:
+        return _metadata() if "/metadata/" in request.url else body
+
+    client, _ = _client(plain)
+    importer = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "artifacts"), client)
+    importer.import_versions(["PMC1.1"], session_id="s1")
+    paper_id = kernel.corpus().resolve_paper({"pmcid": "PMC1"})
+    assert kernel.corpus().supplements_of(paper_id) == []
+
+    def with_media(request: Any) -> bytes:
+        if "/metadata/" in request.url:
+            return _metadata(media_urls=["s3://pmc-oa-opendata/PMC1.1/s1.pdf?md5=abc"])
+        return body
+
+    again, _ = _client(with_media)
+    PmcOaImporter(kernel, FileArtifactStore(tmp_path / "artifacts"), again).import_versions(
+        ["PMC1.1"], session_id="s1"
+    )
+
+    assert [row["filename"] for row in kernel.corpus().supplements_of(paper_id)] == ["s1.pdf"]

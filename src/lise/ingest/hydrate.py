@@ -278,13 +278,9 @@ def hydrate(
                 continue
             outcome = outcomes.get(candidate.identifier)
             if outcome is None:
-                resolved.append(
-                    replace(
-                        candidate,
-                        status="error",
-                        paper_id=None,
-                    )
-                )
+                # The pipeline reported nothing for this identifier, so nothing is
+                # known about it: it stays pending instead of inventing a failure.
+                resolved.append(candidate)
                 continue
             resolved.append(replace(candidate, status=outcome.status, paper_id=outcome.paper_id))
         return HydrationReport(
@@ -295,7 +291,8 @@ def hydrate(
 
     run = run_id or uuid4().hex
     queue.create_run(run, session_id=session_id, topic_id=topic_id, candidates=planned)
-    todo = [item.identifier for item in queue.retryable(run)]
+    # One request per identifier: two rows can share a DOI.
+    todo = list(dict.fromkeys(item.identifier for item in queue.retryable(run)))
     full_texts = 0
     for batch in _chunks(todo, max(1, chunk)):
         # Each batch is its own corpus run: the manifest records what that

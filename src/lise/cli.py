@@ -9,6 +9,7 @@ import sqlite3
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -814,6 +815,58 @@ def _hint_and_print(report: Any, args: argparse.Namespace) -> int:
     return _print_hydration(report, args)
 
 
+def _cmd_fetch_supplements(args: argparse.Namespace) -> int:
+    """Download the bytes of supplements the corpus already discovered."""
+    from lise.ingest.license import LicensePolicy
+    from lise.ingest.supplements import SupplementFetcher
+    from lise.service import supplements_of
+
+    if args.paper is None and not args.all:
+        print("fetch-supplements: pass --paper ID or --all", file=sys.stderr)
+        return 2
+    max_bytes = int(args.max_mb * 1024 * 1024)
+    if max_bytes < 1:
+        print("fetch-supplements: --max-mb must be positive", file=sys.stderr)
+        return 2
+    cache = HttpCache(_cache_path(args))
+    try:
+        with SqliteKernel(args.db) as kernel:
+            if args.paper is not None:
+                rows = [
+                    row
+                    for row in supplements_of(kernel, args.paper)
+                    if row["status"] in ("discovered", "error")
+                ]
+            else:
+                rows = kernel.corpus().pending_supplements(limit=args.limit)
+            fetcher = SupplementFetcher(
+                kernel,
+                FileArtifactStore(_artifacts_path(args)),
+                _build_client(args),
+                policy=LicensePolicy(allow_non_commercial=args.allow_non_commercial),
+                max_bytes=max_bytes,
+            )
+            run_id = f"supp-{datetime.now(UTC).strftime('%Y%m%dT%H%M%S')}"
+            report = fetcher.fetch(rows, run_id=run_id, kinds=args.kind)
+    except (OSError, ValueError, IngestError) as exc:
+        print(f"fetch-supplements: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        cache.close()
+    counts = report.counts()
+    if args.json:
+        print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
+    else:
+        summary = ", ".join(f"{name} {value}" for name, value in counts.items())
+        print(f"fetch-supplements: {summary}")
+        for item in report.items:
+            suffix = f"  {item.problem}" if item.problem else ""
+            print(
+                f"  {item.status:<16} {item.bytes:>9} {item.paper_id[:8]} {item.filename}{suffix}"
+            )
+    return 1 if counts.get("error") else 0
+
+
 def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
     """Import PMC Open Access versions from the public S3 bucket."""
     from lise.ingest.license import LicensePolicy
@@ -1207,6 +1260,22 @@ def build_parser() -> argparse.ArgumentParser:
     hydrate.add_argument("--no-retraction-check", action="store_true", dest="no_retraction_check")
     hydrate.add_argument("--json", action="store_true")
     hydrate.set_defaults(handler=_cmd_hydrate)
+
+    fetch_supplements = add("fetch-supplements", _cmd_fetch_supplements)
+    fetch_supplements.add_argument("--paper", help="only this paper's supplements")
+    fetch_supplements.add_argument("--all", action="store_true", help="every pending supplement")
+    fetch_supplements.add_argument("--limit", type=int, default=100)
+    fetch_supplements.add_argument("--max-mb", type=float, default=50.0, dest="max_mb")
+    fetch_supplements.add_argument(
+        "--kind", action="append", help="only these extensions, e.g. --kind xlsx"
+    )
+    fetch_supplements.add_argument("--cache", type=Path)
+    fetch_supplements.add_argument("--artifacts", type=Path)
+    fetch_supplements.add_argument("--mailto", default="")
+    fetch_supplements.add_argument(
+        "--allow-non-commercial", action="store_true", dest="allow_non_commercial"
+    )
+    fetch_supplements.add_argument("--json", action="store_true")
 
     refresh = add("refresh", _cmd_refresh)
     refresh.add_argument("--session", required=True)

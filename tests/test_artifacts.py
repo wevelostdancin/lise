@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -129,3 +130,31 @@ def test_memory_store_round_trip() -> None:
     assert store.has(reference.sha256)
     assert store.get(reference.sha256) == "text"
     assert not store.has("f" * 64)
+
+
+def test_file_store_keeps_binary_payloads_apart_from_text(tmp_path: Path) -> None:
+    """A supplement is stored byte for byte under its own digest."""
+    store = FileArtifactStore(tmp_path)
+    payload = b"\x50\x4b\x03\x04 binary payload" * 100
+
+    reference = store.put_bytes(payload)
+
+    assert reference.sha256 == hashlib.sha256(payload).hexdigest()
+    assert reference.bytes == len(payload)
+    assert store.get_bytes(reference.sha256) == payload
+    assert store.has(reference.sha256) is True
+    path = tmp_path / reference.sha256[:2] / f"{reference.sha256}.bin"
+    assert path.exists()
+    with pytest.raises(LookupError, match="binary"):
+        store.get(reference.sha256)
+
+
+def test_memory_store_keeps_binary_payloads(tmp_path: Path) -> None:
+    """The in-memory store answers the same protocol as the file store."""
+    store = InMemoryArtifactStore()
+
+    reference = store.put_bytes(b"\x00\x01\x02")
+
+    assert store.get_bytes(reference.sha256) == b"\x00\x01\x02"
+    with pytest.raises(LookupError, match="binary artifact"):
+        store.get_bytes("f" * 64)

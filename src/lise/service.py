@@ -64,6 +64,7 @@ __all__ = [
     "citation_outcome",
     "citecheck",
     "create_hypothesis",
+    "discover_supplements",
     "evidence_of",
     "expire_edges_of",
     "hypothesis_history",
@@ -71,6 +72,7 @@ __all__ = [
     "list_entities",
     "paper_text",
     "resolve_entity",
+    "supplements_of",
     "update_hypothesis",
 ]
 
@@ -302,6 +304,53 @@ def _canonical_json(payload: Mapping[str, Any]) -> str:
         return json.dumps(dict(payload), sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     except (TypeError, ValueError) as exc:
         raise ValidationError(f"artifact_map is not JSON-serialisable: {exc}") from exc
+
+
+def discover_supplements(
+    store: LiseStore,
+    paper_id: str,
+    entries: Sequence[Mapping[str, Any]],
+    *,
+    session_id: str,
+    run_id: str | None = None,
+) -> int:
+    """Record the supplements a source promised for a paper, fetching nothing.
+
+    Discovery is metadata work: the source already named the files, so the corpus
+    can say what exists and under which licence without pulling a single byte.
+    """
+    corpus = _corpus(store)
+    if corpus.get(paper_id) is None:
+        raise ValidationError(f"unknown paper {paper_id!r}")
+    recorded = 0
+    with store.write_transaction():
+        for entry in entries:
+            filename = str(entry.get("filename") or "")
+            source_url = str(entry.get("source_url") or "")
+            if not filename or not source_url:
+                continue
+            corpus.add_supplement(
+                paper_id,
+                filename=filename,
+                source_url=source_url,
+                media_type=str(entry.get("media_type") or ""),
+                license=str(entry.get("license") or ""),
+                allowed_use=str(entry.get("allowed_use") or "unknown"),
+            )
+            recorded += 1
+        store.add_audit(
+            "agent",
+            "discover_supplements",
+            session_id,
+            f"paper {paper_id}: {recorded} supplements",
+            run_id,
+        )
+    return recorded
+
+
+def supplements_of(store: LiseStore, paper_id: str) -> list[dict[str, Any]]:
+    """The supplements recorded for one paper."""
+    return _corpus(store).supplements_of(paper_id)
 
 
 def attach_paper(

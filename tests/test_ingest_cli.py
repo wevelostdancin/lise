@@ -374,3 +374,71 @@ def test_file_import_prints_the_standard_summary(
     assert code == 0
     out = capsys.readouterr().out
     assert "run " in out and "attached" in out and "freshness " in out
+
+
+def test_fetch_supplements_downloads_and_reports(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The command fetches discovered bytes, records them and prints a report."""
+    from lise.ingest.http import DEFAULT_POLICIES, HttpClient, RawResponse
+    from lise.models import Paper
+    from lise.service import attach_paper, discover_supplements
+
+    db = tmp_path / "cli.db"
+    calls: list[str] = []
+
+    def transport(request: Any) -> RawResponse:
+        calls.append(request.url)
+        return RawResponse(200, {"content-type": "application/pdf"}, b"%PDF-1.4", request.url)
+
+    def client(args: Any) -> HttpClient:
+        policies = [replace(policy, min_interval=0.0) for policy in DEFAULT_POLICIES]
+        return HttpClient(policies=policies, transport=transport, now=lambda: NOW)
+
+    monkeypatch.setattr("lise.cli._build_client", client)
+    with SqliteKernel(db) as kernel:
+        paper_id = attach_paper(
+            kernel,
+            Paper(title="Paper", authors=("A",), year=2024, pmcid="PMC1"),
+            session_id="s1",
+        )
+        discover_supplements(
+            kernel,
+            paper_id,
+            [
+                {
+                    "filename": "s1.pdf",
+                    "source_url": "s3://pmc-oa-opendata/PMC1.1/s1.pdf?md5=abc",
+                    "media_type": "application/pdf",
+                    "license": "CC BY",
+                    "allowed_use": "open",
+                }
+            ],
+            session_id="s1",
+        )
+
+    code = main(["fetch-supplements", "--db", str(db), "--all", "--json"])
+
+    assert code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["counts"] == {"requested": 1, "fetched": 1}
+    assert payload["items"][0]["filename"] == "s1.pdf"
+    assert calls == ["https://pmc-oa-opendata.s3.amazonaws.com/PMC1.1/s1.pdf"]
+    with SqliteKernel(db) as kernel:
+        assert kernel.corpus().supplements_of(paper_id)[0]["status"] == "fetched"
+
+
+def test_fetch_supplements_needs_a_selector(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Without --paper or --all the command refuses instead of fetching everything."""
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db):
+        pass
+
+    code = main(["fetch-supplements", "--db", str(db)])
+
+    assert code == 2
+    assert "--paper" in capsys.readouterr().err

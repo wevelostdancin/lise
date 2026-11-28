@@ -223,6 +223,34 @@ class CorpusStore(Protocol):
         valid_to: str | None = None,
     ) -> None: ...
 
+    def add_supplement(
+        self,
+        paper_id: str,
+        *,
+        filename: str,
+        source_url: str,
+        media_type: str = "",
+        license: str = "",
+        allowed_use: str = "unknown",
+    ) -> None: ...
+
+    def supplements_of(self, paper_id: str) -> list[dict[str, Any]]: ...
+
+    def pending_supplements(self, *, limit: int = 100) -> list[dict[str, Any]]: ...
+
+    def mark_supplement(
+        self,
+        paper_id: str,
+        filename: str,
+        *,
+        status: str,
+        artifact_sha256: str | None = None,
+        bytes: int | None = None,
+        retrieved_at: str | None = None,
+        run_id: str | None = None,
+        problem: str = "",
+    ) -> None: ...
+
     def get(self, entity_id: str) -> CorpusEntity | None: ...
 
     def get_many(self, entity_ids: Sequence[str]) -> dict[str, CorpusEntity]: ...
@@ -368,6 +396,89 @@ class SqliteCorpusStore:
                 f"an entity with this identity already exists: {key or kind}"
             ) from exc
         return entity_id
+
+    # -- supplements -------------------------------------------------------
+    #
+    # An article may ship spreadsheets, tables and images next to its text. The
+    # row records what the source promised and under which licence; the bytes are
+    # fetched on request, because a supplement can be a gigabyte of microscopy.
+
+    def add_supplement(
+        self,
+        paper_id: str,
+        *,
+        filename: str,
+        source_url: str,
+        media_type: str = "",
+        license: str = "",
+        allowed_use: str = "unknown",
+    ) -> None:
+        """Record a promised supplement without fetching it."""
+        with self._store.write_transaction() as conn:
+            conn.execute(
+                "INSERT INTO paper_supplements"
+                " (paper_id, filename, source_url, media_type, license, allowed_use, status)"
+                " VALUES (?, ?, ?, ?, ?, ?, 'discovered')"
+                " ON CONFLICT(paper_id, filename) DO UPDATE SET"
+                "   source_url = excluded.source_url,"
+                "   media_type = excluded.media_type,"
+                "   license = excluded.license,"
+                "   allowed_use = excluded.allowed_use",
+                (paper_id, filename, source_url, media_type, license, allowed_use),
+            )
+
+    def supplements_of(self, paper_id: str) -> list[dict[str, Any]]:
+        """Every supplement recorded for one paper, in filename order."""
+        with self._store.locked() as conn:
+            rows = conn.execute(
+                "SELECT paper_id, filename, source_url, media_type, license, allowed_use,"
+                " status, artifact_sha256, bytes, retrieved_at, run_id, problem"
+                " FROM paper_supplements WHERE paper_id = ? ORDER BY filename",
+                (paper_id,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def pending_supplements(self, *, limit: int = 100) -> list[dict[str, Any]]:
+        """Supplements whose bytes were never fetched, oldest paper first."""
+        with self._store.locked() as conn:
+            rows = conn.execute(
+                "SELECT paper_id, filename, source_url, media_type, license, allowed_use,"
+                " status, artifact_sha256, bytes, retrieved_at, run_id, problem"
+                " FROM paper_supplements WHERE status IN ('discovered', 'error')"
+                " ORDER BY paper_id, filename LIMIT ?",
+                (limit,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def mark_supplement(
+        self,
+        paper_id: str,
+        filename: str,
+        *,
+        status: str,
+        artifact_sha256: str | None = None,
+        bytes: int | None = None,
+        retrieved_at: str | None = None,
+        run_id: str | None = None,
+        problem: str = "",
+    ) -> None:
+        """Record the outcome of one supplement fetch."""
+        with self._store.write_transaction() as conn:
+            conn.execute(
+                "UPDATE paper_supplements SET status = ?, artifact_sha256 = ?,"
+                " bytes = ?, retrieved_at = ?, run_id = ?, problem = ?"
+                " WHERE paper_id = ? AND filename = ?",
+                (
+                    status,
+                    artifact_sha256,
+                    bytes,
+                    retrieved_at,
+                    run_id,
+                    problem,
+                    paper_id,
+                    filename,
+                ),
+            )
 
     def get(self, entity_id: str) -> CorpusEntity | None:
         """Return one entity by id, or None when it is absent."""

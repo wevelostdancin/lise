@@ -747,3 +747,40 @@ def test_plan_stores_the_known_paper_id_in_the_sidecar(tmp_path: Path) -> None:
         assert sidecar.items("r1")[0].paper_id == "p-1"
     finally:
         sidecar.close()
+
+
+def test_hydrate_sends_one_request_per_identifier(tmp_path: Path) -> None:
+    """Two rows sharing a DOI ask the source once, even through a sidecar."""
+    from lise.ingest.hydration_queue import HydrationQueue
+
+    planned = (
+        HydrationCandidate("W1", "A", 2024, doi="10.1/x", identifier="doi:10.1/x"),
+        HydrationCandidate("W2", "B", 2024, doi="10.1/x", identifier="doi:10.1/x"),
+    )
+    fake = _FakeIngestor(
+        (IngestItem(source="openalex", key="doi:10.1/x", status="attached", paper_id="p-1"),)
+    )
+    sidecar = HydrationQueue(tmp_path / "run.db")
+    try:
+        report = hydrate(
+            planned,
+            ingestor=fake,  # type: ignore[arg-type]
+            session_id="s1",
+            queue=sidecar,
+            run_id="r1",
+        )
+        assert fake.batches == [["doi:10.1/x"]]
+        assert report.counts() == {"planned": 2, "attached": 2}
+        assert sidecar.counts("r1")["attached"] == 2
+    finally:
+        sidecar.close()
+
+
+def test_hydrate_leaves_an_unreported_candidate_pending() -> None:
+    """A pipeline that reports nothing for an identifier is not a failure."""
+    planned = (HydrationCandidate("W1", "A", 2024, identifier="pmcid:PMC1"),)
+    fake = _FakeIngestor(())
+
+    report = hydrate(planned, ingestor=fake, session_id="s1")  # type: ignore[arg-type]
+
+    assert report.counts() == {"planned": 1, "pending": 1}

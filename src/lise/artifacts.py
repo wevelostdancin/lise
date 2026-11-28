@@ -41,13 +41,22 @@ class ArtifactRef:
 
 
 class ArtifactStore(Protocol):
-    """Where normalised full texts live."""
+    """Where normalised full texts live.
+
+    Text and binary payloads share one address space: the digest is always taken
+    from the bytes as stored (the canonical text for text, the file itself for a
+    supplement), so a digest never means two different things.
+    """
 
     def put(self, text: str) -> ArtifactRef: ...
 
     def get(self, sha256: str) -> str: ...
 
     def has(self, sha256: str) -> bool: ...
+
+    def put_bytes(self, data: bytes) -> ArtifactRef: ...
+
+    def get_bytes(self, sha256: str) -> bytes: ...
 
 
 def normalize_text(text: str) -> str:
@@ -88,6 +97,7 @@ class InMemoryArtifactStore:
 
     def __init__(self) -> None:
         self._texts: dict[str, str] = {}
+        self._binaries: dict[str, bytes] = {}
 
     def put(self, text: str) -> ArtifactRef:
         normalized = normalize_text(text)
@@ -108,6 +118,22 @@ class InMemoryArtifactStore:
 
     def has(self, sha256: str) -> bool:
         return sha256 in self._texts
+
+    def put_bytes(self, data: bytes) -> ArtifactRef:
+        digest = hashlib.sha256(data).hexdigest()
+        self._binaries[digest] = data
+        return ArtifactRef(
+            sha256=digest,
+            uri=f"memory:{digest}",
+            chars=0,
+            bytes=len(data),
+        )
+
+    def get_bytes(self, sha256: str) -> bytes:
+        try:
+            return self._binaries[sha256]
+        except KeyError:
+            raise LookupError(f"binary artifact {sha256} is not in this store") from None
 
 
 class FileArtifactStore:
@@ -141,15 +167,17 @@ class FileArtifactStore:
         """The compressed path of an artifact; new artifacts are always gzipped."""
         return self._base(sha256).with_name(f"{sha256}.txt.gz")
 
+    def _binary_path(self, sha256: str) -> Path:
+        """The path of a binary payload stored under its own digest."""
+        return self._base(sha256).with_name(f"{sha256}.bin")
+
     def _existing(self, sha256: str) -> Path | None:
-        """The path this digest already occupies, compressed or legacy."""
+        """The path this digest already occupies, compressed, legacy or binary."""
         base = self._base(sha256)
-        compressed = base.with_name(f"{sha256}.txt.gz")
-        if compressed.exists():
-            return compressed
-        legacy = base.with_name(f"{sha256}.txt")
-        if legacy.exists():
-            return legacy
+        for name in (f"{sha256}.txt.gz", f"{sha256}.txt", f"{sha256}.bin"):
+            candidate = base.with_name(name)
+            if candidate.exists():
+                return candidate
         return None
 
     def put(self, text: str) -> ArtifactRef:
@@ -182,10 +210,42 @@ class FileArtifactStore:
             bytes=len(normalized.encode("utf-8")),
         )
 
+    def put_bytes(self, data: bytes) -> ArtifactRef:
+        """Store a binary payload as it is: an xlsx or a pdf is already packed."""
+        digest = hashlib.sha256(data).hexdigest()
+        path = self._binary_path(digest)
+        if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            temporary = path.with_name(f"{digest}.{uuid4().hex}.tmp")
+            temporary.write_bytes(data)
+            try:
+                os.replace(temporary, path)
+            except FileNotFoundError:
+                temporary.unlink(missing_ok=True)
+        return ArtifactRef(
+            sha256=digest,
+            uri=path.resolve().as_uri(),
+            chars=0,
+            bytes=len(data),
+        )
+
+    def get_bytes(self, sha256: str) -> bytes:
+        path = self._binary_path(sha256)
+        try:
+            descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        except FileNotFoundError:
+            raise LookupError(f"binary artifact {sha256} is not in {self._root}") from None
+        except OSError as exc:
+            raise LookupError(f"binary artifact {sha256} is not readable: {exc}") from None
+        with os.fdopen(descriptor, "rb") as handle:
+            return handle.read()
+
     def get(self, sha256: str) -> str:
         path = self._existing(sha256)
         if path is None:
             raise LookupError(f"artifact {sha256} is not in {self._root}")
+        if path.suffix == ".bin":
+            raise LookupError(f"artifact {sha256} is binary, not text")
         try:
             # O_NOFOLLOW: a symlink planted at the digest path must not become a
             # way to serve a different file under a valid digest.
