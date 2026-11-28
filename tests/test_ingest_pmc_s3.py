@@ -272,6 +272,42 @@ def test_import_batch_reports_the_manifest_and_binds_the_topic(
     assert entity is not None and entity.topic_id == "topic-1"
 
 
+def test_import_batch_records_a_request_that_admission_refused(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    """A fetched body that cannot become a paper still leaves an honest run.
+
+    The manifest is written before admission on purpose: a crash between
+    `attach_paper` and the bookmark must not leave a paper that names a run
+    nobody recorded. A refusal decided before the request (no body, licence,
+    retraction) still writes nothing.
+    """
+    body = (
+        b"<article><front><article-meta><title-group>"
+        b"<article-title>No year</article-title></title-group>"
+        b"<contrib-group><contrib><name><surname>Doe</surname></name></contrib>"
+        b"</contrib-group></article-meta></front><body><sec><p>"
+        + b"Body without a publication date. " * 20
+        + b"</p></sec></body></article>"
+    )
+
+    def responder(request: Any) -> bytes:
+        if "/metadata/" in request.url:
+            return _metadata(citation="Journal.")
+        return body
+
+    client, _ = _client(responder)
+    importer = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "artifacts"), client)
+
+    corpus_run, items = importer.import_batch(["PMC1.1"], session_id="s1", run_id="hyd-1")
+
+    assert [item.status for item in items] == ["skipped_incomplete"]
+    manifest = kernel.get_run(corpus_run)
+    assert manifest is not None
+    assert manifest["payload"]["requested"] == 1
+    assert kernel.corpus().resolve_paper({"pmcid": "PMC1"}) is None
+
+
 def test_import_batch_of_nothing_writes_no_manifest(kernel: SqliteKernel, tmp_path: Path) -> None:
     """An empty batch is not a run: nothing is asked and nothing is recorded."""
     client, calls = _client(lambda request: _metadata())
