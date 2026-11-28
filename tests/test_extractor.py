@@ -214,7 +214,7 @@ def test_compile_refuses_a_quote_that_crosses_the_truncation_boundary(
     )
 
     with pytest.raises(ValidationError, match=r"claim\[0\]"):
-        compile_extract_batch(prompt, raw, session_id="s1")
+        compile_extract_batch(prompt, raw, session_id="s1", salvage=False)
 
 
 def test_compile_refuses_unknown_response_keys_and_entities(
@@ -317,7 +317,7 @@ def test_compile_refuses_bad_claims_with_the_claim_index(
 ) -> None:
     prompt = _prompt(kernel, artifacts)
     with pytest.raises(ValidationError, match=pattern):
-        compile_extract_batch(prompt, _raw([claim]), session_id="s1")
+        compile_extract_batch(prompt, _raw([claim]), session_id="s1", salvage=False)
 
 
 def test_compile_refuses_a_numeric_facet_with_the_claim_index(
@@ -327,7 +327,7 @@ def test_compile_refuses_a_numeric_facet_with_the_claim_index(
     claim = {"text": "t", "quote": "ROCK", "locator": "p.1", "facets": {"sample_size": 3150}}
 
     with pytest.raises(ValidationError, match=r"claim\[0\]: facet values must be strings"):
-        compile_extract_batch(prompt, _raw([claim]), session_id="s1")
+        compile_extract_batch(prompt, _raw([claim]), session_id="s1", salvage=False)
 
 
 def test_compile_refuses_bad_json_and_non_object(
@@ -502,7 +502,7 @@ def test_prompt_refuses_a_quote_that_crosses_a_gap_between_blocks(
     raw = _raw([{"text": "crossing", "quote": crossing, "locator": "p:1"}])
 
     with pytest.raises(ValidationError, match="crosses a gap"):
-        compile_extract_batch(prompt, raw, session_id="s1")
+        compile_extract_batch(prompt, raw, session_id="s1", salvage=False)
 
 
 def test_salvage_keeps_valid_claims_and_reports_the_bad_index(
@@ -560,7 +560,7 @@ def test_salvage_that_rejects_every_claim_is_an_empty_batch(
     assert [item.index for item in batch.rejected] == [0]
 
 
-def test_strict_compile_still_refuses_the_whole_batch_by_default(
+def test_no_salvage_refuses_the_whole_batch(
     kernel: SqliteKernel, artifacts: InMemoryArtifactStore
 ) -> None:
     prompt = _prompt(kernel, artifacts)
@@ -572,7 +572,7 @@ def test_strict_compile_still_refuses_the_whole_batch_by_default(
     )
 
     with pytest.raises(ValidationError, match=r"claim\[1\]"):
-        compile_extract_batch(prompt, raw, session_id="s1")
+        compile_extract_batch(prompt, raw, session_id="s1", salvage=False)
 
 
 def test_salvaged_batch_is_applied_and_writes_only_valid_claims(

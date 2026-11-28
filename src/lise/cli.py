@@ -1422,10 +1422,14 @@ def build_parser() -> argparse.ArgumentParser:
     extract_claims.add_argument("--run-id")
     extract_claims.add_argument("--artifacts", type=Path)
     extract_claims.add_argument("--out", type=Path)
+    # A paraphrased quote must not erase the verified claims of a paper, so the
+    # lossy mode is the default and all-or-nothing is the flag.
     extract_claims.add_argument(
         "--salvage",
-        action="store_true",
-        help="keep the claims that validate and report the rejected ones by index",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="keep the claims that validate and report the rejected ones by index"
+        " (--no-salvage refuses the whole batch)",
     )
     extract_claims.add_argument("--cache", type=Path)
     extract_claims.add_argument("--model")

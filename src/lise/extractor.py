@@ -395,14 +395,16 @@ def compile_extract_batch(
     topic_id: str | None = None,
     run_id: str | None = None,
     lineage: Lineage | None = None,
-    salvage: bool = False,
+    salvage: bool = True,
 ) -> ExtractBatch:
     """Turn one model response into a validated batch.
 
-    Offsets are computed here, never trusted from the model. By default a bad
-    claim refuses the whole batch; with `salvage=True` the valid claims are
-    kept and every refusal is recorded in `ExtractBatch.rejected` with its
-    original index, so one bad quote cannot erase a paper's verified claims.
+    Offsets are computed here, never trusted from the model. A bad claim keeps
+    nothing of its own: by default the valid claims are kept and every refusal
+    is recorded in `ExtractBatch.rejected` with its original index, because one
+    paraphrased quote must not erase a paper's verified claims (it did erase
+    three of eight papers on the first real run). `salvage=False` is the
+    all-or-nothing mode, and it is opt-in so the lossy mode has to be asked for.
     """
     try:
         data = json.loads(raw.raw_json)
