@@ -61,11 +61,15 @@ class SyncReport:
     unchanged: int = 0
     #: The source lags behind the catalogue: older version or older timestamp.
     stale: int = 0
+    #: The same key repeated inside one batch; the newest row/version won.
+    duplicate: int = 0
     #: Catalogue rows the source no longer lists (PMC inventory only).
     absent: int = 0
     pruned: int = 0
     #: Works whose denormalised journal quartile was recomputed.
     ranked: int = 0
+    #: The source was cut by `limit`, so absence was not established.
+    truncated: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -75,9 +79,11 @@ class SyncReport:
             "updated": self.updated,
             "unchanged": self.unchanged,
             "stale": self.stale,
+            "duplicate": self.duplicate,
             "absent": self.absent,
             "pruned": self.pruned,
             "ranked": self.ranked,
+            "truncated": self.truncated,
         }
 
 
@@ -223,19 +229,30 @@ def _moment(text: str) -> datetime | None:
 def _compare_updates(incoming: str, stored: str) -> int:
     """Order a source row against the stored one: -1 older, 0 same, 1 newer.
 
-    An empty timestamp carries no signal, so the stored row wins. ISO strings
-    compared as text disagree when the same instant is spelled differently
-    ("Z" against "+00:00"), so timestamps are compared as moments; anything
-    that is not a timestamp falls back to text.
+    An empty or unreadable timestamp carries no signal, so the stored row wins;
+    there is no text fallback, because comparing a date with garbage as text
+    would invent an order. ISO strings compared as text disagree when the same
+    instant is spelled differently ("Z" against "+00:00"), so timestamps are
+    compared as moments.
     """
-    if not incoming:
+    if not incoming or not stored:
         return 0
-    if not stored:
-        return 1
     left, right = _moment(incoming), _moment(stored)
-    if left is not None and right is not None:
-        return (left > right) - (left < right)
-    return (incoming > stored) - (incoming < stored)
+    if left is None or right is None:
+        # A timestamp this code cannot read is not an order: the stored row
+        # wins instead of being overwritten by a lexicographic accident.
+        return 0
+    return (left > right) - (left < right)
+
+
+def _pmcid(value: Any) -> Any:
+    """Normalize a PMCID for matching: PMC123, never pmc123 or a bare 123."""
+    if not isinstance(value, str) or not value.strip():
+        return value
+    text = value.strip().upper()
+    if text.startswith("PMC"):
+        return text
+    return f"PMC{text}" if text.isdigit() else text
 
 
 def _work_values(row: Mapping[str, Any]) -> tuple[Any, ...] | None:
@@ -249,7 +266,7 @@ def _work_values(row: Mapping[str, Any]) -> tuple[Any, ...] | None:
         openalex_id,
         _value(row, "doi"),
         _value(row, "pmid"),
-        _value(row, "pmcid"),
+        _pmcid(_value(row, "pmcid")),
         title,
         year,
         _value(row, "issn_l"),
@@ -340,6 +357,24 @@ def _write_works(
             "INSERT OR REPLACE INTO work_topics(work_id, topic_id, score) VALUES (?, ?, ?)",
             links,
         )
+    # A work written after its PMCID was already catalogued used to keep the
+    # default 0, and a work that changed PMCID kept a flag for the old one.
+    # The flag is a function of the row, so recompute it for what was written.
+    _sync_fulltext_flags(connection, [str(values[0]) for values in rows])
+
+
+def _sync_fulltext_flags(connection: sqlite3.Connection, work_ids: Sequence[str]) -> None:
+    """Make `has_full_text` agree with the fulltext rows for these works."""
+    unique = list(dict.fromkeys(work_ids))
+    for start in range(0, len(unique), 500):
+        chunk = unique[start : start + 500]
+        marks = ", ".join("?" for _ in chunk)
+        connection.execute(
+            "UPDATE works SET has_full_text = EXISTS ("
+            "  SELECT 1 FROM fulltext f WHERE f.pmcid = works.pmcid)"
+            f" WHERE openalex_id IN ({marks})",
+            chunk,
+        )
 
 
 def import_fulltext(
@@ -353,12 +388,15 @@ def import_fulltext(
             pmcid = str(_value(row, "pmcid", "")).upper()
             if not pmcid.startswith("PMC"):
                 continue
+            # No key means "this caller does not know", not "no supplements":
+            # the merge keeps what the catalogue was told before.
+            supplement = row.get("has_supplement")
             pending.append(
                 (
                     pmcid,
                     _value(row, "sha256"),
                     _value(row, "chars"),
-                    1 if _value(row, "has_supplement") else 0,
+                    None if supplement is None else (1 if supplement else 0),
                     _value(row, "source"),
                     _value(row, "pmc_version"),
                 )
@@ -378,18 +416,36 @@ def _write_fulltext(connection: sqlite3.Connection, rows: list[tuple[Any, ...]])
     # An inventory row knows the version and the source, not the digest, the
     # size or the supplements; REPLACE used to wipe those columns of a row it
     # could not describe, so the merge keeps what the caller did not supply.
-    connection.executemany(
-        "INSERT INTO fulltext"
-        "(pmcid, sha256, chars, has_supplement, source, pmc_version) "
-        "VALUES (?, ?, ?, ?, ?, ?) "
-        "ON CONFLICT(pmcid) DO UPDATE SET "
-        "sha256 = COALESCE(excluded.sha256, fulltext.sha256), "
-        "chars = COALESCE(excluded.chars, fulltext.chars), "
-        "has_supplement = MAX(fulltext.has_supplement, excluded.has_supplement), "
-        "source = COALESCE(excluded.source, fulltext.source), "
-        "pmc_version = COALESCE(excluded.pmc_version, fulltext.pmc_version)",
-        rows,
-    )
+    # `has_supplement` is separate because it is tri-state: absent means "this
+    # caller does not know", while an explicit false must be able to clear a
+    # flag that a previous mirror set.
+    unknown = [row[:3] + row[4:] for row in rows if row[3] is None]
+    known = [row for row in rows if row[3] is not None]
+    if unknown:
+        connection.executemany(
+            "INSERT INTO fulltext"
+            "(pmcid, sha256, chars, has_supplement, source, pmc_version) "
+            "VALUES (?, ?, ?, 0, ?, ?) "
+            "ON CONFLICT(pmcid) DO UPDATE SET "
+            "sha256 = COALESCE(excluded.sha256, fulltext.sha256), "
+            "chars = COALESCE(excluded.chars, fulltext.chars), "
+            "source = COALESCE(fulltext.source, excluded.source), "
+            "pmc_version = COALESCE(excluded.pmc_version, fulltext.pmc_version)",
+            unknown,
+        )
+    if known:
+        connection.executemany(
+            "INSERT INTO fulltext"
+            "(pmcid, sha256, chars, has_supplement, source, pmc_version) "
+            "VALUES (?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(pmcid) DO UPDATE SET "
+            "sha256 = COALESCE(excluded.sha256, fulltext.sha256), "
+            "chars = COALESCE(excluded.chars, fulltext.chars), "
+            "has_supplement = excluded.has_supplement, "
+            "source = COALESCE(fulltext.source, excluded.source), "
+            "pmc_version = COALESCE(excluded.pmc_version, fulltext.pmc_version)",
+            known,
+        )
     connection.executemany(
         "UPDATE works SET has_full_text = 1 WHERE pmcid = ?",
         [(row[0],) for row in rows],
@@ -444,7 +500,7 @@ def openalex_row(work: Mapping[str, Any]) -> dict[str, Any] | None:
         "openalex_id": openalex_id,
         "doi": doi.removeprefix("https://doi.org/").lower() if isinstance(doi, str) else None,
         "pmid": _ident(ids.get("pmid")),
-        "pmcid": _ident(ids.get("pmcid")),
+        "pmcid": _pmcid(_ident(ids.get("pmcid"))),
         "title": title,
         "year": year,
         "issn_l": source.get("issn_l"),
@@ -511,21 +567,40 @@ def refresh_quartiles(
             cursor = connection.execute(update)
             connection.commit()
             return int(cursor.rowcount)
-        ranked = 0
-        unique = list(dict.fromkeys(work_ids))
-        for start in range(0, len(unique), max(1, batch)):
-            chunk = unique[start : start + batch]
-            marks = ", ".join("?" for _ in chunk)
-            cursor = connection.execute(f"{update} WHERE openalex_id IN ({marks})", chunk)
-            ranked += int(cursor.rowcount)
+        ranked = _rank_works(connection, work_ids, batch=batch)
         connection.commit()
         return ranked
+
+
+def _rank_works(
+    connection: sqlite3.Connection, work_ids: Sequence[str], *, batch: int = 500
+) -> int:
+    """Recompute the denormalised quartile for these works, in this transaction."""
+    update = (
+        "UPDATE works SET "
+        "best_quartile_rank = COALESCE(("
+        "  SELECT MIN(CAST(substr(j.quartile, 2) AS INTEGER)) FROM journals j "
+        "  WHERE j.issn_l = works.issn_l AND j.year = works.year), 5), "
+        "max_sjr = ("
+        "  SELECT MAX(j.sjr) FROM journals j "
+        "  WHERE j.issn_l = works.issn_l AND j.year = works.year)"
+    )
+    ranked = 0
+    unique = list(dict.fromkeys(work_ids))
+    for start in range(0, len(unique), max(1, batch)):
+        chunk = unique[start : start + batch]
+        marks = ", ".join("?" for _ in chunk)
+        cursor = connection.execute(f"{update} WHERE openalex_id IN ({marks})", chunk)
+        ranked += int(cursor.rowcount)
+    return ranked
 
 
 def import_openalex_lines(
     lines: Iterable[str], pool_path: Path, *, limit: int | None = None
 ) -> int:
     """Stream JSONL lines (a file or stdin) without buffering them all."""
+    if limit is not None and limit < 1:
+        raise ValueError("limit must be at least 1")
 
     def rows() -> Iterator[dict[str, Any]]:
         # `limit` counts works, not lines: a malformed line produces no work and
@@ -552,6 +627,8 @@ def import_openalex_lines(
 
 def import_openalex(path: Path, pool_path: Path, *, limit: int | None = None) -> int:
     """Stream an OpenAlex JSONL snapshot into the catalogue."""
+    if limit is not None and limit < 1:
+        raise ValueError("limit must be at least 1")
 
     def bounded() -> Iterator[dict[str, Any]]:
         for index, row in enumerate(iter_openalex(path)):
@@ -594,9 +671,13 @@ def sync_pmc_inventory(
     """
     from lise.ingest.pmc_s3 import read_inventory
 
+    if limit is not None and limit < 1:
+        raise ValueError("limit must be at least 1")
+    if batch < 1:
+        raise ValueError("batch must be at least 1")
     if prune and limit is not None:
         raise ValueError("refusing to prune a truncated scan: drop limit")
-    seen = added = updated = unchanged = stale = 0
+    seen = added = updated = unchanged = stale = duplicate = 0
     with sqlite3.connect(pool_path) as connection:
         # The inventory is millions of versions; the set of seen PMCIDs belongs
         # on disk, not in this process's memory, and no file order is assumed.
@@ -606,7 +687,7 @@ def sync_pmc_inventory(
         pending: list[tuple[str, str]] = []
 
         def flush() -> None:
-            nonlocal added, updated, unchanged, stale
+            nonlocal added, updated, unchanged, stale, duplicate
             if not pending:
                 return
             # One PMCID, one decision: the inventory should list an article
@@ -618,15 +699,9 @@ def sync_pmc_inventory(
                 if previous is None:
                     newest[pmcid] = version
                     continue
+                duplicate += 1
                 if (_version_rank(version) or (-1, -1)) > (_version_rank(previous) or (-1, -1)):
-                    # The version dropped by the batch is stale next to the one
-                    # kept, so the counters still add up to `seen`.
-                    stale += 1
                     newest[pmcid] = version
-                elif version == previous:
-                    unchanged += 1
-                else:
-                    stale += 1
             pmcids = list(newest)
             connection.executemany(
                 "INSERT OR IGNORE INTO seen_pmc(pmcid) VALUES (?)",
@@ -658,10 +733,12 @@ def sync_pmc_inventory(
                 writes.append((pmcid, version))
             if writes:
                 connection.executemany(
+                    # Never relabel an existing row: a `host` row describes a
+                    # local copy, and turning it into `pmc-oa` would let a later
+                    # prune delete a catalogue entry whose bytes are on disk.
                     "INSERT INTO fulltext(pmcid, source, pmc_version)"
                     " VALUES (?, 'pmc-oa', ?)"
-                    " ON CONFLICT(pmcid) DO UPDATE SET"
-                    " source = excluded.source, pmc_version = excluded.pmc_version",
+                    " ON CONFLICT(pmcid) DO UPDATE SET pmc_version = excluded.pmc_version",
                     writes,
                 )
                 ids = list(dict.fromkeys(pmcid for pmcid, _ in writes))
@@ -672,8 +749,17 @@ def sync_pmc_inventory(
             connection.commit()
             pending.clear()
 
-        for version in read_inventory(path):
+        stream = iter(read_inventory(path))
+        truncated = False
+        while True:
+            version = next(stream, None)
+            if version is None:
+                break
             if limit is not None and seen >= limit:
+                # The extra record already read is the proof of truncation: a
+                # file that ended exactly at the limit was read whole, so its
+                # absence can still be trusted.
+                truncated = True
                 break
             seen += 1
             pending.append((version.split(".")[0], version))
@@ -685,13 +771,14 @@ def sync_pmc_inventory(
             raise ValueError("refusing to prune against an inventory that lists no versions")
         absent = 0
         pruned = 0
-        if limit is None:
+        if not truncated:
             # Snapshot the absent PMCIDs once: deleting while a cursor over
             # `fulltext` is open would make the rest of the scan unpredictable.
             connection.execute("DROP TABLE IF EXISTS temp.gone_pmc")
+            connection.execute("CREATE TEMP TABLE gone_pmc (pmcid TEXT PRIMARY KEY)")
             connection.execute(
-                "CREATE TEMP TABLE gone_pmc AS SELECT f.pmcid AS pmcid FROM fulltext f"
-                " WHERE f.source = 'pmc-oa'"
+                "INSERT OR IGNORE INTO gone_pmc(pmcid)"
+                " SELECT f.pmcid FROM fulltext f WHERE f.source = 'pmc-oa'"
                 " AND NOT EXISTS (SELECT 1 FROM seen_pmc s WHERE s.pmcid = f.pmcid)"
             )
             absent = int(connection.execute("SELECT COUNT(*) FROM gone_pmc").fetchone()[0])
@@ -708,9 +795,14 @@ def sync_pmc_inventory(
                 if not chunk:
                     break
                 marks = ", ".join("?" for _ in chunk)
-                connection.execute(f"DELETE FROM fulltext WHERE pmcid IN ({marks})", chunk)
                 connection.execute(
-                    f"UPDATE works SET has_full_text = 0 WHERE pmcid IN ({marks})", chunk
+                    f"DELETE FROM fulltext WHERE pmcid IN ({marks}) AND source = 'pmc-oa'", chunk
+                )
+                connection.execute(
+                    "UPDATE works SET has_full_text = EXISTS ("
+                    "  SELECT 1 FROM fulltext f WHERE f.pmcid = works.pmcid)"
+                    f" WHERE pmcid IN ({marks})",
+                    chunk,
                 )
                 connection.execute(f"DELETE FROM gone_pmc WHERE pmcid IN ({marks})", chunk)
                 connection.commit()
@@ -725,13 +817,19 @@ def sync_pmc_inventory(
         updated=updated,
         unchanged=unchanged,
         stale=stale,
+        duplicate=duplicate,
         absent=absent,
         pruned=pruned,
+        truncated=truncated,
     )
 
 
 def sync_works(
-    pool_path: Path, works: Iterable[Mapping[str, Any]], *, batch: int = 500
+    pool_path: Path,
+    works: Iterable[Mapping[str, Any]],
+    *,
+    batch: int = 500,
+    truncated: bool = False,
 ) -> SyncReport:
     """Write only the works whose snapshot row is newer than the catalogue row.
 
@@ -742,13 +840,14 @@ def sync_works(
     work repeated inside one batch keeps its newest row, so a stale duplicate
     cannot roll the catalogue back behind a row the same batch already saw.
     """
-    seen = added = updated = unchanged = stale = 0
-    changed: list[str] = []
+    if batch < 1:
+        raise ValueError("batch must be at least 1")
+    seen = added = updated = unchanged = stale = duplicate = ranked = 0
     with sqlite3.connect(pool_path) as connection:
         pending: dict[str, tuple[tuple[Any, ...], Mapping[str, Any]]] = {}
 
         def flush() -> None:
-            nonlocal added, updated, unchanged, stale
+            nonlocal added, updated, unchanged, stale, duplicate, ranked
             if not pending:
                 return
             ids = list(pending)
@@ -783,7 +882,10 @@ def sync_works(
                     links.extend(_work_links(openalex_id, row))
             if write:
                 _write_works(connection, write, links, rewritten)
-                changed.extend(str(values[0]) for values in write)
+                # Rank inside the same transaction as the write: a process that
+                # dies between them would leave a new work at rank 5, and the
+                # resync would see it as unchanged and never rank it.
+                ranked += _rank_works(connection, [str(values[0]) for values in write])
             connection.commit()
             pending.clear()
 
@@ -795,23 +897,14 @@ def sync_works(
             openalex_id = str(values[0])
             previous = pending.get(openalex_id)
             if previous is not None:
-                order = _compare_updates(str(values[-1] or ""), str(previous[0][-1] or ""))
-                if order < 0:
-                    stale += 1
+                duplicate += 1
+                if _compare_updates(str(values[-1] or ""), str(previous[0][-1] or "")) <= 0:
                     continue
-                if order == 0:
-                    unchanged += 1
-                    continue
-                # The row this one replaces is the older duplicate; counting it
-                # keeps added/updated/unchanged/stale summing to `seen`.
-                stale += 1
             pending[openalex_id] = (values, row)
             if len(pending) >= batch:
                 flush()
         flush()
-    # Close before the ranking pass: it opens its own connection to the file.
     connection.close()
-    ranked = refresh_quartiles(pool_path, work_ids=changed) if changed else 0
     return SyncReport(
         source="openalex",
         seen=seen,
@@ -819,12 +912,16 @@ def sync_works(
         updated=updated,
         unchanged=unchanged,
         stale=stale,
+        duplicate=duplicate,
         ranked=ranked,
+        truncated=truncated,
     )
 
 
 def sync_openalex(path: Path, pool_path: Path, *, limit: int | None = None) -> SyncReport:
     """Sync the catalogue from an OpenAlex JSONL snapshot on disk."""
+    if limit is not None and limit < 1:
+        raise ValueError("limit must be at least 1")
 
     def bounded() -> Iterator[dict[str, Any]]:
         for index, row in enumerate(iter_openalex(path)):
@@ -832,13 +929,15 @@ def sync_openalex(path: Path, pool_path: Path, *, limit: int | None = None) -> S
                 return
             yield row
 
-    return sync_works(pool_path, bounded())
+    return sync_works(pool_path, bounded(), truncated=limit is not None)
 
 
 def sync_openalex_lines(
     lines: Iterable[str], pool_path: Path, *, limit: int | None = None
 ) -> SyncReport:
     """Sync the catalogue from JSONL lines (a file or stdin) without buffering."""
+    if limit is not None and limit < 1:
+        raise ValueError("limit must be at least 1")
 
     def rows() -> Iterator[dict[str, Any]]:
         # Same budget as sync_openalex: works, not raw lines.
@@ -859,4 +958,4 @@ def sync_openalex_lines(
                     kept += 1
                     yield projected
 
-    return sync_works(pool_path, rows())
+    return sync_works(pool_path, rows(), truncated=limit is not None)

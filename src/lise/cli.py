@@ -539,6 +539,9 @@ def _cmd_pool_build(args: argparse.Namespace) -> int:
         refresh_quartiles,
     )
 
+    if args.limit is not None and args.limit < 1:
+        print("pool-build: --limit must be at least 1", file=sys.stderr)
+        return 2
     if not (args.topics or args.scimago or args.openalex or args.pmc_inventory):
         print(
             "pool-build: pass at least one of --topics, --scimago, --openalex, --pmc-inventory",
@@ -559,7 +562,7 @@ def _cmd_pool_build(args: argparse.Namespace) -> int:
         if args.pmc_inventory:
             print(f"fulltext: {import_pmc_inventory(args.pmc_inventory, args.pool)}")
         print(f"quartiles: {refresh_quartiles(args.pool)}")
-    except (OSError, ValueError) as exc:
+    except (EOFError, OSError, ValueError, sqlite3.Error) as exc:
         print(f"pool-build: {exc}", file=sys.stderr)
         return 1
     return 0
@@ -570,6 +573,9 @@ def _cmd_pool_sync(args: argparse.Namespace) -> int:
     from lise.pool import init_pool
     from lise.pool_build import sync_openalex, sync_openalex_lines, sync_pmc_inventory
 
+    if args.limit is not None and args.limit < 1:
+        print("pool-sync: --limit must be at least 1", file=sys.stderr)
+        return 2
     if (args.pmc_inventory is None) == (args.openalex is None):
         print("pool-sync: pass exactly one of --pmc-inventory, --openalex", file=sys.stderr)
         return 2
@@ -592,7 +598,7 @@ def _cmd_pool_sync(args: argparse.Namespace) -> int:
             report = sync_openalex_lines(sys.stdin, args.pool, limit=args.limit)
         else:
             report = sync_openalex(args.openalex, args.pool, limit=args.limit)
-    except (OSError, ValueError) as exc:
+    except (EOFError, OSError, ValueError, sqlite3.Error) as exc:
         print(f"pool-sync: {exc}", file=sys.stderr)
         return 1
     if args.json:
@@ -600,10 +606,13 @@ def _cmd_pool_sync(args: argparse.Namespace) -> int:
         return 0
     summary = (
         f"{report.source}: seen {report.seen}; added {report.added}; "
-        f"updated {report.updated}; unchanged {report.unchanged}; stale {report.stale}"
+        f"updated {report.updated}; unchanged {report.unchanged}; "
+        f"stale {report.stale}; duplicate {report.duplicate}"
     )
     if report.source == "pmc-inventory":
         summary += f"; absent {report.absent}; pruned {report.pruned}"
+        if report.truncated:
+            summary += "; scan truncated, absence not checked"
     else:
         summary += f"; ranked {report.ranked}"
     print(summary)

@@ -140,13 +140,28 @@ def test_a_truncated_scan_does_not_report_absence(tmp_path: Path) -> None:
     import_pmc_inventory(
         _inventory(tmp_path / "old.csv.gz", ["PMC1.1", "PMC2.1", "PMC3.1"]), pool_path
     )
+    head = _inventory(tmp_path / "head.csv.gz", ["PMC1.1", "PMC2.1", "PMC4.1"])
+
+    report = sync_pmc_inventory(head, pool_path, limit=2)
+
+    assert (report.seen, report.truncated, report.absent) == (2, True, 0)
+    with pytest.raises(ValueError, match="truncated scan"):
+        sync_pmc_inventory(head, pool_path, limit=2, prune=True)
+
+
+def test_a_limit_that_ends_at_eof_still_establishes_absence(tmp_path: Path) -> None:
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    from lise.pool_build import import_pmc_inventory
+
+    import_pmc_inventory(
+        _inventory(tmp_path / "old.csv.gz", ["PMC1.1", "PMC2.1", "PMC3.1"]), pool_path
+    )
     head = _inventory(tmp_path / "head.csv.gz", ["PMC1.1", "PMC2.1"])
 
     report = sync_pmc_inventory(head, pool_path, limit=2)
 
-    assert (report.seen, report.absent) == (2, 0)
-    with pytest.raises(ValueError, match="truncated scan"):
-        sync_pmc_inventory(head, pool_path, limit=2, prune=True)
+    assert (report.truncated, report.absent) == (False, 1)
 
 
 def test_pruning_against_an_empty_inventory_is_refused(tmp_path: Path) -> None:
@@ -371,12 +386,12 @@ def test_a_duplicate_pmcid_in_one_batch_keeps_the_newest_version(tmp_path: Path)
     init_pool(pool_path)
 
     first = sync_pmc_inventory(_inventory(tmp_path / "a.csv.gz", ["PMC1.1", "PMC1.2"]), pool_path)
-    assert (first.added, first.updated, first.stale) == (1, 0, 1)
+    assert (first.added, first.updated, first.duplicate) == (1, 0, 1)
     assert _fulltext(pool_path)["PMC1"]["pmc_version"] == "PMC1.2"
 
     # The reversed order must not roll the row back to the older version.
     second = sync_pmc_inventory(_inventory(tmp_path / "b.csv.gz", ["PMC1.2", "PMC1.1"]), pool_path)
-    assert (second.added, second.updated, second.unchanged, second.stale) == (0, 0, 1, 1)
+    assert (second.added, second.updated, second.unchanged, second.duplicate) == (0, 0, 1, 1)
     assert _fulltext(pool_path)["PMC1"]["pmc_version"] == "PMC1.2"
 
 
@@ -416,7 +431,7 @@ def test_a_duplicate_work_in_one_batch_keeps_the_newest_row(tmp_path: Path) -> N
         ],
     )
 
-    assert (report.seen, report.added, report.updated, report.stale) == (2, 1, 0, 1)
+    assert (report.seen, report.added, report.updated, report.duplicate) == (2, 1, 0, 1)
     with Pool(pool_path).connect() as connection:
         assert connection.execute("SELECT title FROM works").fetchone()[0] == "Newer"
 
@@ -441,3 +456,207 @@ def test_limit_counts_works_not_lines_for_file_and_stdin(tmp_path: Path) -> None
     stdin_report = sync_openalex_lines(iter(lines), from_stdin, limit=1)
 
     assert (file_report.added, stdin_report.added) == (1, 1)
+
+
+def test_a_work_written_after_its_pmcid_gets_the_flag(tmp_path: Path) -> None:
+    """The catalogue may know the PMCID before it knows the work."""
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    from lise.pool_build import import_pmc_inventory
+
+    import_pmc_inventory(_inventory(tmp_path / "inv.csv.gz", ["PMC1.1"]), pool_path)
+
+    sync_works(pool_path, [_work(pmcid="PMC1", updated_at="2024-06-01T00:00:00")])
+
+    with Pool(pool_path).connect() as connection:
+        assert (
+            connection.execute(
+                "SELECT has_full_text FROM works WHERE openalex_id = 'W1'"
+            ).fetchone()[0]
+            == 1
+        )
+
+
+def test_changing_the_pmcid_recomputes_the_flag(tmp_path: Path) -> None:
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    from lise.pool_build import import_pmc_inventory
+
+    import_pmc_inventory(_inventory(tmp_path / "inv.csv.gz", ["PMC1.1"]), pool_path)
+    sync_works(pool_path, [_work(pmcid="PMC1", updated_at="2024-06-01T00:00:00")])
+
+    sync_works(pool_path, [_work(pmcid="PMC2", updated_at="2025-06-01T00:00:00")])
+
+    with Pool(pool_path).connect() as connection:
+        assert (
+            connection.execute(
+                "SELECT has_full_text FROM works WHERE openalex_id = 'W1'"
+            ).fetchone()[0]
+            == 0
+        )
+
+
+def test_sync_never_relabels_or_prunes_a_host_row(tmp_path: Path) -> None:
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    import_fulltext(
+        pool_path,
+        [{"pmcid": "PMC7", "source": "host", "pmc_version": "PMC7.1"}],
+    )
+
+    sync_pmc_inventory(_inventory(tmp_path / "inv.csv.gz", ["PMC7.2"]), pool_path)
+    row = _fulltext(pool_path)["PMC7"]
+    assert row["source"] == "host"
+    assert row["pmc_version"] == "PMC7.2"
+
+    report = sync_pmc_inventory(
+        _inventory(tmp_path / "gone.csv.gz", ["PMC8.1"]), pool_path, prune=True
+    )
+
+    assert (report.absent, report.pruned) == (0, 0)
+    assert "PMC7" in _fulltext(pool_path)
+
+
+def test_an_explicit_false_clears_the_supplement_flag(tmp_path: Path) -> None:
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+
+    import_fulltext(pool_path, [{"pmcid": "PMC1", "source": "host", "has_supplement": True}])
+    import_fulltext(pool_path, [{"pmcid": "PMC1", "source": "host"}])
+    assert _fulltext(pool_path)["PMC1"]["has_supplement"] == 1
+
+    import_fulltext(pool_path, [{"pmcid": "PMC1", "source": "host", "has_supplement": False}])
+    assert _fulltext(pool_path)["PMC1"]["has_supplement"] == 0
+
+
+def test_a_truncated_scan_says_so(tmp_path: Path) -> None:
+    from lise.pool_build import sync_openalex
+
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    report = sync_pmc_inventory(
+        _inventory(tmp_path / "inv.csv.gz", ["PMC1.1", "PMC2.1", "PMC3.1"]), pool_path, limit=1
+    )
+    assert report.truncated is True
+    assert report.as_dict()["truncated"] is True
+
+    assert (
+        sync_pmc_inventory(
+            _inventory(tmp_path / "full.csv.gz", ["PMC1.1", "PMC2.1"]), pool_path
+        ).truncated
+        is False
+    )
+
+    works = tmp_path / "works.jsonl"
+    works.write_text(
+        json.dumps({"id": "W1", "title": "One", "publication_year": 2024}) + "\n",
+        encoding="utf-8",
+    )
+    assert sync_openalex(works, pool_path, limit=1).truncated is True
+
+
+def test_a_garbage_timestamp_does_not_overwrite_a_real_one(tmp_path: Path) -> None:
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    import_works(pool_path, [_work(title="Stored", updated_at="2024-01-01T00:00:00")])
+
+    report = sync_works(pool_path, [_work(title="Garbage", updated_at="not-a-timestamp")])
+
+    assert (report.unchanged, report.updated) == (1, 0)
+    with Pool(pool_path).connect() as connection:
+        assert connection.execute("SELECT title FROM works").fetchone()[0] == "Stored"
+
+
+def test_cli_pool_sync_on_a_corrupt_pool_is_exit_one(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pool_path = tmp_path / "pool.db"
+    pool_path.write_bytes(b"this is not a database")
+    inventory = _inventory(tmp_path / "inv.csv.gz", ["PMC1.1"])
+
+    code = main(["pool-sync", "--pool", str(pool_path), "--pmc-inventory", str(inventory)])
+
+    assert code == 1
+    assert "pool-sync:" in capsys.readouterr().err
+
+
+def test_a_stored_row_without_a_date_wins_over_a_dated_one(tmp_path: Path) -> None:
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    import_works(pool_path, [_work(title="Stored", updated_at=None)])
+
+    report = sync_works(pool_path, [_work(title="Dated", updated_at="2025-01-01T00:00:00")])
+
+    assert (report.unchanged, report.updated) == (1, 0)
+    with Pool(pool_path).connect() as connection:
+        assert connection.execute("SELECT title FROM works").fetchone()[0] == "Stored"
+
+
+def test_a_pmcid_is_normalised_before_matching(tmp_path: Path) -> None:
+    from lise.pool_build import openalex_row
+
+    row = openalex_row(
+        {
+            "id": "https://openalex.org/W1",
+            "title": "A work",
+            "publication_year": 2024,
+            "ids": {"pmcid": "https://www.ncbi.nlm.nih.gov/pmc/articles/pmc12345"},
+        }
+    )
+    assert row is not None
+    assert row["pmcid"] == "PMC12345"
+
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    from lise.pool_build import import_pmc_inventory
+
+    import_pmc_inventory(_inventory(tmp_path / "inv.csv.gz", ["PMC1.1"]), pool_path)
+    sync_works(pool_path, [_work(pmcid="pmc1", updated_at="2024-06-01T00:00:00")])
+
+    with Pool(pool_path).connect() as connection:
+        stored = connection.execute("SELECT pmcid, has_full_text FROM works").fetchone()
+    assert tuple(stored) == ("PMC1", 1)
+
+
+def test_the_catalogue_is_wal_so_a_reader_can_work_during_a_sync(tmp_path: Path) -> None:
+    import sqlite3
+
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+
+    with sqlite3.connect(pool_path) as connection:
+        assert connection.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+
+
+def test_limit_and_batch_must_be_positive(tmp_path: Path) -> None:
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    inventory = _inventory(tmp_path / "inv.csv.gz", ["PMC1.1"])
+
+    with pytest.raises(ValueError, match="limit must be at least 1"):
+        sync_pmc_inventory(inventory, pool_path, limit=0)
+    with pytest.raises(ValueError, match="batch must be at least 1"):
+        sync_pmc_inventory(inventory, pool_path, batch=0)
+    with pytest.raises(ValueError, match="batch must be at least 1"):
+        sync_works(pool_path, [_work()], batch=0)
+
+
+def test_cli_rejects_a_non_positive_limit(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    inventory = _inventory(tmp_path / "inv.csv.gz", ["PMC1.1"])
+
+    code = main(
+        [
+            "pool-sync",
+            "--pool",
+            str(tmp_path / "pool.db"),
+            "--pmc-inventory",
+            str(inventory),
+            "--limit",
+            "0",
+        ]
+    )
+
+    assert code == 2
+    assert "--limit must be at least 1" in capsys.readouterr().err

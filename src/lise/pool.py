@@ -257,6 +257,9 @@ def init_pool(path: Path) -> None:
                 " rebuild the catalogue"
             )
     with sqlite3.connect(path) as connection:
+        # Readers and one writer share this file: WAL lets a hydrate read while
+        # pool-sync writes instead of blocking on the rollback journal.
+        connection.execute("PRAGMA journal_mode=WAL")
         connection.executescript(SCHEMA)
         connection.execute(
             "INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', ?)",
@@ -273,6 +276,7 @@ class Pool:
     def connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.path)
         connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA busy_timeout=5000")
         return connection
 
     def query(
