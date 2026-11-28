@@ -239,6 +239,40 @@ def test_fetcher_refuses_an_unknown_licence(kernel: SqliteKernel, tmp_path: Path
     assert supplements_of(kernel, paper_id)[0]["status"] == "skipped_license"
 
 
+def test_fetcher_admits_unknown_with_opt_in(kernel: SqliteKernel, tmp_path: Path) -> None:
+    paper_id = _paper(kernel)
+    discover_supplements(
+        kernel,
+        paper_id,
+        [
+            {
+                "filename": "x.pdf",
+                "source_url": "s3://pmc-oa-opendata/PMC1.1/x.pdf",
+                "media_type": "",
+                "license": "TDM",
+                "allowed_use": "unknown",
+            }
+        ],
+        session_id="s1",
+    )
+    rows = kernel.corpus().pending_supplements()
+    client, calls = _client(b"pdf")
+    artifacts = FileArtifactStore(tmp_path / "a")
+
+    refused = SupplementFetcher(kernel, artifacts, client).fetch(rows, run_id="r1")
+    assert refused.counts() == {"requested": 1, "skipped_license": 1}
+    assert calls == []
+    assert supplements_of(kernel, paper_id)[0]["status"] == "skipped_license"
+
+    fetched = SupplementFetcher(
+        kernel, artifacts, client, policy=LicensePolicy(allow_unknown=True)
+    ).fetch(rows, run_id="r2")
+
+    assert fetched.counts() == {"requested": 1, "fetched": 1}
+    assert calls == ["https://pmc-oa-opendata.s3.amazonaws.com/PMC1.1/x.pdf"]
+    assert supplements_of(kernel, paper_id)[0]["status"] == "fetched"
+
+
 def test_fetcher_refuses_an_oversized_supplement(kernel: SqliteKernel, tmp_path: Path) -> None:
     paper_id = _paper(kernel)
     discover_supplements(

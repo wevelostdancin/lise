@@ -203,7 +203,9 @@ class SupplementFetcher:
         allowed_use = str(row.get("allowed_use") or "unknown")
         if allowed_use == "non_commercial" and not self._policy.allow_non_commercial:
             return "non-commercial supplement is disabled; pass allow_non_commercial"
-        if allowed_use not in ("open", "non_commercial"):
+        if allowed_use not in ("open", "non_commercial") and not (
+            allowed_use == "unknown" and self._policy.allow_unknown
+        ):
             # An unknown licence is not open: the bytes stay where they are.
             return f"supplement licence {row.get('license') or 'unknown'!r} is not open"
         return None

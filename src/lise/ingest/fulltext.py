@@ -68,9 +68,18 @@ def resolve_pmcids(client: HttpClient, ids: Sequence[str], *, tool: str = "lise"
 class PmcFullTextResolver:
     """Fetch the PMC JATS body for a record the adapter did not serve one for."""
 
-    def __init__(self, client: HttpClient, *, allow_non_commercial: bool = False) -> None:
+    def __init__(
+        self,
+        client: HttpClient,
+        *,
+        allow_non_commercial: bool = False,
+        allow_unknown: bool = False,
+    ) -> None:
         self._client = client
-        self._policy = LicensePolicy(allow_non_commercial)
+        self._policy = LicensePolicy(
+            allow_non_commercial=allow_non_commercial,
+            allow_unknown=allow_unknown,
+        )
 
     def resolve(self, record: SourceRecord) -> FullTextPayload | None:
         """Return the JATS body, or None when no lawful open copy is known.
@@ -109,11 +118,14 @@ class PmcFullTextResolver:
             return True
         if record.is_open_access is True:
             return True
-        state = classify_license(record.license)
-        if state == "open":
+        allowed_use, rejection = self._policy.decide(record.license)
+        if allowed_use == "open":
             return True
-        if state == "non_commercial":
-            return self._policy.allow_non_commercial
+        if allowed_use == "non_commercial":
+            return rejection is None
+        if rejection is None:
+            # The caller opted in to unknown licences; the policy is the rule.
+            return True
         return self._unpaywall_is_open(record)
 
     def _unpaywall_is_open(self, record: SourceRecord) -> bool:
