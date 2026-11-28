@@ -6,7 +6,7 @@
       "paper": "",
       "claims": [
         {
-          "quote": "Thirteen (43%) participants in the probiotic group and 17 (65%) in the placebo group achieved the primary outcome (P = 0.167). The corresponding odds ratio was 0.4 (95% CI 0.13–1.18).",
+          "quote": "Thirteen (43%) participants in the probiotic group and 17 (65%) in the placebo group achieved the primary outcome (P = 0.167). The corresponding odds ratio was 0.4 (95% CI 0.13–1.18).",
           "facets": {
             "system": "patients with psoriatic arthritis in moderate disease activity",
             "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic for 12 weeks",
@@ -28,7 +28,7 @@
           }
         },
         {
-          "quote": "No significant differences in microbial community richness or diversity were detected between the probiotic and placebo groups neither at baseline nor at week 12 (see Supplementary Fig. S2). Similarly, microbial community structure did not differ significantly between the groups (PERMANOVA, P > 0.05) (see Supplementary Fig. S3).",
+          "quote": "No significant differences in microbial community richness or diversity were detected between the probiotic and placebo groups neither at baseline nor at week 12 (see Supplementary Fig. S2). Similarly, microbial community structure did not differ significantly between the groups (PERMANOVA, P > 0.05) (see Supplementary Fig. S3).",
           "facets": {
             "system": "patients with psoriatic arthritis in moderate disease activity",
             "intervention": "multispecies probiotic for 12 weeks",
@@ -50,7 +50,7 @@
           }
         },
         {
-          "quote": "Adverse events were evenly distributed between the two groups over the 24-week study period, occurring in 21% of participants in the placebo group and 19% in the probiotic group among all individuals who received study treatment (n = 65; see Supplementary Table S13).",
+          "quote": "Adverse events were evenly distributed between the two groups over the 24-week study period, occurring in 21% of participants in the placebo group and 19% in the probiotic group among all individuals who received study treatment (n = 65; see Supplementary Table S13).",
           "facets": {
             "system": "patients with psoriatic arthritis in moderate disease activity",
             "intervention": "multispecies probiotic supplementation",
@@ -395,11 +395,11 @@
           }
         },
         {
-          "quote": "Even with these changes, 80% to 90% of the platelets were lost in less than an hour. The gap is precisely defined: none of the edits used in humans to date target von Willebrand factor, and none target ASGR1.",
+          "quote": "The gene-edited constructs used in humans to date target complement regulation, the protein C axis, purinergic control, and macrophage recognition, and none of them target von Willebrand factor or ASGR1.",
           "facets": {
             "system": "gene-edited porcine liver constructs used in human decedent cross-circulation",
-            "intervention": "triple glycan knockouts and seven human transgenes without vWF or ASGR1 edits",
-            "outcome": "prevention of early platelet loss within one hour",
+            "intervention": "complement regulation, protein C axis, purinergic control and macrophage-recognition edits",
+            "outcome": "edits that target von Willebrand factor or ASGR1",
             "direction": "no_effect",
             "study_type": "review"
           }
