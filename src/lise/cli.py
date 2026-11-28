@@ -531,6 +531,7 @@ def _cmd_pool_build(args: argparse.Namespace) -> int:
         import_openalex_lines,
         import_pmc_inventory,
         import_scimago,
+        import_topics,
         refresh_quartiles,
     )
 
@@ -542,6 +543,8 @@ def _cmd_pool_build(args: argparse.Namespace) -> int:
         return 2
     try:
         init_pool(args.pool)
+        if args.topics:
+            print(f"topics: {import_topics(args.topics, args.pool)}")
         if args.scimago:
             print(f"journals: {import_scimago(args.scimago, args.pool)}")
         if args.openalex:
@@ -1079,6 +1082,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     pool_build = commands.add_parser("pool-build", help="fill the pool from snapshots")
     pool_build.add_argument("--pool", required=True, type=Path)
+    pool_build.add_argument("--topics", type=Path, help="OpenAlex topic vocabulary (JSON)")
     pool_build.add_argument("--scimago", type=Path)
     pool_build.add_argument("--openalex", type=Path)
     pool_build.add_argument("--pmc-inventory", type=Path)

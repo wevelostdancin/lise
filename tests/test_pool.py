@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +12,7 @@ from lise.pool import Pool, PoolError, init_pool, normalise_issn, quartiles
 from lise.pool_build import (
     import_fulltext,
     import_scimago,
+    import_topics,
     import_works,
     refresh_quartiles,
 )
@@ -196,3 +198,146 @@ def test_query_accepts_work_topic_and_the_old_topic_alias(tmp_path: Path) -> Non
 
     assert [row["openalex_id"] for row in pool.query(work_topic="gene")] == ["W1"]
     assert [row["openalex_id"] for row in pool.query(topic="coral")] == ["W2"]
+
+
+def _topics_json(path: Path) -> Path:
+    """A three-topic vocabulary in the shape OpenAlex publishes."""
+    records = [
+        {
+            "id": "T1",
+            "display_name": "Gene Regulation",
+            "description": "How genes are switched on and off.",
+            "keywords": ["Transcription", "Promoter"],
+            "subfield": {"id": "13", "display_name": "Genetics"},
+            "field": {"id": "1", "display_name": "Biology"},
+            "domain": {"id": "1", "display_name": "Life Sciences"},
+        },
+        {
+            "id": "T2",
+            "display_name": "Coral Reef Bleaching",
+            "description": "Thermal stress on reef ecosystems.",
+            "keywords": ["Coral", "Climate"],
+            "subfield": {"id": "23", "display_name": "Ecology"},
+            "field": {"id": "2", "display_name": "Environmental Science"},
+            "domain": {"id": "3", "display_name": "Physical Sciences"},
+        },
+        {
+            "id": "T3",
+            "display_name": "Protein Folding",
+            "description": "Chaperones and misfolding diseases.",
+            "keywords": ["Chaperone", "Amyloid"],
+            "subfield": {"id": "13", "display_name": "Genetics"},
+            "field": {"id": "1", "display_name": "Biology"},
+            "domain": {"id": "1", "display_name": "Life Sciences"},
+        },
+    ]
+    path.write_text(json.dumps(records), encoding="utf-8")
+    return path
+
+
+def test_import_topics_fills_the_vocabulary(tmp_path: Path) -> None:
+    """The vocabulary is loaded with its hierarchy and stays searchable."""
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    imported = import_topics(_topics_json(tmp_path / "topics.json"), pool_path)
+
+    assert imported == 3
+    with Pool(pool_path).connect() as connection:
+        row = connection.execute(
+            "SELECT display_name, keywords, subfield, field, domain FROM topics WHERE id = ?",
+            ("T2",),
+        ).fetchone()
+        assert row["display_name"] == "Coral Reef Bleaching"
+        assert row["keywords"] == "Coral; Climate"
+        assert row["domain"] == "Physical Sciences"
+    assert Pool(pool_path).topics_count() == 3
+
+
+def test_resolve_topics_turns_free_text_into_canonical_ids(tmp_path: Path) -> None:
+    """A phrase resolves to the vocabulary id, and an id resolves to itself."""
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    import_topics(_topics_json(tmp_path / "topics.json"), pool_path)
+    pool = Pool(pool_path)
+
+    assert pool.resolve_topics("protein folding")[0] == "T3"
+    assert pool.resolve_topics("T2") == ["T2"]
+    assert pool.resolve_topics("   ") == []
+    assert pool.resolve_topics("coral bleaching") == ["T2"]
+
+
+def test_query_by_topic_finds_a_work_through_its_second_topic(tmp_path: Path) -> None:
+    """A work is found by any of its topics, which one column could not do."""
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    import_topics(_topics_json(tmp_path / "topics.json"), pool_path)
+    import_works(
+        pool_path,
+        [
+            _work(
+                openalex_id="W1",
+                topic="Gene Regulation",
+                topic_id="T1",
+                work_topics=[{"topic_id": "T1", "score": 0.9}, {"topic_id": "T3", "score": 0.6}],
+            ),
+            _work(
+                openalex_id="W2",
+                topic="Coral Reef Bleaching",
+                topic_id="T2",
+                work_topics=[{"topic_id": "T2", "score": 0.9}],
+                doi="10.1000/y",
+                pmcid="PMC2",
+            ),
+        ],
+    )
+    pool = Pool(pool_path)
+
+    assert [row["openalex_id"] for row in pool.query(work_topic="protein folding")] == ["W1"]
+    assert [row["openalex_id"] for row in pool.query(work_topic="coral bleaching")] == ["W2"]
+    assert pool.query(work_topic="amber deposits") == []
+
+
+def test_topic_query_answers_correctly_on_both_plans(tmp_path: Path) -> None:
+    """A small topic fetches candidates, a large one scans ranked order: both agree."""
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    import_topics(_topics_json(tmp_path / "topics.json"), pool_path)
+    works: list[dict[str, Any]] = []
+    links: list[dict[str, Any]] = []
+    for index in range(3_200):
+        works.append(
+            _work(
+                openalex_id=f"W{index}",
+                doi=f"10.1000/{index}",
+                pmcid=f"PMC{index}",
+                topic="Gene Regulation",
+                topic_id="T1",
+                cited_by_count=index,
+            )
+        )
+        links.append({"topic_id": "T1", "score": 1.0})
+    import_works(
+        pool_path, [dict(work, work_topics=[link]) for work, link in zip(works, links, strict=True)]
+    )
+    import_works(
+        pool_path,
+        [
+            _work(
+                openalex_id="WX",
+                doi="10.1000/x",
+                pmcid="PMCX",
+                topic="Coral",
+                topic_id="T2",
+                work_topics=[{"topic_id": "T2", "score": 1.0}],
+                cited_by_count=5,
+            )
+        ],
+    )
+    pool = Pool(pool_path)
+
+    large = pool.query(work_topic="gene regulation", limit=5)
+    small = pool.query(work_topic="coral reef", limit=5)
+
+    assert [row["openalex_id"] for row in small] == ["WX"]
+    assert len(large) == 5
+    assert large[0]["cited_by_count"] == 3199

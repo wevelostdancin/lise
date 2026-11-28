@@ -27,7 +27,7 @@ __all__ = [
     "quartiles",
 ]
 
-POOL_SCHEMA_VERSION = 2
+POOL_SCHEMA_VERSION = 3
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -48,6 +48,9 @@ CREATE TABLE IF NOT EXISTS works (
     field TEXT,
     subfield TEXT,
     topic TEXT,
+    -- The primary OpenAlex topic id, kept next to its display name so the
+    -- taxonomy can be joined without a second lookup per row.
+    topic_id TEXT,
     is_oa INTEGER,
     license TEXT,
     is_retracted INTEGER NOT NULL DEFAULT 0,
@@ -71,6 +74,52 @@ CREATE INDEX IF NOT EXISTS works_domain_rank
     ON works(domain, best_quartile_rank, cited_by_count DESC);
 CREATE INDEX IF NOT EXISTS works_field_rank
     ON works(field, best_quartile_rank, cited_by_count DESC);
+CREATE INDEX IF NOT EXISTS works_topic_rank
+    ON works(topic_id, best_quartile_rank, cited_by_count DESC);
+-- The OpenAlex topic vocabulary: 4516 rows, a few megabytes. A work carries up
+-- to three topics, and one column held only the first, so a second topic was
+-- unsearchable.
+CREATE TABLE IF NOT EXISTS topics (
+    id TEXT PRIMARY KEY,
+    display_name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    keywords TEXT NOT NULL DEFAULT '',
+    subfield_id TEXT,
+    subfield TEXT,
+    field_id TEXT,
+    field TEXT,
+    domain_id TEXT,
+    domain TEXT
+);
+CREATE VIRTUAL TABLE IF NOT EXISTS topics_fts USING fts5(
+    display_name,
+    description,
+    keywords,
+    content='topics',
+    content_rowid='rowid',
+    tokenize='unicode61'
+);
+CREATE TRIGGER IF NOT EXISTS topics_ai AFTER INSERT ON topics BEGIN
+    INSERT INTO topics_fts(rowid, display_name, description, keywords)
+    VALUES (new.rowid, new.display_name, new.description, new.keywords);
+END;
+CREATE TRIGGER IF NOT EXISTS topics_ad AFTER DELETE ON topics BEGIN
+    INSERT INTO topics_fts(topics_fts, rowid, display_name, description, keywords)
+    VALUES ('delete', old.rowid, old.display_name, old.description, old.keywords);
+END;
+CREATE TRIGGER IF NOT EXISTS topics_au AFTER UPDATE ON topics BEGIN
+    INSERT INTO topics_fts(topics_fts, rowid, display_name, description, keywords)
+    VALUES ('delete', old.rowid, old.display_name, old.description, old.keywords);
+    INSERT INTO topics_fts(rowid, display_name, description, keywords)
+    VALUES (new.rowid, new.display_name, new.description, new.keywords);
+END;
+CREATE TABLE IF NOT EXISTS work_topics (
+    work_id TEXT NOT NULL,
+    topic_id TEXT NOT NULL,
+    score REAL,
+    PRIMARY KEY (work_id, topic_id)
+);
+CREATE INDEX IF NOT EXISTS work_topics_topic ON work_topics(topic_id, work_id);
 CREATE TABLE IF NOT EXISTS journals (
     issn_l TEXT NOT NULL,
     year INTEGER NOT NULL,
@@ -86,9 +135,22 @@ CREATE TABLE IF NOT EXISTS fulltext (
     sha256 TEXT,
     chars INTEGER,
     has_supplement INTEGER NOT NULL DEFAULT 0,
-    source TEXT
+    source TEXT,
+    -- Which version of the article the inventory listed (PMC123.2). The bridge
+    -- used to strip it and then guess .1 when fetching from the bucket.
+    pmc_version TEXT
 );
 """
+
+#: Below this many candidate works a topic query is answered by fetching the
+#: candidates and sorting them (0.9 ms per 1000); above it, scanning the ranked
+#: index and probing the link table is cheaper. Measured on 200k works / 600k
+#: links: 2000 works 3.1 ms vs 5.3 ms, 5012 works 6.0 ms vs 3.9 ms.
+_TOPIC_CANDIDATE_LIMIT = 3_000
+
+#: Words of a free-text topic query, in any script; FTS5 needs explicit tokens.
+_TOPIC_TOKENS = re.compile(r"[^\W_]+", re.UNICODE)
+_TOPIC_ID = re.compile(r"T\d+")
 
 _ISSN = re.compile(r"^(\d{4})-?(\d{3}[\dX])$")
 _QUARTILES = ("Q1", "Q2", "Q3", "Q4")
@@ -181,6 +243,39 @@ class Pool:
         """
         if limit < 1 or limit > 10_000:
             raise PoolError("limit must be between 1 and 10000")
+        with self.connect() as connection:
+            return self._query(
+                connection,
+                domain=domain,
+                field=field,
+                work_topic=work_topic,
+                topic=topic,
+                quartile=quartile,
+                year_from=year_from,
+                year_to=year_to,
+                has_full_text=has_full_text,
+                license_open=license_open,
+                limit=limit,
+                offset=offset,
+            )
+
+    def _query(
+        self,
+        connection: sqlite3.Connection,
+        *,
+        domain: str | None,
+        field: str | None,
+        work_topic: str | None,
+        topic: str | None,
+        quartile: Sequence[str] | None,
+        year_from: int | None,
+        year_to: int | None,
+        has_full_text: bool | None,
+        license_open: bool | None,
+        limit: int,
+        offset: int,
+    ) -> list[dict[str, Any]]:
+        """Build and run the filtered query on an open connection."""
         clauses: list[str] = []
         params: list[Any] = []
         if domain:
@@ -191,8 +286,9 @@ class Pool:
             params.append(field)
         sought_topic = work_topic or topic
         if sought_topic:
-            clauses.append("w.topic LIKE ?")
-            params.append(f"%{sought_topic}%")
+            clause, topic_params = self._topic_clause(connection, sought_topic)
+            clauses.append(clause)
+            params.extend(topic_params)
         if year_from is not None:
             clauses.append("w.year >= ?")
             params.append(year_from)
@@ -224,8 +320,85 @@ class Pool:
             "LIMIT ? OFFSET ?"
         )
         params.extend([limit, offset])
+        return [dict(row) for row in connection.execute(sql, params)]
+
+    def _topic_clause(self, connection: sqlite3.Connection, sought: str) -> tuple[str, list[Any]]:
+        """How to restrict a query to a topic: vocabulary when it answers, text otherwise.
+
+        The vocabulary turns "gene regulation" into canonical topic ids, so all
+        three topics of a work become searchable instead of one column. The
+        cheap plan differs by topic size: a rare topic is cheaper to fetch and
+        sort (it is only a few hundred rows), a popular one is cheaper to scan
+        in ranked order and probe.
+        """
+        ids = self.resolve_topics(sought, connection=connection)
+        if ids:
+            marks = ",".join("?" for _ in ids)
+            candidates = connection.execute(
+                f"SELECT COUNT(*) FROM work_topics WHERE topic_id IN ({marks})",
+                list(ids),
+            ).fetchone()[0]
+            if candidates <= _TOPIC_CANDIDATE_LIMIT:
+                marks = ",".join("?" for _ in ids)
+                return (
+                    f"w.openalex_id IN (SELECT wt.work_id FROM work_topics wt"
+                    f" WHERE wt.topic_id IN ({marks}))",
+                    list(ids),
+                )
+            marks = ",".join("?" for _ in ids)
+            return (
+                "EXISTS (SELECT 1 FROM work_topics wt"
+                " WHERE wt.work_id = w.openalex_id"
+                f" AND wt.topic_id IN ({marks}))",
+                list(ids),
+            )
+        return "w.topic LIKE ?", [f"%{sought}%"]
+
+    def resolve_topics(
+        self,
+        text: str,
+        *,
+        limit: int = 5,
+        connection: sqlite3.Connection | None = None,
+    ) -> list[str]:
+        """Turn a free-text research topic into canonical OpenAlex topic ids.
+
+        A topic id is accepted as is. Free text is tokenised into an AND query
+        first, then into a prefix OR query: "CRISPR screens" must still find
+        "CRISPR", and a miss returns no ids instead of guessing.
+        """
+        cleaned = text.strip()
+        if not cleaned:
+            return []
+        if connection is None:
+            with self.connect() as owned:
+                return self.resolve_topics(cleaned, limit=limit, connection=owned)
+        if (
+            _TOPIC_ID.fullmatch(cleaned)
+            and connection.execute("SELECT 1 FROM topics WHERE id = ?", (cleaned,)).fetchone()
+        ):
+            return [cleaned]
+        tokens = _TOPIC_TOKENS.findall(cleaned.lower())
+        if not tokens:
+            return []
+        quoted = [f'"{token}"' for token in tokens]
+        for expression in (" ".join(quoted), " OR ".join(f'"{token}"*' for token in tokens)):
+            rows = connection.execute(
+                "SELECT t.id FROM topics_fts"
+                " JOIN topics t ON t.rowid = topics_fts.rowid"
+                " WHERE topics_fts MATCH ?"
+                " ORDER BY bm25(topics_fts, 10.0, 1.0, 4.0) LIMIT ?",
+                (expression, limit),
+            ).fetchall()
+            ids = [str(row[0]) for row in rows]
+            if ids:
+                return ids
+        return []
+
+    def topics_count(self) -> int:
+        """How many vocabulary rows the catalogue carries; 0 means no taxonomy."""
         with self.connect() as connection:
-            return [dict(row) for row in connection.execute(sql, params)]
+            return int(connection.execute("SELECT COUNT(*) FROM topics").fetchone()[0])
 
     def get(self, identifier: str) -> dict[str, Any] | None:
         """Look one work up by DOI, PMID, PMCID or OpenAlex id."""
@@ -257,4 +430,6 @@ class Pool:
                 ).fetchone()[0],
                 "journals": connection.execute("SELECT COUNT(*) FROM journals").fetchone()[0],
                 "fulltext": connection.execute("SELECT COUNT(*) FROM fulltext").fetchone()[0],
+                "topics": connection.execute("SELECT COUNT(*) FROM topics").fetchone()[0],
+                "work_topics": connection.execute("SELECT COUNT(*) FROM work_topics").fetchone()[0],
             }

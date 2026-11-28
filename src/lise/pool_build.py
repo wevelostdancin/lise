@@ -23,6 +23,7 @@ __all__ = [
     "import_openalex_lines",
     "import_pmc_inventory",
     "import_scimago",
+    "import_topics",
     "import_works",
     "iter_openalex",
     "openalex_row",
@@ -43,6 +44,7 @@ _WORK_COLUMNS = (
     "field",
     "subfield",
     "topic",
+    "topic_id",
     "is_oa",
     "license",
     "is_retracted",
@@ -99,10 +101,68 @@ def import_scimago(path: Path, pool_path: Path, *, batch: int = 5_000) -> int:
     return len(rows)
 
 
+def import_topics(path: Path, pool_path: Path, *, batch: int = 1_000) -> int:
+    """Load the OpenAlex topic vocabulary: 4516 rows, the search key of a topic.
+
+    The vocabulary is what turns a free-text topic into canonical ids, so a work
+    can be found by its second and third topic and not only the first.
+    """
+    records = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(records, list):
+        raise ValueError(f"topic vocabulary {path} is not a JSON array")
+    rows: list[tuple[Any, ...]] = []
+    for record in records:
+        if not isinstance(record, Mapping):
+            continue
+        topic_id = _ident(record.get("id"))
+        name = record.get("display_name")
+        if not topic_id or not isinstance(name, str) or not name:
+            continue
+        keywords = record.get("keywords")
+        rows.append(
+            (
+                topic_id,
+                name,
+                str(record.get("description") or ""),
+                "; ".join(str(word) for word in keywords) if isinstance(keywords, list) else "",
+                _nested_id(record.get("subfield")),
+                _nested_name(record.get("subfield")),
+                _nested_id(record.get("field")),
+                _nested_name(record.get("field")),
+                _nested_id(record.get("domain")),
+                _nested_name(record.get("domain")),
+            )
+        )
+    with sqlite3.connect(pool_path) as connection:
+        for start in range(0, len(rows), batch):
+            connection.executemany(
+                "INSERT OR REPLACE INTO topics"
+                "(id, display_name, description, keywords, subfield_id, subfield,"
+                " field_id, field, domain_id, domain) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                rows[start : start + batch],
+            )
+        connection.commit()
+    return len(rows)
+
+
+def _nested_id(value: Any) -> str | None:
+    """The id of a nested vocabulary entry, or None."""
+    if not isinstance(value, Mapping):
+        return None
+    return _ident(value.get("id"))
+
+
+def _nested_name(value: Any) -> str | None:
+    """The display name of a nested vocabulary entry, or None."""
+    name = _name(value)
+    return name or None
+
+
 def import_works(pool_path: Path, works: Iterable[Mapping[str, Any]], *, batch: int = 2_000) -> int:
     """Insert or update catalogue rows from an OpenAlex-shaped stream."""
     total = 0
     pending: list[tuple[Any, ...]] = []
+    links: list[tuple[str, str, float | None]] = []
     with sqlite3.connect(pool_path) as connection:
         for row in works:
             openalex_id = str(_value(row, "openalex_id", ""))
@@ -125,6 +185,7 @@ def import_works(pool_path: Path, works: Iterable[Mapping[str, Any]], *, batch: 
                     _value(row, "field"),
                     _value(row, "subfield"),
                     _value(row, "topic"),
+                    _value(row, "topic_id"),
                     1 if _value(row, "is_oa") else 0,
                     _value(row, "license"),
                     1 if _value(row, "is_retracted") else 0,
@@ -132,18 +193,43 @@ def import_works(pool_path: Path, works: Iterable[Mapping[str, Any]], *, batch: 
                     _value(row, "updated_at"),
                 )
             )
+            links.extend(_work_links(openalex_id, row))
             if len(pending) >= batch:
-                _write_works(connection, pending)
+                _write_works(connection, pending, links)
                 total += len(pending)
                 pending = []
+                links = []
         if pending:
-            _write_works(connection, pending)
+            _write_works(connection, pending, links)
             total += len(pending)
         connection.commit()
     return total
 
 
-def _write_works(connection: sqlite3.Connection, rows: list[tuple[Any, ...]]) -> None:
+def _work_links(openalex_id: str, row: Mapping[str, Any]) -> list[tuple[str, str, float | None]]:
+    """The topic links of one work: every topic it carries, not only the first."""
+    raw = row.get("work_topics")
+    if not isinstance(raw, list):
+        return []
+    links: list[tuple[str, str, float | None]] = []
+    for item in raw:
+        if not isinstance(item, Mapping):
+            continue
+        topic_id = item.get("topic_id")
+        if not isinstance(topic_id, str) or not topic_id:
+            continue
+        score = item.get("score")
+        links.append(
+            (openalex_id, topic_id, float(score) if isinstance(score, (int, float)) else None)
+        )
+    return links
+
+
+def _write_works(
+    connection: sqlite3.Connection,
+    rows: list[tuple[Any, ...]],
+    links: list[tuple[str, str, float | None]] | None = None,
+) -> None:
     marks = ", ".join("?" for _ in _WORK_COLUMNS)
     updates = ", ".join(f"{column}=excluded.{column}" for column in _WORK_COLUMNS[1:])
     connection.executemany(
@@ -151,6 +237,11 @@ def _write_works(connection: sqlite3.Connection, rows: list[tuple[Any, ...]]) ->
         f"ON CONFLICT(openalex_id) DO UPDATE SET {updates}",
         rows,
     )
+    if links:
+        connection.executemany(
+            "INSERT OR REPLACE INTO work_topics(work_id, topic_id, score) VALUES (?, ?, ?)",
+            links,
+        )
 
 
 def import_fulltext(
@@ -171,6 +262,7 @@ def import_fulltext(
                     _value(row, "chars"),
                     1 if _value(row, "has_supplement") else 0,
                     _value(row, "source"),
+                    _value(row, "pmc_version"),
                 )
             )
             if len(pending) >= batch:
@@ -186,8 +278,9 @@ def import_fulltext(
 
 def _write_fulltext(connection: sqlite3.Connection, rows: list[tuple[Any, ...]]) -> None:
     connection.executemany(
-        "INSERT OR REPLACE INTO fulltext(pmcid, sha256, chars, has_supplement, source) "
-        "VALUES (?, ?, ?, ?, ?)",
+        "INSERT OR REPLACE INTO fulltext"
+        "(pmcid, sha256, chars, has_supplement, source, pmc_version) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
         rows,
     )
     connection.executemany(
@@ -221,7 +314,8 @@ def openalex_row(work: Mapping[str, Any]) -> dict[str, Any] | None:
     raw_ids = work.get("ids")
     ids: Mapping[str, Any] = raw_ids if isinstance(raw_ids, Mapping) else {}
     topics = work.get("topics")
-    top = topics[0] if isinstance(topics, list) and topics else {}
+    members = topics if isinstance(topics, list) else []
+    top = members[0] if members else {}
     primary = work.get("primary_location")
     primary = primary if isinstance(primary, Mapping) else {}
     source = primary.get("source")
@@ -245,6 +339,12 @@ def openalex_row(work: Mapping[str, Any]) -> dict[str, Any] | None:
         "field": _name(top.get("field")),
         "subfield": _name(top.get("subfield")),
         "topic": top.get("display_name"),
+        "topic_id": _ident(top.get("id")),
+        "work_topics": [
+            {"topic_id": _ident(item.get("id")), "score": item.get("score")}
+            for item in members
+            if isinstance(item, Mapping) and _ident(item.get("id"))
+        ],
         "is_oa": bool(open_access.get("is_oa")),
         "license": best.get("license") or primary.get("license") or None,
         "is_retracted": bool(work.get("is_retracted")),
@@ -333,6 +433,8 @@ def import_pmc_inventory(path: Path, pool_path: Path) -> int:
 
     def rows() -> Iterator[dict[str, Any]]:
         for version in read_inventory(path):
-            yield {"pmcid": version.split(".")[0], "source": "pmc-oa"}
+            # The version is the part the bucket needs to fetch the object; the
+            # corpus identifies the article without it.
+            yield {"pmcid": version.split(".")[0], "source": "pmc-oa", "pmc_version": version}
 
     return import_fulltext(pool_path, rows())

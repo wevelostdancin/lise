@@ -1251,12 +1251,14 @@ def topic_corpus(corpus: CorpusStore, store, topic_id: str) -> list[CorpusEntity
 ## lise.pool
 
 Локальный каталог научных работ поверх SQLite: `works`, `journals`, `fulltext`,
-`meta`. Версия схемы — `POOL_SCHEMA_VERSION = 2`; каталог другой версии
-отвергается `PoolError` («rebuild the catalogue»), потому что это сборочный
-артефакт, а не корпус.
+`topics`, `work_topics`, `meta`. Версия схемы — `POOL_SCHEMA_VERSION = 3`;
+каталог другой версии отвергается `PoolError` («rebuild the catalogue»), потому
+что это сборочный артефакт, а не корпус. Миграций в каталоге нет намеренно:
+колонки, отброшенные при разборе снапшота, из готового файла не восстановить, и
+«миграция», оставляющая их пустыми, дала бы вид рабочего каталога без данных.
 
 ```python
-POOL_SCHEMA_VERSION = 2
+POOL_SCHEMA_VERSION = 3
 def init_pool(path: Path) -> None: ...
 def normalise_issn(text: str) -> str: ...
 def quartiles(rows, *, buckets: int = 4) -> dict[str, str]: ...
@@ -1264,6 +1266,8 @@ class Pool:
     def query(*, domain=None, field=None, work_topic=None, topic=None,
               quartile=None, year_from=None, year_to=None, has_full_text=None,
               license_open=None, limit=100, offset=0) -> list[dict]: ...
+    def resolve_topics(text: str, *, limit: int = 5) -> list[str]: ...
+    def topics_count() -> int: ...
     def get(identifier: str) -> dict | None: ...
     def stats() -> dict[str, int]: ...
 ```
@@ -1274,13 +1278,39 @@ class Pool:
 сборке (`refresh_quartiles`): запрос без этой колонки сортировал весь набор
 совпадений и стоил 170 мс на 500 тыс. работ, с ней — 0.5 мс.
 
-`lise.pool_build` наполняет каталог потоково: `import_scimago` (SJR-таблица
-пользователя), `import_openalex`/`import_openalex_lines` (JSONL снапшота, файл
-или stdin — снапшот не обязан лежать на диске), `import_pmc_inventory`
-(доступность тела по PMCID), `refresh_quartiles`.
+**Темы.** `topics` — справочник OpenAlex (4516 строк, ~4 МБ, CC0) с иерархией
+domain/field/subfield, `topics_fts` — FTS5-`unicode61` по названию, описанию и
+ключевым словам (триггеры держат индекс в актуальном состоянии), `work_topics`
+— все темы работы со score (в среднем 2.7), `works.topic_id` — главная.
+Справочник нужен потому, что до него на работу приходилась одна колонка
+`works.topic` (только `topics[0]`): фраза «coral reef bleaching» находила 0
+работ при 86 в справочнике, а `LIKE '%gene regulation%'` стоил 334 мс на 200
+тыс. работ, чтобы вернуть 13 строк.
 
-CLI: `pool-init`, `pool-build` (`--scimago`, `--openalex PATH|-`,
-`--pmc-inventory`, `--limit`), `pool-query` (`--domain`, `--field`, `--topic`,
+`resolve_topics` переводит свободный текст в канонические id за 0.33–0.41 мс
+(AND по токенам, затем префиксный OR); id вида `T14423` принимается как есть.
+Отбор работ идёт по этим id: при числе кандидатов не больше
+`_TOPIC_CANDIDATE_LIMIT = 3000` — выборка кандидатов и сортировка (0.9 мс на
+1000 работ), выше — скан по `works_rank` с проверкой связи (0.7 мс на 40 тыс.
+работ). Порог измерен на 200 тыс. работ / 600 тыс. связей: 2000 работ 3.1 мс
+против 5.3 мс, 5012 — 6.0 против 3.9. Один план не годится для обоих случаев:
+оптимальный для редкой темы даёт 245 мс на частой.
+Без справочника (старый каталог или строка не нашлась) запрос откатывается на
+прежний `LIKE` по одной колонке.
+
+`fulltext.pmc_version` хранит версию объекта в бакете (`PMC123.2`): мост умеет
+запрашивать тело именно той версии, а не гадать `.1`.
+
+`lise.pool_build` наполняет каталог потоково: `import_topics` (справочник
+тем из JSON), `import_scimago` (SJR-таблица пользователя),
+`import_openalex`/`import_openalex_lines` (JSONL снапшота, файл или stdin —
+снапшот не обязан лежать на диске; `openalex_row` проецирует все темы работы,
+а не первую), `import_pmc_inventory` (доступность тела по PMCID, с версией),
+`refresh_quartiles`.
+
+CLI: `pool-init`, `pool-build` (`--topics`, `--scimago`,
+`--openalex PATH|-`, `--pmc-inventory`, `--limit`), `pool-query`
+(`--domain`, `--field`, `--topic`/`--work-topic`,
 `--quartile Q1..Q4`, `--year-from/--year-to`, `--has-full-text`,
 `--license-open`, `--limit`, `--offset`, `--json`), `pool-get`, `pool-stats`.
 Флаги `--has-full-text` и `--license-open` трёхзначные: их отсутствие — «не
@@ -1880,6 +1910,8 @@ def resume_hydration(queue: HydrationQueue, run_id: str, *, ingestor: Ingestor,
   `Pool.query(topic=...)` остаётся синонимом `work_topic` для старых вызовов;
 - порядок кандидатов — порядок `Pool.query` (`best_quartile_rank`, затем
   `cited_by_count`); план не пересортировывает выдачу;
+- `work_topic` в каталоге v3 резолвится через справочник тем (запрос находит
+  работу по любой из её тем), а без справочника откатывается на подстроку;
 - статус кандидата до запроса: `pending`, `known` (корпус уже держит статью по
   любому из идентификаторов через `resolve_paper`), `skipped_retracted`
   (каталог помечает отзыв) или `no_route` (у строки нет ни одного
