@@ -1,0 +1,189 @@
+"""Tests for the PMC Open Access S3 importer: inventory, listing, admission."""
+
+from __future__ import annotations
+
+import gzip
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from lise.artifacts import FileArtifactStore
+from lise.ingest.http import HostPolicy, HttpClient, RawResponse
+from lise.ingest.license import LicensePolicy
+from lise.ingest.pmc_s3 import (
+    PmcOaImporter,
+    list_article_prefixes,
+    read_inventory,
+)
+from lise.kernel import SqliteKernel
+
+HOST = "pmc-oa-opendata.s3.amazonaws.com"
+NOW = datetime(2026, 1, 2, tzinfo=UTC)
+FIXTURE = Path(__file__).parent / "fixtures" / "jats_article.xml"
+
+
+def _client(responder: Any):
+    calls: list[str] = []
+
+    def transport(request: Any) -> RawResponse:
+        calls.append(request.url)
+        return RawResponse(status=200, headers={}, body=responder(request), url=request.url)
+
+    client = HttpClient(
+        policies=[HostPolicy(HOST, min_interval=0.0, retries=0)],
+        transport=transport,
+        clock=lambda: 0.0,
+        sleep=lambda _: None,
+        now=lambda: NOW,
+    )
+    return client, calls
+
+
+def _metadata(**changes: Any) -> bytes:
+    data: dict[str, Any] = {
+        "pmcid": "PMC1",
+        "version": 1,
+        "pmid": 42,
+        "doi": "10.1000/x",
+        "title": "A fixture article",
+        "citation": "Journal. 2024 Mar;1(1):1-2.",
+        "is_pmc_openaccess": True,
+        "is_manuscript": False,
+        "is_retracted": False,
+        "license_code": "CC BY",
+        "xml_url": "s3://pmc-oa-opendata/PMC1.1/PMC1.1.xml?md5=abc",
+    }
+    data.update(changes)
+    return json.dumps(data).encode("utf-8")
+
+
+def _list_xml(prefixes: list[str], token: str = "") -> bytes:
+    body = "".join(f"<CommonPrefixes><Prefix>{item}</Prefix></CommonPrefixes>" for item in prefixes)
+    tail = f"<NextContinuationToken>{token}</NextContinuationToken>" if token else ""
+    return (
+        '<?xml version="1.0"?><ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">'
+        f"{body}{tail}</ListBucketResult>"
+    ).encode()
+
+
+def test_read_inventory_yields_versions_from_a_gzipped_csv(tmp_path: Path) -> None:
+    path = tmp_path / "inventory.csv.gz"
+    with gzip.open(path, "wt", encoding="utf-8", newline="") as handle:
+        handle.write('"pmc-oa-opendata","metadata/PMC1.1.json","2026-01-08T11:47:59.000Z","f25d"\n')
+        handle.write('"pmc-oa-opendata","PMC2.1/PMC2.1.xml","2026-01-08T11:48:00.000Z","a479"\n')
+
+    assert list(read_inventory(path)) == ["PMC1.1"]
+
+
+def test_list_article_prefixes_follows_the_continuation_token() -> None:
+    pages = [_list_xml(["PMC1.1/", "PMC2.1/"], token="t2"), _list_xml(["PMC3.1/"])]
+
+    client, calls = _client(lambda _: pages.pop(0))
+
+    assert list_article_prefixes(client) == ["PMC1.1", "PMC2.1", "PMC3.1"]
+    assert len(calls) == 2
+
+
+def test_import_attaches_a_paper_with_its_artifact(kernel: SqliteKernel, tmp_path: Path) -> None:
+    body = FIXTURE.read_bytes()
+
+    def responder(request: Any) -> bytes:
+        if "/metadata/" in request.url:
+            return _metadata()
+        return body
+
+    client, _ = _client(responder)
+    importer = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "artifacts"), client)
+
+    report = importer.import_versions(["PMC1.1"], session_id="s1")
+
+    assert report.attached == 1
+    assert report.failed == 0
+    paper_id = kernel.corpus().resolve_paper({"pmcid": "PMC1"})
+    assert paper_id is not None
+    entity = kernel.corpus().get(paper_id)
+    assert entity.payload["artifact_sha256"]
+
+
+NO_AUTHORS = (
+    b"<article><front><article-meta><title-group><article-title>Editorial</article-title>"
+    b"</title-group><pub-date><year>2024</year></pub-date></article-meta></front>"
+    b'<body><sec sec-type="results"><p>Text.</p></sec></body></article>'
+)
+
+
+def test_import_reports_an_incomplete_record_apart_from_errors(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    def responder(request: Any) -> bytes:
+        return _metadata(pmcid="PMC2") if "/metadata/" in request.url else NO_AUTHORS
+
+    client, _ = _client(responder)
+    importer = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "artifacts"), client)
+
+    report = importer.import_versions(["PMC2.1"], session_id="s1")
+
+    assert report.skipped_incomplete == 1
+    assert report.failed == 0
+
+
+def test_import_skips_a_retracted_article_without_fetching_the_body(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    client, calls = _client(lambda request: _metadata(is_retracted=True))
+    importer = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "artifacts"), client)
+
+    report = importer.import_versions(["PMC1.1"], session_id="s1")
+
+    assert report.skipped_retracted == 1
+    assert not any(url.endswith(".xml") for url in calls)
+
+
+def test_import_refuses_a_non_commercial_licence(kernel: SqliteKernel, tmp_path: Path) -> None:
+    client, _ = _client(lambda request: _metadata(license_code="CC BY-NC"))
+    importer = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "artifacts"), client)
+
+    report = importer.import_versions(["PMC1.1"], session_id="s1")
+
+    assert report.skipped_license == 1
+
+
+def test_import_admits_a_non_commercial_licence_when_allowed(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    body = FIXTURE.read_bytes()
+
+    def responder(request: Any) -> bytes:
+        return _metadata(license_code="CC BY-NC") if "/metadata/" in request.url else body
+
+    client, _ = _client(responder)
+    importer = PmcOaImporter(
+        kernel,
+        FileArtifactStore(tmp_path / "artifacts"),
+        client,
+        policy=LicensePolicy(allow_non_commercial=True),
+    )
+
+    report = importer.import_versions(["PMC1.1"], session_id="s1")
+
+    assert report.attached == 1
+
+
+def test_importing_the_same_version_twice_reports_it_as_known(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    body = FIXTURE.read_bytes()
+
+    def responder(request: Any) -> bytes:
+        return _metadata() if "/metadata/" in request.url else body
+
+    client, _ = _client(responder)
+    importer = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "artifacts"), client)
+
+    first = importer.import_versions(["PMC1.1"], session_id="s1")
+    second = importer.import_versions(["PMC1.1"], session_id="s1")
+
+    assert first.attached == 1
+    assert second.known == 1
+    assert second.attached == 0

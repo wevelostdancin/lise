@@ -24,7 +24,7 @@ from lise.extract import (
 )
 from lise.extractor import ExtractorClient, build_extraction_prompt, compile_extract_batch
 from lise.ingest.cache import HttpCache
-from lise.ingest.errors import TransportError
+from lise.ingest.errors import IngestError, TransportError
 from lise.ingest.fulltext import PmcFullTextResolver
 from lise.ingest.http import DEFAULT_POLICIES, HttpClient, default_policies
 from lise.ingest.pipeline import Ingestor, IngestReport
@@ -510,6 +510,52 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
     return 1 if report.counts().get("error") else 0
 
 
+def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
+    """Import PMC Open Access versions from the public S3 bucket."""
+    from lise.ingest.license import LicensePolicy
+    from lise.ingest.pmc_s3 import PmcOaImporter, list_article_prefixes, read_inventory
+
+    if args.inventory is None and args.limit is None:
+        print(
+            "ingest-pmc: pass --inventory PATH or --limit N; an unbounded listing "
+            "of the whole bucket is not a run",
+            file=sys.stderr,
+        )
+        return 2
+    artifacts = FileArtifactStore(_artifacts_path(args))
+    client = _build_client(args)
+    try:
+        versions = (
+            read_inventory(args.inventory)
+            if args.inventory is not None
+            else list_article_prefixes(client, prefix=args.prefix or "", limit=args.limit)
+        )
+        with SqliteKernel(args.db) as kernel:
+            importer = PmcOaImporter(
+                kernel,
+                artifacts,
+                client,
+                policy=LicensePolicy(allow_non_commercial=args.allow_non_commercial),
+            )
+            report = importer.import_versions(
+                versions, session_id=args.session, run_id=args.run_id, limit=args.limit
+            )
+    except (OSError, ValueError, IngestError) as exc:
+        print(f"ingest-pmc: {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
+    else:
+        print(
+            f"run {report.run_id}: requested {report.requested}; "
+            f"attached {report.attached}; known {report.known}; "
+            f"skipped retracted {report.skipped_retracted}, license {report.skipped_license}, "
+            f"incomplete {report.skipped_incomplete}; "
+            f"failed {report.failed}"
+        )
+    return 0
+
+
 def _cmd_ingest_local(args: argparse.Namespace) -> int:
     """Import one caller-supplied text file without ever building a client."""
     from lise.ingest.pipeline import IngestPolicy, LocalText
@@ -771,6 +817,17 @@ def build_parser() -> argparse.ArgumentParser:
     ingest.add_argument("--allow-non-commercial", action="store_true")
     ingest.add_argument("--enrich-known", action="store_true")
     ingest.add_argument("--json", action="store_true")
+
+    ingest_pmc = add("ingest-pmc", _cmd_ingest_pmc)
+    ingest_pmc.add_argument("--session", required=True)
+    ingest_pmc.add_argument("--inventory", type=Path)
+    ingest_pmc.add_argument("--prefix", default="")
+    ingest_pmc.add_argument("--limit", type=int)
+    ingest_pmc.add_argument("--run-id")
+    ingest_pmc.add_argument("--artifacts", type=Path)
+    ingest_pmc.add_argument("--mailto", default="")
+    ingest_pmc.add_argument("--allow-non-commercial", action="store_true")
+    ingest_pmc.add_argument("--json", action="store_true")
 
     refresh = add("refresh", _cmd_refresh)
     refresh.add_argument("--session", required=True)

@@ -69,8 +69,9 @@ EntityKind = Literal["paper", "claim", "method", "hypothesis", "entity"]
 MAX_PAYLOAD_BYTES = 4096
 MAX_QUOTE_CHARS = 2000
 MAX_ABSTRACT_CHARS = 3000
-SOURCE_KINDS: frozenset[str]   # pubmed, europepmc, openalex, crossref, biorxiv,
-                               # medrxiv, unpaywall, arxiv, manual, local_file
+SOURCE_KINDS: frozenset[str]   # pubmed, europepmc, pmc, openalex, crossref,
+                               # biorxiv, medrxiv, unpaywall, arxiv, manual,
+                               # local_file
 ALLOWED_USE: frozenset[str]
 HYPOTHESIS_STATUSES: frozenset[str]  # open, supported, refuted, blocked
 EVIDENCE_RELATIONS: frozenset[str]   # supports, refutes, neutral
@@ -1261,7 +1262,7 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 Команда `lise` (entry point `lise.cli:main`): `init`, `topics`, `list`,
 `show`, `bibtex`, `audit`, `check`, `contradictions`, `score-facets`, `eval`,
 `extract`, `extract-claims`, `mentions`,
-`ingest`, `refresh`, `cache`, `sources`.
+`ingest`, `ingest-pmc`, `refresh`, `cache`, `sources`.
 У всех, кроме `sources`, `score-facets` и `eval arena`, обязателен `--db`; у `cache`
 допустим `--cache` вместо `--db`. Читают БД `topics`, `list`, `show`, `bibtex`, `audit`,
 `check`, `contradictions`, `eval corpus`;
@@ -1636,6 +1637,45 @@ CC BY-NC* требует allow_non_commercial. Любая ошибка резо�
 отдают: путь для них — массовый s3://biorxiv-src-monthly (requester-pays,
 .meca = PDF + JATS), а не поштучное скачивание; резолвер подхватит копию из
 PMC, если она есть.
+### lise.ingest.pmc_s3
+
+```python
+PMC_OA_BUCKET = "pmc-oa-opendata"
+PMC_OA_HOST = "pmc-oa-opendata.s3.amazonaws.com"
+INVENTORY_PREFIX = "inventory-reports/pmc-oa-opendata/metadata/"
+def read_inventory(path: Path) -> Iterator[str]: ...
+def list_article_prefixes(client, *, prefix="", limit=None) -> list[str]: ...
+class PmcImportItem: version, status, paper_id, problem
+class PmcImportReport: run_id, requested, attached, known, skipped_retracted,
+                       skipped_license, skipped_incomplete, not_found, failed, items
+    def as_dict(self) -> dict[str, Any]: ...
+class PmcOaImporter:
+    def __init__(self, store, artifacts, client, *, parser=None, policy=None): ...
+    def import_version(self, version, *, session_id, run_id, moment) -> PmcImportItem: ...
+    def import_versions(self, versions, *, session_id, run_id=None, limit=None)
+        -> PmcImportReport: ...
+```
+
+Массовое наполнение из публичного бакета PMC Open Access: инвентарь — gzipped
+CSV (колонки bucket/key/date/etag, берётся ключ `metadata/PMC<id>.<ver>.json`),
+метаданные версии несут `license_code`, `is_retracted`, `is_manuscript` и
+`xml_url`, тело — JATS-объект `PMC<id>.<ver>/PMC<id>.<ver>.xml`. Бакет
+анонимный: ключ и подпись не нужны, `s3://` переводится в HTTPS того же
+хоста, query `md5` отбрасывается.
+
+Правила допуска те же, что у API-пути: отозванная версия не скачивается
+(`skipped_retracted`), лицензия проходит `LicensePolicy` (`skipped_license`,
+CC BY-NC — только с `allow_non_commercial`), запись без авторов или года
+получает `skipped_incomplete`, а не `error`; известный PMCID даёт `known` и
+не перекачивается. Ошибка одной версии не отменяет остальные. `source`
+записи — `pmc`; отзыв для массового импорта не перепроверяется watcher'ом
+(это отдельный прогон `refresh`), поэтому флаг берётся из метаданных и
+отозванные версии просто не входят в корпус.
+
+CLI: `lise ingest-pmc --db DB --session SID (--inventory PATH | --limit N)`,
+плюс `--prefix`, `--run-id`, `--artifacts`, `--mailto`,
+`--allow-non-commercial`, `--json`. Без `--inventory` и без `--limit` команда
+отказывает (код 2): неограниченный листинг всего бакета — не прогон.
 ### lise.ingest.retraction
 
 ```python

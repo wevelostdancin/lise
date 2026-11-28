@@ -1,0 +1,288 @@
+"""Bulk import from the PMC Open Access dataset on S3.
+
+The bucket is public and unsigned, and it mirrors the same JATS bodies Europe
+PMC serves one article at a time: the inventory CSV is the catalogue, the
+per-version metadata JSON carries the licence and retraction facts, and the
+XML object is the body. The importer admits an article through the same licence
+policy and provenance rules as the API path, so a bulk run cannot create a
+paper the per-article path would have refused.
+"""
+
+from __future__ import annotations
+
+import csv
+import gzip
+import re
+from collections.abc import Iterable, Iterator, Mapping
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+from urllib.parse import quote, urlsplit
+
+from lise.artifacts import ArtifactStore
+from lise.ingest.errors import IngestError
+from lise.ingest.http import HttpClient
+from lise.ingest.license import LicensePolicy
+from lise.ingest.pipeline import FullTextParser, parse_jats_full_text
+from lise.ingest.xml import parse_xml
+from lise.kernel import LiseStore
+from lise.models import Paper, ValidationError
+from lise.service import attach_paper
+
+__all__ = [
+    "INVENTORY_PREFIX",
+    "PMC_OA_BUCKET",
+    "PMC_OA_HOST",
+    "PmcImportItem",
+    "PmcImportReport",
+    "PmcOaImporter",
+    "list_article_prefixes",
+    "read_inventory",
+]
+
+PMC_OA_BUCKET = "pmc-oa-opendata"
+PMC_OA_HOST = f"{PMC_OA_BUCKET}.s3.amazonaws.com"
+S3_BASE = f"https://{PMC_OA_HOST}"
+INVENTORY_PREFIX = "inventory-reports/pmc-oa-opendata/metadata/"
+_VERSION = re.compile(r"^PMC\d+\.\d+$")
+_YEAR = re.compile(r"\b(1[5-9]\d{2}|20\d{2}|2100)\b")
+
+
+def _version(key: str) -> str:
+    """Turn "metadata/PMC1.2.json" into "PMC1.2", refusing anything else."""
+    name = key.rsplit("/", 1)[-1]
+    if name.endswith(".json"):
+        name = name[: -len(".json")]
+    if not _VERSION.match(name):
+        raise ValueError(f"not a PMC article version: {key!r}")
+    return name
+
+
+def read_inventory(path: Path) -> Iterator[str]:
+    """Yield article versions from one gzipped S3 inventory CSV."""
+    with gzip.open(path, "rt", encoding="utf-8", newline="") as handle:
+        for row in csv.reader(handle):
+            if len(row) < 2 or not row[1].startswith("metadata/"):
+                continue
+            try:
+                yield _version(row[1])
+            except ValueError:
+                continue
+
+
+def _common_prefixes(xml: bytes) -> tuple[list[str], str]:
+    root = parse_xml(xml)
+    prefixes: list[str] = []
+    token = ""
+    for element in root.iter():
+        name = element.tag.rsplit("}", 1)[-1]
+        if name == "Prefix" and element.text:
+            prefixes.append(element.text)
+        elif name == "NextContinuationToken" and element.text:
+            token = element.text
+    return prefixes, token
+
+
+def list_article_prefixes(
+    client: HttpClient, *, prefix: str = "", limit: int | None = None
+) -> list[str]:
+    """List article-version prefixes with ListObjectsV2, following the token."""
+    found: list[str] = []
+    token = ""
+    while True:
+        params = {"list-type": "2", "delimiter": "/", "prefix": prefix, "max-keys": "1000"}
+        if token:
+            params["continuation-token"] = token
+        response = client.get(S3_BASE + "/", params)
+        page, token = _common_prefixes(response.body)
+        found.extend(item.rstrip("/") for item in page if _VERSION.match(item.rstrip("/")))
+        if not token or (limit is not None and len(found) >= limit):
+            break
+    return found[:limit] if limit is not None else found
+
+
+def _https(url: str) -> str:
+    """s3://bucket/key?md5=... to the unsigned HTTPS object URL."""
+    parts = urlsplit(url)
+    if parts.scheme == "s3":
+        return f"{S3_BASE}/{parts.path.lstrip('/')}"
+    return url
+
+
+def _year(meta: Mapping[str, Any], published_at: str) -> int:
+    if published_at[:4].isdigit():
+        return int(published_at[:4])
+    citation = meta.get("citation")
+    if isinstance(citation, str):
+        match = _YEAR.search(citation)
+        if match:
+            return int(match.group(0))
+    raise ValueError("the record has no usable publication year")
+
+
+@dataclass(frozen=True)
+class PmcImportItem:
+    """What happened to one article version."""
+
+    version: str
+    status: str
+    paper_id: str = ""
+    problem: str = ""
+
+
+@dataclass(frozen=True)
+class PmcImportReport:
+    """One bulk run: counts and the per-version outcome."""
+
+    run_id: str
+    requested: int
+    attached: int = 0
+    known: int = 0
+    skipped_retracted: int = 0
+    skipped_license: int = 0
+    skipped_incomplete: int = 0
+    not_found: int = 0
+    failed: int = 0
+    items: tuple[PmcImportItem, ...] = field(default_factory=tuple)
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "run_id": self.run_id,
+            "requested": self.requested,
+            "attached": self.attached,
+            "known": self.known,
+            "skipped_retracted": self.skipped_retracted,
+            "skipped_license": self.skipped_license,
+            "skipped_incomplete": self.skipped_incomplete,
+            "not_found": self.not_found,
+            "failed": self.failed,
+            "items": [
+                {
+                    "version": item.version,
+                    "status": item.status,
+                    "paper_id": item.paper_id,
+                    "problem": item.problem,
+                }
+                for item in self.items
+            ],
+        }
+
+
+class PmcOaImporter:
+    """Import PMC OA article versions straight from the public S3 bucket."""
+
+    def __init__(
+        self,
+        store: LiseStore,
+        artifacts: ArtifactStore,
+        client: HttpClient,
+        *,
+        parser: FullTextParser | None = None,
+        policy: LicensePolicy | None = None,
+    ) -> None:
+        self._store = store
+        self._artifacts = artifacts
+        self._client = client
+        self._parser = parser or parse_jats_full_text
+        self._policy = policy or LicensePolicy()
+
+    def import_version(
+        self,
+        version: str,
+        *,
+        session_id: str,
+        run_id: str,
+        moment: datetime,
+    ) -> PmcImportItem:
+        try:
+            return self._import(version, session_id=session_id, run_id=run_id, moment=moment)
+        except ValidationError as exc:
+            # A record the corpus refuses (no authors, no year) is incomplete,
+            # not a transport failure: the run reports it apart from errors.
+            return PmcImportItem(version=version, status="skipped_incomplete", problem=str(exc))
+        except (IngestError, ValueError, OSError) as exc:
+            return PmcImportItem(version=version, status="error", problem=str(exc))
+
+    def _import(
+        self, version: str, *, session_id: str, run_id: str, moment: datetime
+    ) -> PmcImportItem:
+        meta = self._metadata(version)
+        if meta.get("is_retracted") is True:
+            return PmcImportItem(version=version, status="skipped_retracted")
+        license_code = str(meta.get("license_code") or "")
+        allowed_use, rejection = self._policy.decide(license_code)
+        if rejection is not None:
+            return PmcImportItem(version=version, status="skipped_license", problem=rejection)
+        pmcid = str(meta.get("pmcid") or version.split(".")[0])
+        existing = self._store.corpus().resolve_paper({"pmcid": pmcid})
+        if existing is not None:
+            return PmcImportItem(version=version, status="known", paper_id=str(existing))
+        xml_url = meta.get("xml_url")
+        if not isinstance(xml_url, str) or not xml_url:
+            return PmcImportItem(version=version, status="error", problem="no xml_url")
+        response = self._client.get(_https(xml_url))
+        parsed = self._parser(response.body)
+        year = _year(meta, parsed.published_at)
+        pmid = meta.get("pmid")
+        paper = Paper(
+            title=parsed.title or str(meta.get("title") or ""),
+            authors=parsed.authors,
+            year=year,
+            pmid=str(pmid) if pmid else None,
+            pmcid=pmcid,
+            doi=str(meta["doi"]) if meta.get("doi") else None,
+            source="pmc",
+            retrieved_at=moment.isoformat(),
+            published_at=parsed.published_at,
+            license=parsed.license or license_code,
+            allowed_use=allowed_use,
+        )
+        paper_id = attach_paper(
+            self._store,
+            paper,
+            session_id=session_id,
+            audit=f"imported from {PMC_OA_BUCKET} ({version})",
+            artifact_store=self._artifacts,
+            artifact_text=parsed.text,
+            artifact_map=parsed.offset_map,
+            run_id=run_id,
+        )
+        return PmcImportItem(version=version, status="attached", paper_id=paper_id)
+
+    def _metadata(self, version: str) -> Mapping[str, Any]:
+        response = self._client.get(f"{S3_BASE}/metadata/{quote(version)}.json")
+        data = response.json()
+        if not isinstance(data, Mapping):
+            raise ValueError(f"metadata for {version} is not an object")
+        return data
+
+    def import_versions(
+        self,
+        versions: Iterable[str],
+        *,
+        session_id: str,
+        run_id: str | None = None,
+        limit: int | None = None,
+    ) -> PmcImportReport:
+        moment = datetime.now(UTC)
+        run = run_id or "pmc-" + moment.strftime("%Y%m%dT%H%M%S")
+        items: list[PmcImportItem] = []
+        for index, version in enumerate(versions):
+            if limit is not None and index >= limit:
+                break
+            items.append(
+                self.import_version(version, session_id=session_id, run_id=run, moment=moment)
+            )
+        return PmcImportReport(
+            run_id=run,
+            requested=len(items),
+            attached=sum(1 for item in items if item.status == "attached"),
+            known=sum(1 for item in items if item.status == "known"),
+            skipped_retracted=sum(1 for item in items if item.status == "skipped_retracted"),
+            skipped_license=sum(1 for item in items if item.status == "skipped_license"),
+            skipped_incomplete=sum(1 for item in items if item.status == "skipped_incomplete"),
+            not_found=sum(1 for item in items if item.status == "not_found"),
+            failed=sum(1 for item in items if item.status == "error"),
+            items=tuple(items),
+        )

@@ -99,6 +99,8 @@ def default_policies(ncbi_api_key: str | None = None) -> tuple[HostPolicy, ...]:
         # Europe PMC regularly takes 20+ seconds for a JATS body. The old 20 s
         # timeout turned a working but slow source into a hang, then into a failure.
         HostPolicy("www.ebi.ac.uk", min_interval=0.2, timeout=60.0, retries=1),
+        # The public PMC Open Access bucket: no key, no signing, bulk bodies.
+        HostPolicy("pmc-oa-opendata.s3.amazonaws.com", min_interval=0.1),
         HostPolicy("export.arxiv.org", min_interval=3.0),
         HostPolicy("api.biorxiv.org", min_interval=0.1),
     )

@@ -115,6 +115,7 @@ SOURCE_KINDS = frozenset(
     {
         "pubmed",
         "europepmc",
+        "pmc",
         "openalex",
         "crossref",
         "biorxiv",

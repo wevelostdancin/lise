@@ -187,9 +187,17 @@ with tempfile.TemporaryDirectory(prefix="lise-") as tmp:
 ```bash
 lise ingest --db research.db --id doi:10.1038/nature12373 --session s1
 lise ingest --db research.db --id pmid:9500320 --id pmcid:PMC13801649 --session s1 --json
+lise ingest-pmc --db research.db --session bulk --limit 100
+lise ingest-pmc --db research.db --session bulk --inventory inventory.csv.gz
 lise refresh --db research.db --session s1 --max-age-days 7
 lise sources
 ```
+
+Массовое наполнение идёт из публичного бакета PMC Open Access: `ingest-pmc`
+читает S3-инвентарь (или листинг по префиксу), берёт metadata JSON с лицензией
+и JATS-тело, и применяет те же правила допуска, что API-путь — отозванные и
+некоммерческие версии не входят, записи без авторов уходят в
+`skipped_incomplete`. Один воркер даёт ~2 700 статей/час при пейсинге 0.1 с.
 
 Полный текст догружается цепочкой: адаптер отдаёт тело, если умеет; иначе
 резолвер превращает DOI/PMID в PMCID (NCBI ID Converter), проверяет открытую
