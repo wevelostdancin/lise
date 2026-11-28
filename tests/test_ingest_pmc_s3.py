@@ -386,9 +386,7 @@ def test_import_batch_of_known_papers_writes_no_manifest(
     client, calls = _client(responder)
     importer = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "artifacts"), client)
 
-    first_run, first_items = importer.import_batch(
-        ["PMC1.1"], session_id="s1", run_id="hyd-1"
-    )
+    first_run, first_items = importer.import_batch(["PMC1.1"], session_id="s1", run_id="hyd-1")
     assert first_run
     assert len(calls) == 2
 
@@ -424,9 +422,7 @@ def test_import_of_a_paper_with_a_deleted_artifact_is_not_known(
 
     (artifacts.root / digest[:2] / f"{digest}.txt.gz").unlink()
     again, again_calls = _client(responder)
-    second = PmcOaImporter(kernel, artifacts, again).import_versions(
-        ["PMC1.1"], session_id="s1"
-    )
+    second = PmcOaImporter(kernel, artifacts, again).import_versions(["PMC1.1"], session_id="s1")
 
     assert first.attached == 1
     assert second.known == 0

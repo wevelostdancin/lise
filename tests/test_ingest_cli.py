@@ -513,4 +513,3 @@ def test_fetch_supplements_flag_reaches_the_license_policy(
 
     assert code == 0
     assert seen["allow_unknown"] is True
-

@@ -585,7 +585,10 @@ def test_a_new_version_does_not_rewrite_the_first_artifact(
     ).import_versions(["PMC1.2"], session_id="s1", run_id="r1", queue=queue)
 
     assert second.known == 1
-    assert len(calls) == 2  # a new version is fetched, its outcome is "known"
+    # The paper's body is already stored, so a newer version of the same PMCID is
+    # answered from the corpus alone: no request at all, and the first artifact
+    # still stands (a newer version never rewrites it).
+    assert calls == []
     assert kernel.corpus().get(paper_id).payload["artifact_sha256"] == digest
     queue.close()
 
@@ -1041,4 +1044,3 @@ def test_cli_resume_replays_the_recorded_unknown_license_rule(
 
     assert code == 0
     assert seen["allow_unknown"] is True
-

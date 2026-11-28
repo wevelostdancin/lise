@@ -1303,4 +1303,3 @@ def test_cli_resume_honours_the_unknown_license_flag(
     assert captured["policy"].allow_unknown_license is True
     assert captured["ingestor"]._resolver._policy.allow_unknown is True
     assert captured["pmc"]._policy.allow_unknown is True
-

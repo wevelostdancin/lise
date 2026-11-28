@@ -406,6 +406,10 @@ class PmcOaImporter:
                 status=prepared.status,
                 paper_id=prepared.paper_id,
                 problem=prepared.problem,
+                # "known" here means the corpus already holds this paper's
+                # verified body, so the item does have a full text; every other
+                # early status has none.
+                full_text=prepared.status == "known",
             )
         meta = prepared.meta
         version = prepared.version

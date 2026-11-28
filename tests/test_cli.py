@@ -1200,7 +1200,7 @@ def test_hydrate_helpers_pass_unknown_license_to_both_doors() -> None:
     """The hydrate policy helpers read the flag through argparse.Namespace."""
     from argparse import Namespace
 
-    from lise.cli import _hydrate_policy, _hydrate_pmc
+    from lise.cli import _hydrate_pmc, _hydrate_policy
 
     args = Namespace(
         allow_non_commercial=False,
@@ -1210,4 +1210,3 @@ def test_hydrate_helpers_pass_unknown_license_to_both_doors() -> None:
     )
     assert _hydrate_policy(args).allow_unknown_license is True
     assert _hydrate_pmc(None, args, None, None)._policy.allow_unknown is True
-
