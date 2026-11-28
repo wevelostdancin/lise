@@ -1148,3 +1148,39 @@ def test_eval_arena_prints_a_pair_with_a_winner(
     assert pair["wins"]["a"] == 1
     assert pair["micro"]["winner"] == "a"
     assert report["runs"]["a"]["meta"]["run_id"] == "run-rock"
+
+
+@pytest.mark.parametrize(
+    "base",
+    [
+        ["ingest", "--db", "lise.db", "--id", "pmid:1", "--session", "s1"],
+        ["ingest-pmc", "--db", "lise.db", "--limit", "1"],
+        ["hydrate", "--db", "lise.db", "--resume", "r1"],
+        ["fetch-supplements", "--db", "lise.db", "--all"],
+    ],
+    ids=["ingest", "ingest-pmc", "hydrate", "fetch-supplements"],
+)
+def test_licence_gate_parsers_take_allow_unknown_license(base: list[str]) -> None:
+    """Every command that builds a licence gate accepts the same flag."""
+    from lise.cli import build_parser
+
+    parser = build_parser()
+    assert parser.parse_args(base).allow_unknown_license is False
+    assert parser.parse_args([*base, "--allow-unknown-license"]).allow_unknown_license is True
+
+
+def test_hydrate_helpers_pass_unknown_license_to_both_doors() -> None:
+    """The hydrate policy helpers read the flag through argparse.Namespace."""
+    from argparse import Namespace
+
+    from lise.cli import _hydrate_policy, _hydrate_pmc
+
+    args = Namespace(
+        allow_non_commercial=False,
+        allow_unknown_license=True,
+        no_full_text=True,
+        no_retraction_check=True,
+    )
+    assert _hydrate_policy(args).allow_unknown_license is True
+    assert _hydrate_pmc(None, args, None, None)._policy.allow_unknown is True
+

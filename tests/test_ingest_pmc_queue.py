@@ -949,3 +949,96 @@ def test_cli_resume_rejects_another_session(
 
     assert code == 2
     assert "recorded for session 's1'" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("first_flags", "resume_flags"),
+    [([], ["--allow-unknown-license"]), (["--allow-unknown-license"], [])],
+    ids=["widening", "narrowing"],
+)
+def test_cli_resume_refuses_a_changed_unknown_license_rule(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    first_flags: list[str],
+    resume_flags: list[str],
+) -> None:
+    """A resumed run keeps the licence rule it was planned under."""
+    inventory = _inventory(tmp_path / "inventory.csv.gz", ["PMC1.1"])
+    db = tmp_path / "lise.db"
+    working, _ = _client()
+    monkeypatch.setattr("lise.cli._build_client", lambda args: working)
+    assert (
+        main(
+            [
+                "ingest-pmc",
+                "--db",
+                str(db),
+                "--session",
+                "s1",
+                "--inventory",
+                str(inventory),
+                "--run-id",
+                "r1",
+                *first_flags,
+            ]
+        )
+        == 0
+    )
+    capsys.readouterr()
+    queue = PmcQueue(queue_path(db), writable=False)
+    try:
+        options = queue.get_run("r1")["options"]
+    finally:
+        queue.close()
+
+    code = main(["ingest-pmc", "--db", str(db), "--resume", "r1", *resume_flags])
+
+    assert options["allow_unknown_license"] is bool(first_flags)
+    assert code == 2
+    assert "--allow-unknown-license contradicts the recorded run" in capsys.readouterr().err
+
+
+def test_cli_resume_replays_the_recorded_unknown_license_rule(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A matching resume feeds the flag to the bulk importer's policy."""
+    from lise.ingest.license import LicensePolicy
+
+    inventory = _inventory(tmp_path / "inventory.csv.gz", ["PMC1.1"])
+    db = tmp_path / "lise.db"
+    working, _ = _client()
+    monkeypatch.setattr("lise.cli._build_client", lambda args: working)
+    assert (
+        main(
+            [
+                "ingest-pmc",
+                "--db",
+                str(db),
+                "--session",
+                "s1",
+                "--inventory",
+                str(inventory),
+                "--run-id",
+                "r1",
+                "--allow-unknown-license",
+            ]
+        )
+        == 0
+    )
+
+    seen: dict[str, Any] = {}
+    original = LicensePolicy
+
+    def policy(**kwargs: Any) -> LicensePolicy:
+        seen.update(kwargs)
+        return original(**kwargs)
+
+    monkeypatch.setattr("lise.ingest.license.LicensePolicy", policy)
+    code = main(
+        ["ingest-pmc", "--db", str(db), "--resume", "r1", "--allow-unknown-license", "--json"]
+    )
+
+    assert code == 0
+    assert seen["allow_unknown"] is True
+
