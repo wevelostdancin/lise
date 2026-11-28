@@ -152,6 +152,61 @@ _TOPIC_CANDIDATE_LIMIT = 3_000
 _TOPIC_TOKENS = re.compile(r"[^\W_]+", re.UNICODE)
 _TOPIC_ID = re.compile(r"T\d+")
 
+#: A query longer than this is not a topic; the first words are the topic.
+_MAX_TOPIC_TOKENS = 12
+#: Short words make a prefix search return noise ("or" -> anything starting "or").
+_PREFIX_MIN_CHARS = 3
+
+#: Words that carry no topic. The vocabulary is English, so its function words
+#: are exactly the tokens that turn "the of and" into five unrelated topics.
+_TOPIC_STOPWORDS = frozenset(
+    {
+        "a",
+        "an",
+        "and",
+        "are",
+        "as",
+        "at",
+        "be",
+        "but",
+        "by",
+        "for",
+        "from",
+        "in",
+        "into",
+        "is",
+        "it",
+        "of",
+        "on",
+        "or",
+        "not",
+        "near",
+        "that",
+        "the",
+        "to",
+        "was",
+        "were",
+        "with",
+    }
+)
+
+
+def _topic_tokens(text: str) -> list[str]:
+    """The searchable words of a topic query, in order.
+
+    One-character words and bare numbers are dropped: a topic name never
+    consists of them, and left in they turn a garbage query ("' OR '1'='1")
+    into a fuzzy match against unrelated topics.
+    """
+    found = _TOPIC_TOKENS.findall(text.lower())
+    useful = [
+        token
+        for token in found
+        if len(token) >= 2 and not token.isdigit() and token not in _TOPIC_STOPWORDS
+    ]
+    return useful[:_MAX_TOPIC_TOKENS]
+
+
 _ISSN = re.compile(r"^(\d{4})-?(\d{3}[\dX])$")
 _QUARTILES = ("Q1", "Q2", "Q3", "Q4")
 _QUARTILE_RANK = {name: index + 1 for index, name in enumerate(_QUARTILES)}
@@ -334,9 +389,14 @@ class Pool:
         ids = self.resolve_topics(sought, connection=connection)
         if ids:
             marks = ",".join("?" for _ in ids)
+            # Count works, not links: a work that carries two of the resolved
+            # topics would otherwise be counted twice and pick the expensive
+            # plan for a small set (5.4 ms against 22 ms, same answer).
             candidates = connection.execute(
-                f"SELECT COUNT(*) FROM work_topics WHERE topic_id IN ({marks})",
-                list(ids),
+                "SELECT COUNT(*) FROM ("
+                f" SELECT 1 FROM work_topics WHERE topic_id IN ({marks})"
+                " GROUP BY work_id LIMIT ?)",
+                [*ids, _TOPIC_CANDIDATE_LIMIT + 1],
             ).fetchone()[0]
             if candidates <= _TOPIC_CANDIDATE_LIMIT:
                 marks = ",".join("?" for _ in ids)
@@ -378,11 +438,15 @@ class Pool:
             and connection.execute("SELECT 1 FROM topics WHERE id = ?", (cleaned,)).fetchone()
         ):
             return [cleaned]
-        tokens = _TOPIC_TOKENS.findall(cleaned.lower())
+        tokens = _topic_tokens(cleaned)
         if not tokens:
             return []
         quoted = [f'"{token}"' for token in tokens]
-        for expression in (" ".join(quoted), " OR ".join(f'"{token}"*' for token in tokens)):
+        prefixes = [f'"{token}"*' for token in tokens if len(token) >= _PREFIX_MIN_CHARS]
+        expressions = [" ".join(quoted)]
+        if prefixes:
+            expressions.append(" OR ".join(prefixes))
+        for expression in expressions:
             rows = connection.execute(
                 "SELECT t.id FROM topics_fts"
                 " JOIN topics t ON t.rowid = topics_fts.rowid"

@@ -163,6 +163,7 @@ def import_works(pool_path: Path, works: Iterable[Mapping[str, Any]], *, batch: 
     total = 0
     pending: list[tuple[Any, ...]] = []
     links: list[tuple[str, str, float | None]] = []
+    rewritten: list[str] = []
     with sqlite3.connect(pool_path) as connection:
         for row in works:
             openalex_id = str(_value(row, "openalex_id", ""))
@@ -193,14 +194,19 @@ def import_works(pool_path: Path, works: Iterable[Mapping[str, Any]], *, batch: 
                     _value(row, "updated_at"),
                 )
             )
-            links.extend(_work_links(openalex_id, row))
+            if "work_topics" in row:
+                # The row carries the authoritative topic set, so links the work
+                # no longer has are dropped instead of lingering as stale ones.
+                rewritten.append(openalex_id)
+                links.extend(_work_links(openalex_id, row))
             if len(pending) >= batch:
-                _write_works(connection, pending, links)
+                _write_works(connection, pending, links, rewritten)
                 total += len(pending)
                 pending = []
                 links = []
+                rewritten = []
         if pending:
-            _write_works(connection, pending, links)
+            _write_works(connection, pending, links, rewritten)
             total += len(pending)
         connection.commit()
     return total
@@ -229,6 +235,7 @@ def _write_works(
     connection: sqlite3.Connection,
     rows: list[tuple[Any, ...]],
     links: list[tuple[str, str, float | None]] | None = None,
+    rewritten: list[str] | None = None,
 ) -> None:
     marks = ", ".join("?" for _ in _WORK_COLUMNS)
     updates = ", ".join(f"{column}=excluded.{column}" for column in _WORK_COLUMNS[1:])
@@ -237,6 +244,10 @@ def _write_works(
         f"ON CONFLICT(openalex_id) DO UPDATE SET {updates}",
         rows,
     )
+    if rewritten:
+        connection.executemany(
+            "DELETE FROM work_topics WHERE work_id = ?", [(work_id,) for work_id in rewritten]
+        )
     if links:
         connection.executemany(
             "INSERT OR REPLACE INTO work_topics(work_id, topic_id, score) VALUES (?, ?, ?)",
@@ -296,6 +307,12 @@ def _name(value: Any) -> str | None:
     return None
 
 
+def _topic_score(item: Any) -> float:
+    """The score OpenAlex gives a topic assignment, 0 when it is missing."""
+    score = item.get("score") if isinstance(item, Mapping) else None
+    return float(score) if isinstance(score, (int, float)) else 0.0
+
+
 def _ident(value: Any) -> str | None:
     if not isinstance(value, str) or not value:
         return None
@@ -315,7 +332,9 @@ def openalex_row(work: Mapping[str, Any]) -> dict[str, Any] | None:
     ids: Mapping[str, Any] = raw_ids if isinstance(raw_ids, Mapping) else {}
     topics = work.get("topics")
     members = topics if isinstance(topics, list) else []
-    top = members[0] if members else {}
+    # OpenAlex orders topics by score, but the catalogue must not depend on that
+    # ordering: the primary topic is the highest score, whatever the order.
+    top: Mapping[str, Any] = max(members, key=_topic_score, default={}) if members else {}
     primary = work.get("primary_location")
     primary = primary if isinstance(primary, Mapping) else {}
     source = primary.get("source")

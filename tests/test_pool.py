@@ -341,3 +341,124 @@ def test_topic_query_answers_correctly_on_both_plans(tmp_path: Path) -> None:
     assert [row["openalex_id"] for row in small] == ["WX"]
     assert len(large) == 5
     assert large[0]["cited_by_count"] == 3199
+
+
+def test_reimport_replaces_the_topic_links_of_a_work(tmp_path: Path) -> None:
+    """A work that lost a topic loses the link too, instead of keeping a stale one."""
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    import_topics(_topics_json(tmp_path / "topics.json"), pool_path)
+    three = dict(
+        _work(openalex_id="W1", topic_id="T1"),
+        work_topics=[
+            {"topic_id": "T1", "score": 1.0},
+            {"topic_id": "T2", "score": 0.5},
+            {"topic_id": "T3", "score": 0.2},
+        ],
+    )
+    import_works(pool_path, [three])
+    one = dict(
+        _work(openalex_id="W1", topic_id="T2"),
+        work_topics=[{"topic_id": "T2", "score": 0.9}],
+    )
+
+    import_works(pool_path, [one])
+
+    with Pool(pool_path).connect() as connection:
+        links = connection.execute(
+            "SELECT topic_id FROM work_topics WHERE work_id = ? ORDER BY topic_id", ("W1",)
+        ).fetchall()
+    assert [row[0] for row in links] == ["T2"]
+    assert [row["openalex_id"] for row in Pool(pool_path).query(work_topic="gene regulation")] == []
+
+
+def test_primary_topic_is_the_highest_score_one() -> None:
+    """The primary topic does not depend on the order the snapshot lists them in."""
+    from lise.pool_build import openalex_row
+
+    work = {
+        "id": "https://openalex.org/W9",
+        "title": "A paper",
+        "publication_year": 2024,
+        "topics": [
+            {
+                "id": "https://openalex.org/T1",
+                "display_name": "Small",
+                "score": 0.2,
+                "domain": {"display_name": "Life Sciences"},
+                "field": {"display_name": "Biology"},
+                "subfield": {"display_name": "Genetics"},
+            },
+            {
+                "id": "https://openalex.org/T2",
+                "display_name": "Main",
+                "score": 0.9,
+                "domain": {"display_name": "Life Sciences"},
+                "field": {"display_name": "Biology"},
+                "subfield": {"display_name": "Ecology"},
+            },
+        ],
+    }
+
+    row = openalex_row(work)
+
+    assert row["topic_id"] == "T2"
+    assert row["topic"] == "Main"
+    assert row["subfield"] == "Ecology"
+    assert [link["topic_id"] for link in row["work_topics"]] == ["T1", "T2"]
+
+
+def test_overlapping_topics_are_counted_as_works_not_links(tmp_path: Path) -> None:
+    """A work carrying two resolved topics must not push the query onto the slow plan."""
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    import_topics(_topics_json(tmp_path / "topics.json"), pool_path)
+    works = []
+    for index in range(2_000):
+        works.append(
+            dict(
+                _work(openalex_id=f"W{index}", doi=f"10.1/{index}", pmcid=f"PMC{index}"),
+                work_topics=[{"topic_id": "T1", "score": 1.0}, {"topic_id": "T2", "score": 0.5}],
+            )
+        )
+    import_works(pool_path, works)
+    pool = Pool(pool_path)
+
+    with pool.connect() as connection:
+        clause, params = pool._topic_clause(connection, "gene regulation protein folding")
+
+    # 4000 links but 2000 works: the small-plan branch is the right one.
+    assert clause.startswith("w.openalex_id IN")
+    assert params
+    assert len(pool.query(work_topic="gene regulation protein folding", limit=10)) == 10
+
+
+def test_resolve_topics_refuses_noise(tmp_path: Path) -> None:
+    """Operator words, stopwords, bare numbers and long input resolve to nothing."""
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    import_topics(_topics_json(tmp_path / "topics.json"), pool_path)
+    pool = Pool(pool_path)
+
+    for noise in (
+        "' OR '1'='1",
+        "OR",
+        "AND NOT NEAR",
+        "the of and",
+        "2024",
+        "*",
+        "()",
+        "кириллица",
+        "😀😀",
+        " ".join(["1"] * 5_000),
+    ):
+        assert pool.resolve_topics(noise) == [], noise
+
+
+def test_resolve_topics_keeps_meaningful_words_around_stopwords(tmp_path: Path) -> None:
+    """A stopword inside a real query is dropped, not allowed to steer the match."""
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    import_topics(_topics_json(tmp_path / "topics.json"), pool_path)
+
+    assert Pool(pool_path).resolve_topics("coral OR bleaching") == ["T2"]
