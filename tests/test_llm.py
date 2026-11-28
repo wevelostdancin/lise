@@ -101,6 +101,7 @@ def _key(config: LlmConfig, prompt: ExtractionPrompt) -> str:
             "text_sha256": hashlib.sha256(prompt.text.encode("utf-8")).hexdigest(),
             "seed": config.seed,
             "temperature": config.temperature,
+            "reasoning_effort": config.reasoning_effort,
         },
         sort_keys=True,
         separators=(",", ":"),
@@ -157,6 +158,22 @@ def test_seed_is_sent_when_configured() -> None:
     payload = json.loads(transport.requests[0][2])
     assert payload["seed"] == 42
     assert payload["temperature"] == 0.5
+
+
+def test_reasoning_effort_is_sent_only_when_configured() -> None:
+    # hy4-flash spends the whole completion budget on reasoning unless the
+    # effort is capped: 65536 reasoning tokens and zero content characters.
+    transport = FakeTransport([_ok()])
+    config = LlmConfig(model="m", base_url="https://api.example.com/v1", reasoning_effort="low")
+
+    _client(transport, config=config).complete(_prompt())
+
+    payload = json.loads(transport.requests[0][2])
+    assert payload["reasoning_effort"] == "low"
+
+    default = FakeTransport([_ok()])
+    _client(default).complete(_prompt())
+    assert "reasoning_effort" not in json.loads(default.requests[0][2])
 
 
 def test_successful_response_parses_into_raw_extraction() -> None:
@@ -438,6 +455,9 @@ def test_a_corrupted_cache_row_is_a_miss(cache: LlmCache) -> None:
         {"seed": 7},
         {"temperature": 0.5},
         {"base_url": "https://other.example.com/v1"},
+        # A cached answer was produced under a different reasoning budget; a
+        # run that changes it must not read the old answer as its own.
+        {"reasoning_effort": "low"},
     ],
 )
 def test_cache_key_changes_with_every_setting(cache: LlmCache, changes: dict[str, Any]) -> None:
@@ -470,6 +490,8 @@ def test_repr_does_not_expose_the_api_key() -> None:
         {"model": "m", "temperature": -0.1},
         {"model": "m", "temperature": 2.1},
         {"model": "m", "timeout": 0},
+        {"model": "m", "reasoning_effort": "Low"},
+        {"model": "m", "reasoning_effort": "x" * 17},
     ],
 )
 def test_invalid_config_is_rejected(kwargs: dict[str, Any]) -> None:

@@ -559,6 +559,27 @@ def test_extract_claims_config_takes_the_timeout_flag(
     assert _llm_config(Namespace(model=None, base_url=None)).timeout == 60.0
 
 
+def test_extract_claims_config_takes_the_reasoning_effort(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from argparse import Namespace
+
+    from lise.cli import _llm_config
+
+    monkeypatch.setenv("LISE_LLM_MODEL", "env-model")
+    assert (
+        _llm_config(Namespace(model=None, base_url=None, reasoning_effort="low")).reasoning_effort
+        == "low"
+    )
+    monkeypatch.setenv("LISE_LLM_REASONING_EFFORT", "medium")
+    assert _llm_config(Namespace(model=None, base_url=None)).reasoning_effort == "medium"
+    # The flag wins over the environment, the way the other settings do.
+    assert (
+        _llm_config(Namespace(model=None, base_url=None, reasoning_effort="max")).reasoning_effort
+        == "max"
+    )
+
+
 def test_extract_claims_unknown_paper_returns_one(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:

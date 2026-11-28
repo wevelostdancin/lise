@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 import sqlite3
 import time
 import urllib.error
@@ -44,6 +45,9 @@ _RETRY_STATUSES = frozenset({429, 500, 502, 503, 504})
 #: A server that asks for an hour is not a reason to hang the caller.
 _MAX_RETRY_DELAY = 60.0
 _EXCERPT_CHARS = 200
+#: A provider-side reasoning budget is a short lowercase token ("off", "low",
+#: "max"). Anything else is a typo that would silently leave the default.
+_REASONING_EFFORT = re.compile(r"[a-z][a-z0-9_-]{0,15}")
 
 _SCHEMA = (
     "CREATE TABLE IF NOT EXISTS llm_cache ("
@@ -76,6 +80,7 @@ def _cache_key(config: LlmConfig, prompt: ExtractionPrompt) -> str:
                 "text_sha256": hashlib.sha256(prompt.text.encode("utf-8")).hexdigest(),
                 "seed": config.seed,
                 "temperature": config.temperature,
+                "reasoning_effort": config.reasoning_effort,
             }
         )
     ).hexdigest()
@@ -92,6 +97,11 @@ class LlmConfig:
     max_attempts: int = DEFAULT_MAX_ATTEMPTS
     temperature: float = 0.0
     seed: int | None = None
+    #: Provider reasoning budget ("off"/"low"/"high"/...); empty means the
+    #: provider default. hy4-flash on a 36k-character prompt spent all 65536
+    #: completion tokens on reasoning and returned no content at the default,
+    #: so this is the difference between a usable run and an empty answer.
+    reasoning_effort: str = ""
 
     def __post_init__(self) -> None:
         if not isinstance(self.model, str) or not self.model.strip():
@@ -105,6 +115,10 @@ class LlmConfig:
             raise ValueError("temperature must be between 0 and 2")
         if self.timeout <= 0:
             raise ValueError("timeout must be positive")
+        if self.reasoning_effort and not _REASONING_EFFORT.fullmatch(self.reasoning_effort):
+            raise ValueError(
+                f"reasoning_effort must be empty or a lowercase word, got {self.reasoning_effort!r}"
+            )
 
 
 class HttpTransport(Protocol):
@@ -309,6 +323,8 @@ class OpenAiCompatibleClient:
         }
         if self._config.seed is not None:
             payload["seed"] = self._config.seed
+        if self._config.reasoning_effort:
+            payload["reasoning_effort"] = self._config.reasoning_effort
         body = _canonical(payload)
 
         attempt = 0

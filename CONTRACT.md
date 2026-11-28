@@ -1101,6 +1101,7 @@ class LlmConfig:
     max_attempts: int = DEFAULT_MAX_ATTEMPTS
     temperature: float = 0.0
     seed: int | None = None
+    reasoning_effort: str = ""     # бюджет рассуждения провайдера; "" = дефолт
 
 class HttpTransport(Protocol):
     def post(self, url: str, *, headers: Mapping[str, str], body: bytes,
@@ -1132,7 +1133,14 @@ class OpenAiCompatibleClient:
 ```
 
 - `LlmConfig` отвергает пустую модель, base_url вне http/https, `max_attempts`
-  вне 1..10, `temperature` вне 0..2 и неположительный timeout.
+  вне 1..10, `temperature` вне 0..2, неположительный timeout и
+  `reasoning_effort` не в форме короткого строчного слова (`off`/`low`/
+  `high`/`max`): опечатка иначе молча оставила бы дефолт провайдера.
+- `reasoning_effort` — бюджет рассуждения провайдера, а не вкус: на
+  36k-символьном промпте hy4-flash при дефолте потратил все 65 536 токенов
+  completion на reasoning и вернул **ноль символов** контента
+  (`finish_reason=length`); с `low` тот же промпт даёт ответ. Поле уходит в
+  тело запроса только когда задано.
 - `complete` шлёт POST на `<base_url>/chat/completions` с JSON
   `{model, messages, temperature, seed?, response_format}` и заголовком
   `Authorization: Bearer <key>`, если ключ задан; из ответа берутся
@@ -1148,7 +1156,9 @@ class OpenAiCompatibleClient:
   сразу с `TransportError` (url, attempts, reason).
 - Ключ кэша — sha256 канонического JSON (сортированные ключи, без пробелов) из
   `base_url`, `model`, `prompt_version`, `schema_sha256`, sha256 от
-  `prompt.text`, `seed` и `temperature`. Кэш — SQLite WAL-таблица
+  `prompt.text`, `seed`, `temperature` и `reasoning_effort`: ответ,
+  снятый при другом бюджете рассуждения, — чужой ответ, а не попадание. Кэш —
+  SQLite WAL-таблица
   `llm_cache(key, raw_json, model, system_fingerprint, prompt_tokens,
   completion_tokens, response_sha256, created_at)`; попадание не делает запрос
   и помечает результат `cached=True`.
@@ -1671,8 +1681,10 @@ Unpaywall), `LISE_NCBI_API_KEY` — ключ NCBI, поднимающий пей
 
 `extract-claims` принимает обязательные `--paper` и `--session`, а также
 `--topic`, `--run-id`, `--artifacts DIR`, `--out PATH`, `--cache PATH`,
-`--model`, `--base-url`, `--timeout SECONDS` (по умолчанию 60), `--offline` и
-`--salvage` (сохранить валидные claim'ы, отвергнутые перечислить по индексу). `--out` пишет скомпилированный батч
+`--model`, `--base-url`, `--timeout SECONDS` (по умолчанию 60),
+`--reasoning-effort` (то же в `LISE_LLM_REASONING_EFFORT`; без флага — дефолт
+провайдера), `--offline` и `--salvage` (сохранить валидные claim'ы,
+отвергнутые перечислить по индексу). `--out` пишет скомпилированный батч
 (`batch.as_dict()`, тот же JSON-формат версии 1) до его применения, поэтому
 прогон можно воспроизвести и оценить через `score-facets`/`eval arena`; ошибка
 записи — `extract-claims: ...` и код 1. Модель берётся из `--model` или `LISE_LLM_MODEL`

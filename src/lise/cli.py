@@ -434,6 +434,10 @@ def _llm_config(args: argparse.Namespace) -> LlmConfig:
         # A real paper is a long prompt: the 60 s default is enough for a smoke
         # test and not for a 40k-character article.
         timeout=getattr(args, "timeout", 60.0),
+        # Some models think until the completion cap and return nothing at the
+        # provider default; the cap has to be askable without editing the client.
+        reasoning_effort=getattr(args, "reasoning_effort", None)
+        or os.environ.get("LISE_LLM_REASONING_EFFORT", ""),
     )
 
 
@@ -1435,6 +1439,7 @@ def build_parser() -> argparse.ArgumentParser:
     extract_claims.add_argument("--model")
     extract_claims.add_argument("--base-url")
     extract_claims.add_argument("--timeout", type=float, default=60.0)
+    extract_claims.add_argument("--reasoning-effort", dest="reasoning_effort")
     extract_claims.add_argument("--offline", action="store_true")
 
     mentions = add("mentions", _cmd_mentions)
