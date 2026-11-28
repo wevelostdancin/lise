@@ -23,7 +23,7 @@ MAX_JATS_BYTES = 8 * 1024 * 1024
 __all__ = ["MAX_JATS_BYTES", "FullText", "JatsMetadata", "parse_jats"]
 
 _FORMULA_TOKEN = " [formula] "
-_WHITESPACE = frozenset(" \t\n\r\u00a0\u2007\u202f")
+_WHITESPACE = frozenset(" \t\n\r\u00a0\u2007\u2009\u202f")
 _FORMULA_ELEMENTS = frozenset({"disp-formula", "inline-formula", "math"})
 _EXCLUDED_ELEMENTS = frozenset(
     {
@@ -40,6 +40,7 @@ _EXCLUDED_ELEMENTS = frozenset(
         "alternatives",
         "related-object",
         "article-categories",
+        "back",
     }
 )
 #: Back matter a publisher may encode as a body section instead of `<ack>` or
@@ -148,7 +149,7 @@ def _nfc_with_origins(text: str, origins: list[int]) -> tuple[list[str], list[in
     return chars, mapped
 
 
-_WHITESPACE_RUN = re.compile(r"[ \t\n\r\u00a0\u2007\u202f]+")
+_WHITESPACE_RUN = re.compile(r"[ \t\n\r\u00a0\u2007\u2009\u202f]+")
 
 
 def _collapse_single(text: str) -> str:

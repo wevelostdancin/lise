@@ -154,6 +154,25 @@ def test_excluded_content_and_metadata_only_text_are_absent() -> None:
         assert absent not in text
 
 
+def test_thin_space_is_collapsed_like_any_other_space() -> None:
+    """A real article writes "P thin-space = thin-space 0.167".
+
+    The contract lists thin space among the spaces that collapse to one; a
+    quote typed with ordinary spaces must still read at the same offsets.
+    """
+    raw = (
+        b"<article><front><article-meta><title-group>"
+        b"<article-title>Thin space</article-title></title-group>"
+        b"</article-meta></front><body><p>P&#8201;=&#8201;0.167 and 1&#8201;h.</p>"
+        b"</body></article>"
+    )
+
+    document = parse_jats(raw)
+
+    assert "P = 0.167 and 1 h." in document.text
+    assert "\u2009" not in document.text
+
+
 def test_back_matter_carried_as_a_body_section_is_not_evidence() -> None:
     """A publisher may put acknowledgements in the body; the category decides.
 
@@ -179,6 +198,30 @@ def test_back_matter_carried_as_a_body_section_is_not_evidence() -> None:
     assert "Thanks." not in document.text
     assert "Keywords" not in document.text
     assert "Who." not in document.text
+
+
+def test_back_matter_is_absent_including_its_titles() -> None:
+    """A section title without its paragraph is noise, not evidence.
+
+    Back matter is excluded by policy; before, its titles still reached the
+    canonical text because a title inside any <sec> was emitted, so an article
+    ended with a list of headings whose bodies had been dropped.
+    """
+    raw = (
+        b"<article><front><article-meta><title-group>"
+        b"<article-title>Back matter</article-title></title-group>"
+        b"</article-meta></front><body><p>Finding.</p></body><back>"
+        b"<ack><title>Acknowledgements</title><p>Thanks.</p></ack>"
+        b'<sec sec-type="data-availability"><title>Data availability</title>'
+        b"<p>Data on request.</p></sec></back></article>"
+    )
+
+    document = parse_jats(raw)
+
+    assert "Finding." in document.text
+    assert "Data availability" not in document.text
+    assert "Data on request." not in document.text
+    assert "Thanks." not in document.text
 
 
 def test_raw_span_is_exact_for_a_plain_ascii_quote() -> None:
