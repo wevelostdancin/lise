@@ -1354,6 +1354,7 @@ class Pool:
     def resolve_topics(text: str, *, limit: int = 5) -> list[str]: ...
     def topics_count() -> int: ...
     def get(identifier: str) -> dict | None: ...
+    def pmc_versions(pmcids: Sequence[str]) -> dict[str, str]: ...
     def stats() -> dict[str, int]: ...
 ```
 
@@ -1383,8 +1384,12 @@ domain/field/subfield, `topics_fts` — FTS5-`unicode61` по названию, 
 Без справочника (старый каталог или строка не нашлась) запрос откатывается на
 прежний `LIKE` по одной колонке.
 
-`fulltext.pmc_version` хранит версию объекта в бакете (`PMC123.2`): мост умеет
-запрашивать тело именно той версии, а не гадать `.1`.
+`fulltext.pmc_version` хранит версию объекта в бакете (`PMC123.2`): мост
+запрашивает тело именно той версии, а не гадает `.1`. `Pool.pmc_versions(pmcids)`
+отдаёт версию для каждого известного PMCID одним батч-запросом (чанки по 500
+параметров — потолок SQLite иначе ломает план на 10 тыс. строк); PMCID
+нормализуется, строка без версии в результат не попадает, поэтому «нет версии»
+и «версия пустая» не различить и не нужно — обе означают API-путь.
 
 `lise.pool_build` наполняет каталог потоково: `import_topics` (справочник
 тем из JSON), `import_scimago` (SJR-таблица пользователя),
@@ -1547,7 +1552,9 @@ local:), `--session`, `--topic`, `--source`, `--cache`, `--artifacts`,
 `ingest: ...` в stderr), `--id local:...` без `--file` — тоже код 2. Клиент
 сети в этом режиме не создаётся; нечитаемый файл — код 1.
 `hydrate --pool PATH --db DB --session S` прикрепляет строки каталога к корпусу
-через `lise.ingest.pipeline`. Отбор: `--domain`, `--field`, `--work-topic`
+через `lise.ingest.pipeline`, а строки с записанной версией объекта — через бакет
+PMC OA (`PmcOaImporter.import_batch`), поэтому supplementary обнаруживаются в том
+же прогоне. Отбор: `--domain`, `--field`, `--work-topic`
 (тема OpenAlex, подстрока `works.topic`), повторяемый `--quartile`, `--year-from`,
 `--year-to`, трёхзначные `--has-full-text`/`--license-open`, `--limit`,
 `--offset`; `--topic` — исследовательская нить корпуса, к которой привязываются
@@ -1903,22 +1910,26 @@ PMC, если она есть.
 PMC_OA_BUCKET = "pmc-oa-opendata"
 PMC_OA_HOST = "pmc-oa-opendata.s3.amazonaws.com"
 INVENTORY_PREFIX = "inventory-reports/pmc-oa-opendata/metadata/"
+def article_version(value: object) -> str: ...  # "PMC123.4" or ""
 def read_inventory(path: Path) -> Iterator[str]: ...
 def list_article_prefixes(client, *, prefix="", limit=None) -> list[str]: ...
 def count_versions(versions, *, queue=None, run_id="", limit=None,
                    chunk=100) -> dict[str, int]: ...
     # versions / recorded / retryable / todo, see lise.ingest.pmc_queue
-class PmcImportItem: version, status, paper_id, problem
+class PmcImportItem: version, status, paper_id, problem, full_text
 class PmcImportReport: run_id, requested, attached, known, skipped_recorded,
                        skipped_retracted, skipped_license, skipped_incomplete,
                        not_found, failed, omitted, items
     def as_dict(self) -> dict[str, Any]: ...
 class PmcOaImporter:
     def __init__(self, store, artifacts, client, *, parser=None, policy=None): ...
-    def import_version(self, version, *, session_id, run_id, moment) -> PmcImportItem: ...
+    def import_version(self, version, *, session_id, run_id, moment,
+                       topic_id=None) -> PmcImportItem: ...
     def import_versions(self, versions, *, session_id, run_id=None, limit=None,
                         workers=1, queue=None, chunk=100,
                         max_items=10_000) -> PmcImportReport: ...
+    def import_batch(self, versions, *, session_id, run_id, topic_id=None,
+                     workers=1) -> tuple[str, list[PmcImportItem]]: ...
 ```
 
 Массовое наполнение из публичного бакета PMC Open Access: инвентарь — gzipped
@@ -1941,6 +1952,19 @@ CC BY-NC — только с `allow_non_commercial`), запись без авт
 записи — `pmc`; отзыв для массового импорта не перепроверяется watcher'ом
 (это отдельный прогон `refresh`), поэтому флаг берётся из метаданных и
 отозванные версии просто не входят в корпус.
+
+`article_version` — единственное место, где версия признаётся адресом объекта:
+только `PMC<digits>.<digits>` возвращается, остальное — пустая строка, поэтому
+каталог с мусором в `fulltext.pmc_version` не порождает запрос.
+
+`import_batch` — та же пачка, что у массового импорта, но для моста: пишет один
+corpus-манифест (`tool="hydrate-pmc"`) и возвращает его id (пустой, если пачка
+ничего не записала); `--resume` и закладка остаются делом вызывающего.
+`topic_id` прокидывается в `attach_paper` для обеих веток (новая статья и
+заполнение текста известной), иначе пришедшая мостом статья не попадает в
+исследовательскую нить. `PmcImportItem.full_text` говорит, был ли текст
+фактически записан, чтобы мост считал `HydrationReport.full_texts` по факту, а
+не по числу запрошенных строк.
 
 CLI: `lise ingest-pmc --db DB --session SID (--inventory PATH | --limit N)`,
 плюс `--prefix`, `--run-id`, `--chunk N`, `--queue PATH`, `--artifacts`,
@@ -2254,9 +2278,13 @@ class HydrationQuery: domain=None, field=None, work_topic=None, quartile=(),
                      year_from=None, year_to=None, has_full_text=None,
                      license_open=None, limit=50, offset=0
 class HydrationCandidate: openalex_id, title, year, doi=None, pmid=None, pmcid=None,
-                          quartile=None, has_full_text=False, is_retracted=False,
-                          status=PENDING, identifier="", paper_id=None
+                          pmc_version=None, quartile=None, has_full_text=False,
+                          is_retracted=False, status=PENDING, identifier="",
+                          paper_id=None
     def as_dict(self) -> dict[str, Any]: ...
+class PmcImporter(Protocol):
+    def import_batch(versions, *, session_id, run_id, topic_id=None,
+                     workers=1) -> tuple[str, list[PmcImportItem]]: ...
 class HydrationReport: run_id, candidates, full_texts=0
     def counts(self) -> dict[str, int]: ...
     def as_dict(self) -> dict[str, Any]: ...
@@ -2265,11 +2293,13 @@ def plan_hydration(pool: Pool, corpus: CorpusStore | None,
 def hydrate(planned, *, ingestor: Ingestor, session_id: str,
             topic_id: str | None = None, policy: IngestPolicy | None = None,
             queue: HydrationQueue | None = None, run_id: str | None = None,
-            chunk: int = 50) -> HydrationReport: ...
+            chunk: int = 50,
+            pmc: PmcImporter | None = None) -> HydrationReport: ...
 def resume_hydration(queue: HydrationQueue, run_id: str, *, ingestor: Ingestor,
                      corpus: CorpusStore, policy: IngestPolicy | None = None,
                      chunk: int = 50,
-                     artifacts: ArtifactStore | None = None) -> HydrationReport: ...
+                     artifacts: ArtifactStore | None = None,
+                     pmc: PmcImporter | None = None) -> HydrationReport: ...
 ```
 
 Правила:
@@ -2298,21 +2328,45 @@ def resume_hydration(queue: HydrationQueue, run_id: str, *, ingestor: Ingestor,
   известно;
 - `corpus=None` допустим: так планируют dry-run по корпусу, которого ещё нет,
   не создавая базу;
-- мост идёт через API-путь (`Ingestor`), поэтому supplementary он не
-  обнаруживает: это делает массовый импорт `ingest-pmc`, у которого метаданные
-  версии уже в руках. Для статьи, пришедшей мостом, файлы появятся после
-  повторного импорта той же версии через `ingest-pmc`; это известное ограничение
-  первого шага, а не забытая ветка.
+- **две двери.** Строка, у которой каталог записал версию объекта
+  (`fulltext.pmc_version`), идёт в бакет PMC OA через `PmcImporter`, когда он
+  передан и `policy.full_text` истинна; остальные строки идут прежним API-путём
+  (`Ingestor`). Без импортёра (библиотечный вызов, старая закладка) версия не
+  используется и мост ведёт себя как раньше. `plan_hydration` кладёт в
+  кандидата только версию, которую `article_version` признал адресом
+  (`PMC123.4`); мусор в колонке остаётся `None` и строку не перенаправляет;
+- **почему бакет.** Metadata JSON версии несёт `media_urls`, поэтому
+  supplementary обнаруживаются в том же прогоне, без повторного `ingest-pmc`.
+  Тело берётся ровно той версии, что записана в каталоге, а не «наугад .1»;
+  `not_found` на исчезнувший объект — завершённый исход, подмены версии нет;
+- **статусы.** Исход бакета переводится в словарь `IngestItem` без новых
+  статусов: `attached`/`known`/`not_found`/`error` — как есть, а отказ
+  (`skipped_license`, `skipped_retracted`, `skipped_incomplete`) становится
+  `skipped` с причиной в `problem`. Поэтому отчёт не сливает «нет тела» с
+  «лицензия не пускает», но и не заводит второй словарь статусов. Отказ — это
+  завершённый исход, а не `error`: версия объекта неизменяема, и повтор той же
+  версии не сделает её полнее или лицензионно чище;
+- **одна версия — один запрос**, даже если версию называют две строки каталога
+  и даже если они попали в разные `chunk`: версии дедуплицируются до нарезки
+  (как идентификаторы у API-пути). Исход записывается каждой строке;
+- **`full_texts`** считает фактически записанные тексты обеих дверей:
+  у бакета — по `PmcImportItem.full_text`, а не по числу запрошенных строк;
+- **отзыв.** Бакетная дверь читает флаг из метаданных версии, как `ingest-pmc`;
+  `RetractionWatcher` для неё не запускается (это `refresh`/API-путь), и
+  `--no-retraction-check` на неё не влияет. Известное ограничение: уже
+  лежащая в корпусе статья, у которой метаданные
+  версии объявляют отзыв, этим прогоном не помечается — её флаг ставит
+  `refresh` или API-путь.
 ### lise.ingest.hydration_queue
 
 ```python
-QUEUE_SCHEMA_VERSION = 1
+QUEUE_SCHEMA_VERSION = 2
 RETRYABLE = ("pending", "error")
 REVISITABLE = ("pending", "error", "known", "attached", "enriched")
 def queue_path(db_path: Path) -> Path: ...  # <db>.hydrate.db
 class QueuedItem: openalex_id, identifier, status, identifiers={}, title="",
-                  year=0, quartile=None, paper_id=None, attempts=0,
-                  last_error="", corpus_run_id=""
+                  year=0, quartile=None, pmc_version=None, paper_id=None,
+                  attempts=0, last_error="", corpus_run_id=""
 class HydrationQueue:
     def __init__(self, path: Path) -> None: ...
     def create_run(self, run_id, *, session_id, topic_id, candidates) -> None: ...
@@ -2328,9 +2382,14 @@ class HydrationQueue:
 Закладка одного прогона гидратации. Живёт **рядом** с корпусом
 (`<db>.hydrate.db`), а не в каталоге: пересборка среза каталога не должна
 стирать историю прогона, и один срез можно гидрировать в несколько корпусов.
-Своя схема (`QUEUE_SCHEMA_VERSION`, WAL, `synchronous=NORMAL`,
+Своя схема (`QUEUE_SCHEMA_VERSION = 2`, WAL, `synchronous=NORMAL`,
 `busy_timeout=5000`, `wal_autocheckpoint=65536`) не трогает `SCHEMA_VERSION`
-корпуса.
+корпуса. Версия 2 добавила `items.pmc_version`: повтор после рестарта должен
+идти в ту же дверь (бакет), иначе он молча деградирует в API и теряет
+supplementary. Закладка версии 1 открывается и мигрирует (`ALTER TABLE`,
+строки сохраняются, версия в колонке пустая — «неизвестна», а не выдумана);
+закладка будущей версии отвергается `ValueError`, потому что это единственная
+запись о том, что прогон успел спросить, и перештамповывать её нельзя.
 
 Правила:
 
