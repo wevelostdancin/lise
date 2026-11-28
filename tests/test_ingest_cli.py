@@ -443,3 +443,74 @@ def test_fetch_supplements_needs_a_selector(
 
     assert code == 2
     assert "--paper" in capsys.readouterr().err
+
+
+def test_ingest_flag_reaches_the_ingest_and_fulltext_policies(
+    tmp_path: Path, cli_client: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The ingest doors are built from the same parser flag."""
+    from lise.ingest.fulltext import PmcFullTextResolver
+    from lise.ingest.pipeline import IngestPolicy
+
+    seen: dict[str, Any] = {}
+
+    def policy(**kwargs: Any) -> IngestPolicy:
+        seen["policy"] = kwargs
+        return IngestPolicy(**kwargs)
+
+    def resolver(client: Any, **kwargs: Any) -> PmcFullTextResolver:
+        seen["resolver"] = kwargs
+        return PmcFullTextResolver(client, **kwargs)
+
+    monkeypatch.setattr("lise.ingest.pipeline.IngestPolicy", policy)
+    monkeypatch.setattr("lise.cli.PmcFullTextResolver", resolver)
+
+    code = main(
+        [
+            "ingest",
+            "--db",
+            str(tmp_path / "lise.db"),
+            "--id",
+            "doi:10.1000/x",
+            "--session",
+            "s1",
+            "--no-full-text",
+            "--no-retraction-check",
+            "--allow-unknown-license",
+        ]
+    )
+
+    assert code == 0
+    assert seen["policy"]["allow_unknown_license"] is True
+    assert seen["resolver"]["allow_unknown"] is True
+
+
+def test_fetch_supplements_flag_reaches_the_license_policy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The supplement door gets the same opt-in, not a hard-coded policy."""
+    seen: dict[str, Any] = {}
+    from lise.ingest.license import LicensePolicy
+
+    original = LicensePolicy
+
+    def policy(**kwargs: Any) -> LicensePolicy:
+        seen.update(kwargs)
+        return original(**kwargs)
+
+    monkeypatch.setattr("lise.ingest.license.LicensePolicy", policy)
+    monkeypatch.setattr("lise.cli._build_client", lambda args, **kwargs: fake_client(args))
+
+    code = main(
+        [
+            "fetch-supplements",
+            "--db",
+            str(tmp_path / "lise.db"),
+            "--all",
+            "--allow-unknown-license",
+        ]
+    )
+
+    assert code == 0
+    assert seen["allow_unknown"] is True
+

@@ -179,15 +179,25 @@ def test_importing_the_same_version_twice_reports_it_as_known(
     def responder(request: Any) -> bytes:
         return _metadata() if "/metadata/" in request.url else body
 
-    client, _ = _client(responder)
+    client, calls = _client(responder)
     importer = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "artifacts"), client)
 
     first = importer.import_versions(["PMC1.1"], session_id="s1")
-    second = importer.import_versions(["PMC1.1"], session_id="s1")
+    assert len(calls) == 2  # metadata and body: the version goes over the wire once
+
+    # A fresh client has an empty response cache, so a transport call here is a
+    # real new request and not a replay of the first import's cached response.
+    again, again_calls = _client(responder)
+    second = PmcOaImporter(
+        kernel, FileArtifactStore(tmp_path / "artifacts"), again
+    ).import_versions(["PMC1.1"], session_id="s1")
 
     assert first.attached == 1
     assert second.known == 1
     assert second.attached == 0
+    assert again_calls == []  # S3 was asked exactly once in total
+    assert [item.status for item in second.items] == ["known"]
+    assert second.items[0].paper_id == first.items[0].paper_id
 
 
 def test_import_discovers_supplements_from_media_urls(kernel: SqliteKernel, tmp_path: Path) -> None:
@@ -222,25 +232,31 @@ def test_import_discovers_supplements_from_media_urls(kernel: SqliteKernel, tmp_
 def test_reimport_of_a_known_article_still_discovers_supplements(
     kernel: SqliteKernel, tmp_path: Path
 ) -> None:
-    """An article imported before this feature existed learns what it ships."""
-    body = FIXTURE.read_bytes()
+    """A known paper still awaiting its body learns what its version ships.
 
-    def plain(request: Any) -> bytes:
-        return _metadata() if "/metadata/" in request.url else body
+    A paper with a real artifact is settled before any request, so only the
+    one that still needs a text reaches the metadata that names supplements.
+    """
+    from lise.models import Paper
+    from lise.service import attach_paper
 
-    client, _ = _client(plain)
-    importer = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "artifacts"), client)
-    importer.import_versions(["PMC1.1"], session_id="s1")
+    attach_paper(
+        kernel,
+        Paper(title="A fixture article", authors=("A",), year=2024, pmcid="PMC1"),
+        session_id="s1",
+    )
     paper_id = kernel.corpus().resolve_paper({"pmcid": "PMC1"})
     assert kernel.corpus().supplements_of(paper_id) == []
+
+    body = FIXTURE.read_bytes()
 
     def with_media(request: Any) -> bytes:
         if "/metadata/" in request.url:
             return _metadata(media_urls=["s3://pmc-oa-opendata/PMC1.1/s1.pdf?md5=abc"])
         return body
 
-    again, _ = _client(with_media)
-    PmcOaImporter(kernel, FileArtifactStore(tmp_path / "artifacts"), again).import_versions(
+    client, _ = _client(with_media)
+    PmcOaImporter(kernel, FileArtifactStore(tmp_path / "artifacts"), client).import_versions(
         ["PMC1.1"], session_id="s1"
     )
 
@@ -356,6 +372,69 @@ def test_import_batch_of_nothing_writes_no_manifest(kernel: SqliteKernel, tmp_pa
 
     assert (corpus_run, items) == ("", [])
     assert calls == []
+
+
+def test_import_batch_of_known_papers_writes_no_manifest(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    """A batch settled before any request has no run of its own to record."""
+    body = FIXTURE.read_bytes()
+
+    def responder(request: Any) -> bytes:
+        return _metadata() if "/metadata/" in request.url else body
+
+    client, calls = _client(responder)
+    importer = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "artifacts"), client)
+
+    first_run, first_items = importer.import_batch(
+        ["PMC1.1"], session_id="s1", run_id="hyd-1"
+    )
+    assert first_run
+    assert len(calls) == 2
+
+    again, again_calls = _client(responder)
+    second_run, second_items = PmcOaImporter(
+        kernel, FileArtifactStore(tmp_path / "artifacts"), again
+    ).import_batch(["PMC1.1"], session_id="s1", run_id="hyd-2")
+
+    assert second_run == ""
+    assert [item.status for item in second_items] == ["known"]
+    assert second_items[0].paper_id == first_items[0].paper_id
+    assert again_calls == []
+
+
+def test_import_of_a_paper_with_a_deleted_artifact_is_not_known(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    """A digest whose bytes vanished is a retry, not a settled version."""
+    body = FIXTURE.read_bytes()
+
+    def responder(request: Any) -> bytes:
+        return _metadata() if "/metadata/" in request.url else body
+
+    artifacts = FileArtifactStore(tmp_path / "artifacts")
+    client, _ = _client(responder)
+    importer = PmcOaImporter(kernel, artifacts, client)
+
+    first = importer.import_versions(["PMC1.1"], session_id="s1")
+    paper_id = first.items[0].paper_id
+    entity = kernel.corpus().get(paper_id)
+    assert entity is not None
+    digest = entity.payload["artifact_sha256"]
+
+    (artifacts.root / digest[:2] / f"{digest}.txt.gz").unlink()
+    again, again_calls = _client(responder)
+    second = PmcOaImporter(kernel, artifacts, again).import_versions(
+        ["PMC1.1"], session_id="s1"
+    )
+
+    assert first.attached == 1
+    assert second.known == 0
+    assert second.failed == 1
+    assert len(again_calls) == 2  # the version went back to the bucket
+    assert second.items[0].paper_id == paper_id
+    assert second.items[0].full_text is False
+    assert "missing from the store" in second.items[0].problem
 
 
 def test_import_batch_filling_a_known_paper_counts_the_text(

@@ -1257,3 +1257,50 @@ def test_hydrate_leaves_an_unreported_candidate_pending() -> None:
     report = hydrate(planned, ingestor=fake, session_id="s1")  # type: ignore[arg-type]
 
     assert report.counts() == {"planned": 1, "pending": 1}
+
+
+def test_cli_resume_honours_the_unknown_license_flag(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A resumed hydrate run rebuilds its gates with the caller's flag."""
+    from lise.ingest.hydration_queue import HydrationQueue
+
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db):
+        pass
+    sidecar = HydrationQueue(tmp_path / "run.db")
+    sidecar.create_run("r1", session_id="s1", topic_id=None, candidates=())
+    sidecar.close()
+
+    captured: dict[str, Any] = {}
+
+    def fake_resume(queue: Any, run_id: str, **kwargs: Any) -> Any:
+        from lise.ingest.hydrate import HydrationReport
+
+        captured["policy"] = kwargs["policy"]
+        captured["ingestor"] = kwargs["ingestor"]
+        captured["pmc"] = kwargs["pmc"]
+        return HydrationReport(run_id=run_id, candidates=())
+
+    monkeypatch.setattr("lise.ingest.hydrate.resume_hydration", fake_resume)
+    monkeypatch.setattr("lise.cli._build_client", lambda args: None)
+
+    code = main(
+        [
+            "hydrate",
+            "--db",
+            str(db),
+            "--resume",
+            "r1",
+            "--queue",
+            str(tmp_path / "run.db"),
+            "--allow-unknown-license",
+            "--json",
+        ]
+    )
+
+    assert code == 0
+    assert captured["policy"].allow_unknown_license is True
+    assert captured["ingestor"]._resolver._policy.allow_unknown is True
+    assert captured["pmc"]._policy.allow_unknown is True
+

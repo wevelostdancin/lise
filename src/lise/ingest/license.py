@@ -3,7 +3,7 @@
 The corpus stores text and quotes, so the license of every record decides what
 the corpus may do with it later. The mapping is deliberately conservative:
 only licences whose terms are known become "open"; anything else is "unknown",
-and unknown is not a synonym for open. Non-commercial licences are refused
+and unknown is refused by default. Non-commercial licences are refused
 unless the caller explicitly opts in, because a self-hosted open-source service
 must not quietly inherit a non-commercial restriction from a search API.
 """
@@ -49,6 +49,7 @@ class LicensePolicy:
     """Whether a record with this license may enter the corpus."""
 
     allow_non_commercial: bool = False
+    allow_unknown: bool = False
 
     def decide(self, license_text: str | None) -> tuple[str, str | None]:
         """Return (allowed_use, rejection_reason); reason is None when admitted."""
@@ -57,5 +58,10 @@ class LicensePolicy:
             return allowed_use, (
                 f"non-commercial license {license_text!r} is disabled;"
                 " pass allow_non_commercial to admit it"
+            )
+        if allowed_use == "unknown" and not self.allow_unknown:
+            shown = license_text if license_text and license_text.strip() else "unknown"
+            return allowed_use, (
+                f"license {shown!r} is unknown and not open; pass allow_unknown_license to admit it"
             )
         return allowed_use, None

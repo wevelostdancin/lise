@@ -493,7 +493,9 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
                 cache=cache,
                 adapters=_adapters(client, cache),
                 full_text_resolver=PmcFullTextResolver(
-                    client, allow_non_commercial=args.allow_non_commercial
+                    client,
+                    allow_non_commercial=args.allow_non_commercial,
+                    allow_unknown=args.allow_unknown_license,
                 ),
             )
             report = ingestor.ingest(
@@ -503,6 +505,7 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
                 source=args.source,
                 policy=IngestPolicy(
                     allow_non_commercial=args.allow_non_commercial,
+                    allow_unknown_license=args.allow_unknown_license,
                     full_text=not args.no_full_text,
                     retraction_check=not args.no_retraction_check,
                     enrich_known=args.enrich_known,
@@ -703,7 +706,9 @@ def _hydrate_ingestor(
         cache=cache,
         adapters=_adapters(client, cache),
         full_text_resolver=PmcFullTextResolver(
-            client, allow_non_commercial=args.allow_non_commercial
+            client,
+            allow_non_commercial=args.allow_non_commercial,
+            allow_unknown=args.allow_unknown_license,
         ),
     )
 
@@ -722,7 +727,10 @@ def _hydrate_pmc(
         kernel,
         artifacts,
         client,
-        policy=LicensePolicy(allow_non_commercial=args.allow_non_commercial),
+        policy=LicensePolicy(
+            allow_non_commercial=args.allow_non_commercial,
+            allow_unknown=args.allow_unknown_license,
+        ),
     )
 
 
@@ -732,6 +740,7 @@ def _hydrate_policy(args: argparse.Namespace) -> Any:
 
     return IngestPolicy(
         allow_non_commercial=args.allow_non_commercial,
+        allow_unknown_license=args.allow_unknown_license,
         full_text=not args.no_full_text,
         retraction_check=not args.no_retraction_check,
     )
@@ -954,11 +963,20 @@ def _cmd_fetch_supplements(args: argparse.Namespace) -> int:
                 # The client honours the same ceiling as the fetcher, or it
                 # would refuse a file the caller explicitly allowed.
                 _build_client(args, max_bytes=max_bytes + 1024 * 1024),
-                policy=LicensePolicy(allow_non_commercial=args.allow_non_commercial),
+                policy=LicensePolicy(
+                    allow_non_commercial=args.allow_non_commercial,
+                    allow_unknown=args.allow_unknown_license,
+                ),
                 max_bytes=max_bytes,
             )
             run_id = f"supp-{datetime.now(UTC).strftime('%Y%m%dT%H%M%S')}"
-            report = fetcher.fetch(rows, run_id=run_id, kinds=args.kind, workers=max(1, workers))
+            report = fetcher.fetch(
+                rows,
+                run_id=run_id,
+                kinds=args.kind,
+                include_figures=args.include_figures,
+                workers=max(1, workers),
+            )
     except (OSError, ValueError, IngestError, sqlite3.Error) as exc:
         print(f"fetch-supplements: {exc}", file=sys.stderr)
         return 1
@@ -1074,11 +1092,17 @@ def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
         options = (
             dict(header["options"])
             if header is not None
-            else {"allow_non_commercial": bool(args.allow_non_commercial)}
+            else {
+                "allow_non_commercial": bool(args.allow_non_commercial),
+                "allow_unknown_license": bool(args.allow_unknown_license),
+            }
         )
         allow_non_commercial = bool(options.get("allow_non_commercial"))
+        allow_unknown_license = bool(options.get("allow_unknown_license"))
         if header is not None and args.allow_non_commercial and not allow_non_commercial:
             return usage("--allow-non-commercial contradicts the recorded run; start a new run")
+        if header is not None and args.allow_unknown_license != allow_unknown_license:
+            return usage("--allow-unknown-license contradicts the recorded run; start a new run")
         if header is not None and args.session and args.session != str(header["session_id"]):
             return usage(
                 f"run {header['run_id']!r} was recorded for session {header['session_id']!r}"
@@ -1110,8 +1134,10 @@ def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
         queue.create_run(run_id, session_id=session, source=source, options=options)
         # The printed command must work as printed, including a custom bookmark.
         queue_flag = f" --queue {args.queue}" if args.queue is not None else ""
+        recorded_flags = " --allow-unknown-license" if allow_unknown_license else ""
         print(
-            f"resume with: lise ingest-pmc --db {args.db}{queue_flag} --resume {run_id}",
+            f"resume with: lise ingest-pmc --db {args.db}{queue_flag}"
+            f"{recorded_flags} --resume {run_id}",
             file=sys.stderr,
         )
         artifacts = FileArtifactStore(
@@ -1122,7 +1148,10 @@ def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
                 kernel,
                 artifacts,
                 client,
-                policy=LicensePolicy(allow_non_commercial=allow_non_commercial),
+                policy=LicensePolicy(
+                    allow_non_commercial=allow_non_commercial,
+                    allow_unknown=allow_unknown_license,
+                ),
             )
             workers = args.workers if args.workers is not None else profile.fetch_workers
             report = importer.import_versions(
@@ -1204,7 +1233,10 @@ def _cmd_ingest_local(args: argparse.Namespace) -> int:
             ],
             session_id=args.session,
             topic_id=args.topic,
-            policy=IngestPolicy(allow_non_commercial=args.allow_non_commercial),
+            policy=IngestPolicy(
+                allow_non_commercial=args.allow_non_commercial,
+                allow_unknown_license=args.allow_unknown_license,
+            ),
         )
     _print_ingest_report(report, args)
     return 1 if report.counts().get("error") else 0
@@ -1416,6 +1448,7 @@ def build_parser() -> argparse.ArgumentParser:
     ingest.add_argument("--no-full-text", action="store_true")
     ingest.add_argument("--no-retraction-check", action="store_true")
     ingest.add_argument("--allow-non-commercial", action="store_true")
+    ingest.add_argument("--allow-unknown-license", action="store_true")
     ingest.add_argument("--enrich-known", action="store_true")
     ingest.add_argument("--profile", choices=PROFILE_NAMES, help="machine budget")
     ingest.add_argument("--json", action="store_true")
@@ -1435,6 +1468,7 @@ def build_parser() -> argparse.ArgumentParser:
     ingest_pmc.add_argument("--artifacts", type=Path)
     ingest_pmc.add_argument("--mailto", default="")
     ingest_pmc.add_argument("--allow-non-commercial", action="store_true")
+    ingest_pmc.add_argument("--allow-unknown-license", action="store_true")
     ingest_pmc.add_argument("--workers", type=int, help="parallel fetches (profile default)")
     ingest_pmc.add_argument("--profile", choices=PROFILE_NAMES, help="machine budget")
     ingest_pmc.add_argument("--json", action="store_true")
@@ -1519,6 +1553,9 @@ def build_parser() -> argparse.ArgumentParser:
     hydrate.add_argument("--profile", choices=PROFILE_NAMES, help="machine budget")
     hydrate.add_argument("--mailto", default="")
     hydrate.add_argument("--allow-non-commercial", action="store_true", dest="allow_non_commercial")
+    hydrate.add_argument(
+        "--allow-unknown-license", action="store_true", dest="allow_unknown_license"
+    )
     hydrate.add_argument("--no-full-text", action="store_true", dest="no_full_text")
     hydrate.add_argument("--no-retraction-check", action="store_true", dest="no_retraction_check")
     hydrate.add_argument("--json", action="store_true")
@@ -1536,11 +1573,20 @@ def build_parser() -> argparse.ArgumentParser:
     fetch_supplements.add_argument(
         "--kind", action="append", help="only these extensions, e.g. --kind xlsx"
     )
+    fetch_supplements.add_argument(
+        "--include-figures",
+        action="store_true",
+        dest="include_figures",
+        help="also fetch figures and video",
+    )
     fetch_supplements.add_argument("--cache", type=Path)
     fetch_supplements.add_argument("--artifacts", type=Path)
     fetch_supplements.add_argument("--mailto", default="")
     fetch_supplements.add_argument(
         "--allow-non-commercial", action="store_true", dest="allow_non_commercial"
+    )
+    fetch_supplements.add_argument(
+        "--allow-unknown-license", action="store_true", dest="allow_unknown_license"
     )
     fetch_supplements.add_argument("--json", action="store_true")
 

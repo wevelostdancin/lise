@@ -158,26 +158,39 @@ class SupplementFetcher:
         *,
         run_id: str,
         kinds: Sequence[str] | None = None,
+        include_figures: bool = False,
         workers: int = 1,
     ) -> SupplementReport:
         """Fetch the bytes of each row, reporting per file instead of failing.
 
         The licence gate is decided before any request, downloads run in a pool
         (waiting on the network is what a bulk fetch actually does), and the
-        corpus is written by this one thread afterwards.
+        corpus is written by this one thread afterwards. Raster figures and
+        video are skipped unless include_figures is set or kinds names them.
         """
         wanted = {_suffix(kind) for kind in kinds} if kinds else None
         plans: list[tuple[Mapping[str, Any], str, str]] = []
+        kind_problems: list[str | None] = []
         for row in rows:
             filename = str(row["filename"])
-            if wanted is not None and _suffix(filename) not in wanted:
+            suffix = _suffix(filename)
+            if wanted is not None and suffix not in wanted:
                 continue
+            kind_problem: str | None = None
+            if wanted is None and not include_figures and suffix in _FIG_VIDEO_SUFFIXES:
+                kind_problem = (
+                    f"figure or video suffix {suffix!r} is skipped by default; "
+                    "pass include_figures or select it with kinds"
+                )
+            kind_problems.append(kind_problem)
             plans.append((row, str(row["paper_id"]), filename))
         gates = [self._gate(row) for row, _, _ in plans]
         downloads = [
             (paper_id, filename, s3_https(str(row.get("source_url") or "")))
-            for (row, paper_id, filename), gate in zip(plans, gates, strict=True)
-            if gate is None
+            for (row, paper_id, filename), gate, kind_problem in zip(
+                plans, gates, kind_problems, strict=True
+            )
+            if gate is None and kind_problem is None
         ]
         blobs: dict[tuple[str, str], bytes | str] = {}
         if downloads:
@@ -189,13 +202,21 @@ class SupplementFetcher:
             for (paper_id, filename, _), outcome in zip(downloads, outcomes, strict=True):
                 blobs[(paper_id, filename)] = outcome
         items: list[SupplementItem] = []
-        for (_row, paper_id, filename), gate in zip(plans, gates, strict=True):
+        for (_row, paper_id, filename), gate, kind_problem in zip(
+            plans, gates, kind_problems, strict=True
+        ):
             if gate is not None:
                 items.append(self._skip(paper_id, filename, gate))
-                continue
-            items.append(
-                self._record(paper_id, filename, blobs[(paper_id, filename)], run_id=run_id)
-            )
+            elif kind_problem is not None:
+                # SKIPPED_KIND is a report status and is never stored: the row
+                # stays discovered, so a later opt-in can still fetch it.
+                items.append(
+                    SupplementItem(paper_id, filename, SKIPPED_KIND, problem=kind_problem),
+                )
+            else:
+                items.append(
+                    self._record(paper_id, filename, blobs[(paper_id, filename)], run_id=run_id)
+                )
         return SupplementReport(run_id=run_id, items=tuple(items))
 
     def _gate(self, row: Mapping[str, Any]) -> str | None:
@@ -203,7 +224,9 @@ class SupplementFetcher:
         allowed_use = str(row.get("allowed_use") or "unknown")
         if allowed_use == "non_commercial" and not self._policy.allow_non_commercial:
             return "non-commercial supplement is disabled; pass allow_non_commercial"
-        if allowed_use not in ("open", "non_commercial"):
+        if allowed_use not in ("open", "non_commercial") and not (
+            allowed_use == "unknown" and self._policy.allow_unknown
+        ):
             # An unknown licence is not open: the bytes stay where they are.
             return f"supplement licence {row.get('license') or 'unknown'!r} is not open"
         return None
@@ -269,6 +292,22 @@ class SupplementFetcher:
             bytes=reference.bytes,
             sha256=reference.sha256,
         )
+
+
+#: Raster figures and video are not supplements the corpus reads: by default
+#: their bytes stay with the source unless the caller asks for them. Kept next
+#: to _suffix so a caller's kind filter and a file name compare the same way.
+_FIG_VIDEO_SUFFIXES = (
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".gif",
+    ".tif",
+    ".tiff",
+    ".svg",
+    ".mp4",
+    ".mov",
+)
 
 
 def _suffix(name: str) -> str:

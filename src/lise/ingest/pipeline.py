@@ -126,6 +126,8 @@ class IngestPolicy:
 
     #: Admit CC BY-NC records instead of reporting them as skipped.
     allow_non_commercial: bool = False
+    #: Admit unknown (e.g. TDM or empty) licences from network sources.
+    allow_unknown_license: bool = False
     #: Fetch and attach the full text when the source offers it.
     full_text: bool = True
     #: Check retraction state before the paper is attached.
@@ -258,6 +260,7 @@ class Ingestor:
                 "sources": sorted(adapters),
                 "policy": {
                     "allow_non_commercial": chosen.allow_non_commercial,
+                    "allow_unknown_license": chosen.allow_unknown_license,
                     "full_text": chosen.full_text,
                     "retraction_check": chosen.retraction_check,
                     "enrich_known": chosen.enrich_known,
@@ -346,9 +349,10 @@ class Ingestor:
                         license=record.license or parsed.license,
                         published_at=record.published_at or parsed.published_at,
                     )
-            allowed_use, rejection = LicensePolicy(chosen.allow_non_commercial).decide(
-                record.license
-            )
+            allowed_use, rejection = LicensePolicy(
+                allow_non_commercial=chosen.allow_non_commercial,
+                allow_unknown=chosen.allow_unknown_license,
+            ).decide(record.license)
             if rejection is not None:
                 items[sid.key] = IngestItem(
                     source=adapter_name,
@@ -471,6 +475,7 @@ class Ingestor:
                 "sources": ["local_file"],
                 "policy": {
                     "allow_non_commercial": chosen.allow_non_commercial,
+                    "allow_unknown_license": chosen.allow_unknown_license,
                     "full_text": chosen.full_text,
                     "retraction_check": chosen.retraction_check,
                     "enrich_known": chosen.enrich_known,
@@ -516,9 +521,12 @@ class Ingestor:
                 )
                 continue
             digest = sha256_of(normalize_text(entry.text))
-            allowed_use, rejection = LicensePolicy(chosen.allow_non_commercial).decide(
-                entry.license
-            )
+            # The caller supplied this text and vouches for it, so an empty or
+            # unknown licence is honest rather than an obstacle to their import.
+            allowed_use, rejection = LicensePolicy(
+                allow_non_commercial=chosen.allow_non_commercial,
+                allow_unknown=True,
+            ).decide(entry.license)
             if rejection is not None:
                 items.append(
                     IngestItem(

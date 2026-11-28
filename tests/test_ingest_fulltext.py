@@ -111,6 +111,20 @@ def test_resolver_accepts_non_commercial_with_opt_in() -> None:
     assert payload is not None
 
 
+def test_resolver_unknown_licence_needs_allow_unknown() -> None:
+    client, calls = _client(lambda _: JATS)
+    record = _record(pmcid="PMC9", license="proprietary")
+
+    assert PmcFullTextResolver(client).resolve(record) is None
+    assert calls == []
+
+    payload = PmcFullTextResolver(client, allow_unknown=True).resolve(record)
+
+    assert payload is not None
+    assert payload.raw == JATS
+    assert "efetch.fcgi" in calls[0]
+
+
 def test_resolver_resolves_a_doi_to_pmcid_before_fetching() -> None:
     def responder(request: Any) -> bytes:
         if "idconv" in request.url:
