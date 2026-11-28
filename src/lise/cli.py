@@ -894,16 +894,22 @@ def _run_resume(args: argparse.Namespace, sidecar: Any) -> int:
     try:
         with SqliteKernel(args.db) as kernel:
             artifacts = _hydrate_artifacts(args)
-            report = resume_hydration(
-                sidecar,
-                args.resume,
-                ingestor=_hydrate_ingestor(kernel, args, cache, client, artifacts),
-                corpus=kernel.corpus(),
-                policy=_hydrate_policy(args),
-                chunk=args.chunk,
-                artifacts=artifacts,
-                pmc=_hydrate_pmc(kernel, args, client, artifacts),
-            )
+            try:
+                report = resume_hydration(
+                    sidecar,
+                    args.resume,
+                    ingestor=_hydrate_ingestor(kernel, args, cache, client, artifacts),
+                    corpus=kernel.corpus(),
+                    policy=_hydrate_policy(args),
+                    chunk=args.chunk,
+                    artifacts=artifacts,
+                    pmc=_hydrate_pmc(kernel, args, client, artifacts),
+                )
+            except ValueError as exc:
+                # A resume with a different licence policy is a refused usage,
+                # like the same mismatch on the ingest-pmc bookmark.
+                print(f"hydrate: {exc}", file=sys.stderr)
+                return 2
     finally:
         sidecar.close()
         cache.close()

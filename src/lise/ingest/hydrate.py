@@ -448,7 +448,13 @@ def hydrate(
         )
 
     run = run_id or uuid4().hex
-    queue.create_run(run, session_id=session_id, topic_id=topic_id, candidates=planned)
+    queue.create_run(
+        run,
+        session_id=session_id,
+        topic_id=topic_id,
+        candidates=planned,
+        options=_policy_options(chosen),
+    )
     api, bucket = _split_routes(queue.retryable(run), pmc=pmc, policy=chosen)
     full_texts = 0
     # One request per identifier: two rows can share a DOI.
@@ -542,6 +548,43 @@ def _has_text(corpus: CorpusStore, paper_id: str, artifacts: ArtifactStore | Non
     return artifacts is None or artifacts.has(digest)
 
 
+def _policy_options(policy: IngestPolicy) -> dict[str, bool]:
+    """The parts of a policy that decide what may enter the corpus.
+
+    Enrichment is not one of them: a resume always enriches, by design, and that
+    is a retry decision rather than a licence one.
+    """
+    return {
+        "allow_non_commercial": policy.allow_non_commercial,
+        "allow_unknown_license": policy.allow_unknown_license,
+        "full_text": policy.full_text,
+    }
+
+
+def _refuse_a_changed_policy(
+    run_id: str, recorded: Mapping[str, Any], requested: IngestPolicy
+) -> None:
+    """A resumed run keeps the licence rule it was planned under.
+
+    An empty record is a v2 bookmark, written before the policy was stored: it
+    has nothing to compare against, so the run proceeds. Anything else must
+    match, in either direction.
+    """
+    wanted = _policy_options(requested)
+    changed = {
+        key: (recorded[key], value)
+        for key, value in wanted.items()
+        if key in recorded and recorded[key] != value
+    }
+    if not changed:
+        return
+    detail = ", ".join(f"{key}: {old!r} -> {new!r}" for key, (old, new) in sorted(changed.items()))
+    raise ValueError(
+        f"hydration run {run_id!r} was planned with a different policy ({detail});"
+        " resume it with the flags it was planned under"
+    )
+
+
 def resume_hydration(
     queue: HydrationQueue,
     run_id: str,
@@ -564,6 +607,7 @@ def resume_hydration(
     if header is None:
         raise ValueError(f"unknown hydration run {run_id!r}")
     chosen = policy or IngestPolicy()
+    _refuse_a_changed_policy(run_id, header.get("options") or {}, chosen)
     retry: list[QueuedItem] = []
     settled: list[tuple[str, str, str | None, str, str]] = []
     for item in queue.open_items(run_id):

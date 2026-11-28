@@ -1303,3 +1303,161 @@ def test_cli_resume_honours_the_unknown_license_flag(
     assert captured["policy"].allow_unknown_license is True
     assert captured["ingestor"]._resolver._policy.allow_unknown is True
     assert captured["pmc"]._policy.allow_unknown is True
+
+
+# --- the bookmark records the licence policy (schema v3) -------------------
+
+_V2_RUNS = (
+    "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+    "CREATE TABLE runs (run_id TEXT PRIMARY KEY, created_at TEXT NOT NULL,"
+    " updated_at TEXT NOT NULL, session_id TEXT NOT NULL, topic_id TEXT)",
+    "CREATE TABLE items (run_id TEXT NOT NULL, openalex_id TEXT NOT NULL,"
+    " identifier TEXT NOT NULL DEFAULT '', identifiers TEXT NOT NULL DEFAULT '{}',"
+    " title TEXT NOT NULL DEFAULT '', year INTEGER NOT NULL DEFAULT 0, quartile TEXT,"
+    " pmc_version TEXT, status TEXT NOT NULL, paper_id TEXT,"
+    " attempts INTEGER NOT NULL DEFAULT 0, last_error TEXT NOT NULL DEFAULT '',"
+    " corpus_run_id TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL,"
+    " PRIMARY KEY (run_id, openalex_id))",
+)
+
+
+def _v2_bookmark(path: Path) -> None:
+    """A sidecar as the previous build wrote it: no policy, no pmc_version."""
+    with sqlite3.connect(path) as connection:
+        for statement in _V2_RUNS:
+            connection.execute(statement)
+        connection.execute("INSERT INTO meta(key, value) VALUES ('schema_version', '2')")
+        connection.execute(
+            "INSERT INTO runs(run_id, created_at, updated_at, session_id, topic_id)"
+            " VALUES ('r1', '2026-01-01', '2026-01-01', 's1', NULL)"
+        )
+        connection.execute(
+            "INSERT INTO items(run_id, openalex_id, identifier, status, updated_at)"
+            " VALUES ('r1', 'W1', 'pmcid:PMC1', 'pending', '2026-01-01')"
+        )
+        connection.commit()
+
+
+def test_a_v2_bookmark_opens_as_v3_and_keeps_its_rows(tmp_path: Path) -> None:
+    """An old sidecar is migrated in place: rows stay, the policy is simply empty."""
+    from lise.ingest.hydration_queue import QUEUE_SCHEMA_VERSION, HydrationQueue
+
+    path = tmp_path / "run.db"
+    _v2_bookmark(path)
+
+    sidecar = HydrationQueue(path)
+    try:
+        header = sidecar.get_run("r1")
+        assert header is not None
+        assert header["options"] == {}
+        assert [item.openalex_id for item in sidecar.items("r1")] == ["W1"]
+        with sqlite3.connect(path) as connection:
+            stored = connection.execute(
+                "SELECT value FROM meta WHERE key = 'schema_version'"
+            ).fetchone()[0]
+        assert int(stored) == QUEUE_SCHEMA_VERSION == 3
+    finally:
+        sidecar.close()
+
+
+def test_a_run_records_the_policy_it_was_planned_under(tmp_path: Path) -> None:
+    """The bookmark keeps the first policy; a repeated create_run cannot rewrite it."""
+    from lise.ingest.hydration_queue import HydrationQueue
+
+    planned = (HydrationCandidate("W1", "A", 2024, identifier="pmcid:PMC1"),)
+    sidecar = HydrationQueue(tmp_path / "run.db")
+    try:
+        sidecar.create_run(
+            "r1",
+            session_id="s1",
+            topic_id=None,
+            candidates=planned,
+            options={"allow_unknown_license": False, "full_text": True},
+        )
+        sidecar.create_run(
+            "r1",
+            session_id="s1",
+            topic_id=None,
+            candidates=planned,
+            options={"allow_unknown_license": True, "full_text": False},
+        )
+
+        header = sidecar.get_run("r1")
+        assert header is not None
+        assert header["options"] == {"allow_unknown_license": False, "full_text": True}
+    finally:
+        sidecar.close()
+
+
+def test_resume_refuses_a_changed_licence_policy(kernel: SqliteKernel, tmp_path: Path) -> None:
+    """A resume must not widen or narrow the gate the run was planned under."""
+    from lise.ingest.hydration_queue import HydrationQueue
+
+    planned = (HydrationCandidate("W1", "A", 2024, identifier="pmcid:PMC1"),)
+    sidecar = HydrationQueue(tmp_path / "run.db")
+    try:
+        sidecar.create_run(
+            "r1",
+            session_id="s1",
+            topic_id=None,
+            candidates=planned,
+            options={
+                "allow_non_commercial": False,
+                "allow_unknown_license": False,
+                "full_text": True,
+            },
+        )
+
+        with pytest.raises(ValueError, match="planned with a different policy"):
+            resume_hydration(
+                sidecar,
+                "r1",
+                ingestor=_FakeIngestor(()),  # type: ignore[arg-type]
+                corpus=kernel.corpus(),
+                policy=IngestPolicy(allow_unknown_license=True),
+            )
+
+        # The recorded policy still resumes, and an unrecorded one is not a bar.
+        report = resume_hydration(
+            sidecar,
+            "r1",
+            ingestor=_FakeIngestor(()),  # type: ignore[arg-type]
+            corpus=kernel.corpus(),
+        )
+        assert report.counts()["planned"] == 1
+    finally:
+        sidecar.close()
+
+
+def test_cli_resume_refuses_a_changed_licence_policy(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The refused resume is a usage error: exit 2, the reason on stderr."""
+    from lise.ingest.hydration_queue import HydrationQueue, queue_path
+
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db):
+        pass
+    planned = (HydrationCandidate("W1", "A", 2024, identifier="pmcid:PMC1"),)
+    sidecar = HydrationQueue(queue_path(db))
+    try:
+        sidecar.create_run(
+            "r1",
+            session_id="s1",
+            topic_id=None,
+            candidates=planned,
+            options={
+                "allow_non_commercial": False,
+                "allow_unknown_license": False,
+                "full_text": True,
+            },
+        )
+    finally:
+        sidecar.close()
+
+    code = main(["hydrate", "--db", str(db), "--resume", "r1", "--allow-unknown-license"])
+
+    assert code == 2
+    err = capsys.readouterr().err
+    assert "planned with a different policy" in err
+    assert "allow_unknown_license" in err

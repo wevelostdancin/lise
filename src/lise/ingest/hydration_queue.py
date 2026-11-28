@@ -33,7 +33,7 @@ __all__ = [
     "queue_path",
 ]
 
-QUEUE_SCHEMA_VERSION = 2
+QUEUE_SCHEMA_VERSION = 3
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -45,7 +45,11 @@ CREATE TABLE IF NOT EXISTS runs (
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     session_id TEXT NOT NULL,
-    topic_id TEXT
+    topic_id TEXT,
+    -- The licence policy the run was planned under (allow_non_commercial,
+    -- allow_unknown_license, full_text). A resume that asked for a different
+    -- policy would widen or narrow the gate silently, so it is refused.
+    options TEXT NOT NULL DEFAULT '{}'
 );
 CREATE TABLE IF NOT EXISTS items (
     run_id TEXT NOT NULL,
@@ -155,6 +159,11 @@ class HydrationQueue:
         columns = {str(item[1]) for item in self._conn.execute("PRAGMA table_info(items)")}
         if "pmc_version" not in columns:
             self._conn.execute("ALTER TABLE items ADD COLUMN pmc_version TEXT")
+        run_columns = {str(item[1]) for item in self._conn.execute("PRAGMA table_info(runs)")}
+        if "options" not in run_columns:
+            # v2 bookmarks have no record of the policy; they keep working, and a
+            # resume of one simply has nothing to compare against.
+            self._conn.execute("ALTER TABLE runs ADD COLUMN options TEXT NOT NULL DEFAULT '{}'")
         self._conn.execute(
             "INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', ?)",
             (str(QUEUE_SCHEMA_VERSION),),
@@ -172,14 +181,17 @@ class HydrationQueue:
         session_id: str,
         topic_id: str | None,
         candidates: Sequence[Any],
+        options: Mapping[str, Any] | None = None,
     ) -> None:
         """Record the plan once; a repeated run keeps what it already knows."""
         moment = _now()
+        recorded = json.dumps(dict(options or {}), sort_keys=True)
         with self._conn:
             self._conn.execute(
-                "INSERT OR IGNORE INTO runs(run_id, created_at, updated_at, session_id, topic_id)"
-                " VALUES (?, ?, ?, ?, ?)",
-                (run_id, moment, moment, session_id, topic_id),
+                "INSERT OR IGNORE INTO runs("
+                " run_id, created_at, updated_at, session_id, topic_id, options)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
+                (run_id, moment, moment, session_id, topic_id, recorded),
             )
             self._conn.executemany(
                 "INSERT OR IGNORE INTO items("
@@ -207,11 +219,19 @@ class HydrationQueue:
     def get_run(self, run_id: str) -> dict[str, Any] | None:
         """Return one run header, or None when the sidecar never saw it."""
         row = self._conn.execute(
-            "SELECT run_id, created_at, updated_at, session_id, topic_id"
+            "SELECT run_id, created_at, updated_at, session_id, topic_id, options"
             " FROM runs WHERE run_id = ?",
             (run_id,),
         ).fetchone()
-        return None if row is None else dict(row)
+        if row is None:
+            return None
+        header = dict(row)
+        try:
+            stored = json.loads(header.pop("options") or "{}")
+        except (TypeError, ValueError):
+            stored = {}
+        header["options"] = stored if isinstance(stored, dict) else {}
+        return header
 
     def items(self, run_id: str) -> list[QueuedItem]:
         """Every planned row of a run, in plan order."""

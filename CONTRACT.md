@@ -2435,7 +2435,7 @@ def resume_hydration(queue: HydrationQueue, run_id: str, *, ingestor: Ingestor,
 ### lise.ingest.hydration_queue
 
 ```python
-QUEUE_SCHEMA_VERSION = 2
+QUEUE_SCHEMA_VERSION = 3
 RETRYABLE = ("pending", "error")
 REVISITABLE = ("pending", "error", "known", "attached", "enriched")
 def queue_path(db_path: Path) -> Path: ...  # <db>.hydrate.db
@@ -2444,7 +2444,8 @@ class QueuedItem: openalex_id, identifier, status, identifiers={}, title="",
                   attempts=0, last_error="", corpus_run_id=""
 class HydrationQueue:
     def __init__(self, path: Path) -> None: ...
-    def create_run(self, run_id, *, session_id, topic_id, candidates) -> None: ...
+    def create_run(self, run_id, *, session_id, topic_id, candidates,
+                   options: Mapping[str, Any] | None = None) -> None: ...
     def get_run(self, run_id) -> dict[str, Any] | None: ...
     def items(self, run_id) -> list[QueuedItem]: ...
     def retryable(self, run_id) -> list[QueuedItem]: ...
@@ -2457,14 +2458,21 @@ class HydrationQueue:
 Закладка одного прогона гидратации. Живёт **рядом** с корпусом
 (`<db>.hydrate.db`), а не в каталоге: пересборка среза каталога не должна
 стирать историю прогона, и один срез можно гидрировать в несколько корпусов.
-Своя схема (`QUEUE_SCHEMA_VERSION = 2`, WAL, `synchronous=NORMAL`,
+Своя схема (`QUEUE_SCHEMA_VERSION = 3`, WAL, `synchronous=NORMAL`,
 `busy_timeout=5000`, `wal_autocheckpoint=65536`) не трогает `SCHEMA_VERSION`
 корпуса. Версия 2 добавила `items.pmc_version`: повтор после рестарта должен
 идти в ту же дверь (бакет), иначе он молча деградирует в API и теряет
-supplementary. Закладка версии 1 открывается и мигрирует (`ALTER TABLE`,
+supplementary. Версия 3 добавила `runs.options` — лицензионную политику, под
+которой прогон планировался (`allow_non_commercial`, `allow_unknown_license`,
+`full_text`): `resume_hydration` отказывает `ValueError`, если запрошенная
+политика отличается от записанной в любую сторону, — иначе повтор молча
+расширил бы или сузил гейт. Пустые `options` (закладка v2) сравнить не с чем,
+такой повтор разрешён. Закладка версии 1 открывается и мигрирует (`ALTER TABLE`,
 строки сохраняются, версия в колонке пустая — «неизвестна», а не выдумана);
 закладка будущей версии отвергается `ValueError`, потому что это единственная
 запись о том, что прогон успел спросить, и перештамповывать её нельзя.
+Отказ по политике — код 2 у `hydrate --resume`, как у одноимённого отказа на
+закладке `ingest-pmc`.
 
 Правила:
 
