@@ -15,14 +15,13 @@ decides *what to request*; the outcome of the request decides what enters.
 from __future__ import annotations
 
 from collections.abc import Iterator, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any
 from uuid import uuid4
 
 from lise.artifacts import ArtifactStore
-from lise.ingest.hydration_queue import RETRYABLE, HydrationQueue
+from lise.ingest.hydration_queue import HydrationQueue, QueuedItem
 from lise.ingest.pipeline import Ingestor, IngestPolicy, IngestReport
-from lise.ingest.records import parse_source_id
 from lise.models import normalize_identifier
 from lise.pool import Pool
 from lise.store import CorpusStore
@@ -32,6 +31,7 @@ __all__ = [
     "HydrationCandidate",
     "HydrationQuery",
     "HydrationReport",
+    "candidate_of",
     "hydrate",
     "plan_hydration",
     "resume_hydration",
@@ -79,6 +79,9 @@ class HydrationCandidate:
     #: The identifier handed to the pipeline, empty when the row has no route.
     identifier: str = ""
     paper_id: str | None = None
+    #: Every identifier the catalogue row carries, so a later retry can ask the
+    #: corpus whether the paper is already known under another one.
+    identifiers: dict[str, str] = field(default_factory=dict)
 
     def as_dict(self) -> dict[str, Any]:
         """A JSON-friendly report row."""
@@ -94,6 +97,7 @@ class HydrationCandidate:
             "is_retracted": self.is_retracted,
             "status": self.status,
             "identifier": self.identifier,
+            "identifiers": self.identifiers,
             "paper_id": self.paper_id,
         }
 
@@ -194,22 +198,44 @@ def plan_hydration(
                 status=status,
                 identifier=identifier if status in {PENDING, "known"} else "",
                 paper_id=str(existing) if existing is not None else None,
+                identifiers=identifiers,
             )
         )
     return tuple(candidates)
-
-
-def _outcomes(report: IngestReport) -> list[tuple[str, str, str | None, str, str]]:
-    """The rows the sidecar records for one ingest batch."""
-    return [
-        (item.key, item.status, item.paper_id, item.problem, report.run_id) for item in report.items
-    ]
 
 
 def _chunks(items: Sequence[Any], size: int) -> Iterator[Sequence[Any]]:
     """Split a plan into batches small enough to record as one transaction."""
     for start in range(0, len(items), size):
         yield items[start : start + size]
+
+
+def _by_identifier(
+    candidates: Sequence[HydrationCandidate] | Sequence[QueuedItem],
+) -> dict[str, list[str]]:
+    """Group catalogue rows by the identifier a fetch would use.
+
+    Two catalogue rows can share a DOI; requesting it twice would learn nothing
+    and could attach the wrong work twice, so each identifier is asked once and
+    the answer is recorded for every row that carried it.
+    """
+    groups: dict[str, list[str]] = {}
+    for candidate in candidates:
+        if not candidate.identifier:
+            continue
+        groups.setdefault(str(candidate.identifier), []).append(str(candidate.openalex_id))
+    return groups
+
+
+def _outcomes(
+    report: IngestReport, groups: Mapping[str, Sequence[str]]
+) -> list[tuple[str, str, str | None, str, str]]:
+    """The rows the sidecar records for one ingest batch, one per catalogue row."""
+    rows: list[tuple[str, str, str | None, str, str]] = []
+    for item in report.items:
+        for openalex_id in groups.get(item.key, ()):
+            rows.append((openalex_id, item.status, item.paper_id, item.problem, report.run_id))
+    return rows
 
 
 def hydrate(
@@ -237,8 +263,9 @@ def hydrate(
     if queue is None:
         if not pending:
             return HydrationReport(run_id="", candidates=tuple(planned))
+        groups = _by_identifier(pending)
         report = ingestor.ingest(
-            [candidate.identifier for candidate in pending],
+            list(groups),
             session_id=session_id,
             topic_id=topic_id,
             policy=policy,
@@ -251,7 +278,13 @@ def hydrate(
                 continue
             outcome = outcomes.get(candidate.identifier)
             if outcome is None:
-                resolved.append(replace(candidate, status="error", paper_id=None))
+                resolved.append(
+                    replace(
+                        candidate,
+                        status="error",
+                        paper_id=None,
+                    )
+                )
                 continue
             resolved.append(replace(candidate, status=outcome.status, paper_id=outcome.paper_id))
         return HydrationReport(
@@ -273,35 +306,50 @@ def hydrate(
             topic_id=topic_id,
             policy=policy,
         )
-        queue.record_many(run, _outcomes(report))
+        queue.record_many(run, _outcomes(report, _by_identifier(pending)))
         full_texts += report.full_texts
     return _report(queue, run, full_texts)
 
 
+def candidate_of(item: QueuedItem) -> HydrationCandidate:
+    """A recorded row as a report candidate."""
+    return HydrationCandidate(
+        openalex_id=item.openalex_id,
+        title=item.title,
+        year=item.year,
+        quartile=item.quartile,
+        status=item.status,
+        identifier=item.identifier,
+        paper_id=item.paper_id,
+        identifiers=dict(item.identifiers),
+    )
+
+
 def _report(queue: HydrationQueue, run_id: str, full_texts: int = 0) -> HydrationReport:
     """Rebuild a report from what the sidecar recorded for a run."""
-    candidates = tuple(
-        HydrationCandidate(
-            openalex_id=item.openalex_id,
-            title=item.title,
-            year=item.year,
-            quartile=item.quartile,
-            status=item.status,
-            identifier=item.identifier,
-            paper_id=item.paper_id,
-        )
-        for item in queue.items(run_id)
-    )
+    candidates = tuple(candidate_of(item) for item in queue.items(run_id))
     return HydrationReport(run_id=run_id, candidates=candidates, full_texts=full_texts)
 
 
-def _in_corpus(corpus: CorpusStore, identifier: str) -> str | None:
-    """The paper id the corpus already holds for this identifier, or None."""
-    try:
-        sid = parse_source_id(identifier)
-    except ValueError:
+def _identifiers_of(item: QueuedItem) -> dict[str, str]:
+    """Every identifier a queue row knows: the stored set, or the fetched one.
+
+    A sidecar written before identifiers were stored still names the identifier
+    the fetch used, and that is better than asking the corpus about nothing.
+    """
+    if item.identifiers:
+        return dict(item.identifiers)
+    scheme, separator, value = item.identifier.partition(":")
+    if separator and scheme and value:
+        return {scheme: value}
+    return {}
+
+
+def _in_corpus(corpus: CorpusStore, identifiers: Mapping[str, str]) -> str | None:
+    """The paper the corpus already holds under any of these identifiers."""
+    if not identifiers:
         return None
-    return corpus.resolve_paper({sid.scheme: sid.value})
+    return corpus.resolve_paper(dict(identifiers))
 
 
 def _has_text(corpus: CorpusStore, paper_id: str, artifacts: ArtifactStore | None = None) -> bool:
@@ -341,28 +389,27 @@ def resume_hydration(
     if header is None:
         raise ValueError(f"unknown hydration run {run_id!r}")
     chosen = policy or IngestPolicy()
-    retry: list[str] = []
+    retry: list[QueuedItem] = []
     settled: list[tuple[str, str, str | None, str, str]] = []
-    for item in queue.items(run_id):
-        if item.status not in (*RETRYABLE, "known", "attached"):
-            continue
-        paper_id = _in_corpus(corpus, item.identifier)
+    for item in queue.open_items(run_id):
+        paper_id = _in_corpus(corpus, _identifiers_of(item))
         if paper_id is None:
-            retry.append(item.identifier)
+            retry.append(item)
             continue
         if _has_text(corpus, paper_id, artifacts) or not chosen.full_text:
-            status = "attached" if item.status == "attached" else "known"
-            settled.append((item.identifier, status, paper_id, "", item.corpus_run_id))
+            status = item.status if item.status == "attached" else "known"
+            settled.append((item.openalex_id, status, paper_id, "", item.corpus_run_id))
             continue
         # Present without text: request again with enrichment allowed.
-        retry.append(item.identifier)
+        retry.append(item)
     queue.record_many(run_id, settled, attempt=False)
     # Enrichment is what makes a second attempt useful for a paper whose first
     # attach stored no text; without it the pipeline answers "known" and does
     # nothing, forever.
     enriching = replace(chosen, enrich_known=True)
     full_texts = 0
-    for batch in _chunks(retry, max(1, chunk)):
+    groups = _by_identifier(retry)
+    for batch in _chunks(list(groups), max(1, chunk)):
         # No run_id: this batch is its own corpus run, so its manifest reports
         # what it asked for instead of being frozen by the first batch of the
         # hydration run (add_run ignores a repeated id).
@@ -372,6 +419,6 @@ def resume_hydration(
             topic_id=header["topic_id"],
             policy=enriching,
         )
-        queue.record_many(run_id, _outcomes(report))
+        queue.record_many(run_id, _outcomes(report, groups))
         full_texts += report.full_texts
     return _report(queue, run_id, full_texts)

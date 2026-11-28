@@ -368,8 +368,8 @@ def test_queue_records_a_run_and_only_retries_open_items(tmp_path: Path) -> None
         sidecar.record_many(
             "r1",
             [
-                ("pmcid:PMC1", "attached", "p-1", "", "run-a"),
-                ("pmcid:PMC2", "error", None, "timeout", "run-a"),
+                ("W1", "attached", "p-1", "", "run-a"),
+                ("W2", "error", None, "timeout", "run-a"),
             ],
         )
 
@@ -498,7 +498,7 @@ def test_resume_retries_a_paper_that_has_no_text(kernel: SqliteKernel, tmp_path:
     sidecar = HydrationQueue(tmp_path / "run.db")
     try:
         sidecar.create_run("r1", session_id="s1", topic_id=None, candidates=planned)
-        sidecar.record_many("r1", [("pmcid:PMC2", "known", "p-2", "", "run-a")])
+        sidecar.record_many("r1", [("W2", "known", "p-2", "", "run-a")])
         fake = _FakeIngestor(
             (IngestItem(source="europepmc", key="pmcid:PMC2", status="attached", paper_id="p-2"),)
         )
@@ -530,5 +530,220 @@ def test_resume_of_an_unknown_run_is_refused(kernel: SqliteKernel, tmp_path: Pat
                 ingestor=_FakeIngestor(()),  # type: ignore[arg-type]
                 corpus=kernel.corpus(),
             )
+    finally:
+        sidecar.close()
+
+
+def test_two_catalogue_rows_with_one_identifier_are_requested_once() -> None:
+    """A DOI shared by two rows is fetched once and recorded for both."""
+    planned = (
+        HydrationCandidate("W1", "A", 2024, doi="10.1/x", identifier="doi:10.1/x"),
+        HydrationCandidate("W2", "B", 2024, doi="10.1/x", identifier="doi:10.1/x"),
+    )
+    fake = _FakeIngestor(
+        (IngestItem(source="openalex", key="doi:10.1/x", status="attached", paper_id="p-1"),)
+    )
+
+    report = hydrate(planned, ingestor=fake, session_id="s1")  # type: ignore[arg-type]
+
+    assert fake.requested == ["doi:10.1/x"]
+    assert [item.status for item in report.candidates] == ["attached", "attached"]
+    assert [item.paper_id for item in report.candidates] == ["p-1", "p-1"]
+
+
+def test_resume_does_not_refetch_a_paper_known_under_another_identifier(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    """A paper the corpus holds by DOI is settled, not duplicated by its PMCID."""
+    from lise.ingest.hydration_queue import HydrationQueue
+
+    artifacts = FileArtifactStore(tmp_path / "artifacts")
+    attach_paper(
+        kernel,
+        Paper(title="Known by doi", authors=("A",), year=2024, doi="10.1234/x"),
+        session_id="s1",
+        artifact_store=artifacts,
+        artifact_text="The text the quotes were checked against.",
+    )
+    planned = (
+        HydrationCandidate(
+            "W1",
+            "Known by doi",
+            2024,
+            doi="10.1234/x",
+            pmcid="PMC1",
+            identifier="pmcid:PMC1",
+            identifiers={"doi": "10.1234/x", "pmcid": "PMC1"},
+        ),
+    )
+    sidecar = HydrationQueue(tmp_path / "run.db")
+    try:
+        sidecar.create_run("r1", session_id="s1", topic_id=None, candidates=planned)
+        fake = _FakeIngestor(())
+
+        report = resume_hydration(
+            sidecar,
+            "r1",
+            ingestor=fake,  # type: ignore[arg-type]
+            corpus=kernel.corpus(),
+        )
+
+        assert fake.requested == []
+        assert report.counts() == {"planned": 1, "known": 1}
+    finally:
+        sidecar.close()
+
+
+def test_resume_revisits_an_enriched_paper_that_lost_its_text(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    """A settled status does not hide a paper whose artifact is gone."""
+    from lise.ingest.hydration_queue import HydrationQueue
+
+    attach_paper(
+        kernel,
+        Paper(title="Enriched", authors=("A",), year=2024, pmcid="PMC3"),
+        session_id="s1",
+    )
+    planned = (HydrationCandidate("W3", "Enriched", 2024, pmcid="PMC3", identifier="pmcid:PMC3"),)
+    sidecar = HydrationQueue(tmp_path / "run.db")
+    try:
+        sidecar.create_run("r1", session_id="s1", topic_id=None, candidates=planned)
+        sidecar.record_many("r1", [("W3", "enriched", "p-3", "", "run-a")])
+        fake = _FakeIngestor(
+            (IngestItem(source="europepmc", key="pmcid:PMC3", status="attached", paper_id="p-3"),)
+        )
+
+        report = resume_hydration(
+            sidecar,
+            "r1",
+            ingestor=fake,  # type: ignore[arg-type]
+            corpus=kernel.corpus(),
+        )
+
+        assert fake.requested == ["pmcid:PMC3"]
+        assert report.counts()["attached"] == 1
+    finally:
+        sidecar.close()
+
+
+def test_cli_resume_dry_run_makes_no_request(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """--resume --dry-run prints what a resume would look at and stops there."""
+    from lise.ingest.hydration_queue import HydrationQueue
+
+    _pool_with(tmp_path, [_work()], {"1111-1111": "Q1"})
+    db = tmp_path / "cli.db"
+    sidecar = HydrationQueue(tmp_path / "run.db")
+    try:
+        sidecar.create_run(
+            "r1",
+            session_id="s1",
+            topic_id=None,
+            candidates=(
+                HydrationCandidate("W1", "A", 2024, pmcid="PMC1", identifier="pmcid:PMC1"),
+            ),
+        )
+    finally:
+        sidecar.close()
+    with SqliteKernel(db):
+        pass
+
+    code = main(
+        [
+            "hydrate",
+            "--db",
+            str(db),
+            "--resume",
+            "r1",
+            "--queue",
+            str(tmp_path / "run.db"),
+            "--dry-run",
+            "--json",
+        ]
+    )
+
+    assert code == 0
+    out = capsys.readouterr().out
+    payload = json.loads(out)
+    assert payload["counts"] == {"planned": 1, "pending": 1}
+    assert "resume with" not in out
+
+
+def test_cli_unknown_resume_run_is_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Resuming a run the sidecar never saw fails with a message, not a crash."""
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db):
+        pass
+    sidecar = tmp_path / "run.db"
+
+    code = main(
+        ["hydrate", "--db", str(db), "--resume", "nope", "--queue", str(sidecar), "--dry-run"]
+    )
+
+    assert code == 1
+    assert "unknown hydration run" in capsys.readouterr().err
+
+
+def test_cli_refuses_a_broken_chunk(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """A batch of zero candidates is a mistake, not a silent rewrite to one."""
+    pool_path = _pool_with(tmp_path, [_work()], {"1111-1111": "Q1"})
+    db = tmp_path / "cli.db"
+
+    code = main(
+        [
+            "hydrate",
+            "--pool",
+            str(pool_path),
+            "--db",
+            str(db),
+            "--session",
+            "s1",
+            "--chunk",
+            "0",
+        ]
+    )
+
+    assert code == 2
+    assert "--chunk" in capsys.readouterr().err
+
+
+def test_cli_reports_an_unusable_sidecar_path(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An unwritable sidecar is a hydrate error with a message, not a traceback."""
+    pool_path = _pool_with(tmp_path, [_work()], {"1111-1111": "Q1"})
+    db = tmp_path / "cli.db"
+
+    code = main(
+        [
+            "hydrate",
+            "--pool",
+            str(pool_path),
+            "--db",
+            str(db),
+            "--session",
+            "s1",
+            "--queue",
+            str(tmp_path / "missing-dir" / "run.db"),
+        ]
+    )
+
+    assert code == 1
+    assert "hydrate:" in capsys.readouterr().err
+
+
+def test_plan_stores_the_known_paper_id_in_the_sidecar(tmp_path: Path) -> None:
+    """A row the corpus already holds reports its paper id without a request."""
+    from lise.ingest.hydration_queue import HydrationQueue
+
+    planned = (HydrationCandidate("W1", "A", 2024, status="known", paper_id="p-1"),)
+    sidecar = HydrationQueue(tmp_path / "run.db")
+    try:
+        sidecar.create_run("r1", session_id="s1", topic_id=None, candidates=planned)
+        assert sidecar.items("r1")[0].paper_id == "p-1"
     finally:
         sidecar.close()

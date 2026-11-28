@@ -1394,8 +1394,11 @@ local:), `--session`, `--topic`, `--source`, `--cache`, `--artifacts`,
 батча кандидатов на одну запись. `--resume RUN_ID` продолжает записанный
 прогон: `--pool` и `--session` тогда не нужны, повторяются только `pending` и
 `error`, а статья, уже лежащая в корпусе, закрывается без запроса. `--dry-run`
-печатает план и не ходит в сеть; отсутствующий `--db` при `--dry-run` не
-создаётся, и закладка тоже. `--cache`, `--artifacts`,
+печатает план и не ходит в сеть (в том числе с `--resume`: тогда печатается
+записанный прогон, а не запрос); отсутствующий `--db` при `--dry-run` не
+создаётся, и закладка тоже. `--chunk` меньше единицы — код 2; неоткрываемая
+закладка — `hydrate: ...` в stderr и код 1. Строка `resume with: ...` идёт в
+stderr, чтобы `--json` оставался машиночитаемым. `--cache`, `--artifacts`,
 `--mailto`, `--allow-non-commercial`, `--no-full-text`,
 `--no-retraction-check`, `--json` — как у `ingest`. Код возврата 1, если хотя бы
 один item — `error`. `pool-query` принимает `--work-topic` как синоним `--topic`.
@@ -1928,16 +1931,18 @@ def resume_hydration(queue: HydrationQueue, run_id: str, *, ingestor: Ingestor,
 ```python
 QUEUE_SCHEMA_VERSION = 1
 RETRYABLE = ("pending", "error")
+REVISITABLE = ("pending", "error", "known", "attached", "enriched")
 def queue_path(db_path: Path) -> Path: ...  # <db>.hydrate.db
-class QueuedItem: identifier, status, openalex_id="", title="", year=0,
-                  quartile=None, paper_id=None, attempts=0, last_error="",
-                  corpus_run_id=""
+class QueuedItem: openalex_id, identifier, status, identifiers={}, title="",
+                  year=0, quartile=None, paper_id=None, attempts=0,
+                  last_error="", corpus_run_id=""
 class HydrationQueue:
     def __init__(self, path: Path) -> None: ...
     def create_run(self, run_id, *, session_id, topic_id, candidates) -> None: ...
     def get_run(self, run_id) -> dict[str, Any] | None: ...
     def items(self, run_id) -> list[QueuedItem]: ...
     def retryable(self, run_id) -> list[QueuedItem]: ...
+    def open_items(self, run_id) -> list[QueuedItem]: ...
     def record_many(self, run_id, outcomes) -> None: ...
     def counts(self, run_id) -> dict[str, int]: ...
     def close(self) -> None: ...
@@ -1962,7 +1967,17 @@ class HydrationQueue:
   `requested = размер пачки`), а закладка хранит этот `corpus_run_id` рядом со
   статусом; переиспользовать один манифест на весь прогон нельзя — `add_run`
   игнорирует повтор id, а манифест неизменяем;
-- повтор подхватывает только `pending`/`error`; статья, найденная в корпусе
+- строка закладки — это строка каталога, а ключ — `openalex_id`, не
+  идентификатор: один DOI может стоять у двух работ, и ключ по идентификатору
+  молча терял вторую. Каждая строка помнит все свои идентификаторы
+  (`identifiers`), поэтому повтор спрашивает корпус про doi, pmcid и pmid сразу:
+  статья, известная по DOI, не запрашивается заново по PMCID и не заводится
+  вторым узлом;
+- два кандидата с одним идентификатором — один запрос; исход записывается обеим
+  строкам;
+- повтор смотрит на `REVISITABLE` (включая `enriched`), а не только на
+  `pending`/`error`: у статьи может пропасть артефакт, и статус «готово» этого
+  не скрывает; статья, найденная в корпусе
   **с** `artifact_sha256`, закрывается статусом `attached`/`known` без
   запроса; если передан `ArtifactStore`, наличие digest'а проверяется и по
   файлу — объявленный, но пропавший артефакт делает цитаты непроверяемыми, и

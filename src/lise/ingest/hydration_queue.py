@@ -5,24 +5,29 @@ what was already asked for. It lives next to the corpus rather than inside the
 catalogue, because rebuilding a catalogue slice must not erase the history of a
 run, and one slice may be hydrated into several corpora.
 
-A run answers three questions a crashed process could not: which candidates were
-planned, what became of each, and how many attempts it took. The status of an
-item is never trusted alone: before a retry the corpus is asked again, because a
-crash between attaching a paper and recording its outcome leaves the queue behind
-the truth.
+A run answers three questions a crashed process could not: which catalogue rows
+were planned, what became of each, and how many attempts it took. Rows are keyed
+by the OpenAlex id of the work, not by the identifier used to fetch it: two rows
+may share a DOI, and a paper the corpus knows under another identifier must not
+be requested again. The status of an item is never trusted alone: before a retry
+the corpus is asked again, because a crash between attaching a paper and
+recording its outcome leaves the queue behind the truth.
 """
 
 from __future__ import annotations
 
+import json
 import sqlite3
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 __all__ = [
     "QUEUE_SCHEMA_VERSION",
+    "RETRYABLE",
+    "REVISITABLE",
     "HydrationQueue",
     "QueuedItem",
     "queue_path",
@@ -44,26 +49,31 @@ CREATE TABLE IF NOT EXISTS runs (
 );
 CREATE TABLE IF NOT EXISTS items (
     run_id TEXT NOT NULL,
-    identifier TEXT NOT NULL,
-    openalex_id TEXT NOT NULL DEFAULT '',
+    -- The catalogue row: unique per work, where a DOI is not.
+    openalex_id TEXT NOT NULL,
+    identifier TEXT NOT NULL DEFAULT '',
+    -- Every identifier the row carries, so a retry asks the corpus about all of
+    -- them instead of only the one the fetch would use.
+    identifiers TEXT NOT NULL DEFAULT '{}',
     title TEXT NOT NULL DEFAULT '',
     year INTEGER NOT NULL DEFAULT 0,
     quartile TEXT,
     status TEXT NOT NULL,
     paper_id TEXT,
-    --: The corpus run manifest the batch that settled this item was written
-    --: under; the hydration run and a corpus run are different ids.
-    corpus_run_id TEXT NOT NULL DEFAULT '',
     attempts INTEGER NOT NULL DEFAULT 0,
     last_error TEXT NOT NULL DEFAULT '',
+    corpus_run_id TEXT NOT NULL DEFAULT '',
     updated_at TEXT NOT NULL,
-    PRIMARY KEY (run_id, identifier)
+    PRIMARY KEY (run_id, openalex_id)
 );
 CREATE INDEX IF NOT EXISTS items_open ON items(run_id, status);
 """
 
 #: Statuses a retry may pick up; every other status is a settled outcome.
 RETRYABLE = ("pending", "error")
+#: Statuses that may hide unrequested work: a paper can be present without its
+#: text, and a resumed run must be allowed to fill that.
+REVISITABLE = ("pending", "error", "known", "attached", "enriched")
 
 
 def _now() -> str:
@@ -78,11 +88,12 @@ def queue_path(db_path: Path) -> Path:
 
 @dataclass(frozen=True)
 class QueuedItem:
-    """One planned candidate and what the last attempt made of it."""
+    """One planned catalogue row and what the last attempt made of it."""
 
+    openalex_id: str
     identifier: str
     status: str
-    openalex_id: str = ""
+    identifiers: Mapping[str, str] = field(default_factory=dict)
     title: str = ""
     year: int = 0
     quartile: str | None = None
@@ -133,17 +144,20 @@ class HydrationQueue:
             )
             self._conn.executemany(
                 "INSERT OR IGNORE INTO items("
-                " run_id, identifier, openalex_id, title, year, quartile, status, updated_at)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                " run_id, openalex_id, identifier, identifiers, title, year, quartile,"
+                " status, paper_id, updated_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [
                     (
                         run_id,
-                        str(candidate.identifier or f"openalex_id:{candidate.openalex_id}"),
                         str(candidate.openalex_id),
+                        str(candidate.identifier),
+                        json.dumps(dict(candidate.identifiers), sort_keys=True),
                         str(candidate.title),
                         int(candidate.year),
                         candidate.quartile,
                         str(candidate.status),
+                        candidate.paper_id,
                         moment,
                     )
                     for candidate in candidates
@@ -160,52 +174,52 @@ class HydrationQueue:
         return None if row is None else dict(row)
 
     def items(self, run_id: str) -> list[QueuedItem]:
-        """Every planned item of a run, in plan order."""
-        rows = self._conn.execute(
-            "SELECT identifier, status, openalex_id, title, year, quartile, paper_id,"
-            " attempts, last_error, corpus_run_id FROM items WHERE run_id = ? ORDER BY rowid",
-            (run_id,),
-        ).fetchall()
-        return [
-            QueuedItem(
-                identifier=str(row["identifier"]),
-                status=str(row["status"]),
-                openalex_id=str(row["openalex_id"]),
-                title=str(row["title"]),
-                year=int(row["year"]),
-                quartile=row["quartile"],
-                paper_id=row["paper_id"],
-                attempts=int(row["attempts"]),
-                last_error=str(row["last_error"]),
-                corpus_run_id=str(row["corpus_run_id"]),
-            )
-            for row in rows
-        ]
+        """Every planned row of a run, in plan order."""
+        return self._items(run_id, None)
 
     def retryable(self, run_id: str) -> list[QueuedItem]:
-        """Items a retry would pick up: still pending, or failed last time."""
-        marks = ", ".join("?" for _ in RETRYABLE)
-        rows = self._conn.execute(
-            "SELECT identifier, status, openalex_id, title, year, quartile, paper_id,"
-            " attempts, last_error, corpus_run_id FROM items"
-            f" WHERE run_id = ? AND status IN ({marks}) ORDER BY rowid",
-            (run_id, *RETRYABLE),
-        ).fetchall()
-        return [
-            QueuedItem(
-                identifier=str(row["identifier"]),
-                status=str(row["status"]),
-                openalex_id=str(row["openalex_id"]),
-                title=str(row["title"]),
-                year=int(row["year"]),
-                quartile=row["quartile"],
-                paper_id=row["paper_id"],
-                attempts=int(row["attempts"]),
-                last_error=str(row["last_error"]),
-                corpus_run_id=str(row["corpus_run_id"]),
-            )
-            for row in rows
-        ]
+        """Items a retry would pick up: still pending or failed last time."""
+        return self._items(run_id, RETRYABLE)
+
+    def open_items(self, run_id: str) -> list[QueuedItem]:
+        """Items a resume must look at, including ones that may lack a text."""
+        return self._items(run_id, REVISITABLE)
+
+    def _items(self, run_id: str, statuses: Sequence[str] | None) -> list[QueuedItem]:
+        """Select the items of a run, optionally only those in given statuses."""
+        sql = (
+            "SELECT openalex_id, identifier, identifiers, status, title, year, quartile,"
+            " paper_id, attempts, last_error, corpus_run_id FROM items WHERE run_id = ?"
+        )
+        params: list[Any] = [run_id]
+        if statuses is not None:
+            marks = ", ".join("?" for _ in statuses)
+            sql += f" AND status IN ({marks})"
+            params.extend(statuses)
+        rows = self._conn.execute(sql + " ORDER BY rowid", params).fetchall()
+        return [self._item(row) for row in rows]
+
+    @staticmethod
+    def _item(row: sqlite3.Row) -> QueuedItem:
+        """One queue row as a typed item."""
+        raw = row["identifiers"]
+        try:
+            parsed = json.loads(raw) if isinstance(raw, str) and raw else {}
+        except json.JSONDecodeError:
+            parsed = {}
+        return QueuedItem(
+            openalex_id=str(row["openalex_id"]),
+            identifier=str(row["identifier"]),
+            status=str(row["status"]),
+            identifiers={str(k): str(v) for k, v in parsed.items()} if parsed else {},
+            title=str(row["title"]),
+            year=int(row["year"]),
+            quartile=row["quartile"],
+            paper_id=row["paper_id"],
+            attempts=int(row["attempts"]),
+            last_error=str(row["last_error"]),
+            corpus_run_id=str(row["corpus_run_id"]),
+        )
 
     def record_many(
         self,
@@ -216,9 +230,9 @@ class HydrationQueue:
     ) -> None:
         """Write the outcomes of one batch in a single transaction.
 
-        `attempt=False` records a status that needed no request — a paper the
-        corpus already held — so the attempt counter keeps meaning "we asked the
-        source", which is what a retry budget reads.
+        Attempts are counted only when the source was actually asked: a paper the
+        corpus already held needs no request, and a retry budget that counted it
+        would read nonsense.
         """
         if not outcomes:
             return
@@ -228,10 +242,10 @@ class HydrationQueue:
             self._conn.executemany(
                 "UPDATE items SET status = ?, paper_id = ?, last_error = ?,"
                 f" corpus_run_id = ?, attempts = {attempts}, updated_at = ?"
-                " WHERE run_id = ? AND identifier = ?",
+                " WHERE run_id = ? AND openalex_id = ?",
                 [
-                    (status, paper_id, error, corpus_run, moment, run_id, identifier)
-                    for identifier, status, paper_id, error, corpus_run in outcomes
+                    (status, paper_id, error, corpus_run, moment, run_id, openalex_id)
+                    for openalex_id, status, paper_id, error, corpus_run in outcomes
                 ],
             )
             self._conn.execute("UPDATE runs SET updated_at = ? WHERE run_id = ?", (moment, run_id))

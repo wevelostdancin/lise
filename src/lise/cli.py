@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sqlite3
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict
@@ -665,18 +666,49 @@ def _print_hydration(report: Any, args: argparse.Namespace) -> int:
     return 1 if counts.get("error") else 0
 
 
+def _hydration_plan(args: argparse.Namespace, kernel: SqliteKernel) -> Any:
+    """The plan of a dry run, from the catalogue and the corpus as they are."""
+    from lise.ingest.hydrate import HydrationQuery, HydrationReport, plan_hydration
+    from lise.pool import Pool
+
+    request = HydrationQuery(
+        domain=args.domain,
+        field=args.field,
+        work_topic=args.work_topic,
+        quartile=tuple(args.quartile or ()),
+        year_from=args.year_from,
+        year_to=args.year_to,
+        has_full_text=args.has_full_text,
+        license_open=args.license_open,
+        limit=args.limit,
+        offset=args.offset,
+    )
+    candidates = plan_hydration(Pool(args.pool), kernel.corpus(), request)
+    return HydrationReport(run_id="", candidates=candidates)
+
+
+def _hydration_resume_preview(args: argparse.Namespace, sidecar: Any) -> Any:
+    """A dry run over a recorded run: what a resume would look at, nothing more."""
+    from lise.ingest.hydrate import HydrationReport, candidate_of
+
+    header = sidecar.get_run(args.resume)
+    if header is None:
+        raise ValueError(f"unknown hydration run {args.resume!r}")
+    return HydrationReport(
+        run_id=args.resume,
+        candidates=tuple(candidate_of(item) for item in sidecar.items(args.resume)),
+    )
+
+
 def _cmd_hydrate(args: argparse.Namespace) -> int:
     """Attach catalogue rows to the corpus, skipping what it already holds."""
-    from lise.ingest.hydrate import (
-        HydrationQuery,
-        HydrationReport,
-        hydrate,
-        plan_hydration,
-        resume_hydration,
-    )
+    from lise.ingest.hydrate import HydrationReport
     from lise.ingest.hydration_queue import HydrationQueue, queue_path
     from lise.pool import Pool
 
+    if args.chunk < 1:
+        print("hydrate: --chunk must be at least 1", file=sys.stderr)
+        return 2
     if args.resume is None and args.pool is None:
         print("hydrate: pass --pool PATH or --resume RUN_ID", file=sys.stderr)
         return 2
@@ -686,74 +718,99 @@ def _cmd_hydrate(args: argparse.Namespace) -> int:
     if args.resume is None and args.pool is not None and not args.pool.exists():
         print(f"hydrate: catalogue not found: {args.pool}", file=sys.stderr)
         return 2
+    if args.resume is not None and not args.db.exists():
+        print(f"hydrate: corpus not found: {args.db}", file=sys.stderr)
+        return 2
+    sidecar_path = args.queue or queue_path(args.db)
     try:
         if args.resume is not None:
-            if not args.db.exists():
-                print(f"hydrate: corpus not found: {args.db}", file=sys.stderr)
-                return 2
-            cache = HttpCache(_cache_path(args))
-            sidecar = HydrationQueue(args.queue or queue_path(args.db))
-            try:
-                with SqliteKernel(args.db) as kernel:
-                    report = resume_hydration(
-                        sidecar,
-                        args.resume,
-                        ingestor=_hydrate_ingestor(kernel, args, cache),
-                        corpus=kernel.corpus(),
-                        policy=_hydrate_policy(args),
-                        chunk=args.chunk,
-                        artifacts=FileArtifactStore(_artifacts_path(args)),
-                    )
-            finally:
-                sidecar.close()
-                cache.close()
-            return _print_hydration(report, args)
-        request = HydrationQuery(
-            domain=args.domain,
-            field=args.field,
-            work_topic=args.work_topic,
-            quartile=tuple(args.quartile or ()),
-            year_from=args.year_from,
-            year_to=args.year_to,
-            has_full_text=args.has_full_text,
-            license_open=args.license_open,
-            limit=args.limit,
-            offset=args.offset,
-        )
-        if args.dry_run and not args.db.exists():
-            # A preview over a corpus that does not exist yet must not create it.
-            report = HydrationReport(
-                run_id="", candidates=plan_hydration(Pool(args.pool), None, request)
-            )
-            return _print_hydration(report, args)
-        cache = HttpCache(_cache_path(args))
-        try:
-            with SqliteKernel(args.db) as kernel:
-                planned = plan_hydration(Pool(args.pool), kernel.corpus(), request)
-                if args.dry_run:
-                    return _print_hydration(HydrationReport(run_id="", candidates=planned), args)
-                # The sidecar is created only when work is actually requested.
-                sidecar = HydrationQueue(args.queue or queue_path(args.db))
+            if args.dry_run:
+                sidecar = HydrationQueue(sidecar_path)
                 try:
-                    report = hydrate(
-                        planned,
-                        ingestor=_hydrate_ingestor(kernel, args, cache),
-                        session_id=args.session,
-                        topic_id=args.topic,
-                        policy=_hydrate_policy(args),
-                        queue=sidecar,
-                        run_id=args.run_id,
-                        chunk=args.chunk,
-                    )
+                    report = _hydration_resume_preview(args, sidecar)
                 finally:
                     sidecar.close()
-        finally:
-            cache.close()
-    except (OSError, ValueError, IngestError) as exc:
+                return _print_hydration(report, args)
+            return _run_resume(args, HydrationQueue(sidecar_path))
+        if args.dry_run and not args.db.exists():
+            # A preview over a corpus that does not exist yet must not create it
+            # and must not create it just to plan either.
+            from lise.ingest.hydrate import HydrationQuery, plan_hydration
+
+            request = HydrationQuery(
+                domain=args.domain,
+                field=args.field,
+                work_topic=args.work_topic,
+                quartile=tuple(args.quartile or ()),
+                year_from=args.year_from,
+                year_to=args.year_to,
+                has_full_text=args.has_full_text,
+                license_open=args.license_open,
+                limit=args.limit,
+                offset=args.offset,
+            )
+            planned = plan_hydration(Pool(args.pool), None, request)
+            return _print_hydration(HydrationReport(run_id="", candidates=planned), args)
+        if args.dry_run:
+            with SqliteKernel(args.db) as kernel:
+                report = _hydration_plan(args, kernel)
+            return _print_hydration(report, args)
+        return _run_hydration(args, HydrationQueue(sidecar_path))
+    except (OSError, ValueError, IngestError, sqlite3.Error) as exc:
         print(f"hydrate: {exc}", file=sys.stderr)
         return 1
-    if report.run_id:
-        print(f"resume with: lise hydrate --db {args.db} --resume {report.run_id}")
+
+
+def _run_hydration(args: argparse.Namespace, sidecar: Any) -> int:
+    """Fetch the planned rows through the pipeline, recording the run."""
+    from lise.ingest.hydrate import hydrate
+
+    cache = HttpCache(_cache_path(args))
+    try:
+        with SqliteKernel(args.db) as kernel:
+            request = _hydration_plan(args, kernel)
+            report = hydrate(
+                request.candidates,
+                ingestor=_hydrate_ingestor(kernel, args, cache),
+                session_id=args.session,
+                topic_id=args.topic,
+                policy=_hydrate_policy(args),
+                queue=sidecar,
+                run_id=args.run_id,
+                chunk=args.chunk,
+            )
+    finally:
+        sidecar.close()
+        cache.close()
+    return _hint_and_print(report, args)
+
+
+def _run_resume(args: argparse.Namespace, sidecar: Any) -> int:
+    """Continue a recorded run from the sidecar and the corpus."""
+    from lise.ingest.hydrate import resume_hydration
+
+    cache = HttpCache(_cache_path(args))
+    try:
+        with SqliteKernel(args.db) as kernel:
+            report = resume_hydration(
+                sidecar,
+                args.resume,
+                ingestor=_hydrate_ingestor(kernel, args, cache),
+                corpus=kernel.corpus(),
+                policy=_hydrate_policy(args),
+                chunk=args.chunk,
+                artifacts=FileArtifactStore(_artifacts_path(args)),
+            )
+    finally:
+        sidecar.close()
+        cache.close()
+    return _hint_and_print(report, args)
+
+
+def _hint_and_print(report: Any, args: argparse.Namespace) -> int:
+    """Print the report and, for a run that can still move, its resume hint."""
+    if report.run_id and not args.dry_run:
+        print(f"resume with: lise hydrate --db {args.db} --resume {report.run_id}", file=sys.stderr)
     return _print_hydration(report, args)
 
 
