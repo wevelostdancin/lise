@@ -46,6 +46,8 @@ PMC_OA_HOST = f"{PMC_OA_BUCKET}.s3.amazonaws.com"
 S3_BASE = f"https://{PMC_OA_HOST}"
 INVENTORY_PREFIX = "inventory-reports/pmc-oa-opendata/metadata/"
 _VERSION = re.compile(r"^PMC\d+\.\d+$")
+#: A body shorter than this is a parsing accident, not an article.
+MIN_ARTICLE_CHARS = 200
 _YEAR = re.compile(r"\b(1[5-9]\d{2}|20\d{2}|2100)\b")
 
 
@@ -223,6 +225,12 @@ class PmcOaImporter:
             return PmcImportItem(version=version, status="error", problem="no xml_url")
         response = self._client.get(_https(xml_url))
         parsed = self._parser(response.body)
+        if len(parsed.text) < MIN_ARTICLE_CHARS:
+            return PmcImportItem(
+                version=version,
+                status="skipped_incomplete",
+                problem=f"body has only {len(parsed.text)} characters",
+            )
         year = _year(meta, parsed.published_at)
         pmid = meta.get("pmid")
         paper = Paper(

@@ -327,3 +327,17 @@ def test_a_caption_title_stays_inside_its_caption() -> None:
         "fig:F1/caption",
     ]
     assert document.text == "Results\n\nFig. 1.Caption title.Caption body."
+
+
+def test_a_preformat_ocr_body_is_kept_as_text() -> None:
+    raw = (
+        b"<article><front><article-meta><title-group><article-title>Old case</article-title>"
+        b"</title-group><pub-date><year>1867</year></pub-date></article-meta></front>"
+        b'<body><preformat preformat-type="pmc-ocr-text">A long OCR body that must survive '
+        b"the parser because historical articles have no paragraphs at all.</preformat></body>"
+        b"</article>"
+    )
+
+    document = parse_jats(raw)
+
+    assert "A long OCR body" in document.text

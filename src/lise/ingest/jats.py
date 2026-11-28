@@ -528,7 +528,7 @@ class _Parser:
             self._open(
                 "/".join((*frame.sec_path, "title")), "title", local, in_abstract=in_abstract
             )
-        elif local == "p" and not (
+        elif local in ("p", "preformat") and not (
             "caption" in names or "list-item" in names or "fig" in names or "table-wrap" in names
         ):
             if in_abstract or in_body:
