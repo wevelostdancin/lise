@@ -170,10 +170,21 @@ class IngestReport:
     freshness_sha256: str = ""
 
     def counts(self) -> dict[str, int]:
-        """Count items by status, with the request total."""
+        """Count items by status, and split proofs from metadata.
+
+        A paper attached without its text is a real item, not a failure, but it
+        is not evidence either. The split is reported here instead of being
+        inferred by the caller from a field it may never read.
+        """
         counts = {"requested": self.requested}
         for item in self.items:
             counts[item.status] = counts.get(item.status, 0) + 1
+        counts["full_texts"] = sum(1 for item in self.items if item.full_text)
+        counts["metadata_only"] = sum(
+            1
+            for item in self.items
+            if item.status in ("attached", "enriched") and not item.full_text
+        )
         return counts
 
     def as_dict(self) -> dict[str, Any]:
@@ -420,6 +431,11 @@ class Ingestor:
                 expected = sha256_of(normalize_text(text))
                 if stored is not None and stored.payload.get("artifact_sha256") == expected:
                     full_texts += 1
+            if chosen.full_text and text is None and not problem:
+                # A paper that entered without its body is attached, but the
+                # caller must see why: an empty problem would promise that a
+                # full text exists.
+                problem = "no open full text available"
             status = "enriched" if sid.key in known_ids else "attached"
             items[sid.key] = IngestItem(
                 source=adapter_name,
