@@ -173,7 +173,7 @@ def _claim(paper_id: str) -> Claim:
 
 def _claim_and_hypothesis(kernel: SqliteKernel) -> tuple[str, str]:
     paper_id = attach_paper(kernel, _paper(), session_id="s1")
-    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", require_artifact=False)
     hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
     return hypothesis_id, claim_id
 
@@ -244,7 +244,7 @@ def test_link_mention_refuses_a_non_numeric_confidence(kernel: SqliteKernel) -> 
 
 def test_link_mention_refuses_a_retracted_paper(kernel: SqliteKernel) -> None:
     paper_id = attach_paper(kernel, _paper(), session_id="s1")
-    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", require_artifact=False)
     node, _ = attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
     retracted = canonical_payload(
         "paper",

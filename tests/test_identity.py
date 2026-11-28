@@ -114,20 +114,21 @@ def test_the_database_refuses_a_second_row_for_the_same_paper(kernel: SqliteKern
 
 def test_the_same_span_attached_twice_is_one_claim(kernel: SqliteKernel) -> None:
     paper_id = attach_paper(kernel, _paper(), session_id="s1")
-    first = attach_claim(kernel, _claim(paper_id), session_id="s1")
-    second = attach_claim(kernel, _claim(paper_id), session_id="s2")
+    first = attach_claim(kernel, _claim(paper_id), session_id="s1", require_artifact=False)
+    second = attach_claim(kernel, _claim(paper_id), session_id="s2", require_artifact=False)
     assert first == second
     assert len(list_entities(kernel, kind="claim")) == 1
 
 
 def test_a_different_span_is_a_different_claim(kernel: SqliteKernel) -> None:
     paper_id = attach_paper(kernel, _paper(), session_id="s1")
-    first = attach_claim(kernel, _claim(paper_id), session_id="s1")
+    first = attach_claim(kernel, _claim(paper_id), session_id="s1", require_artifact=False)
     quote = "ROCK inhibition raised phagocytosis"
     second = attach_claim(
         kernel,
         replace(_claim(paper_id), quote_offsets=(1, 1 + len(quote))),
         session_id="s1",
+        require_artifact=False,
     )
     assert first != second
     assert len(list_entities(kernel, kind="claim")) == 2
@@ -223,11 +224,13 @@ def test_two_assertions_on_one_span_are_two_claims(kernel: SqliteKernel) -> None
         kernel,
         Claim("ROCK raises phagocytosis", paper_id, "p1", quote, (0, len(quote))),
         session_id="s1",
+        require_artifact=False,
     )
     second = attach_claim(
         kernel,
         Claim("ROCK lowers apoptosis", paper_id, "p1", quote, (0, len(quote))),
         session_id="s1",
+        require_artifact=False,
     )
     assert first != second
     assert len(list_entities(kernel, kind="claim")) == 2

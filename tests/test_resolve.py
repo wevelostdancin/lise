@@ -57,7 +57,9 @@ def _attach_evidence(
     published_at: str = "2024-01-01",
 ) -> tuple[str, str]:
     paper_id = attach_paper(kernel, _paper(title, published_at), session_id="s1")
-    claim_id = attach_claim(kernel, _claim(paper_id, facets), session_id="s1")
+    claim_id = attach_claim(
+        kernel, _claim(paper_id, facets), session_id="s1", require_artifact=False
+    )
     add_evidence(
         kernel,
         hypothesis_id,
@@ -372,7 +374,9 @@ def test_unknown_hypothesis_id_is_refused(kernel: SqliteKernel) -> None:
 
 def test_non_hypothesis_id_is_refused(kernel: SqliteKernel) -> None:
     paper_id = attach_paper(kernel, _paper("One", "2024-01-01"), session_id="s1")
-    claim_id = attach_claim(kernel, _claim(paper_id, dict(_BASE_FACETS)), session_id="s1")
+    claim_id = attach_claim(
+        kernel, _claim(paper_id, dict(_BASE_FACETS)), session_id="s1", require_artifact=False
+    )
 
     with pytest.raises(ValidationError) as error:
         contradiction_matrix(kernel, claim_id)

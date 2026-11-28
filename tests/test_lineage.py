@@ -222,6 +222,7 @@ def test_before_id_keeps_the_kind_filter(kernel: SqliteKernel) -> None:
             quote_offsets=(0, len(quote)),
         ),
         session_id="s1",
+        require_artifact=False,
     )
     second_paper = attach_paper(kernel, _paper("2"), session_id="s1")
     newer_quote = "the second quote"
@@ -235,6 +236,7 @@ def test_before_id_keeps_the_kind_filter(kernel: SqliteKernel) -> None:
             quote_offsets=(0, len(newer_quote)),
         ),
         session_id="s1",
+        require_artifact=False,
     )
     older = list_entities(kernel, kind="claim", limit=1, before_id=newer_claim)
     assert [row["kind"] for row in older] == ["claim"]
@@ -294,6 +296,7 @@ def test_evidence_reads_are_batched(kernel: SqliteKernel) -> None:
                 quote_offsets=(0, len(quote)),
             ),
             session_id="s1",
+            require_artifact=False,
         )
         add_evidence(
             kernel,
@@ -658,8 +661,10 @@ def test_citecheck_flags_a_legacy_edge_only_in_strict_mode(tmp_path: Path) -> No
         links=[("hypothesis-1", "claim-1", "supports")],
     )
     with SqliteKernel(path) as kernel:
-        assert citecheck(kernel, "hypothesis-1").ok
-        strict = citecheck(kernel, "hypothesis-1", require_edge_provenance=True)
+        assert citecheck(kernel, "hypothesis-1", require_artifact=False).ok
+        strict = citecheck(
+            kernel, "hypothesis-1", require_edge_provenance=True, require_artifact=False
+        )
         assert not strict.ok
         assert any("justification" in problem for problem in strict.problems)
         assert any("source" in problem for problem in strict.problems)

@@ -1364,7 +1364,10 @@ def build_parser() -> argparse.ArgumentParser:
     check = add("check", _cmd_check)
     check.add_argument("hypothesis_id")
     check.add_argument("--artifacts", type=Path)
-    check.add_argument("--require-artifacts", action="store_true")
+    # Verification against the artifact is the point of the check, not an
+    # option: --no-require-artifacts reads an inherited corpus without claiming
+    # its quotes were ever checked.
+    check.add_argument("--require-artifacts", action=argparse.BooleanOptionalAction, default=True)
     check.add_argument("--require-edge-provenance", action="store_true")
 
     contradictions = add("contradictions", _cmd_contradictions)

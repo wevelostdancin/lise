@@ -672,3 +672,63 @@ def test_a_local_ingestor_has_no_network_client(kernel: SqliteKernel, tmp_path: 
 
     with pytest.raises(ValueError, match="no HTTP client"):
         ingestor.ingest(["doi:10.1000/x"], session_id="s1", now=NOW)
+
+
+def test_a_missing_full_text_is_named_and_counted_as_metadata(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    """A paper that enters without its body says so, and counts as metadata."""
+    adapter = StubAdapter("openalex", {"doi:10.1000/x": record()})
+    ingestor, _ = build(kernel, tmp_path, {"openalex": adapter})
+
+    report = ingestor.ingest(
+        ["doi:10.1000/x"],
+        session_id="s1",
+        policy=IngestPolicy(retraction_check=False),
+    )
+
+    (item,) = report.items
+    assert item.status == "attached"
+    assert item.full_text is False
+    assert item.problem == "no open full text available"
+    counts = report.counts()
+    assert counts["attached"] == 1
+    assert counts["full_texts"] == 0
+    assert counts["metadata_only"] == 1
+
+
+def test_a_parser_failure_keeps_its_own_reason(kernel: SqliteKernel, tmp_path: Path) -> None:
+    def broken(raw: bytes) -> ParsedFullText:
+        raise SourceError("openalex", "bad JATS")
+
+    adapter = StubAdapter("openalex", {"doi:10.1000/x": record()}, full_text=b"<bad/>")
+    ingestor, _ = build(kernel, tmp_path, {"openalex": adapter}, parser=broken)
+
+    report = ingestor.ingest(
+        ["doi:10.1000/x"],
+        session_id="s1",
+        policy=IngestPolicy(retraction_check=False),
+    )
+
+    (item,) = report.items
+    assert item.full_text is False
+    assert "bad JATS" in item.problem
+    assert "no open full text available" not in item.problem
+
+
+def test_a_full_text_attachment_is_counted_as_proof(kernel: SqliteKernel, tmp_path: Path) -> None:
+    adapter = StubAdapter("openalex", {"doi:10.1000/x": record()}, full_text=b"<jats/>")
+    ingestor, _ = build(kernel, tmp_path, {"openalex": adapter})
+
+    report = ingestor.ingest(
+        ["doi:10.1000/x"],
+        session_id="s1",
+        policy=IngestPolicy(retraction_check=False),
+    )
+
+    (item,) = report.items
+    assert item.full_text is True
+    assert item.problem == ""
+    counts = report.counts()
+    assert counts["full_texts"] == 1
+    assert counts["metadata_only"] == 0

@@ -61,7 +61,7 @@ def test_topic_corpus_merges_session_and_topic_without_duplicates(
     set_session_topic(kernel, "s1", topic.id)
 
     shared = attach_paper(kernel, _paper("Shared"), session_id="s1", topic_id=topic.id)
-    session_only = attach_claim(kernel, _claim(shared), session_id="s1")
+    session_only = attach_claim(kernel, _claim(shared), session_id="s1", require_artifact=False)
     topic_only = attach_paper(kernel, _paper("Topic only"), session_id="s2", topic_id=topic.id)
     attach_paper(kernel, _paper("Other"), session_id="s3", topic_id="other")
 
@@ -79,7 +79,7 @@ def test_list_topics_counts_topic_and_session_entities(kernel: SqliteKernel) -> 
     set_session_topic(kernel, "s1", first.id)
 
     paper = attach_paper(kernel, _paper("P1"), session_id="s1", topic_id=first.id)
-    attach_claim(kernel, _claim(paper), session_id="s1")
+    attach_claim(kernel, _claim(paper), session_id="s1", require_artifact=False)
     attach_method(kernel, Method("A protocol", paper, "p.2"), session_id="s2", topic_id=first.id)
     attach_paper(kernel, _paper("P2"), session_id="s2", topic_id=second.id)
 
@@ -102,7 +102,7 @@ def test_latest_session_fact_decides_topic_membership(kernel: SqliteKernel) -> N
     second = create_topic(kernel, "Second")
     set_session_topic(kernel, "s1", first.id)
     paper = attach_paper(kernel, _paper(), session_id="s1")
-    attach_claim(kernel, _claim(paper), session_id="s1")
+    attach_claim(kernel, _claim(paper), session_id="s1", require_artifact=False)
 
     before = {row["id"]: row for row in list_topics(kernel)}
     assert before[first.id]["claims"] == 1

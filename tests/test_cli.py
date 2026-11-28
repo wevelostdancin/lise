@@ -56,7 +56,9 @@ def test_topics_prints_topic_and_counts(tmp_path: Path, capsys: pytest.CaptureFi
         topic = create_topic(kernel, "My topic", "Question?")
         set_session_topic(kernel, "s1", topic.id)
         paper_id = attach_paper(kernel, _paper(), session_id="s1", topic_id=topic.id)
-        attach_claim(kernel, _claim(paper_id), session_id="s1", topic_id=topic.id)
+        attach_claim(
+            kernel, _claim(paper_id), session_id="s1", topic_id=topic.id, require_artifact=False
+        )
         attach_entity(
             kernel, EntityNode(type="gene", label="TP53"), session_id="s1", topic_id=topic.id
         )
@@ -146,7 +148,7 @@ def test_show_prints_json_with_links(tmp_path: Path, capsys: pytest.CaptureFixtu
     db = tmp_path / "cli.db"
     with SqliteKernel(db) as kernel:
         paper_id = attach_paper(kernel, _paper(), session_id="s1")
-        claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+        claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", require_artifact=False)
     assert main(["show", "--db", str(db), claim_id]) == 0
     report = json.loads(capsys.readouterr().out)
     assert report["id"] == claim_id
@@ -215,9 +217,17 @@ def test_check_returns_zero_with_supported_chain(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     db = tmp_path / "cli.db"
+    artifacts = tmp_path / "artifacts"
     with SqliteKernel(db) as kernel:
-        paper_id = attach_paper(kernel, _paper(), session_id="s1")
-        claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+        store = FileArtifactStore(artifacts)
+        paper_id = attach_paper(
+            kernel,
+            _paper(),
+            session_id="s1",
+            artifact_store=store,
+            artifact_text="The result is clear. More words follow.",
+        )
+        claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", artifact_store=store)
         hypothesis_id = create_hypothesis(kernel, "A hypothesis", session_id="s1")
         add_evidence(
             kernel,
@@ -228,7 +238,7 @@ def test_check_returns_zero_with_supported_chain(
             justification="the claim supports the hypothesis",
         )
         update_hypothesis(kernel, hypothesis_id, status="supported", session_id="s1")
-    assert main(["check", "--db", str(db), hypothesis_id]) == 0
+    assert main(["check", "--db", str(db), "--artifacts", str(artifacts), hypothesis_id]) == 0
     report = json.loads(capsys.readouterr().out)
     assert report["ok"] is True
 
@@ -256,13 +266,13 @@ def test_check_accepts_require_edge_provenance(
     assert "the hypothesis cites no evidence" in json.loads(capsys.readouterr().out)["problems"]
 
 
-def test_check_require_artifacts_fails_when_no_artifact_was_checked(
+def test_check_refuses_a_metadata_only_chain_unless_it_reads_an_inherited_corpus(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     db = tmp_path / "cli.db"
     with SqliteKernel(db) as kernel:
         paper_id = attach_paper(kernel, _paper(), session_id="s1")
-        claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+        claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", require_artifact=False)
         hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
         add_evidence(
             kernel,
@@ -272,8 +282,12 @@ def test_check_require_artifacts_fails_when_no_artifact_was_checked(
             justification="the claim supports the hypothesis",
         )
 
-    assert main(["check", "--db", str(db), hypothesis_id]) == 0
-    assert main(["check", "--db", str(db), "--require-artifacts", hypothesis_id]) == 1
+    # A quote that was never read against a text is not evidence; reading an
+    # inherited corpus is the explicit, named relaxation.
+    assert main(["check", "--db", str(db), hypothesis_id]) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert any("without an artifact" in problem for problem in report["problems"])
+    assert main(["check", "--db", str(db), "--no-require-artifacts", hypothesis_id]) == 0
 
 
 def test_list_shows_an_entity_label(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -286,8 +300,15 @@ def test_list_shows_an_entity_label(tmp_path: Path, capsys: pytest.CaptureFixtur
 
 def test_extract_cli_imports_a_batch(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     db = tmp_path / "cli.db"
+    artifacts = tmp_path / "artifacts"
     with SqliteKernel(db) as kernel:
-        paper_id = attach_paper(kernel, _paper(), session_id="s1")
+        paper_id = attach_paper(
+            kernel,
+            _paper(),
+            session_id="s1",
+            artifact_store=FileArtifactStore(artifacts),
+            artifact_text="The result is clear. More words follow.",
+        )
     batch_path = tmp_path / "batch.json"
     batch_path.write_text(
         json.dumps(
@@ -309,7 +330,12 @@ def test_extract_cli_imports_a_batch(tmp_path: Path, capsys: pytest.CaptureFixtu
         ),
         encoding="utf-8",
     )
-    assert main(["extract", "--db", str(db), "--input", str(batch_path)]) == 0
+    assert (
+        main(
+            ["extract", "--db", str(db), "--input", str(batch_path), "--artifacts", str(artifacts)]
+        )
+        == 0
+    )
     report = json.loads(capsys.readouterr().out)
     assert report["mentions_written"] == 1
     assert len(report["claims"]) == 1
@@ -331,7 +357,7 @@ def test_mentions_cli_scans_a_session(tmp_path: Path, capsys: pytest.CaptureFixt
     db = tmp_path / "cli.db"
     with SqliteKernel(db) as kernel:
         paper_id = attach_paper(kernel, _paper(), session_id="s1")
-        attach_claim(kernel, _claim(paper_id), session_id="s1")
+        attach_claim(kernel, _claim(paper_id), session_id="s1", require_artifact=False)
         attach_entity(kernel, EntityNode(type="concept", label="result"), session_id="s1")
     assert main(["mentions", "--db", str(db), "--session", "s1"]) == 0
     report = json.loads(capsys.readouterr().out)
@@ -630,6 +656,7 @@ def test_contradictions_prints_a_contradiction_and_exits_zero(
                 kernel,
                 _claim(paper_id, {**facets, "direction": direction}),
                 session_id="s1",
+                require_artifact=False,
             )
             add_evidence(
                 kernel,

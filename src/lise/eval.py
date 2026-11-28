@@ -54,11 +54,14 @@ def citation_fidelity(
     claims: Sequence[CorpusEntity],
     *,
     artifact_store: ArtifactStore | None = None,
+    require_artifact: bool = True,
 ) -> dict[str, Any]:
     """How many claims survive the same citation verdict as lise check.
 
-    One batched paper read and one shared artifact cache keep this linear in
-    papers, not in claims; a missing paper is an outcome, never an exception.
+    The verdict is the same one `lise check` gives, including its default: a
+    paper without an artifact cannot make its quotes verified. One batched paper
+    read and one shared artifact cache keep this linear in papers, not in claims;
+    a missing paper is an outcome, never an exception.
     """
     papers = _cited_papers(store, claims)
     text_cache: dict[str, tuple[str, str] | None] = {}
@@ -71,6 +74,7 @@ def citation_fidelity(
             claim,
             paper,
             artifact_store=artifact_store,
+            require_artifact=require_artifact,
             text_cache=text_cache,
         )
         outcomes[outcome] += 1
