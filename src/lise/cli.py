@@ -565,6 +565,51 @@ def _cmd_pool_build(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_pool_sync(args: argparse.Namespace) -> int:
+    """Update the catalogue from a newer inventory or OpenAlex dump."""
+    from lise.pool import init_pool
+    from lise.pool_build import sync_openalex, sync_openalex_lines, sync_pmc_inventory
+
+    if (args.pmc_inventory is None) == (args.openalex is None):
+        print("pool-sync: pass exactly one of --pmc-inventory, --openalex", file=sys.stderr)
+        return 2
+    if args.prune and args.pmc_inventory is None:
+        print("pool-sync: --prune only applies to --pmc-inventory", file=sys.stderr)
+        return 2
+    if args.prune and args.limit is not None:
+        print(
+            "pool-sync: --prune needs the whole inventory; drop --limit",
+            file=sys.stderr,
+        )
+        return 2
+    try:
+        init_pool(args.pool)
+        if args.pmc_inventory is not None:
+            report = sync_pmc_inventory(
+                args.pmc_inventory, args.pool, prune=args.prune, limit=args.limit
+            )
+        elif str(args.openalex) == "-":
+            report = sync_openalex_lines(sys.stdin, args.pool, limit=args.limit)
+        else:
+            report = sync_openalex(args.openalex, args.pool, limit=args.limit)
+    except (OSError, ValueError) as exc:
+        print(f"pool-sync: {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
+        return 0
+    summary = (
+        f"{report.source}: seen {report.seen}; added {report.added}; "
+        f"updated {report.updated}; unchanged {report.unchanged}; stale {report.stale}"
+    )
+    if report.source == "pmc-inventory":
+        summary += f"; absent {report.absent}; pruned {report.pruned}"
+    else:
+        summary += f"; ranked {report.ranked}"
+    print(summary)
+    return 0
+
+
 def _cmd_pool_query(args: argparse.Namespace) -> int:
     """Query the catalogue by domain, field, topic, quartile and year."""
     from lise.pool import Pool
@@ -1363,6 +1408,15 @@ def build_parser() -> argparse.ArgumentParser:
     pool_build.add_argument("--pmc-inventory", type=Path)
     pool_build.add_argument("--limit", type=int)
     pool_build.set_defaults(handler=_cmd_pool_build)
+
+    pool_sync = commands.add_parser("pool-sync", help="update the catalogue incrementally")
+    pool_sync.add_argument("--pool", required=True, type=Path)
+    pool_sync.add_argument("--pmc-inventory", type=Path)
+    pool_sync.add_argument("--openalex", type=Path)
+    pool_sync.add_argument("--prune", action="store_true")
+    pool_sync.add_argument("--limit", type=int)
+    pool_sync.add_argument("--json", action="store_true")
+    pool_sync.set_defaults(handler=_cmd_pool_sync)
 
     pool_query = commands.add_parser("pool-query", help="query the catalogue")
     pool_query.add_argument("--pool", required=True, type=Path)

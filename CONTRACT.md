@@ -1393,8 +1393,52 @@ domain/field/subfield, `topics_fts` — FTS5-`unicode61` по названию, 
 а не первую), `import_pmc_inventory` (доступность тела по PMCID, с версией),
 `refresh_quartiles`.
 
+```python
+@dataclass(frozen=True)
+class SyncReport: source, seen, added, updated, unchanged, stale, absent,
+                  pruned, ranked
+def sync_pmc_inventory(path, pool_path, *, prune=False, limit=None,
+                       batch=2000) -> SyncReport
+def sync_works(pool_path, works, *, batch=500) -> SyncReport
+def sync_openalex(path, pool_path, *, limit=None) -> SyncReport
+def sync_openalex_lines(lines, pool_path, *, limit=None) -> SyncReport
+def refresh_quartiles(pool_path, *, work_ids=None, batch=500) -> int
+```
+
+Инкремент: источник говорит, что есть сейчас, каталог — что уже записано, и
+пишется только разница. Источник не переписывает то, о чём не изменилось, и не
+роняет строки, которых не понимает.
+
+- **PMC-инвентарь.** Версия сравнивается численно (`PMC1.10` новее `PMC1.9`);
+  та же версия — `unchanged` без записи, новее — `updated`, старее — `stale`
+  (каталог впереди источника). PMCID, которого каталог не знает, — `added`.
+  PMCID, который каталог знает по `source='pmc-oa'`, а инвентарь больше не
+  перечисляет, — `absent`; удаляется только с `prune` (и тогда
+  `works.has_full_text = 0` для этих работ), потому что строка каталога
+  говорит о бакете, а не о корпусе. Пустой инвентарь с `prune` — отказ, а не
+  стирание каталога. Строки других `source` не считаются отсутствующими и не
+  удаляются.
+- **Absent считается через временную таблицу** `seen_pmc` (`temp_store=FILE`):
+  инвентарь на миллионы версий не должен лежать в RAM, и порядок файла не
+  предполагается.
+- **OpenAlex.** Снапшот — полный дамп, поэтому строка, чей `updated_at` не
+  новее сохранённого, пропускается (`unchanged`/`stale`) без записи;
+  отсутствующая работа — `added`, более новая — `updated` с переписыванием
+  тематических связей. Если даты нет с любой стороны, сохранённая строка
+  выигрывает. Записанные работы пересчитывают квартиль точечно
+  (`refresh_quartiles(work_ids=...)`), иначе новая работа осталась бы с рангом
+  5 и сортировалась после всех Q1.
+- **`fulltext` мержит, а не заменяет**: инвентарь знает версию и источник, но не
+  `sha256`/`chars`/`has_supplement`; upsert с `COALESCE` сохраняет колонки,
+  которые вызывающий не передал (раньше `INSERT OR REPLACE` их затирал).
+- Батчи и идемпотентность: каждые N строк — одна транзакция; убитый sync на
+  повторе доигрывается, потому что записанное становится `unchanged`.
+
 CLI: `pool-init`, `pool-build` (`--topics`, `--scimago`,
-`--openalex PATH|-`, `--pmc-inventory`, `--limit`), `pool-query`
+`--openalex PATH|-`, `--pmc-inventory`, `--limit`), `pool-sync` (`--pool`,
+ровно один из `--pmc-inventory PATH`/`--openalex PATH|-`, `--prune` только с
+инвентарём и только без `--limit`, `--limit`, `--json`; другой набор — код 2,
+несовместимая схема или нечитаемый файл — код 1), `pool-query`
 (`--domain`, `--field`, `--topic`/`--work-topic`,
 `--quartile Q1..Q4`, `--year-from/--year-to`, `--has-full-text`,
 `--license-open`, `--limit`, `--offset`, `--json`), `pool-get`, `pool-stats`.
