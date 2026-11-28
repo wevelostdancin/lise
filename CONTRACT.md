@@ -569,11 +569,13 @@ def attach_paper(store, paper: Paper, *, session_id: str,
                  run_id: str | None = None) -> str: ...
 def paper_text(store, paper: CorpusEntity, *,
                 artifact_store: ArtifactStore | None) -> str | None: ...
+def evidence_tier(paper: CorpusEntity) -> str     # "full_text" | "metadata_only"
 def attach_claim(store, claim: Claim, *, session_id: str,
                  topic_id: str | None = None, audit: str = "",
                  artifact_store: ArtifactStore | None = None,
                  lineage: Lineage | None = None,
-                 run_id: str | None = None) -> str: ...
+                 run_id: str | None = None,
+                 require_artifact: bool = True) -> str: ...
 def attach_method(store, method: Method, *, session_id: str,
                   topic_id: str | None = None, audit: str = "",
                   lineage: Lineage | None = None,
@@ -609,7 +611,7 @@ def hypothesis_history(store, hypothesis_id: str) -> list[dict[str, Any]]: ...
 def evidence_of(store, hypothesis_id: str) -> list[dict[str, Any]]: ...
 def citecheck(store, hypothesis_id: str, *,
               artifact_store: ArtifactStore | None = None,
-              require_artifact: bool = False,
+              require_artifact: bool = True,
               require_edge_provenance: bool = False) -> CiteCheck: ...
 CITATION_OUTCOMES: tuple[str, ...]  # verified, unknown_paper, retracted_paper,
                                     # token_mismatch, offset_mismatch,
@@ -618,7 +620,7 @@ CITATION_OUTCOMES: tuple[str, ...]  # verified, unknown_paper, retracted_paper,
 def citation_outcome(claim: CorpusEntity, paper: CorpusEntity | None, *,
                      label: str = "claim",
                      artifact_store: ArtifactStore | None = None,
-                     require_artifact: bool = False,
+                     require_artifact: bool = True,
                      text_cache: MutableMapping[str, tuple[str, str] | None] | None = None,
                      ) -> tuple[str, tuple[str, ...]]: ...
 def list_entities(store, *, session_id: str | None = None,
@@ -691,9 +693,16 @@ class CiteCheck:
   смещениям; без хранилища статья с артефактом даёт проблему
   «artifact was not checked», отсутствующий, подменённый или не совпавший по
   digest артефакт — тоже проблема, а не молчаливый пропуск;
-- `citecheck(..., require_artifact=True)` — строгий режим: статья без артефакта
-  тоже проблема, потому что её цитата не сверялась с текстом; по умолчанию
-  режим мягкий, чтобы не ломать корпуса, собранные вручную;
+- `evidence_tier(paper)` делит статьи надвое: `full_text` — объявлен
+  `artifact_sha256`, значит цитату можно проверить; `metadata_only` — текста
+  нет, и такая статья годится для поиска, дедупликации и отзыва, но не как
+  источник evidence. Ярус выводится из payload, а не хранится второй раз;
+- `require_artifact=True` — режим по умолчанию у `attach_claim`,
+  `apply_extract_batch`, `citecheck`, `citation_outcome` и
+  `citation_fidelity`: claim на `metadata_only` статье и без хранилища — отказ,
+  потому что арифметическая проверка спана одна доказательством не является.
+  `require_artifact=False` — читательский режим унаследованного корпуса: он
+  разрешает прочитать старые записи, но не разрешает писать новые;
 - `list_entities` отдаёт страницу новейших сущностей (порядок убывания
   вставки) и не выгружает область целиком; `before_id` продолжает выдачу с
   последнего id предыдущей страницы, поэтому клиент листает корпус без OFFSET;
@@ -864,11 +873,15 @@ def extract_mentions(store, scope: MentionScope, *,
 def parse_extract_batch(data: object) -> ExtractBatch: ...
 def load_extract_batch(path: Path) -> ExtractBatch: ...
 def apply_extract_batch(store, batch: ExtractBatch, *,
-                        artifact_store: ArtifactStore | None = None) -> BatchReport: ...
+                        artifact_store: ArtifactStore | None = None,
+                        require_artifact: bool = True) -> BatchReport: ...
 ```
 
 Правила экстрактора:
 
+- `apply_extract_batch` пишет evidence, а не метаданные: claim батча
+  проверяется по артефакту статьи (`require_artifact=True`), поэтому батч на
+  `metadata_only` статье — отказ, и весь батч откатывается целиком;
 - `MentionScope` принимает не более одного из `session_id`, `topic_id`,
   `paper_id`; пустая строка — отказ. Без области Python API сканирует весь
   корпус, CLI требует ровно один флаг области.
@@ -1229,7 +1242,8 @@ F1 вознаграждал бы угадывание; раздельные ме
 ANSWER_STATES: tuple[str, ...] = ("clean", "unchecked", "exposed")
 
 def citation_fidelity(store, claims: Sequence[CorpusEntity], *,
-                      artifact_store: ArtifactStore | None = None) -> dict[str, Any]: ...
+                      artifact_store: ArtifactStore | None = None,
+                      require_artifact: bool = True) -> dict[str, Any]: ...
 def retraction_free_rate(store, hypotheses: Sequence[CorpusEntity]) -> dict[str, Any]: ...
 def temporal_holdout(store, claims: Sequence[CorpusEntity], *,
                      cutoff: str) -> dict[str, Any]: ...
@@ -1240,7 +1254,8 @@ def arena(cases: Sequence[GoldenCase],
 ```
 
 `citation_fidelity` прогоняет каждый claim через тот же вердикт, что `lise check`
-(`lise.service.citation_outcome`), поэтому проверка корпуса и проверка eval не
+(`lise.service.citation_outcome`), включая строгость по умолчанию
+(`require_artifact=True`), поэтому проверка корпуса и проверка eval не
 расходятся. Отчёт: `claims`, `papers` (уникальные `paper_id`), `verified`
 (`numerator`/`denominator`/`rate`), `outcomes` (все коды `CITATION_OUTCOMES`,
 включая нулевые) и `problems` с `claim_id`, кодом и текстом. Неизвестная статья —
@@ -1525,9 +1540,12 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 `lise list --kind entity` печатает в строке `label` сущности; `lise topics`
 показывает счётчик `entities=N` (для ненулевого счётчика).
 `check` печатает JSON-отчёт `citecheck` и возвращает 0 или 1; с `--artifacts DIR`
-цитаты проверяются по файловому хранилищу артефактов, а `--require-artifacts`
-включает строгий режим. `--require-edge-provenance` дополнительно требует
-обоснование и источник у каждого ребра доказательства.
+цитаты проверяются по файловому хранилищу артефактов. Проверка по артефакту —
+режим по умолчанию: статья без текста делает цитату недоказанной, поэтому
+`check` на `metadata_only` корпусе возвращает 1. `--no-require-artifacts`
+читает унаследованный корпус без такого требования.
+`--require-edge-provenance` дополнительно требует обоснование и источник у
+каждого ребра доказательства.
 `contradictions --hypothesis ID` печатает матрицу `lise.resolve` как JSON
 (`ensure_ascii=False`, `indent=2`, `sort_keys=True`) и возвращает 1 с
 `contradictions: ...` в stderr для неизвестного id или id не-hypothesis.
@@ -2479,8 +2497,12 @@ supplementary. Закладка версии 1 открывается и миг�
 7. Версии гипотезы append-only: смена статуса создаёт новую версию, старая
    запись истории не перезаписывается.
 8. Payload сущности не больше 4 KiB; объёмные данные живут в артефактах.
-9. Статья, объявившая артефакт, проверяет цитаты по тексту: срез
-   `artifact[start:end]` обязан совпасть с `quote` символ в символ.
+9. Дословная проверка по артефакту обязательна по умолчанию: срез
+   `artifact[start:end]` совпадает с `quote` символ в символ, а статья без
+   `artifact_sha256` — `metadata_only`: поиск, дедупликация и отзывы да,
+   evidence нет. Claim на такой статье или без `artifact_store` — отказ;
+   `require_artifact=False` существует только для чтения унаследованных
+   корпусов и не является способом писать в корпус.
 10. `artifact_uri` без `artifact_sha256` — отказ; неизвестное поле lineage — отказ.
 11. `attach_paper` не создаёт вторую строку для статьи с тем же каноническим
     идентификатором: уникальный индекс базы, а не соглашение вызывающего.
