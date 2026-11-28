@@ -1,0 +1,170 @@
+{
+  "claims": [
+    {
+      "citation_token": "cb19810f4228e",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "residential greenspace",
+        "outcome": "all-cause depression",
+        "sample_size": "265,311 UK Biobank participants",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Abstract, Conclusion",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "Increased residential greenspace is associated with a lower risk of all-cause depression.",
+      "quote_offsets": [
+        1787,
+        1876
+      ],
+      "text": "Increased residential greenspace is associated with a lower risk of incident all-cause depression."
+    },
+    {
+      "citation_token": "c462bf4600ddd",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "residential greenspace",
+        "outcome": "all-cause depression",
+        "sample_size": "265,311 UK Biobank participants",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "In a fully adjusted multivariable model (Model 6), the adjusted hazard ratio for per 10% increment in greenspace percentage was 0.988 (95% CI, 0.979–0.996) for the 300 m buffer and 0.983 (95% CI, 0.974–0.992) for the 1,000 m buffer, corresponding to a 1.2% and 1.7% reduction in depression risk, respectively.",
+      "quote_offsets": [
+        1103,
+        1412
+      ],
+      "text": "In the fully adjusted model, each 10% increment in greenspace was associated with lower depression risk (HR 0.988 for 300 m; HR 0.983 for 1,000 m)."
+    },
+    {
+      "citation_token": "c773e44defbde",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "residential greenspace",
+        "outcome": "depression risk",
+        "sample_size": "265,311 UK Biobank participants",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "Trend test indicated a statistically significant decreasing trend with increasing greenspace levels (P < 0.0001).",
+      "quote_offsets": [
+        1413,
+        1526
+      ],
+      "text": "Depression risk showed a statistically significant decreasing trend across increasing greenspace levels."
+    },
+    {
+      "citation_token": "c3096e2164d1e",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "residential greenspace",
+        "outcome": "all-cause depression",
+        "sample_size": "265,311 UK Biobank participants",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "Similarly, RCS displayed an inverse association of greenspace with all-cause depression, wherein higher greenspace percentage was linked to a reduced risk of depression.",
+      "quote_offsets": [
+        1527,
+        1696
+      ],
+      "text": "Restricted cubic spline analysis showed an inverse association between greenspace and all-cause depression."
+    },
+    {
+      "citation_token": "c4ece77decda2",
+      "facets": {
+        "intervention": "residential greenspace",
+        "outcome": "incident depression",
+        "sample_size": "265,311 UK Biobank participants",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Results",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "When greenspace was modeled as a continuous variable, restricted cubic spline analyses showed evidence of non-linearity for both buffer sizes (Figure 2).",
+      "quote_offsets": [
+        21412,
+        21565
+      ],
+      "text": "Restricted cubic spline analyses showed evidence of non-linearity for both 300 m and 1,000 m buffers."
+    },
+    {
+      "citation_token": "ccc1fb90ecb84",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "residential greenspace",
+        "outcome": "incident depression",
+        "sample_size": "265,311 UK Biobank participants",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Results, Mediation analysis",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "Collectively, these findings confirmed that sleep duration partially and significantly mediated the protective effect of residential greenspace against incident depression across both immediate (300 m) and broader (1,000 m) neighborhood buffers",
+      "quote_offsets": [
+        24340,
+        24584
+      ],
+      "text": "Sleep duration partially and significantly mediated the protective association of residential greenspace with incident depression at both buffer sizes."
+    },
+    {
+      "citation_token": "cc1ccbfe24bc4",
+      "facets": {
+        "intervention": "residential greenspace",
+        "outcome": "incident depression",
+        "sample_size": "265,311 UK Biobank participants",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Results, Mediation analysis",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "while nighttime sound level only exerted a significant mediating role in the 300 m immediate residential environment",
+      "quote_offsets": [
+        24586,
+        24702
+      ],
+      "text": "Nighttime sound level significantly mediated the association only in the 300 m buffer."
+    },
+    {
+      "citation_token": "c5d888a77ac7e",
+      "facets": {
+        "sample_size": "265,311 UK Biobank participants",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Abstract, Methods",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "We conducted a prospective cohort study of 265,311 UK Biobank participants.",
+      "quote_offsets": [
+        289,
+        364
+      ],
+      "text": "The study was a prospective cohort of 265,311 UK Biobank participants."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5dba59c5a256",
+    "run_id": "v2a-pmc13661952"
+  },
+  "mentions": [],
+  "run_id": "v2a-pmc13661952",
+  "session_id": "v2a",
+  "topic_id": null,
+  "version": 1
+}

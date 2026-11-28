@@ -1,0 +1,908 @@
+{
+  "claims": [
+    {
+      "citation_token": "ca7bf6f5b292b",
+      "facets": {
+        "outcome": "cognitive and behavioral impairment",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Abstract; Introduction",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Cognitive and behavioral impairment are major sources of disability in primary tauopathies such as progressive supranuclear palsy (PSP) and corticobasal syndrome (CBS), yet evidence remains fragmented.",
+      "quote_offsets": [
+        99,
+        300
+      ],
+      "text": "Cognitive and behavioral impairment are major sources of disability in primary tauopathies such as PSP and CBS, but evidence remains fragmented."
+    },
+    {
+      "citation_token": "c3048fb11df7d",
+      "facets": {
+        "outcome": "cognitive, behavioral, and clinical severity outcomes",
+        "study_type": "review",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Abstract; Methods",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Systematic searches identified studies reporting summary‐level data for cognitive, behavioral, and clinical severity outcomes in PSP and CBS.",
+      "quote_offsets": [
+        311,
+        452
+      ],
+      "text": "Systematic searches identified studies reporting summary-level cognitive, behavioral, and clinical severity outcomes in PSP and CBS."
+    },
+    {
+      "citation_token": "cf215271660ae",
+      "facets": {
+        "study_type": "meta_analysis"
+      },
+      "lineage": null,
+      "locator": "Abstract; Methods",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Random‐effects meta‐analyses using restricted maximum likelihood (REML) were performed.",
+      "quote_offsets": [
+        453,
+        540
+      ],
+      "text": "Random-effects meta-analyses were performed using restricted maximum likelihood."
+    },
+    {
+      "citation_token": "cdbd8d8bb289b",
+      "facets": {
+        "outcome": "cognitive screening measures",
+        "study_type": "review"
+      },
+      "lineage": null,
+      "locator": "Abstract; Methods",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Cognitive screening measures, particularly the Mini‐Mental State Examination (MMSE), Montreal Cognitive Assessment (MoCA), and Addenbrooke's Cognitive Examination (ACE) were the most reported outcomes.",
+      "quote_offsets": [
+        660,
+        861
+      ],
+      "text": "Cognitive screening measures, particularly the MMSE, MoCA, and ACE, were the most reported outcomes."
+    },
+    {
+      "citation_token": "c130956261e72",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "pooled performance across groups",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Abstract; Results",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "REML pooled estimates suggested broadly comparable performance across groups",
+      "quote_offsets": [
+        872,
+        948
+      ],
+      "text": "REML pooled estimates suggested broadly comparable performance across groups."
+    },
+    {
+      "citation_token": "c5b66af8f2e20",
+      "facets": {
+        "direction": "increase",
+        "outcome": "global cognitive impairment",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Abstract; Results",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "within‐study comparisons indicated more severe global cognitive impairment in PSP.",
+      "quote_offsets": [
+        958,
+        1040
+      ],
+      "text": "Within-study comparisons indicated more severe global cognitive impairment in PSP."
+    },
+    {
+      "citation_token": "c191260012bb6",
+      "facets": {
+        "outcome": "cognitive and behavioral outcomes",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Abstract; Discussion",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "These findings provide a quantitative synthesis of cognitive and behavioral outcomes in PSP and CBS and support a differential cognitive profile.",
+      "quote_offsets": [
+        1054,
+        1199
+      ],
+      "text": "The findings provide a quantitative synthesis of cognitive and behavioral outcomes in PSP and CBS and support a differential cognitive profile."
+    },
+    {
+      "citation_token": "c1fc9b4b160f4",
+      "facets": {
+        "outcome": "between-study heterogeneity"
+      },
+      "lineage": null,
+      "locator": "Abstract; Discussion",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Between‐study heterogeneity seems to reflect methodological and sample differences.",
+      "quote_offsets": [
+        1341,
+        1424
+      ],
+      "text": "Between-study heterogeneity seems to reflect methodological and sample differences."
+    },
+    {
+      "citation_token": "ce033d5ac352b",
+      "facets": {
+        "outcome": "domain-specific cognitive assessment use",
+        "study_type": "review"
+      },
+      "lineage": null,
+      "locator": "Abstract; Discussion",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Domain‐specific cognitive assessments remain comparatively underused.",
+      "quote_offsets": [
+        1426,
+        1495
+      ],
+      "text": "Domain-specific cognitive assessments remain comparatively underused."
+    },
+    {
+      "citation_token": "cfa8cee9e4b98",
+      "facets": {
+        "outcome": "longitudinal assessment",
+        "study_type": "review",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Abstract; Conclusions",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Standardized longitudinal assessments are needed across PSP and CBS.",
+      "quote_offsets": [
+        1497,
+        1565
+      ],
+      "text": "Standardized longitudinal assessments are needed across PSP and CBS."
+    },
+    {
+      "citation_token": "c4c04d663347f",
+      "facets": {
+        "outcome": "clinical presentation and impairment",
+        "study_type": "review",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Background",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Progressive supranuclear palsy (PSP) and corticobasal syndrome (CBS) are primary tauopathies characterized by heterogeneous clinical presentations, progressive neurodegeneration, and substantial cognitive, behavioral, and motor impairment.",
+      "quote_offsets": [
+        1579,
+        1818
+      ],
+      "text": "PSP and CBS are primary tauopathies with heterogeneous clinical presentations, progressive neurodegeneration, and substantial cognitive, behavioral, and motor impairment."
+    },
+    {
+      "citation_token": "cd209324ef6f9",
+      "facets": {
+        "outcome": "diagnostic difficulty",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Background",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "The clinical presentation and progression of those symptoms show substantial overlap between PSP and CBS, contributing to considerable diagnostic difficulty.",
+      "quote_offsets": [
+        1821,
+        1978
+      ],
+      "text": "Clinical presentation and progression symptoms overlap between PSP and CBS, contributing to diagnostic difficulty."
+    },
+    {
+      "citation_token": "c4edcb741a061",
+      "facets": {
+        "outcome": "disability and quality of life",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Background",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Cognitive and behavioral dysfunctions in PSP and CBS are major contributors to disability and reduced quality of life.",
+      "quote_offsets": [
+        1986,
+        2104
+      ],
+      "text": "Cognitive and behavioral dysfunctions in PSP and CBS are major contributors to disability and reduced quality of life."
+    },
+    {
+      "citation_token": "c6fbee9608fc8",
+      "facets": {
+        "outcome": "outcome selection and reporting heterogeneity",
+        "study_type": "review"
+      },
+      "lineage": null,
+      "locator": "Background",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Assessment strategies vary widely across studies, resulting in substantial heterogeneity in outcome selection and reporting and limiting direct comparison across studies.",
+      "quote_offsets": [
+        2284,
+        2454
+      ],
+      "text": "Assessment strategies vary widely across studies, producing substantial heterogeneity in outcome selection and reporting and limiting direct comparison across studies."
+    },
+    {
+      "citation_token": "c800d362f364d",
+      "facets": {
+        "outcome": "quantitative synthesis availability",
+        "study_type": "review"
+      },
+      "lineage": null,
+      "locator": "Background",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "quantitative syntheses integrating results across cognitive, behavioral, and clinical severity domains remain scarce.",
+      "quote_offsets": [
+        2566,
+        2683
+      ],
+      "text": "Quantitative syntheses integrating cognitive, behavioral, and clinical severity domains remain scarce."
+    },
+    {
+      "citation_token": "cdec4ccf23227",
+      "facets": {
+        "sample_size": "169 studies; 107 cross-sectional and 37 longitudinal studies",
+        "study_type": "meta_analysis"
+      },
+      "lineage": null,
+      "locator": "Methods; Meta-analytic procedures",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "All 169 studies were included in the systematic review; however, quantitative analyses were restricted to studies reporting means and standard deviations, yielding 107 cross‐sectional and 37 longitudinal studies eligible for meta‐analytic procedures.",
+      "quote_offsets": [
+        10233,
+        10483
+      ],
+      "text": "All 169 studies were included in the systematic review, but quantitative analyses were restricted to 107 cross-sectional and 37 longitudinal studies reporting means and standard deviations."
+    },
+    {
+      "citation_token": "cd594d0c91c62",
+      "facets": {
+        "sample_size": "124 cross-sectional studies",
+        "study_type": "review",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Among cross‐sectional studies (n = 124), most evaluated PSP exclusively (87 studies, 70.2%), followed by articles including mixed PSP and CBS samples (29 studies, 23.4%), and a smaller proportion focusing on CBS alone (8 studies, 6.45%).",
+      "quote_offsets": [
+        15149,
+        15386
+      ],
+      "text": "Among 124 cross-sectional studies, 87 evaluated PSP exclusively, 29 included mixed PSP and CBS samples, and 8 focused on CBS alone."
+    },
+    {
+      "citation_token": "cff0eba27c7e2",
+      "facets": {
+        "outcome": "assessment strategy",
+        "sample_size": "124 cross-sectional studies",
+        "study_type": "review"
+      },
+      "lineage": null,
+      "locator": "Results",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "The majority of cross‐sectional studies used screening‐based cognitive or behavioral assessments (96 studies, 77.4%), whereas fewer implemented full cognitive assessments (28 studies, 22.6%).",
+      "quote_offsets": [
+        15387,
+        15578
+      ],
+      "text": "Most cross-sectional studies used screening-based cognitive or behavioral assessments, whereas fewer implemented full cognitive assessments."
+    },
+    {
+      "citation_token": "c0b25a1edc7a7",
+      "facets": {
+        "sample_size": "45 longitudinal studies",
+        "study_type": "review",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Among longitudinal studies (n = 45), most focused on PSP (33 studies, 73.3%), followed by mixed PSP and CBS samples (8 studies, 17.8%) and CBS‐only samples (4 studies, 8.9%).",
+      "quote_offsets": [
+        15771,
+        15945
+      ],
+      "text": "Among 45 longitudinal studies, 33 focused on PSP, 8 included mixed PSP and CBS samples, and 4 focused on CBS only."
+    },
+    {
+      "citation_token": "c4135720cae7b",
+      "facets": {
+        "outcome": "assessment strategy",
+        "sample_size": "45 longitudinal studies",
+        "study_type": "review"
+      },
+      "lineage": null,
+      "locator": "Results",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Screening‐based assessments predominated in longitudinal designs (37 studies, 82.2%), with fewer studies conducting full cognitive assessments (8 studies, 17.8%).",
+      "quote_offsets": [
+        15946,
+        16108
+      ],
+      "text": "Screening-based assessments predominated in longitudinal designs, with fewer studies conducting full cognitive assessments."
+    },
+    {
+      "citation_token": "cced1ee94773c",
+      "facets": {
+        "outcome": "MMSE, MoCA, ACE-R reporting",
+        "sample_size": "72 MMSE studies; 31 MoCA studies; 20 ACE-R studies; 5 ACE studies",
+        "study_type": "review"
+      },
+      "lineage": null,
+      "locator": "Results; Systematic review",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "In cross‐sectional studies, the MMSE was reported in 72 studies (58.1%), followed by the Montreal Cognitive Assessment (MoCA) in 31 studies (25.0%) and Addenbrooke's Cognitive Examination–Revised (ACE‐R) in 20 studies (16.1%), whereas the ACE version was rarely used (five studies, 4.0%).",
+      "quote_offsets": [
+        16497,
+        16785
+      ],
+      "text": "In cross-sectional studies, the MMSE was the most frequently reported screening instrument, followed by the MoCA and ACE-R."
+    },
+    {
+      "citation_token": "c74f02f2a5c16",
+      "facets": {
+        "outcome": "screening instrument use",
+        "sample_size": "26 MMSE studies; 14 MoCA studies; 7 RBANS studies; 7 ACE-R studies; 2 ACE studies",
+        "study_type": "review"
+      },
+      "lineage": null,
+      "locator": "Results; Systematic review",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "In longitudinal designs, the MMSE remained the most frequently used instrument (26 studies, 57.8%), followed by the MoCA (14 studies, 31.1%), while Repeatable Battery for the Assessment of Neuropsychological Status (RBANS) and ACE‐R were each reported in seven studies (15.6%) and the ACE in only two studies (4.4%).",
+      "quote_offsets": [
+        16786,
+        17102
+      ],
+      "text": "In longitudinal designs, the MMSE remained the most frequently used instrument, followed by the MoCA."
+    },
+    {
+      "citation_token": "c5a10f9537b03",
+      "facets": {
+        "sample_size": "113 PSP studies (5717 patients); 39 CBS studies (1011 patients)",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results; Meta-analysis",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Among studies contributing demographic information, 113 studies (5717 patients) reported age data for PSP and 39 studies (1011 patients) for CBS. Mean age was comparable between groups (PSP: 68.38 ± 7.71 years; CBS: 67.57 ± 7.47 years).",
+      "quote_offsets": [
+        20645,
+        20881
+      ],
+      "text": "Mean age was comparable between PSP and CBS groups."
+    },
+    {
+      "citation_token": "cde446cf5a678",
+      "facets": {
+        "direction": "increase",
+        "outcome": "disease duration",
+        "sample_size": "89 PSP studies (4761 patients); 26 CBS studies (725 patients)",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results; Meta-analysis",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Disease duration was slightly longer in PSP (4.48 ± 2.55 years; 89 studies, 4761 patients) than in CBS (3.95 ± 2.85 years; 26 studies, 725 patients).",
+      "quote_offsets": [
+        21023,
+        21172
+      ],
+      "text": "Disease duration was slightly longer in PSP than in CBS."
+    },
+    {
+      "citation_token": "c02b5891cd5a7",
+      "facets": {
+        "direction": "increase",
+        "outcome": "global cognitive screening performance in CBS vs PSP",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results; Meta-analysis",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Across global cognitive screening instruments, CBS showed better performance than PSP on the MMSE, the MoCA and on the ACE.",
+      "quote_offsets": [
+        21174,
+        21297
+      ],
+      "text": "CBS showed better performance than PSP on the MMSE, MoCA, and ACE."
+    },
+    {
+      "citation_token": "cfc70b7118980",
+      "facets": {
+        "direction": "increase",
+        "outcome": "CDR scores",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results; Meta-analysis",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "CDR scores in PSP were higher than in CBS.",
+      "quote_offsets": [
+        21298,
+        21340
+      ],
+      "text": "CDR scores were higher in PSP than in CBS."
+    },
+    {
+      "citation_token": "c50e255d3dfba",
+      "facets": {
+        "direction": "increase",
+        "outcome": "Digit Span backward performance",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results; Meta-analysis",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Working memory performance assessed by Digit Span backward was higher in CBS than in PSP",
+      "quote_offsets": [
+        21341,
+        21429
+      ],
+      "text": "Digit Span backward performance was higher in CBS than in PSP."
+    },
+    {
+      "citation_token": "ca0086a6932fa",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "Digit Span forward scores",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results; Meta-analysis",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Digit Span forward scores were similar across groups",
+      "quote_offsets": [
+        21439,
+        21491
+      ],
+      "text": "Digit Span forward scores were similar across PSP and CBS groups."
+    },
+    {
+      "citation_token": "c47d4af708185",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "phonemic verbal fluency",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results; Meta-analysis",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Phonemic verbal fluency showed similar pooled estimates across PSP and CBS",
+      "quote_offsets": [
+        21540,
+        21614
+      ],
+      "text": "Phonemic verbal fluency showed similar pooled estimates across PSP and CBS."
+    },
+    {
+      "citation_token": "c46b93e0683ba",
+      "facets": {
+        "direction": "increase",
+        "outcome": "semantic verbal fluency",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results; Meta-analysis",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "semantic verbal fluency was higher in CBS",
+      "quote_offsets": [
+        21624,
+        21665
+      ],
+      "text": "Semantic verbal fluency was higher in CBS than in PSP."
+    },
+    {
+      "citation_token": "c88033409c0ec",
+      "facets": {
+        "direction": "increase",
+        "outcome": "CBI symptom burden",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results; Meta-analysis",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "PSP showed higher symptom burden in the CBI than the CBS group.",
+      "quote_offsets": [
+        24094,
+        24157
+      ],
+      "text": "PSP showed higher symptom burden on the CBI than CBS."
+    },
+    {
+      "citation_token": "cf69ebcd308b8",
+      "facets": {
+        "direction": "increase",
+        "outcome": "FAB performance",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results; Meta-analysis",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "In the FAB, CBS patients demonstrated better performance than PSP patients.",
+      "quote_offsets": [
+        24158,
+        24233
+      ],
+      "text": "On the FAB, CBS patients demonstrated better performance than PSP patients."
+    },
+    {
+      "citation_token": "cb180c2d1cf4d",
+      "facets": {
+        "direction": "increase",
+        "outcome": "clinical and motor severity scores",
+        "sample_size": "H&Y 21 PSP/5 CBS studies; PSPRS 44/14; UPDRS 57/13",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results; Meta-analysis",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "On clinical and motor severity scales, meta‐analytic estimates showed consistently greater disease burden in PSP. H&Y staging averaged 3.30 ± 0.11 in PSP (21 studies) compared with 2.82 ± 0.14 in CBS (5 studies). PSPRS scores averaged 36.86 ± 0.70 in PSP (44 studies) and averaged 30.85 ± 2.18 in CBS (14 studies), while UPDRS scores averaged 35.12 ± 1.27 in PSP (57 studies) and 30.29 ± 2.34 in CBS (13 studies).",
+      "quote_offsets": [
+        25549,
+        25962
+      ],
+      "text": "Meta-analytic estimates showed greater clinical and motor disease burden in PSP than CBS on H&Y, PSPRS, and UPDRS."
+    },
+    {
+      "citation_token": "c5ab306ea6f58",
+      "facets": {
+        "outcome": "NMSS",
+        "sample_size": "4 PSP studies",
+        "study_type": "meta_analysis",
+        "system": "PSP"
+      },
+      "lineage": null,
+      "locator": "Results; Meta-analysis",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "The NMSS was meta‐analyzable only in PSP, with a pooled estimate of 43.27 ± 2.42 across four studies.",
+      "quote_offsets": [
+        25963,
+        26064
+      ],
+      "text": "The NMSS was meta-analyzable only in PSP."
+    },
+    {
+      "citation_token": "c49ba88f9f980",
+      "facets": {
+        "outcome": "global cognitive performance",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results; Comparative meta-analyses",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Within‐study comparative meta‐analyses revealed significant differences between PSP and CBS in global cognitive performance (Table S7).",
+      "quote_offsets": [
+        26093,
+        26228
+      ],
+      "text": "Within-study comparative meta-analyses revealed significant differences between PSP and CBS in global cognitive performance."
+    },
+    {
+      "citation_token": "c3edf8808f7f7",
+      "facets": {
+        "direction": "decrease",
+        "outcome": "MMSE scores in PSP vs CBS",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results; Comparative meta-analyses",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Specifically, PSP showed significantly lower MMSE scores than CBS, with a small‐to‐moderate standardized effect and moderate between‐study heterogeneity.",
+      "quote_offsets": [
+        26229,
+        26382
+      ],
+      "text": "PSP showed significantly lower MMSE scores than CBS, with a small-to-moderate standardized effect and moderate between-study heterogeneity."
+    },
+    {
+      "citation_token": "c00cca00f9569",
+      "facets": {
+        "direction": "increase",
+        "outcome": "ACE and MoCA performance in CBS vs PSP",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results; Comparative meta-analyses",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "In the same line, differences observed for the ACE and the MoCA were highly consistent across studies with statistically significant effects favoring CBS and negligible heterogeneity.",
+      "quote_offsets": [
+        26383,
+        26566
+      ],
+      "text": "ACE and MoCA differences were highly consistent across studies, with significant effects favoring CBS and negligible heterogeneity."
+    },
+    {
+      "citation_token": "c0c7eb6b73363",
+      "facets": {
+        "direction": "increase",
+        "outcome": "global cognitive impairment",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results; Comparative meta-analyses",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "These results indicate that global cognitive impairment is more severe in PSP than in CBS, particularly for ACE and MoCA.",
+      "quote_offsets": [
+        26567,
+        26688
+      ],
+      "text": "Global cognitive impairment is more severe in PSP than in CBS, particularly for ACE and MoCA."
+    },
+    {
+      "citation_token": "ca614ee104ba4",
+      "facets": {
+        "direction": "decrease",
+        "outcome": "phonological verbal fluency in CBS vs PSP",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results; Comparative meta-analyses",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Among them, phonological verbal fluency showed a significant between‐group difference, with poorer performance in CBS relative to PSP",
+      "quote_offsets": [
+        27430,
+        27563
+      ],
+      "text": "Phonological verbal fluency showed a significant between-group difference, with poorer performance in CBS relative to PSP."
+    },
+    {
+      "citation_token": "c910df032f218",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "semantic verbal fluency, FAB, CBI, PSPRS, CDR, UPDRS",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results; Comparative meta-analyses",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "semantic verbal fluency, FAB and CBI, and PSPRS, CDR, UPDRS were similar between PSP and CBS",
+      "quote_offsets": [
+        27572,
+        27664
+      ],
+      "text": "Semantic verbal fluency, FAB, CBI, PSPRS, CDR, and UPDRS were similar between PSP and CBS."
+    },
+    {
+      "citation_token": "caf9227622750",
+      "facets": {
+        "direction": "increase",
+        "outcome": "PSP–CBS MMSE difference",
+        "sample_size": "15 studies",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results; Meta-regression",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "For global cognition, longer mean disease duration was associated with larger PSP–CBS differences in MMSE performance (β = 0.31, k = 15, p = 0.004), indicating that studies including samples with greater disease chronicity tended to report greater between‐group separation.",
+      "quote_offsets": [
+        27997,
+        28270
+      ],
+      "text": "Longer mean disease duration was associated with larger PSP-CBS differences in MMSE performance."
+    },
+    {
+      "citation_token": "cf07b7bdbe309",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "PSP–CBS differences in global cognitive measures",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results; Meta-regression",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "In contrast, mean age and educational level were not significantly associated with variability in PSP–CBS differences across global cognitive measures, including MMSE and ACE.",
+      "quote_offsets": [
+        28271,
+        28446
+      ],
+      "text": "Mean age and educational level were not significantly associated with variability in PSP-CBS differences across global cognitive measures."
+    },
+    {
+      "citation_token": "c352ff0d24673",
+      "facets": {
+        "outcome": "subgroup effects",
+        "study_type": "meta_analysis"
+      },
+      "lineage": null,
+      "locator": "Results; Subgroup analyses",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Significant subgroup effects were identified in only five of the 34 analyses performed.",
+      "quote_offsets": [
+        29126,
+        29213
+      ],
+      "text": "Significant subgroup effects were identified in only five of the 34 analyses performed."
+    },
+    {
+      "citation_token": "c3e502f983c77",
+      "facets": {
+        "direction": "mixed",
+        "outcome": "CDR, MMSE, and UPDRS moderation by diagnostic criteria",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results; Subgroup analyses",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Version of diagnostic criteria significantly moderated CDR scores for PSP (QM = 5.63, p = 0.018), with higher pooled scores in studies using the Movement Disorder Society (MDS) 2017 PSP criteria in comparison to using the Litvan‐NIH 1996 criteria; MMSE scores for PSP (QM = 5.94, p = 0.015), with lower pooled scores when using the MDS‐2017 PSP criteria than when applying the Litvan‐NIH 1996 criteria; and UPDRS scores for CBS (QM = 6.16, p = 0.013), with higher pooled scores when applying the Armstrong 2013 criteria than when using earlier criteria.",
+      "quote_offsets": [
+        29214,
+        29767
+      ],
+      "text": "Version of diagnostic criteria significantly moderated CDR and MMSE scores in PSP and UPDRS scores in CBS."
+    },
+    {
+      "citation_token": "c69f31dce6f7a",
+      "facets": {
+        "direction": "mixed",
+        "outcome": "small-study effects/publication bias",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results; Small-study effects",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Assessment of small‐study effects using Egger's test revealed asymmetry for several outcomes, mostly in PSP samples, including global cognitive screening measures and selected executive, language, and motor outcomes. In contrast, no evidence of publication bias was detected for most outcomes in CBS samples (Table S4, and Supplementary Material for the funnel plots).",
+      "quote_offsets": [
+        30368,
+        30736
+      ],
+      "text": "Egger's test showed asymmetry for several outcomes mostly in PSP samples, with no evidence of publication bias for most CBS outcomes."
+    },
+    {
+      "citation_token": "c45bdb8f56499",
+      "facets": {
+        "outcome": "global cognitive screening instrument predominance",
+        "study_type": "review"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "The literature is characterized by a marked predominance of brief global cognitive screening instruments over domain‐specific and behaviorally sensitive measures, reflecting a restricted operationalization of cognitive–behavioral assessment in these disorders.",
+      "quote_offsets": [
+        31020,
+        31280
+      ],
+      "text": "The literature is characterized by a marked predominance of brief global cognitive screening instruments over domain-specific and behaviorally sensitive measures."
+    },
+    {
+      "citation_token": "ce1c7f9fe6fcb",
+      "facets": {
+        "direction": "increase",
+        "outcome": "global cognitive impairment",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "When quantitative pooling and within‐study comparisons were methodologically feasible, global screening tools, especially the MMSE, ACE, and MoCA, consistently demonstrated more severe cognitive impairment in PSP relative to CBS.",
+      "quote_offsets": [
+        31281,
+        31510
+      ],
+      "text": "When quantitative pooling and within-study comparisons were feasible, global screening tools, especially the MMSE, ACE, and MoCA, consistently demonstrated more severe cognitive impairment in PSP relative to CBS."
+    },
+    {
+      "citation_token": "c8a21be8bd81a",
+      "facets": {
+        "direction": "increase",
+        "outcome": "behavioral symptom burden and clinical/motor severity",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Greater behavioral symptom burden and greater clinical and motor severity were observed in PSP than in CBS.",
+      "quote_offsets": [
+        32138,
+        32245
+      ],
+      "text": "Greater behavioral symptom burden and greater clinical and motor severity were observed in PSP than in CBS."
+    },
+    {
+      "citation_token": "c462f8eafe2f3",
+      "facets": {
+        "outcome": "between-study heterogeneity",
+        "study_type": "meta_analysis"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "The substantial reduction in heterogeneity observed under this framework indicates that a considerable proportion of variability in pooled analyses reflects between‐study methodological and sample‐related differences rather than purely disease‐specific effects.",
+      "quote_offsets": [
+        32921,
+        33182
+      ],
+      "text": "The substantial reduction in heterogeneity under within-study comparisons indicates that much variability in pooled analyses reflects between-study methodological and sample-related differences rather than purely disease-specific effects."
+    },
+    {
+      "citation_token": "cecbe606b63e7",
+      "facets": {
+        "outcome": "domain-specific differences",
+        "study_type": "review"
+      },
+      "lineage": null,
+      "locator": "Discussion; Limitations",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Second, comparative analyses relied predominantly on global cognitive screening measures, which may not capture finer‐grained domain‐specific differences between PSP and CBS.",
+      "quote_offsets": [
+        34578,
+        34752
+      ],
+      "text": "Comparative analyses relied predominantly on global cognitive screening measures, which may not capture finer-grained domain-specific differences between PSP and CBS."
+    },
+    {
+      "citation_token": "ca2caf0e22f86",
+      "facets": {
+        "outcome": "differential cognitive trajectories",
+        "study_type": "review"
+      },
+      "lineage": null,
+      "locator": "Discussion; Limitations",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Additionally, the scarcity of longitudinal studies directly comparing PSP and CBS prevented formal evaluation of differential cognitive trajectories over time.",
+      "quote_offsets": [
+        34948,
+        35107
+      ],
+      "text": "The scarcity of longitudinal studies directly comparing PSP and CBS prevented formal evaluation of differential cognitive trajectories over time."
+    },
+    {
+      "citation_token": "c125c2f24a04c",
+      "facets": {
+        "outcome": "diagnostic confirmation and demographic reporting",
+        "study_type": "review"
+      },
+      "lineage": null,
+      "locator": "Discussion; Limitations",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Finally, neuropathological confirmation of diagnosis and key demographic variables, such as race and ethnicity, were not consistently reported, limiting the ability to assess their influence on the findings.",
+      "quote_offsets": [
+        35108,
+        35315
+      ],
+      "text": "Neuropathological confirmation of diagnosis and race/ethnicity were not consistently reported, limiting assessment of their influence on the findings."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5454d9db213d",
+    "run_id": "live2-pmc13774026"
+  },
+  "mentions": [],
+  "run_id": "live2-pmc13774026",
+  "session_id": "live2",
+  "topic_id": null,
+  "version": 1
+}

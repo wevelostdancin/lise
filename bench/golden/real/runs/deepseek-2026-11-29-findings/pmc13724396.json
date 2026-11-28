@@ -1,0 +1,147 @@
+{
+  "claims": [
+    {
+      "citation_token": "c0d109ac10d57",
+      "facets": {
+        "intervention": "splenic artery embolization",
+        "outcome": "recurrent left upper abdominal pain",
+        "sample_size": "a 42-year-old man",
+        "study_type": "case_report",
+        "system": "42-year-old man"
+      },
+      "lineage": null,
+      "locator": "Opening summary",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "We report a 42-year-old man who presented with recurrent left upper abdominal pain after splenic artery embolization for multiple hypervascular splenic lesions with local rupture and hemorrhage.",
+      "quote_offsets": [
+        217,
+        411
+      ],
+      "text": "A 42-year-old man presented with recurrent left upper abdominal pain after splenic artery embolization for multiple hypervascular splenic lesions with local rupture and hemorrhage."
+    },
+    {
+      "citation_token": "c596303cf853b",
+      "facets": {
+        "intervention": "open splenectomy and lysis of intestinal adhesions",
+        "outcome": "diagnosis remained uncertain",
+        "sample_size": "a 42-year-old man",
+        "study_type": "case_report",
+        "system": "42-year-old man"
+      },
+      "lineage": null,
+      "locator": "Opening summary",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Because symptoms recurred, imaging showed a complex splenic lesion, and the diagnosis remained uncertain, open splenectomy and lysis of intestinal adhesions were performed on March 12, 2024.",
+      "quote_offsets": [
+        412,
+        602
+      ],
+      "text": "Because symptoms recurred, imaging showed a complex splenic lesion, and the diagnosis remained uncertain, the patient underwent open splenectomy and lysis of intestinal adhesions on March 12, 2024."
+    },
+    {
+      "citation_token": "c3a5a21563d45",
+      "facets": {
+        "outcome": "approximately 4000 mL of bloody ascites and active splenic bleeding",
+        "sample_size": "a 42-year-old man",
+        "study_type": "case_report",
+        "system": "42-year-old man"
+      },
+      "lineage": null,
+      "locator": "Opening summary",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Intraoperatively, approximately 4000 mL of bloody ascites and active splenic bleeding were found.",
+      "quote_offsets": [
+        603,
+        700
+      ],
+      "text": "During surgery, approximately 4000 mL of bloody ascites and active splenic bleeding were found."
+    },
+    {
+      "citation_token": "c3058e4d1114c",
+      "facets": {
+        "outcome": "splenic angiosarcoma",
+        "sample_size": "a 42-year-old man",
+        "study_type": "case_report",
+        "system": "42-year-old man"
+      },
+      "lineage": null,
+      "locator": "Opening summary",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Pathology showed destruction of the splenic architecture by anastomosing abnormal vascular channels, intraluminal papillary structures, and focal solid areas, with marked atypia, extensive necrosis, a Ki-67 labeling index of approximately 40%, mutant-type p53 expression, and positivity for CD31, FLI-1, and ERG, supporting splenic angiosarcoma.",
+      "quote_offsets": [
+        701,
+        1046
+      ],
+      "text": "Pathology supported splenic angiosarcoma, showing abnormal vascular channels, atypia, extensive necrosis, a Ki-67 index of about 40%, mutant-type p53 expression, and positivity for CD31, FLI-1, and ERG."
+    },
+    {
+      "citation_token": "c71c38f572d83",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "EIM therapy",
+        "outcome": "progressive disease after two cycles of EIM therapy and repeated stable disease during later treatment",
+        "sample_size": "a 42-year-old man",
+        "study_type": "case_report",
+        "system": "42-year-old man"
+      },
+      "lineage": null,
+      "locator": "Opening summary",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The medical record documented progressive disease after two cycles of EIM therapy and repeated stable disease during later treatment.",
+      "quote_offsets": [
+        1397,
+        1530
+      ],
+      "text": "The medical record documented progressive disease after two cycles of EIM therapy and repeated stable disease during later treatment."
+    },
+    {
+      "citation_token": "c1c12e63e8278",
+      "facets": {
+        "direction": "mixed",
+        "outcome": "mixed objective changes, including partial shrinkage of hepatic lesions",
+        "sample_size": "a 42-year-old man",
+        "study_type": "case_report",
+        "system": "42-year-old man"
+      },
+      "lineage": null,
+      "locator": "Opening summary",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The formal imaging reports also described mixed objective changes, including partial shrinkage of hepatic lesions at several time points.",
+      "quote_offsets": [
+        1531,
+        1668
+      ],
+      "text": "Formal imaging reports described mixed objective changes, including partial shrinkage of hepatic lesions at several time points."
+    },
+    {
+      "citation_token": "cda0b96276468",
+      "facets": {
+        "intervention": "Splenectomy",
+        "outcome": "diagnostic and therapeutic value",
+        "sample_size": "a 42-year-old man",
+        "study_type": "case_report",
+        "system": "42-year-old man"
+      },
+      "lineage": null,
+      "locator": "Opening summary",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "This case suggests that PSA should be considered early when complex vascular splenic lesions are accompanied by splenomegaly, recurrent pain, anemia, and bleeding or rupture risk. Splenectomy can provide both diagnostic and therapeutic value, while individualized multimodal treatment and close follow-up remain central for advanced PSA.",
+      "quote_offsets": [
+        1764,
+        2101
+      ],
+      "text": "The authors conclude that PSA should be considered early in complex vascular splenic lesions with splenomegaly, recurrent pain, anemia, and bleeding or rupture risk, and that splenectomy has diagnostic and therapeutic value with individualized multimodal treatment for advanced disease."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5dba59c5a256",
+    "run_id": "v2a-pmc13724396"
+  },
+  "mentions": [],
+  "run_id": "v2a-pmc13724396",
+  "session_id": "v2a",
+  "topic_id": null,
+  "version": 1
+}

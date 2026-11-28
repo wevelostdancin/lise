@@ -1,0 +1,153 @@
+{
+  "claims": [
+    {
+      "citation_token": "c3058e4d1114c",
+      "facets": {
+        "intervention": "splenectomy",
+        "outcome": "splenic angiosarcoma diagnosis",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Pathology showed destruction of the splenic architecture by anastomosing abnormal vascular channels, intraluminal papillary structures, and focal solid areas, with marked atypia, extensive necrosis, a Ki-67 labeling index of approximately 40%, mutant-type p53 expression, and positivity for CD31, FLI-1, and ERG, supporting splenic angiosarcoma.",
+      "quote_offsets": [
+        701,
+        1046
+      ],
+      "text": "Pathology of the splenectomy specimen supported splenic angiosarcoma, showing anastomosing abnormal vascular channels, extensive necrosis, a Ki-67 index of about 40%, mutant-type p53, and CD31/FLI-1/ERG positivity."
+    },
+    {
+      "citation_token": "c3a5a21563d45",
+      "facets": {
+        "outcome": "bloody ascites and active splenic bleeding",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Intraoperatively, approximately 4000 mL of bloody ascites and active splenic bleeding were found.",
+      "quote_offsets": [
+        603,
+        700
+      ],
+      "text": "At surgery, approximately 4000 mL of bloody ascites and active splenic bleeding were present."
+    },
+    {
+      "citation_token": "c22659ece61f0",
+      "facets": {
+        "direction": "increase",
+        "intervention": "EIM regimen containing ifosfamide and epirubicin",
+        "outcome": "hemangioma-like hepatic lesions",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion — Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "After two cycles, the hemangioma-like hepatic lesions had enlarged.",
+      "quote_offsets": [
+        32130,
+        32197
+      ],
+      "text": "After two cycles of first-line EIM chemotherapy, the hemangioma-like hepatic lesions enlarged and the response was assessed as progressive disease."
+    },
+    {
+      "citation_token": "c0a5bd38cc696",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "gemcitabine plus albumin-bound paclitaxel combined with anlotinib",
+        "outcome": "intrahepatic lesions",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion — Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "After two cycles of this regimen, the intrahepatic lesions, which were being assessed as metastatic, were broadly similar to previous images, and the response was assessed as SD.",
+      "quote_offsets": [
+        32525,
+        32703
+      ],
+      "text": "After two cycles of second-line gemcitabine plus albumin-bound paclitaxel combined with anlotinib, intrahepatic lesions were broadly unchanged and the response was assessed as stable disease."
+    },
+    {
+      "citation_token": "c3996a21876c1",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "anlotinib plus sintilimab",
+        "outcome": "hepatic lesions",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion — Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Imaging on October 25, 2024 showed partial shrinkage of hepatic lesions, indicating short-term imaging control with this regimen.",
+      "quote_offsets": [
+        34275,
+        34404
+      ],
+      "text": "During anlotinib plus sintilimab, imaging showed partial shrinkage of hepatic lesions, indicating short-term imaging control."
+    },
+    {
+      "citation_token": "c28606d27fd41",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "denosumab 120 mg",
+        "outcome": "bone lesions",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion — Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "no definite imaging progression of bone lesions was recorded during denosumab treatment.",
+      "quote_offsets": [
+        35797,
+        35885
+      ],
+      "text": "No definite imaging progression of bone lesions was recorded during denosumab treatment."
+    },
+    {
+      "citation_token": "c347db4fb7135",
+      "facets": {
+        "outcome": "PD-L1 combined positive score",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Case presentation — Pathologic examination",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "A supplementary pathology report on September 4, 2024 showed positive PD-L1 immunohistochemistry (SP263, Ventana BenchMark ULTRA), with a combined positive score of approximately 30.",
+      "quote_offsets": [
+        15868,
+        16050
+      ],
+      "text": "Supplementary immunohistochemistry showed positive PD-L1 with a combined positive score of approximately 30."
+    },
+    {
+      "citation_token": "c8ad769d0d604",
+      "facets": {
+        "direction": "increase",
+        "outcome": "postoperative coagulation state",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Case presentation — Surgical treatment",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Repeat thromboelastography on March 16, 2024 showed R 5.1 min, K 1.3 min, EPL 0.3%, and LY30 0.2% within the reference ranges, with increased angle (74.3°), MA (79.1 mm), and CI (3.8), indicating a postoperative hypercoagulable tendency rather than hypocoagulability.",
+      "quote_offsets": [
+        13307,
+        13574
+      ],
+      "text": "Postoperative thromboelastography showed increased angle, MA and CI, indicating a hypercoagulable tendency rather than hypocoagulability."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "0b776ec87dee",
+    "run_id": "v4a-pmc13724396"
+  },
+  "mentions": [],
+  "run_id": "v4a-pmc13724396",
+  "session_id": "v4a",
+  "topic_id": null,
+  "version": 1
+}

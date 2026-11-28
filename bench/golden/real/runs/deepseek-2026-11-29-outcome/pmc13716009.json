@@ -1,0 +1,164 @@
+{
+  "claims": [
+    {
+      "citation_token": "c8eda46ebba8b",
+      "facets": {
+        "intervention": "x-ray lithophanes",
+        "outcome": "2D correlation coefficient",
+        "study_type": "in_vitro",
+        "system": "x-ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "Results: Mathematical evaluation, Artis Q Protocol 1",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The joint histogram follows a linear pattern (Figure 8), with a 2D correlation coefficient of 0.839.",
+      "quote_offsets": [
+        27530,
+        27630
+      ],
+      "text": "Under Artis Q Protocol 1, the static lithophane image had a 2D joint-histogram correlation coefficient of 0.839 with the original patient image."
+    },
+    {
+      "citation_token": "c2dc5a757bd66",
+      "facets": {
+        "intervention": "x-ray lithophanes",
+        "outcome": "2D correlation coefficient",
+        "study_type": "in_vitro",
+        "system": "x-ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "Results: Mathematical evaluation, Artis Q Protocol 2",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The joint histogram follows a linear pattern (Figure 8), with a 2D correlation coefficient of 0.933.",
+      "quote_offsets": [
+        28221,
+        28321
+      ],
+      "text": "Under Artis Q Protocol 2, the static lithophane image had a 2D joint-histogram correlation coefficient of 0.933 with the original patient image."
+    },
+    {
+      "citation_token": "cec1b7262ac4e",
+      "facets": {
+        "intervention": "x-ray lithophanes",
+        "outcome": "2D correlation coefficient",
+        "study_type": "in_vitro",
+        "system": "x-ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "Results: Mathematical evaluation, Cios Spin",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The joint histogram follows a linear pattern (Figure 8), with a 2D correlation coefficient of 0.946.",
+      "quote_offsets": [
+        28955,
+        29055
+      ],
+      "text": "Under the Cios Spin x-ray system, the static lithophane image had a 2D joint-histogram correlation coefficient of 0.946 with the original patient image."
+    },
+    {
+      "citation_token": "cd835066de037",
+      "facets": {
+        "intervention": "TAVIPILOT software",
+        "outcome": "landmark identification",
+        "study_type": "in_vitro",
+        "system": "x-ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "Results: AI-based evaluation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "In the lithophane images, all landmarks were identified and marked correctly both on the lithophane in Simulation 1 and during valve alignment/deployment in Simulation 2.",
+      "quote_offsets": [
+        30253,
+        30423
+      ],
+      "text": "TAVIPILOT identified and marked all landmarks correctly in lithophane images from Simulation 1 and during valve alignment/deployment in Simulation 2."
+    },
+    {
+      "citation_token": "c0d670de38dfb",
+      "facets": {
+        "intervention": "Caranx Medical robot autonomously driven by TAVIPILOT",
+        "outcome": "successful alignment of the stent phantom",
+        "study_type": "in_vitro",
+        "system": "x-ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "Results: AI-based evaluation, Simulation 3",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "Simulation 3 resulted in a successful alignment of the stent phantom using the Caranx Medical robot autonomously driven by TAVIPILOT.",
+      "quote_offsets": [
+        31491,
+        31624
+      ],
+      "text": "Simulation 3 achieved successful autonomous alignment of the stent phantom using the Caranx Medical robot driven by TAVIPILOT."
+    },
+    {
+      "citation_token": "c59c6b45053fe",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "structured survey",
+        "outcome": "participant accuracy in spotting fakes",
+        "sample_size": "5 expert volunteers",
+        "study_type": "in_vitro",
+        "system": "x-ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "Results: Survey-based evaluation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "In the first part of the survey, the participants were able to spot the fakes and answer correctly 36.00% [formula] 12.94% of the times. In a two tailed t‐test at 5% significance there was no statistically significant difference between the scores and random selection at 1/4 (25%) (p = 0.1302).",
+      "quote_offsets": [
+        32069,
+        32364
+      ],
+      "text": "Survey participants correctly identified fakes 36.00% ± 12.94% of the time, which was not significantly different from random selection at 25% (p = 0.1302)."
+    },
+    {
+      "citation_token": "c6b518275f501",
+      "facets": {
+        "intervention": "structured survey",
+        "outcome": "Likert scores for clinical appearance",
+        "sample_size": "5 expert volunteers",
+        "study_type": "in_vitro",
+        "system": "x-ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "Discussion: survey-based evaluation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "Answers to the second part of the survey showed that the lithophane not only maintain resemblance of their original image, as proven in Simulation 1, but also score “Adequate” or “Good” (3.24–3.56) on all fields of clinical appearance.",
+      "quote_offsets": [
+        43668,
+        43903
+      ],
+      "text": "Lithophane radiographic appearance scored 'Adequate' to 'Good' (3.24–3.56) across all clinical appearance fields."
+    },
+    {
+      "citation_token": "cf8d007b99877",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "structured survey",
+        "outcome": "weighted Likert scores",
+        "sample_size": "5 expert volunteers",
+        "study_type": "in_vitro",
+        "system": "x-ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "Results: Survey-based evaluation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "There is no statistically significant difference between the average Likert scores and the average Likert scores weighted by participant accuracy (Table 1).",
+      "quote_offsets": [
+        32535,
+        32691
+      ],
+      "text": "Likert scores weighted by participant accuracy did not differ significantly from the average Likert scores."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "fb70794d96a2",
+    "run_id": "v3a-pmc13716009"
+  },
+  "mentions": [],
+  "run_id": "v3a-pmc13716009",
+  "session_id": "v3a",
+  "topic_id": null,
+  "version": 1
+}

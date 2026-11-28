@@ -1,0 +1,159 @@
+{
+  "claims": [
+    {
+      "citation_token": "c3edf8808f7f7",
+      "facets": {
+        "direction": "decrease",
+        "outcome": "MMSE scores",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results, Comparative meta‐analyses",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Specifically, PSP showed significantly lower MMSE scores than CBS, with a small‐to‐moderate standardized effect and moderate between‐study heterogeneity.",
+      "quote_offsets": [
+        26229,
+        26382
+      ],
+      "text": "Within-study comparisons found that PSP had significantly lower MMSE scores than CBS."
+    },
+    {
+      "citation_token": "c00cca00f9569",
+      "facets": {
+        "direction": "increase",
+        "outcome": "ACE and MoCA scores",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results, Comparative meta‐analyses",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "In the same line, differences observed for the ACE and the MoCA were highly consistent across studies with statistically significant effects favoring CBS and negligible heterogeneity.",
+      "quote_offsets": [
+        26383,
+        26566
+      ],
+      "text": "Within-study comparisons found ACE and MoCA scores significantly favored CBS with negligible heterogeneity."
+    },
+    {
+      "citation_token": "c14c3564391a9",
+      "facets": {
+        "direction": "decrease",
+        "outcome": "phonological verbal fluency performance",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results, Comparative meta‐analyses",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "phonological verbal fluency showed a significant between‐group difference, with poorer performance in CBS relative to PSP",
+      "quote_offsets": [
+        27442,
+        27563
+      ],
+      "text": "Phonological verbal fluency was significantly poorer in CBS than in PSP in within-study comparisons."
+    },
+    {
+      "citation_token": "c88033409c0ec",
+      "facets": {
+        "direction": "increase",
+        "outcome": "CBI symptom burden",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results, Results of meta‐analysis, Table 2",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "PSP showed higher symptom burden in the CBI than the CBS group.",
+      "quote_offsets": [
+        24094,
+        24157
+      ],
+      "text": "Pooled estimates showed higher CBI symptom burden in PSP than in CBS."
+    },
+    {
+      "citation_token": "c0c84ccbee443",
+      "facets": {
+        "direction": "increase",
+        "outcome": "H&Y staging",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results, Results of meta‐analysis, clinical and motor severity scales",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "H&Y staging averaged 3.30 ± 0.11 in PSP (21 studies) compared with 2.82 ± 0.14 in CBS (5 studies).",
+      "quote_offsets": [
+        25663,
+        25761
+      ],
+      "text": "Pooled H&Y staging averaged higher in PSP than in CBS."
+    },
+    {
+      "citation_token": "c186fa9492fd8",
+      "facets": {
+        "direction": "increase",
+        "outcome": "PSPRS scores",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results, Results of meta‐analysis, clinical and motor severity scales",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "PSPRS scores averaged 36.86 ± 0.70 in PSP (44 studies) and averaged 30.85 ± 2.18 in CBS (14 studies)",
+      "quote_offsets": [
+        25762,
+        25862
+      ],
+      "text": "Pooled PSPRS scores were higher in PSP than in CBS."
+    },
+    {
+      "citation_token": "cf4252947bd7d",
+      "facets": {
+        "direction": "increase",
+        "outcome": "UPDRS scores",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results, Results of meta‐analysis, clinical and motor severity scales",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "UPDRS scores averaged 35.12 ± 1.27 in PSP (57 studies) and 30.29 ± 2.34 in CBS (13 studies)",
+      "quote_offsets": [
+        25870,
+        25961
+      ],
+      "text": "Pooled UPDRS scores were higher in PSP than in CBS."
+    },
+    {
+      "citation_token": "c03629873f7ea",
+      "facets": {
+        "direction": "increase",
+        "outcome": "PSP–CBS differences in MMSE performance",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results, Meta‐regression analyses of between‐study heterogeneity",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "longer mean disease duration was associated with larger PSP–CBS differences in MMSE performance (β = 0.31, k = 15, p = 0.004)",
+      "quote_offsets": [
+        28019,
+        28144
+      ],
+      "text": "Longer mean disease duration was associated with larger PSP–CBS differences in MMSE performance."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "fb70794d96a2",
+    "run_id": "v3a-pmc13774026"
+  },
+  "mentions": [],
+  "run_id": "v3a-pmc13774026",
+  "session_id": "v3a",
+  "topic_id": null,
+  "version": 1
+}

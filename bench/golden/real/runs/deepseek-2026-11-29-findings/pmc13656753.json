@@ -1,0 +1,142 @@
+{
+  "claims": [
+    {
+      "citation_token": "c2164bc447b6a",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "multispecies probiotic",
+        "outcome": "PsA clinical disease activity",
+        "study_type": "rct",
+        "system": "patients with PsA in moderate disease activity"
+      },
+      "lineage": null,
+      "locator": "Conclusion",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "The tested multispecies probiotic is not superior to placebo in improving PsA clinical disease activity after 12 weeks.",
+      "quote_offsets": [
+        1964,
+        2083
+      ],
+      "text": "The tested multispecies probiotic was not superior to placebo for improving PsA clinical disease activity after 12 weeks."
+    },
+    {
+      "citation_token": "cfeaa963b3b7d",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "probiotic",
+        "outcome": "treatment response",
+        "study_type": "rct",
+        "system": "patients with PsA in moderate disease activity"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "Thirteen (43%) participants in the probiotic group and 17 (65%) in the placebo group achieved the primary outcome (P = 0.167). The corresponding odds ratio was 0.4 (95% CI 0.13–1.18).",
+      "quote_offsets": [
+        1146,
+        1329
+      ],
+      "text": "Primary treatment response occurred in 43% of probiotic participants versus 65% of placebo participants, with a non-significant odds ratio of 0.4."
+    },
+    {
+      "citation_token": "c10bba2915337",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "probiotic",
+        "outcome": "secondary clinical outcomes, gut permeability markers, immune cell profiles or stool microbiome composition",
+        "study_type": "rct",
+        "system": "patients with PsA in moderate disease activity"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "No differences were observed in secondary clinical outcomes, gut permeability markers (zonulin, calprotectin, alpha-1-antitrypsin), immune cell profiles or stool microbiome composition between the groups at week 12.",
+      "quote_offsets": [
+        1462,
+        1677
+      ],
+      "text": "No differences were observed between probiotic and placebo in secondary clinical outcomes, gut permeability markers, immune cell profiles, or stool microbiome composition at week 12."
+    },
+    {
+      "citation_token": "cf23527c82679",
+      "facets": {
+        "intervention": "study product",
+        "outcome": "serious adverse events related to the study product",
+        "study_type": "rct",
+        "system": "patients with PsA in moderate disease activity"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "No serious adverse events related to the study product were reported.",
+      "quote_offsets": [
+        1678,
+        1747
+      ],
+      "text": "No serious adverse events related to the study product were reported."
+    },
+    {
+      "citation_token": "c179eb06ebc0b",
+      "facets": {
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic",
+        "sample_size": "66 PsA patients",
+        "study_type": "rct",
+        "system": "patients with PsA in moderate disease activity"
+      },
+      "lineage": null,
+      "locator": "Methods, Study design and participants",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "66 PsA patients with moderate disease activity (Psoriatic Arthritis Disease Activity Score [PASDAS] > 3.2 to <5.4) on stable immunomodulatory therapy were randomized 1:1 to receive either a multispecies (Lactobacillus, Bifidobacterium) probiotic or placebo for 12 weeks.",
+      "quote_offsets": [
+        314,
+        584
+      ],
+      "text": "The trial randomized 66 PsA patients with moderate disease activity 1:1 to a multispecies Lactobacillus/Bifidobacterium probiotic or placebo for 12 weeks."
+    },
+    {
+      "citation_token": "c0092f4fd73f6",
+      "facets": {
+        "intervention": "probiotic supplementation",
+        "study_type": "rct",
+        "system": "patients with PsA in moderate disease activity"
+      },
+      "lineage": null,
+      "locator": "Discussion, first paragraph",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "This study is the first RCT to investigate probiotic supplementation in patients with active PsA.",
+      "quote_offsets": [
+        26731,
+        26828
+      ],
+      "text": "This study is described as the first RCT to investigate probiotic supplementation in patients with active PsA."
+    },
+    {
+      "citation_token": "ca94ef2294ca4",
+      "facets": {
+        "sample_size": "Fifty-six participants",
+        "study_type": "rct",
+        "system": "patients with PsA in moderate disease activity"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "Fifty-six participants were included in the main analysis.",
+      "quote_offsets": [
+        1087,
+        1145
+      ],
+      "text": "Fifty-six participants were included in the main analysis."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5dba59c5a256",
+    "run_id": "v2a-pmc13656753"
+  },
+  "mentions": [],
+  "run_id": "v2a-pmc13656753",
+  "session_id": "v2a",
+  "topic_id": null,
+  "version": 1
+}

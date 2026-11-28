@@ -1,0 +1,551 @@
+{
+  "claims": [
+    {
+      "citation_token": "c0be15e6800e4",
+      "facets": {
+        "direction": "mixed",
+        "outcome": "OXCT1 and BDH1 expression",
+        "study_type": "in_vitro",
+        "system": "cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "The expression of OXCT1 and BDH1 varies between cancer cell lines, and did not always correspond to functional ketone utilization.",
+      "quote_offsets": [
+        1079,
+        1209
+      ],
+      "text": "OXCT1 and BDH1 expression varies across cancer cell lines and does not always match functional ketone utilization."
+    },
+    {
+      "citation_token": "cf3dc449b65d9",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "tumor growth",
+        "study_type": "in_vivo",
+        "system": "tumor-implanted mouse models"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "many cancer cells grew regardless of their predicted ketolytic capacity",
+      "quote_offsets": [
+        1279,
+        1350
+      ],
+      "text": "Many cancer cells grow in vivo despite predicted ketolytic capacity."
+    },
+    {
+      "citation_token": "c3645a3d542a4",
+      "facets": {
+        "direction": "increase",
+        "outcome": "blood glucose and plasma insulin",
+        "system": "H1299 tumor-bearing mice"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "Further investigations suggest that H1299 is a greater producer of lactate, which we hypothesize is being converted back to glucose in the liver via gluconeogenesis, causing the observed higher blood glucose and plasma insulin.",
+      "quote_offsets": [
+        1682,
+        1909
+      ],
+      "text": "H1299 is hypothesized to produce more lactate, which is converted to glucose via hepatic gluconeogenesis, raising blood glucose and insulin."
+    },
+    {
+      "citation_token": "cd34184929571",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "ketogenic diet efficacy prediction",
+        "system": "cancer cells"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "while it is not possible to predict the efficacy of a ketogenic diet using in vitro assays, it may be possible to identify which cancer cells may be impacted under low glucose conditions based on its propensity to produce lactate via glycolysis.",
+      "quote_offsets": [
+        2053,
+        2298
+      ],
+      "text": "In vitro assays cannot predict ketogenic diet efficacy, but lactate production may identify cancers affected by low glucose."
+    },
+    {
+      "citation_token": "c950fa15b5fa6",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "βHB-supplemented glucose-free medium",
+        "outcome": "βHB depletion",
+        "sample_size": "7 murine cancer cell lines",
+        "study_type": "in_vitro",
+        "system": "murine cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 1B",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "In our screening of 7 murine cancer cell lines, we found that the mouse melanoma cell line B16-F10 and the mouse prostate cancer cell line, MyC-CaP, significantly depleted βHB from the medium they were growing in while other cell lines, including the lung cancer cell line, CL-13, the colon adenocarcinoma cell line, CT-26, and the EO771 breast cancer cell line, did not",
+      "quote_offsets": [
+        17091,
+        17461
+      ],
+      "text": "Among seven murine cancer cell lines, B16-F10 and MyC-CaP significantly depleted βHB, whereas CL-13, CT-26, and EO771 did not."
+    },
+    {
+      "citation_token": "c98385d4fa217",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "correlation between enzyme expression and βHB depletion",
+        "study_type": "in_vitro",
+        "system": "murine cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "Comparison of OXCT1 and BDH1 expression profiles with βHB depletion patterns revealed no clear correlation.",
+      "quote_offsets": [
+        17473,
+        17580
+      ],
+      "text": "OXCT1 and BDH1 expression profiles showed no clear correlation with βHB depletion."
+    },
+    {
+      "citation_token": "c381180848721",
+      "facets": {
+        "direction": "increase",
+        "intervention": "βHB supplementation",
+        "outcome": "growth in βHB-supplemented medium",
+        "study_type": "in_vitro",
+        "system": "murine cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 1C",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "the cell lines that depleted βHB the most also were able to thrive in medium supplemented with βHB",
+      "quote_offsets": [
+        18543,
+        18641
+      ],
+      "text": "Murine cell lines that depleted βHB most also thrived in βHB-supplemented medium."
+    },
+    {
+      "citation_token": "c55815ba8220e",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "βHB-supplemented glucose-free medium",
+        "outcome": "βHB depletion",
+        "sample_size": "12 human cancer cell lines",
+        "study_type": "in_vitro",
+        "system": "human cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 2B",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "We also performed the βHB depletion assay and found that the breast cancer cell line MCF-7, and the colorectal cancer cell lines SW480 and COLO-205, significantly depleted βHB from the medium they were growing in while other cell lines, including the lung cancer cell line, H1299, did not",
+      "quote_offsets": [
+        19046,
+        19334
+      ],
+      "text": "Among twelve human cancer cell lines, MCF-7, SW480, and COLO-205 significantly depleted βHB, whereas H1299 did not."
+    },
+    {
+      "citation_token": "c759ce47642b5",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "prediction of βHB-dependent survival",
+        "study_type": "in_vitro",
+        "system": "human cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "these findings indicate that βHB depletion may also not reliably predict the ability of the cells to rely on βHB to survive.",
+      "quote_offsets": [
+        20545,
+        20669
+      ],
+      "text": "βHB depletion did not reliably predict whether cells could rely on βHB for survival."
+    },
+    {
+      "citation_token": "cf8b6db0cb1ac",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet",
+        "outcome": "tumor growth",
+        "study_type": "in_vivo",
+        "system": "syngeneic C57BL/6 and FVB mice"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 3A",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "a KD did not slow the growth of B16-F10 cells in syngeneic C57BL/6 mice, or MyC-CaP cells in syngeneic FVB mice as expected, since both these cancer cell lines depleted βHB",
+      "quote_offsets": [
+        21183,
+        21355
+      ],
+      "text": "A ketogenic diet did not slow B16-F10 or MyC-CaP tumor growth."
+    },
+    {
+      "citation_token": "c28b4fe09356a",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet",
+        "outcome": "tumor growth",
+        "study_type": "in_vivo",
+        "system": "FVB mice"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 3A",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "In fact, MyC-CaP cells appeared to grow faster when mice were fed a ketogenic diet.",
+      "quote_offsets": [
+        21366,
+        21449
+      ],
+      "text": "MyC-CaP tumors appeared to grow faster under ketogenic diet feeding."
+    },
+    {
+      "citation_token": "c52cd8c7471f5",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet",
+        "outcome": "tumor growth",
+        "study_type": "in_vivo",
+        "system": "A/J mice"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 3A",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "a KD did modestly slow the growth of CL-13 cells in syngeneic A/J mice, as expected, since these cells did not deplete βHB",
+      "quote_offsets": [
+        21463,
+        21585
+      ],
+      "text": "A ketogenic diet modestly slowed CL-13 tumor growth."
+    },
+    {
+      "citation_token": "cc69a8cdab139",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet versus Western diet",
+        "outcome": "tumor growth",
+        "study_type": "in_vivo",
+        "system": "BALB/c and C57BL/6 mice"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 3A",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "CT-26 cells and EO771, which did not deplete βHB, grew as well on a ketogenic diet as on a Western diet when implanted into syngeneic BALB/c mice and C57BL/6 mice, respectively",
+      "quote_offsets": [
+        21596,
+        21772
+      ],
+      "text": "CT-26 and EO771 tumor growth was similar on ketogenic and Western diets."
+    },
+    {
+      "citation_token": "c459965faf78c",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet",
+        "outcome": "tumor growth",
+        "sample_size": "two human cancer cell lines",
+        "study_type": "in_vivo",
+        "system": "NRG mice"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 3B",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "both human cell lines grew slower on a KD than a Western diet",
+      "quote_offsets": [
+        22768,
+        22829
+      ],
+      "text": "Both SW480 and H1299 human tumors grew slower on ketogenic diet than Western diet in NRG mice."
+    },
+    {
+      "citation_token": "cd44d3b7df78a",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet",
+        "outcome": "tumor growth",
+        "study_type": "in_vivo",
+        "system": "NRG mice"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 3B",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "the KD was more effective at slowing the growth of SW480 colon cancer implanted cells (which depletes βHB), than H1299-lung cancer cells (which does not deplete βHB)",
+      "quote_offsets": [
+        22961,
+        23126
+      ],
+      "text": "Ketogenic diet slowed SW480 tumors more than H1299 tumors."
+    },
+    {
+      "citation_token": "c10e28857d04a",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet",
+        "outcome": "plasma βHB/ketogenesis",
+        "study_type": "in_vivo",
+        "system": "multiple tumor-implanted mouse models"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 4A",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "While the ketogenic diet significantly (P < 0.05) induced ketogenesis in the CL-13-implanted A/J mice, CT-26-implanted BALB/c model, EO771-implanted C57BL/6 and H1299 as well as SW480-implanted NRG mice, it did not do so in the B16-F10-implanted C57BL/6 or the MyC-CaP-implanted FVB mice",
+      "quote_offsets": [
+        23482,
+        23769
+      ],
+      "text": "Ketogenic diet induced ketogenesis in most tumor models but not B16-F10- or MyC-CaP-implanted mice."
+    },
+    {
+      "citation_token": "c4a36961513b7",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet",
+        "outcome": "intratumoral βHB",
+        "study_type": "in_vivo",
+        "system": "SW480-implanted NRG mice"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 4A",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "the ketogenic diet only significantly increased intratumoral βHB in the SW480-implanted NRG mice",
+      "quote_offsets": [
+        24101,
+        24197
+      ],
+      "text": "Intratumoral βHB increased significantly only in SW480-implanted NRG mice."
+    },
+    {
+      "citation_token": "c1f07074455d0",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet",
+        "outcome": "tumor growth",
+        "sample_size": "seven mouse models",
+        "study_type": "in_vivo",
+        "system": "tumor-implanted mouse models"
+      },
+      "lineage": null,
+      "locator": "Results",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "although the ketogenic diet induced a ketogenic state in five out of the seven mouse models, we observed no significant slowing of tumor growth in two of them",
+      "quote_offsets": [
+        24326,
+        24484
+      ],
+      "text": "Ketogenic diet induced ketosis in five of seven models but did not significantly slow tumor growth in two."
+    },
+    {
+      "citation_token": "c07e54cb5c519",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet",
+        "outcome": "blood glucose",
+        "study_type": "in_vivo",
+        "system": "SW480- and H1299-implanted NRG mice"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 4B",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "the ketogenic diet significantly lowered blood glucose in both SW480 and H1299 implanted mice, the SW480-implanted mice on the KD had significantly lower blood glucose levels than the H1299-implanted mice on the same diet",
+      "quote_offsets": [
+        26544,
+        26765
+      ],
+      "text": "Ketogenic diet lowered blood glucose in both SW480- and H1299-implanted mice, with lower levels in SW480-implanted mice."
+    },
+    {
+      "citation_token": "c53f29b0bca2e",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet",
+        "outcome": "plasma insulin",
+        "study_type": "in_vivo",
+        "system": "SW480- and H1299-implanted NRG mice"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 4B",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "the ketogenic diet only lowered insulin levels in the SW480-implanted mice, but not the H1299 implanted mice",
+      "quote_offsets": [
+        26791,
+        26899
+      ],
+      "text": "Ketogenic diet lowered insulin only in SW480-implanted mice, not H1299-implanted mice."
+    },
+    {
+      "citation_token": "c3f04c54c8b9b",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet",
+        "outcome": "plasma lactate",
+        "study_type": "in_vivo",
+        "system": "SW480- and H1299 tumor-bearing NRG mice"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 4C",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "ketogenic diet-fed SW480 tumor-bearing mice also exhibited significantly lower plasma lactate levels than H1299 tumor-bearing mice",
+      "quote_offsets": [
+        25296,
+        25426
+      ],
+      "text": "Plasma lactate was lower in ketogenic diet-fed SW480 tumor-bearing mice than H1299 tumor-bearing mice."
+    },
+    {
+      "citation_token": "cd4db7340ecd3",
+      "facets": {
+        "direction": "increase",
+        "outcome": "lactate production",
+        "study_type": "in_vitro",
+        "system": "H1299 and SW480 human cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 4D",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "H1299 cells generated significantly more lactate than SW480 cells in vitro",
+      "quote_offsets": [
+        25456,
+        25530
+      ],
+      "text": "H1299 cells produced more lactate than SW480 cells in vitro."
+    },
+    {
+      "citation_token": "c5d0bd2dbe8d8",
+      "facets": {
+        "outcome": "ketone body utilization",
+        "study_type": "in_vitro",
+        "system": "cancer cells"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "many cancer cells have the biochemical machinery to utilize ketone bodies",
+      "quote_offsets": [
+        29900,
+        29973
+      ],
+      "text": "Many cancer cells have the biochemical machinery to utilize ketone bodies."
+    },
+    {
+      "citation_token": "c7e26b1a90e9d",
+      "facets": {
+        "intervention": "ketogenic diet",
+        "outcome": "efficacy"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "a ketogenic diet is unlikely to be effective for all cancer types.",
+      "quote_offsets": [
+        30006,
+        30072
+      ],
+      "text": "A ketogenic diet is unlikely to be effective for all cancer types."
+    },
+    {
+      "citation_token": "cb58ab2c0effb",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet",
+        "outcome": "tumor growth",
+        "study_type": "in_vivo",
+        "system": "murine cancer cell lines and implanted mouse models"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "Despite showing that the growth of certain murine-derived cancer cells can be slowed down in vitro when cultured in the absence of glucose and in the presence of βHB, this did not translate to an in vivo efficacy of a ketogenic diet in the corresponding cancer cell-implanted model.",
+      "quote_offsets": [
+        30945,
+        31227
+      ],
+      "text": "In vitro slowing of murine cancer cells by glucose deprivation plus βHB did not translate to in vivo ketogenic diet efficacy."
+    },
+    {
+      "citation_token": "cf536ca4ca882",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "βHB",
+        "outcome": "tumor growth",
+        "study_type": "in_vivo",
+        "system": "mouse models"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "increasing circulating βHB alone is unlikely to recapitulate the impact of a ketogenic diet on cancer growth.",
+      "quote_offsets": [
+        34094,
+        34203
+      ],
+      "text": "Increasing circulating βHB alone is unlikely to replicate the anticancer effect of a ketogenic diet."
+    },
+    {
+      "citation_token": "cf3b96a4a9ac5",
+      "facets": {
+        "outcome": "ketogenic diet efficacy",
+        "study_type": "in_vivo",
+        "system": "tumor-bearing mice"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "ketogenic diet efficacy may depend on tumor glycolytic phenotype, particularly on its propensity to produce lactate because of its increased glycolysis rate.",
+      "quote_offsets": [
+        28005,
+        28162
+      ],
+      "text": "Ketogenic diet efficacy may depend on tumor glycolytic phenotype and lactate production."
+    },
+    {
+      "citation_token": "c8cf5c38048b4",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "prediction of ketogenic diet efficacy",
+        "study_type": "in_vitro",
+        "system": "cancer cells"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "Although the ability of cancer cells to deplete βHB in vitro is not likely to predict the efficacy of a ketogenic diet in vivo, future in vitro studies which include the inherent ability of cancer cells to produce lactate should be taken into consideration.",
+      "quote_offsets": [
+        35876,
+        36133
+      ],
+      "text": "In vitro βHB depletion is not likely to predict ketogenic diet efficacy in vivo; lactate production should be included in future in vitro studies."
+    },
+    {
+      "citation_token": "c4a8538f61e50",
+      "facets": {
+        "outcome": "ketolytic function measurement",
+        "study_type": "in_vitro",
+        "system": "cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Discussion, limitations",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "we only used protein levels of OXCT1 and BDH1 as a proxy for ketolytic function, and not their enzymatic activities.",
+      "quote_offsets": [
+        36593,
+        36709
+      ],
+      "text": "The study used OXCT1 and BDH1 protein levels as a proxy for ketolytic function, not enzymatic activities."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5454d9db213d",
+    "run_id": "live2-pmc13773271"
+  },
+  "mentions": [],
+  "run_id": "live2-pmc13773271",
+  "session_id": "live2",
+  "topic_id": null,
+  "version": 1
+}

@@ -1,0 +1,1819 @@
+{
+  "claims": [
+    {
+      "citation_token": "caf1de0738e55",
+      "facets": {
+        "system": "spleen"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Primary splenic angiosarcoma (PSA) is a rare, highly aggressive malignant vascular tumor with nonspecific clinical and imaging findings.",
+      "quote_offsets": [
+        80,
+        216
+      ],
+      "text": "Primary splenic angiosarcoma is a rare, highly aggressive malignant vascular tumor with nonspecific clinical and imaging findings."
+    },
+    {
+      "citation_token": "c0d109ac10d57",
+      "facets": {
+        "sample_size": "1 patient",
+        "study_type": "case_report",
+        "system": "spleen"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "We report a 42-year-old man who presented with recurrent left upper abdominal pain after splenic artery embolization for multiple hypervascular splenic lesions with local rupture and hemorrhage.",
+      "quote_offsets": [
+        217,
+        411
+      ],
+      "text": "A 42-year-old man presented with recurrent left upper abdominal pain after splenic artery embolization for multiple hypervascular splenic lesions with local rupture and hemorrhage."
+    },
+    {
+      "citation_token": "c596303cf853b",
+      "facets": {
+        "intervention": "open splenectomy and lysis of intestinal adhesions",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Because symptoms recurred, imaging showed a complex splenic lesion, and the diagnosis remained uncertain, open splenectomy and lysis of intestinal adhesions were performed on March 12, 2024.",
+      "quote_offsets": [
+        412,
+        602
+      ],
+      "text": "Open splenectomy and lysis of intestinal adhesions were performed on March 12, 2024 because symptoms recurred, imaging showed a complex splenic lesion, and diagnosis remained uncertain."
+    },
+    {
+      "citation_token": "c3a5a21563d45",
+      "facets": {
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Intraoperatively, approximately 4000 mL of bloody ascites and active splenic bleeding were found.",
+      "quote_offsets": [
+        603,
+        700
+      ],
+      "text": "Intraoperatively, approximately 4000 mL of bloody ascites and active splenic bleeding were found."
+    },
+    {
+      "citation_token": "c3058e4d1114c",
+      "facets": {
+        "outcome": "splenic angiosarcoma",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Pathology showed destruction of the splenic architecture by anastomosing abnormal vascular channels, intraluminal papillary structures, and focal solid areas, with marked atypia, extensive necrosis, a Ki-67 labeling index of approximately 40%, mutant-type p53 expression, and positivity for CD31, FLI-1, and ERG, supporting splenic angiosarcoma.",
+      "quote_offsets": [
+        701,
+        1046
+      ],
+      "text": "Pathology showed splenic architecture destruction by anastomosing abnormal vascular channels, intraluminal papillary structures, and focal solid areas with marked atypia, extensive necrosis, Ki-67 labeling index around 40%, mutant-type p53 expression, and CD31, FLI-1, and ERG positivity supporting splenic angiosarcoma."
+    },
+    {
+      "citation_token": "c74f06f1a82e9",
+      "facets": {
+        "intervention": "denosumab; EIM chemotherapy; gemcitabine plus albumin-bound paclitaxel plus anlotinib; sintilimab; anlotinib plus sintilimab",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "After surgery, the patient was clinically managed as having advanced disease with hepatic and bone involvement and received denosumab, first-line EIM chemotherapy, second-line gemcitabine plus albumin-bound paclitaxel combined with anlotinib, followed by the addition of sintilimab, and subsequent maintenance therapy with anlotinib plus sintilimab.",
+      "quote_offsets": [
+        1047,
+        1396
+      ],
+      "text": "After surgery, the patient was clinically managed as having advanced disease with hepatic and bone involvement and received denosumab, EIM chemotherapy, gemcitabine plus albumin-bound paclitaxel with anlotinib, sintilimab, and maintenance anlotinib plus sintilimab."
+    },
+    {
+      "citation_token": "c71c38f572d83",
+      "facets": {
+        "direction": "increase",
+        "intervention": "EIM therapy",
+        "outcome": "progressive disease",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The medical record documented progressive disease after two cycles of EIM therapy and repeated stable disease during later treatment.",
+      "quote_offsets": [
+        1397,
+        1530
+      ],
+      "text": "The medical record documented progressive disease after two cycles of EIM therapy and repeated stable disease during later treatment."
+    },
+    {
+      "citation_token": "c1c12e63e8278",
+      "facets": {
+        "direction": "mixed",
+        "outcome": "hepatic lesions",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The formal imaging reports also described mixed objective changes, including partial shrinkage of hepatic lesions at several time points.",
+      "quote_offsets": [
+        1531,
+        1668
+      ],
+      "text": "Formal imaging reports described mixed objective changes, including partial shrinkage of hepatic lesions at several time points."
+    },
+    {
+      "citation_token": "c1b6e1bbed8cf",
+      "facets": {
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The last treatment and follow-up date supported by the available records was October 10, 2025.",
+      "quote_offsets": [
+        1669,
+        1763
+      ],
+      "text": "The last treatment and follow-up date supported by available records was October 10, 2025."
+    },
+    {
+      "citation_token": "c6e7e7de42b5d",
+      "facets": {
+        "outcome": "PSA diagnosis",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "This case suggests that PSA should be considered early when complex vascular splenic lesions are accompanied by splenomegaly, recurrent pain, anemia, and bleeding or rupture risk.",
+      "quote_offsets": [
+        1764,
+        1943
+      ],
+      "text": "PSA should be considered early when complex vascular splenic lesions are accompanied by splenomegaly, recurrent pain, anemia, and bleeding or rupture risk."
+    },
+    {
+      "citation_token": "c3c68df2fd1fe",
+      "facets": {
+        "intervention": "splenectomy; individualized multimodal treatment",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Splenectomy can provide both diagnostic and therapeutic value, while individualized multimodal treatment and close follow-up remain central for advanced PSA.",
+      "quote_offsets": [
+        1944,
+        2101
+      ],
+      "text": "Splenectomy can provide both diagnostic and therapeutic value, while individualized multimodal treatment and close follow-up remain central for advanced PSA."
+    },
+    {
+      "citation_token": "c979c9c5e532d",
+      "facets": {
+        "system": "spleen"
+      },
+      "lineage": null,
+      "locator": "Introduction",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "PSA arises from splenic vascular endothelium or splenic sinus-related endothelial cells.",
+      "quote_offsets": [
+        2117,
+        2205
+      ],
+      "text": "PSA arises from splenic vascular endothelium or splenic sinus-related endothelial cells."
+    },
+    {
+      "citation_token": "c94bc5076c7a2",
+      "facets": {
+        "system": "spleen"
+      },
+      "lineage": null,
+      "locator": "Introduction",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "It is one of the rarest primary malignant tumors of the spleen.",
+      "quote_offsets": [
+        2206,
+        2269
+      ],
+      "text": "PSA is one of the rarest primary malignant tumors of the spleen."
+    },
+    {
+      "citation_token": "c58c562a09f83",
+      "facets": {
+        "outcome": "clinical presentation"
+      },
+      "lineage": null,
+      "locator": "Introduction",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Previous world reviews, pathology series, Surveillance, Epidemiology, and End Results (SEER) studies, and recent case reports show that PSA may present with abdominal pain, splenomegaly, anemia, fatigue, weight loss, and spontaneous splenic rupture.",
+      "quote_offsets": [
+        2270,
+        2519
+      ],
+      "text": "PSA may present with abdominal pain, splenomegaly, anemia, fatigue, weight loss, and spontaneous splenic rupture."
+    },
+    {
+      "citation_token": "cc059286c28ca",
+      "facets": {
+        "outcome": "metastatic sites"
+      },
+      "lineage": null,
+      "locator": "Introduction",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The liver, lung, bone, and bone marrow are common sites of involvement.",
+      "quote_offsets": [
+        2520,
+        2591
+      ],
+      "text": "The liver, lung, bone, and bone marrow are common sites of PSA involvement."
+    },
+    {
+      "citation_token": "c3c65256dae26",
+      "facets": {
+        "outcome": "prognosis"
+      },
+      "lineage": null,
+      "locator": "Introduction",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The overall prognosis is poor (1–8).",
+      "quote_offsets": [
+        2592,
+        2628
+      ],
+      "text": "The overall prognosis of PSA is poor."
+    },
+    {
+      "citation_token": "c2aaa225c84a3",
+      "facets": {
+        "system": "spleen"
+      },
+      "lineage": null,
+      "locator": "Introduction",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Littoral cell-related tumors form a vascular tumor spectrum unique to the spleen.",
+      "quote_offsets": [
+        2630,
+        2711
+      ],
+      "text": "Littoral cell-related tumors form a vascular tumor spectrum unique to the spleen."
+    },
+    {
+      "citation_token": "cd037da0184b3",
+      "facets": {
+        "system": "spleen"
+      },
+      "lineage": null,
+      "locator": "Introduction",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Falk et al. first described littoral cell angioma (LCA) and proposed that it arises from littoral cells of the splenic red pulp and shows dual endothelial and histiocytic differentiation (9).",
+      "quote_offsets": [
+        2712,
+        2903
+      ],
+      "text": "Falk et al. first described littoral cell angioma and proposed it arises from littoral cells of the splenic red pulp with dual endothelial and histiocytic differentiation."
+    },
+    {
+      "citation_token": "cbcb3fc586d58",
+      "facets": {
+        "outcome": "malignant behavior",
+        "system": "spleen"
+      },
+      "lineage": null,
+      "locator": "Introduction",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Littoral cell angiosarcoma (LCAS) and metastasizing littoral cell hemangioendothelioma have also been reported. These reports indicate that tumors within this spectrum may show malignant or low-grade malignant behavior (12–18).",
+      "quote_offsets": [
+        3015,
+        3242
+      ],
+      "text": "Littoral cell angiosarcoma and metastasizing littoral cell hemangioendothelioma have been reported and may show malignant or low-grade malignant behavior."
+    },
+    {
+      "citation_token": "c47db997b0dcc",
+      "facets": {
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Introduction",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Preoperative CT/CTA favored a vascular lesion, whereas PET/CT once suggested possible lymphoma. Ultimately, pathology of the splenectomy specimen supported splenic angiosarcoma.",
+      "quote_offsets": [
+        3372,
+        3549
+      ],
+      "text": "Preoperative CT/CTA favored a vascular lesion, while PET/CT once suggested possible lymphoma; splenectomy pathology supported splenic angiosarcoma."
+    },
+    {
+      "citation_token": "cc43f4c469395",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "EIM; second-line treatment; targeted therapy plus immunotherapy",
+        "outcome": "disease response",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Introduction",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The medical record showed PD after first-line EIM therapy and repeated assessments of SD during second-line treatment and later targeted therapy combined with immunotherapy.",
+      "quote_offsets": [
+        3621,
+        3794
+      ],
+      "text": "The medical record showed progressive disease after first-line EIM therapy and repeated stable disease during second-line treatment and later targeted therapy combined with immunotherapy."
+    },
+    {
+      "citation_token": "c79767c40ffce",
+      "facets": {
+        "direction": "mixed",
+        "outcome": "lesions"
+      },
+      "lineage": null,
+      "locator": "Introduction",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Formal imaging reports, however, described mixed changes at some time points, including lesion shrinkage, enlargement, or increased number.",
+      "quote_offsets": [
+        3795,
+        3934
+      ],
+      "text": "Formal imaging reports described mixed changes including lesion shrinkage, enlargement, or increased number."
+    },
+    {
+      "citation_token": "c01896f5f3445",
+      "facets": {
+        "sample_size": "1 patient",
+        "study_type": "case_report",
+        "system": "spleen"
+      },
+      "lineage": null,
+      "locator": "Case presentation – General information",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "A 42-year-old man was admitted on February 20, 2024 because of left upper abdominal pain for half a month after percutaneous splenic artery embolization performed more than 2 months earlier.",
+      "quote_offsets": [
+        4180,
+        4370
+      ],
+      "text": "A 42-year-old man was admitted on February 20, 2024 with left upper abdominal pain for half a month after percutaneous splenic artery embolization more than 2 months earlier."
+    },
+    {
+      "citation_token": "cccdd7ebe45f3",
+      "facets": {
+        "outcome": "splenic lesions",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Case presentation – General information",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "On December 14, 2023, non-contrast and contrast-enhanced CT of the hepatobiliary system, spleen, and pancreas suggested multiple splenic hemangiomas with local rupture and hemorrhage, dilation of the portal vein and splenic vein, splenomegaly, and decreased splenic density.",
+      "quote_offsets": [
+        4539,
+        4813
+      ],
+      "text": "On December 14, 2023, CT suggested multiple splenic hemangiomas with local rupture and hemorrhage, portal and splenic vein dilation, splenomegaly, and decreased splenic density."
+    },
+    {
+      "citation_token": "c97693d1d1a3c",
+      "facets": {
+        "intervention": "percutaneous splenic arteriography and embolization",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Case presentation – General information",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "On the same day, the patient underwent emergency percutaneous splenic arteriography and embolization.",
+      "quote_offsets": [
+        5013,
+        5114
+      ],
+      "text": "On the same day, the patient underwent emergency percutaneous splenic arteriography and embolization."
+    },
+    {
+      "citation_token": "c5c76ceaaa04c",
+      "facets": {
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Case presentation – General information",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Half a month before this admission, the patient again developed persistent dull pain in the left upper abdomen. The pain worsened after eating greasy food and was accompanied by nausea and vomiting of gastric contents.",
+      "quote_offsets": [
+        5231,
+        5449
+      ],
+      "text": "Half a month before admission, the patient again developed persistent dull pain in the left upper abdomen that worsened after greasy food and was accompanied by nausea and vomiting of gastric contents."
+    },
+    {
+      "citation_token": "ce674c0f2af11",
+      "facets": {
+        "outcome": "blood counts",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Laboratory tests",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "On February 21, 2024, routine blood testing showed a red blood cell count of 3.98 × 10^12/L, hemoglobin of 116 g/L, and hematocrit of 35.8%.",
+      "quote_offsets": [
+        6232,
+        6372
+      ],
+      "text": "On February 21, 2024, routine blood testing showed red blood cell count 3.98 × 10^12/L, hemoglobin 116 g/L, and hematocrit 35.8%."
+    },
+    {
+      "citation_token": "c6169b7e3bbc5",
+      "facets": {
+        "outcome": "biochemical and inflammatory markers",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Laboratory tests",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Biochemical and inflammatory markers showed total protein 63.30 g/L, albumin 37.40 g/L, total bile acids 37.6 μmol/L, alkaline phosphatase 132 U/L, gamma-glutamyl transpeptidase 171 U/L, prealbumin 148 mg/L, and C-reactive protein 20.92 mg/L.",
+      "quote_offsets": [
+        6373,
+        6615
+      ],
+      "text": "On February 21, 2024, biochemical and inflammatory markers showed total protein 63.30 g/L, albumin 37.40 g/L, total bile acids 37.6 μmol/L, alkaline phosphatase 132 U/L, gamma-glutamyl transpeptidase 171 U/L, prealbumin 148 mg/L, and C-reactive protein 20.92 mg/L."
+    },
+    {
+      "citation_token": "c9d8b0ea96de3",
+      "facets": {
+        "outcome": "splenic masses",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Imaging findings and preoperative diagnostic process",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Upper abdominal CT on February 19, 2024 showed post-treatment changes of multiple splenic masses with local rupture and hemorrhage, with possible local infarction.",
+      "quote_offsets": [
+        6671,
+        6834
+      ],
+      "text": "Upper abdominal CT on February 19, 2024 showed post-treatment changes of multiple splenic masses with local rupture and hemorrhage and possible local infarction."
+    },
+    {
+      "citation_token": "c173c3e42fa57",
+      "facets": {
+        "direction": "increase",
+        "outcome": "hepatic lesions",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Imaging findings and preoperative diagnostic process",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Multiple hemangioma-like or low-density hepatic lesions had increased in number and size compared with previous images, and metastasis could not be excluded.",
+      "quote_offsets": [
+        6835,
+        6992
+      ],
+      "text": "Hepatic hemangioma-like or low-density lesions increased in number and size compared with previous images, and metastasis could not be excluded."
+    },
+    {
+      "citation_token": "c9414e50b3d9f",
+      "facets": {
+        "outcome": "bone lesions",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Imaging findings and preoperative diagnostic process",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Whole-body bone scintigraphy on February 22, 2024 showed active bone metabolism in the right third anterior rib and left ribs. Multiple low-density bone lesions throughout the body showed no high uptake and were considered tumor-related lesions.",
+      "quote_offsets": [
+        7321,
+        7566
+      ],
+      "text": "Whole-body bone scintigraphy on February 22, 2024 showed active bone metabolism in the right third anterior rib and left ribs; multiple low-density bone lesions throughout the body showed no high uptake and were considered tumor-related."
+    },
+    {
+      "citation_token": "c86331dad6b8a",
+      "facets": {
+        "outcome": "splenic lesions",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Imaging findings and preoperative diagnostic process",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Hepatic arterial imaging and splenic venous imaging (CTA plus CTV) on February 23, 2024 suggested multiple splenic hemangioma-like lesions with local rupture and hemorrhage, post-splenic artery embolization changes, and a high likelihood of local splenic infarction.",
+      "quote_offsets": [
+        7568,
+        7834
+      ],
+      "text": "CTA plus CTV on February 23, 2024 suggested multiple splenic hemangioma-like lesions with local rupture and hemorrhage, post-splenic artery embolization changes, and high likelihood of local splenic infarction."
+    },
+    {
+      "citation_token": "cdec475cca28b",
+      "facets": {
+        "outcome": "bone marrow",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Imaging findings and preoperative diagnostic process",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Bone marrow cytology on February 27, 2024 showed active marrow proliferation, with a granulocyte-to-erythrocyte ratio of 1.31:1.",
+      "quote_offsets": [
+        8289,
+        8417
+      ],
+      "text": "Bone marrow cytology on February 27, 2024 showed active marrow proliferation with a granulocyte-to-erythrocyte ratio of 1.31:1."
+    },
+    {
+      "citation_token": "c742405457eae",
+      "facets": {
+        "outcome": "bone marrow",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Imaging findings and preoperative diagnostic process",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "These findings did not support definite infiltration by a hematologic malignancy.",
+      "quote_offsets": [
+        8749,
+        8830
+      ],
+      "text": "Bone marrow findings did not support definite infiltration by a hematologic malignancy."
+    },
+    {
+      "citation_token": "caa0758a1eb57",
+      "facets": {
+        "outcome": "splenomegaly and bone destruction",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Imaging findings and preoperative diagnostic process",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "PET/CT on February 27, 2024 showed marked splenomegaly with increased metabolic activity. Osteolytic bone destruction in the right ribs, some vertebral bodies, and pelvis showed partially increased metabolic activity.",
+      "quote_offsets": [
+        8832,
+        9049
+      ],
+      "text": "PET/CT on February 27, 2024 showed marked splenomegaly with increased metabolic activity and osteolytic bone destruction with partially increased metabolic activity."
+    },
+    {
+      "citation_token": "c82220777a9f2",
+      "facets": {
+        "outcome": "lymphoma suspicion",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Imaging findings and preoperative diagnostic process",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The report considered lymphoma to be highly possible and recommended pathologic confirmation.",
+      "quote_offsets": [
+        9119,
+        9212
+      ],
+      "text": "The PET/CT report considered lymphoma highly possible and recommended pathologic confirmation."
+    },
+    {
+      "citation_token": "cd3709331ae2e",
+      "facets": {
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Imaging findings and preoperative diagnostic process",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The initial admission diagnoses were multiple splenic hemangiomas, multiple hemangioma-like hepatic lesions, and multiple gallbladder polyps.",
+      "quote_offsets": [
+        9856,
+        9997
+      ],
+      "text": "Initial admission diagnoses were multiple splenic hemangiomas, multiple hemangioma-like hepatic lesions, and multiple gallbladder polyps."
+    },
+    {
+      "citation_token": "ce84425ae4e92",
+      "facets": {
+        "outcome": "diagnostic focus",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Imaging findings and preoperative diagnostic process",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "During hospitalization, bone abnormalities, increased pleural metabolic activity, and the PET/CT impression of possible lymphoma shifted the diagnostic focus from a splenic vascular mass to a lymphatic tumor.",
+      "quote_offsets": [
+        9998,
+        10206
+      ],
+      "text": "Bone abnormalities, increased pleural metabolic activity, and PET/CT impression of possible lymphoma shifted diagnostic focus from a splenic vascular mass to a lymphatic tumor."
+    },
+    {
+      "citation_token": "ca771935e894b",
+      "facets": {
+        "intervention": "surgery",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Imaging findings and preoperative diagnostic process",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Given the history of splenic bleeding and embolization, persistent left upper abdominal pain, increasing complexity of the splenic lesions, and the need for pathologic confirmation, the multidisciplinary team decided to proceed with surgery (Figure 1).",
+      "quote_offsets": [
+        10317,
+        10569
+      ],
+      "text": "Given splenic bleeding and embolization history, persistent left upper abdominal pain, increasing complexity of splenic lesions, and need for pathologic confirmation, the multidisciplinary team decided to proceed with surgery."
+    },
+    {
+      "citation_token": "ca94cd1520ef6",
+      "facets": {
+        "intervention": "open splenectomy and lysis of intestinal adhesions",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Surgical treatment",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "On March 12, 2024, the patient underwent open splenectomy and lysis of intestinal adhesions under general anesthesia.",
+      "quote_offsets": [
+        11582,
+        11699
+      ],
+      "text": "On March 12, 2024, the patient underwent open splenectomy and lysis of intestinal adhesions under general anesthesia."
+    },
+    {
+      "citation_token": "cb08b62b2ab32",
+      "facets": {
+        "outcome": "intraoperative findings",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Surgical treatment",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Exploration revealed a large volume of fresh bloody intraperitoneal fluid, approximately 4000 mL. The spleen was markedly enlarged, congested, and edematous, with extensive adhesions to surrounding tissues.",
+      "quote_offsets": [
+        11803,
+        12009
+      ],
+      "text": "Exploration revealed approximately 4000 mL of fresh bloody intraperitoneal fluid, and the spleen was markedly enlarged, congested, edematous, with extensive adhesions."
+    },
+    {
+      "citation_token": "ccb74d3330f19",
+      "facets": {
+        "outcome": "splenic vessels",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Surgical treatment",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The splenic artery was markedly thickened, with a diameter of approximately 0.7 cm. The splenic vein was also markedly thickened, with a diameter of approximately 1.2 cm. Active bleeding from the spleen was observed.",
+      "quote_offsets": [
+        12145,
+        12361
+      ],
+      "text": "The splenic artery was thickened to approximately 0.7 cm, the splenic vein to approximately 1.2 cm, and active bleeding from the spleen was observed."
+    },
+    {
+      "citation_token": "c4188901bf06a",
+      "facets": {
+        "intervention": "transfusion",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Surgical treatment",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "During the operation, the patient received 3.5 units of packed red blood cells, 400 mL of plasma, and 10 units of cryoprecipitate.",
+      "quote_offsets": [
+        12762,
+        12892
+      ],
+      "text": "During the operation, the patient received 3.5 units of packed red blood cells, 400 mL of plasma, and 10 units of cryoprecipitate."
+    },
+    {
+      "citation_token": "c8ad769d0d604",
+      "facets": {
+        "direction": "increase",
+        "outcome": "coagulation",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Surgical treatment",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Repeat thromboelastography on March 16, 2024 showed R 5.1 min, K 1.3 min, EPL 0.3%, and LY30 0.2% within the reference ranges, with increased angle (74.3°), MA (79.1 mm), and CI (3.8), indicating a postoperative hypercoagulable tendency rather than hypocoagulability.",
+      "quote_offsets": [
+        13307,
+        13574
+      ],
+      "text": "Repeat thromboelastography on March 16, 2024 indicated a postoperative hypercoagulable tendency rather than hypocoagulability."
+    },
+    {
+      "citation_token": "c83cdb536ffe1",
+      "facets": {
+        "outcome": "coagulopathy",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Surgical treatment",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Therefore, an intraoperative coagulation abnormality cannot be directly assessed because no intraoperative coagulation test was obtained; however, the available preoperative and postoperative laboratory data did not demonstrate a bleeding-type coagulopathy.",
+      "quote_offsets": [
+        13575,
+        13832
+      ],
+      "text": "Available preoperative and postoperative laboratory data did not demonstrate a bleeding-type coagulopathy."
+    },
+    {
+      "citation_token": "cf86adc4a48e8",
+      "facets": {
+        "outcome": "spleen gross pathology",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Pathologic examination",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Gross examination of the splenectomy specimen showed one spleen measuring 22.2 cm × 15.8 cm × 6.2 cm. The capsule was smooth in some areas and rough in others. The cut surface was gray-red to gray-yellow. Some areas had a sponge-like appearance with visible hemorrhage and soft texture.",
+      "quote_offsets": [
+        13967,
+        14253
+      ],
+      "text": "Gross examination showed a spleen measuring 22.2 cm × 15.8 cm × 6.2 cm; the cut surface was gray-red to gray-yellow, with some areas having a sponge-like appearance, visible hemorrhage, and soft texture."
+    },
+    {
+      "citation_token": "c1c195cfa8093",
+      "facets": {
+        "outcome": "histopathology",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Pathologic examination",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Microscopically, the splenic architecture was destroyed. The tumor was composed of abnormal vascular channels of variable size that anastomosed with one another. Some vascular channels were narrowed. Papillary projections were seen within the lumina. Focal areas showed solid growth. The tumor cells were round to oval. Some cells were enlarged, with irregular nuclear membranes and coarse chromatin. Extensive necrosis was present.",
+      "quote_offsets": [
+        14255,
+        14687
+      ],
+      "text": "Microscopically, the splenic architecture was destroyed, with abnormal anastomosing vascular channels, intraluminal papillary projections, focal solid growth, atypical cells, and extensive necrosis."
+    },
+    {
+      "citation_token": "cb3e727fd0b2e",
+      "facets": {
+        "outcome": "immunohistochemistry",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Pathologic examination",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Immunohistochemistry showed CD31 (diffuse positive), CD34 (positive), Ki-67 (labeling index approximately 40% positive), p53 (mutant-type expression pattern), INI-1 (diffuse positive), D2-40 (negative), EMA (negative), desmin (negative), SMA (negative), S-100 (focal positive), STAT6 (focal positive), FLI-1 (diffuse positive), ERG (positive), and HHV8 (negative).",
+      "quote_offsets": [
+        14688,
+        15052
+      ],
+      "text": "Immunohistochemistry showed diffuse CD31 positivity, CD34 positivity, Ki-67 labeling index approximately 40%, mutant-type p53 expression, diffuse FLI-1 positivity, ERG positivity, and HHV8 negativity."
+    },
+    {
+      "citation_token": "c0d6977f91b57",
+      "facets": {
+        "outcome": "splenic angiosarcoma diagnosis",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Pathologic examination",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The pathology report concluded that the findings supported a malignant vascular tumor. Considering the morphology of the resection specimen, positivity for vascular endothelial markers, a high proliferative index, mutant-type p53 expression, extensive necrosis, rupture with hemorrhage, and the clinical course, the pathologic diagnosis was splenic angiosarcoma (Figure 2).",
+      "quote_offsets": [
+        15054,
+        15427
+      ],
+      "text": "The pathology report concluded the findings supported a malignant vascular tumor and diagnosed splenic angiosarcoma based on morphology, endothelial marker positivity, high proliferative index, mutant-type p53, necrosis, rupture with hemorrhage, and clinical course."
+    },
+    {
+      "citation_token": "cbdd5eac51652",
+      "facets": {
+        "outcome": "PD-L1 and HER2",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Pathologic examination",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "A supplementary pathology report on September 4, 2024 showed positive PD-L1 immunohistochemistry (SP263, Ventana BenchMark ULTRA), with a combined positive score of approximately 30. HER2 was 0.",
+      "quote_offsets": [
+        15868,
+        16062
+      ],
+      "text": "A supplementary pathology report on September 4, 2024 showed PD-L1 positivity with a combined positive score of approximately 30 and HER2 of 0."
+    },
+    {
+      "citation_token": "c20a0481a15f9",
+      "facets": {
+        "intervention": "PD-1/PD-L1 inhibitor plus anti-angiogenic therapy",
+        "outcome": "treatment rationale",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Pathologic examination",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "PD-L1 positivity provided a biological rationale for later treatment with a PD-1/PD-L1 inhibitor combined with anti-angiogenic therapy. HER2–0 did not support HER2-targeted treatment.",
+      "quote_offsets": [
+        16137,
+        16320
+      ],
+      "text": "PD-L1 positivity provided a biological rationale for later PD-1/PD-L1 inhibitor combined with anti-angiogenic therapy, while HER2–0 did not support HER2-targeted treatment."
+    },
+    {
+      "citation_token": "c2472ded1a127",
+      "facets": {
+        "intervention": "sintilimab",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Pathologic examination",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "After the report became available, immune checkpoint inhibitor therapy was initiated promptly: sintilimab was administered on September 13, 2024, nine days after the report.",
+      "quote_offsets": [
+        17287,
+        17460
+      ],
+      "text": "Sintilimab was administered on September 13, 2024, nine days after the September 4, 2024 supplementary report."
+    },
+    {
+      "citation_token": "c715f01699c46",
+      "facets": {
+        "outcome": "postoperative laboratory findings",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Postoperative course, systemic treatment, and follow-up",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Postoperative blood counts, biochemical tests, and inflammatory markers showed leukocytosis, anemia, hypoproteinemia, and electrolyte disturbance.",
+      "quote_offsets": [
+        17519,
+        17665
+      ],
+      "text": "Postoperative blood counts, biochemical tests, and inflammatory markers showed leukocytosis, anemia, hypoproteinemia, and electrolyte disturbance."
+    },
+    {
+      "citation_token": "cfc133ff21c37",
+      "facets": {
+        "outcome": "pancreatic fistula",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Postoperative course, systemic treatment, and follow-up",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "On March 17, 2024, the amylase level in the drainage fluid was 11.5 U/L, with no evidence of pancreatic fistula.",
+      "quote_offsets": [
+        17666,
+        17778
+      ],
+      "text": "On March 17, 2024, drainage fluid amylase was 11.5 U/L, with no evidence of pancreatic fistula."
+    },
+    {
+      "citation_token": "ca52b36ec9ca7",
+      "facets": {
+        "direction": "mixed",
+        "outcome": "postoperative imaging",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Postoperative course, systemic treatment, and follow-up",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Enhanced CT on March 20, 2024 showed decreased left pleural effusion and a small right pleural effusion. After splenectomy, drainage tubes remained in place, and exudation, fluid collection, soft tissue swelling of the abdominal wall, and a small amount of gas were present in the operative area. Hepatic low-density lesions were more numerous than before, and some had enlarged. Some bowel loops contained fluid and gas with multiple air-fluid levels.",
+      "quote_offsets": [
+        17779,
+        18231
+      ],
+      "text": "Enhanced CT on March 20, 2024 showed decreased left pleural effusion, small right pleural effusion, postoperative drainage tubes, exudation, abdominal wall soft tissue swelling, small gas, more numerous and some enlarged hepatic low-density lesions, and bowel loops with air-fluid levels."
+    },
+    {
+      "citation_token": "c6343e5224d0d",
+      "facets": {
+        "outcome": "discharge",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Postoperative course, systemic treatment, and follow-up",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "After anti-infective therapy, inhibition of pancreatic enzyme secretion, nutritional support, and symptomatic treatment, the patient was discharged in stable condition on March 28, 2024.",
+      "quote_offsets": [
+        18232,
+        18418
+      ],
+      "text": "The patient was discharged in stable condition on March 28, 2024 after anti-infective therapy, pancreatic enzyme inhibition, nutritional support, and symptomatic treatment."
+    },
+    {
+      "citation_token": "cf7abd60ac6b9",
+      "facets": {
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Postoperative course, systemic treatment, and follow-up",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Based on chemotherapy summaries, imaging reports, and discharge records, the postoperative systemic treatment course is summarized in Table 1.",
+      "quote_offsets": [
+        18633,
+        18775
+      ],
+      "text": "Postoperative systemic treatment course is summarized in Table 1."
+    },
+    {
+      "citation_token": "c55a335e57efb",
+      "facets": {
+        "outcome": "clinical clues"
+      },
+      "lineage": null,
+      "locator": "Discussion – Epidemiology and diagnostic challenges",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "PSA is extremely rare. World reviews, pathology series, SEER studies, and recent case reports show that common clinical clues include abdominal pain, splenomegaly, anemia, and splenic rupture. Patients may also present because of tumor metastasis, pancytopenia, or hemorrhagic shock (1–8).",
+      "quote_offsets": [
+        22236,
+        22525
+      ],
+      "text": "PSA is extremely rare; common clinical clues include abdominal pain, splenomegaly, anemia, and splenic rupture, and patients may present with tumor metastasis, pancytopenia, or hemorrhagic shock."
+    },
+    {
+      "citation_token": "cb7e75f684bdb",
+      "facets": {
+        "outcome": "age at onset",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion – Epidemiology and diagnostic challenges",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The present patient was 42 years old at onset. This finding suggests that even in younger patients, a vascular splenic lesion with a tendency toward bleeding or rupture should not be managed simply as a benign lesion.",
+      "quote_offsets": [
+        22526,
+        22743
+      ],
+      "text": "The patient was 42 years old at PSA onset, suggesting that even younger patients with a vascular splenic lesion prone to bleeding or rupture should not be managed simply as having a benign lesion."
+    },
+    {
+      "citation_token": "c5e93de3046fd",
+      "facets": {
+        "outcome": "rare cancer definition"
+      },
+      "lineage": null,
+      "locator": "Discussion – Epidemiology and diagnostic challenges",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "As summarized by Sandler et al., the U.S. National Cancer Institute defines a rare cancer as one with an annual incidence of fewer than 15 cases per 100,000 persons, whereas the widely used European RARECARE definition applies a threshold of fewer than 6 cases per 100,000 persons per year (19, 20).",
+      "quote_offsets": [
+        22803,
+        23102
+      ],
+      "text": "Rare cancer definitions vary: the U.S. National Cancer Institute defines rare cancer as annual incidence fewer than 15 cases per 100,000 persons, while European RARECARE uses fewer than 6 cases per 100,000 persons per year."
+    },
+    {
+      "citation_token": "c60e8bea40f64",
+      "facets": {
+        "outcome": "rare cancer burden"
+      },
+      "lineage": null,
+      "locator": "Discussion – Epidemiology and diagnostic challenges",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Although each individual entity is uncommon, rare cancers collectively represent a substantial disease burden: the RARECARE analysis estimated approximately 541,000 new rare-cancer diagnoses annually in Europe (22% of all cancer diagnoses) and approximately 4.3 million prevalent cases (24% of total cancer prevalence) (20).",
+      "quote_offsets": [
+        23211,
+        23535
+      ],
+      "text": "RARECARE estimated approximately 541,000 new rare-cancer diagnoses annually in Europe (22% of all cancer diagnoses) and approximately 4.3 million prevalent cases (24% of total cancer prevalence)."
+    },
+    {
+      "citation_token": "c9bfa86ef9135",
+      "facets": {
+        "outcome": "PSA incidence"
+      },
+      "lineage": null,
+      "locator": "Discussion – Epidemiology and diagnostic challenges",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "PSA is far below either incidence threshold, with a reported annual incidence of approximately 0.14-0.23 cases per million population (5).",
+      "quote_offsets": [
+        23536,
+        23674
+      ],
+      "text": "PSA has a reported annual incidence of approximately 0.14-0.23 cases per million population."
+    },
+    {
+      "citation_token": "cf82525cb6551",
+      "facets": {
+        "outcome": "evidence base"
+      },
+      "lineage": null,
+      "locator": "Discussion – Epidemiology and diagnostic challenges",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "This extreme rarity contributes to the limited population-level evidence and the absence of disease-specific prospective trials, so current knowledge remains largely dependent on pathology series, retrospective studies, and case reports.",
+      "quote_offsets": [
+        23675,
+        23912
+      ],
+      "text": "PSA extreme rarity contributes to limited population-level evidence and absence of disease-specific prospective trials, so knowledge depends largely on pathology series, retrospective studies, and case reports."
+    },
+    {
+      "citation_token": "c32abacc728d8",
+      "facets": {
+        "outcome": "preoperative diagnosis",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion – Epidemiology and diagnostic challenges",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "This process shows that preoperative diagnosis of PSA often requires repeated correlation among imaging findings, clinical presentation, and pathology.",
+      "quote_offsets": [
+        24405,
+        24556
+      ],
+      "text": "Preoperative diagnosis of PSA often requires repeated correlation among imaging findings, clinical presentation, and pathology."
+    },
+    {
+      "citation_token": "c878a7428a1e7",
+      "facets": {
+        "outcome": "imaging"
+      },
+      "lineage": null,
+      "locator": "Discussion – Imaging differential diagnosis",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Both PSA and LCA can show complex imaging appearances. On CT, LCA may present as multiple low-density nodules in the setting of splenomegaly and may show progressive enhancement (21). On contrast-enhanced CT, PSA may present with splenomegaly, single or multiple nodules, mixed cystic-solid density, hemorrhage, necrosis, and heterogeneous enhancement.",
+      "quote_offsets": [
+        24590,
+        24942
+      ],
+      "text": "Both PSA and LCA can show complex imaging; LCA may present as multiple low-density nodules with splenomegaly and progressive enhancement on CT, while PSA may show splenomegaly, single or multiple nodules, mixed cystic-solid density, hemorrhage, necrosis, and heterogeneous enhancement on contrast-enhanced CT."
+    },
+    {
+      "citation_token": "cadf4f24ee2e6",
+      "facets": {
+        "outcome": "imaging diagnosis"
+      },
+      "lineage": null,
+      "locator": "Discussion – Imaging differential diagnosis",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "After summarizing the imaging findings of PSA, Thompson et al. suggested that PSA should be considered on imaging when a splenic mass is accompanied by evidence of metastasis (22).",
+      "quote_offsets": [
+        25003,
+        25183
+      ],
+      "text": "Thompson et al. suggested PSA should be considered on imaging when a splenic mass is accompanied by evidence of metastasis."
+    },
+    {
+      "citation_token": "c56317aaf0e57",
+      "facets": {
+        "outcome": "differential diagnosis"
+      },
+      "lineage": null,
+      "locator": "Discussion – Imaging differential diagnosis",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Therefore, when a splenic lesion is large, multifocal, hypervascular, and internally heterogeneous, benign hemangioma, LCA, lymphoma, metastasis, and PSA should all be included in the differential diagnosis.",
+      "quote_offsets": [
+        25184,
+        25391
+      ],
+      "text": "When a splenic lesion is large, multifocal, hypervascular, and internally heterogeneous, benign hemangioma, LCA, lymphoma, metastasis, and PSA should all be in the differential diagnosis."
+    },
+    {
+      "citation_token": "c96df769d3ba6",
+      "facets": {
+        "direction": "mixed",
+        "outcome": "hepatic lesions"
+      },
+      "lineage": null,
+      "locator": "Discussion – Imaging differential diagnosis",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "However, later records showed increases in the number and size of these lesions, and also documented shrinkage or partial shrinkage after systemic treatment. This clinical course supports the possibility of metastatic lesions.",
+      "quote_offsets": [
+        25499,
+        25725
+      ],
+      "text": "Later number and size increases of hepatic lesions and shrinkage after systemic treatment support the possibility of metastatic lesions."
+    },
+    {
+      "citation_token": "c2fecffe98809",
+      "facets": {
+        "outcome": "PET/CT diagnosis"
+      },
+      "lineage": null,
+      "locator": "Discussion – Imaging differential diagnosis",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "PSA may show high metabolic activity on FDG PET/CT and may be confused with lymphoma. Previous cases also indicate that the final diagnosis still requires pathologic support (23).",
+      "quote_offsets": [
+        25882,
+        26061
+      ],
+      "text": "PSA may show high metabolic activity on FDG PET/CT and may be confused with lymphoma; final diagnosis still requires pathologic support."
+    },
+    {
+      "citation_token": "ccb4ba7798712",
+      "facets": {
+        "outcome": "pathology"
+      },
+      "lineage": null,
+      "locator": "Discussion – Pathologic diagnosis",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The tumor destroyed the splenic parenchyma and formed abnormal vascular channels of variable size that anastomosed with one another. It also showed intraluminal papillary projections, focal solid growth, cellular atypia, increased mitotic activity, and extensive necrosis. These changes support splenic angiosarcoma (2, 24).",
+      "quote_offsets": [
+        26149,
+        26473
+      ],
+      "text": "The tumor destroyed splenic parenchyma and formed abnormal anastomosing vascular channels, intraluminal papillary projections, focal solid growth, cellular atypia, increased mitotic activity, and extensive necrosis, supporting splenic angiosarcoma."
+    },
+    {
+      "citation_token": "c4828a3642fe6",
+      "facets": {
+        "outcome": "immunohistochemistry"
+      },
+      "lineage": null,
+      "locator": "Discussion – Pathologic diagnosis",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Positivity for CD31, FLI-1, and ERG supports endothelial differentiation. ERG is one of the more sensitive vascular endothelial markers (25).",
+      "quote_offsets": [
+        26474,
+        26615
+      ],
+      "text": "Positivity for CD31, FLI-1, and ERG supports endothelial differentiation; ERG is one of the more sensitive vascular endothelial markers."
+    },
+    {
+      "citation_token": "cc50c2f43ebd3",
+      "facets": {
+        "outcome": "immunohistochemistry"
+      },
+      "lineage": null,
+      "locator": "Discussion – Pathologic diagnosis",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "HHV8 negativity does not support Kaposi sarcoma. D2–40 negativity does not support obvious lymphatic endothelial differentiation. Negativity for EMA, desmin, and SMA helps exclude epithelial, myogenic, and some spindle cell tumors.",
+      "quote_offsets": [
+        26616,
+        26847
+      ],
+      "text": "HHV8 negativity does not support Kaposi sarcoma; D2–40 negativity does not support obvious lymphatic endothelial differentiation; EMA, desmin, and SMA negativity helps exclude epithelial, myogenic, and some spindle cell tumors."
+    },
+    {
+      "citation_token": "c8f46a1f34687",
+      "facets": {
+        "outcome": "differential diagnosis"
+      },
+      "lineage": null,
+      "locator": "Discussion – Pathologic diagnosis",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Because some morphologic features overlapped with littoral cell-related tumors, littoral cell angioma and littoral cell angiosarcoma were retained in the differential diagnosis.",
+      "quote_offsets": [
+        27780,
+        27957
+      ],
+      "text": "Because some morphologic features overlapped with littoral cell-related tumors, littoral cell angioma and littoral cell angiosarcoma were retained in the differential diagnosis."
+    },
+    {
+      "citation_token": "c5e08b22daf14",
+      "facets": {
+        "outcome": "littoral cell tumor behavior"
+      },
+      "lineage": null,
+      "locator": "Discussion – Pathologic diagnosis",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The majority of reported littoral cell tumors are conventional littoral cell angiomas (LCAs), which are generally benign; in contrast, littoral cell hemangioendothelioma has been described as a rare low-grade or potentially malignant lesion, and littoral cell angiosarcoma (LCAS) is rare and overtly malignant (12–18, 24, 26, 27).",
+      "quote_offsets": [
+        28189,
+        28519
+      ],
+      "text": "Most reported littoral cell tumors are conventional benign LCA; littoral cell hemangioendothelioma is a rare low-grade or potentially malignant lesion, and LCAS is rare and overtly malignant."
+    },
+    {
+      "citation_token": "c2f732128f251",
+      "facets": {
+        "outcome": "littoral cell tumors",
+        "sample_size": "180 reported littoral cell tumors",
+        "study_type": "review"
+      },
+      "lineage": null,
+      "locator": "Discussion – Pathologic diagnosis",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "A review of 180 reported littoral cell tumors by Sarandria et al. similarly identified LCA as the more common, typically benign entity, with littoral cell hemangioendothelioma and LCAS representing less common lesions with malignant potential (27).",
+      "quote_offsets": [
+        28695,
+        28943
+      ],
+      "text": "A review of 180 reported littoral cell tumors by Sarandria et al. identified LCA as the more common, typically benign entity, with littoral cell hemangioendothelioma and LCAS less common and with malignant potential."
+    },
+    {
+      "citation_token": "cd6fe74bb6b6c",
+      "facets": {
+        "outcome": "LCA versus malignant vascular neoplasm"
+      },
+      "lineage": null,
+      "locator": "Discussion – Pathologic diagnosis",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Conventional LCA typically shows relatively bland sinus-like vascular channels and dual endothelial-histiocytic differentiation, whereas marked nuclear atypia, solid growth, high proliferative activity, extensive necrosis, and destructive behavior favor a malignant vascular neoplasm (9–18, 24, 27).",
+      "quote_offsets": [
+        29278,
+        29577
+      ],
+      "text": "Conventional LCA typically shows relatively bland sinus-like vascular channels and dual endothelial-histiocytic differentiation, whereas marked nuclear atypia, solid growth, high proliferative activity, extensive necrosis, and destructive behavior favor a malignant vascular neoplasm."
+    },
+    {
+      "citation_token": "c79051d67b295",
+      "facets": {
+        "outcome": "metastasis interpretation"
+      },
+      "lineage": null,
+      "locator": "Discussion – Pathologic diagnosis",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Accordingly, distant metastases make conventional benign LCA substantially less likely and should heighten concern for angiosarcoma or another malignant littoral-cell tumor; however, metastasis alone does not establish a specific subtype because littoral cell hemangioendothelioma can also metastasize (13–15).",
+      "quote_offsets": [
+        29578,
+        29888
+      ],
+      "text": "Distant metastases make conventional benign LCA substantially less likely and should heighten concern for angiosarcoma or another malignant littoral-cell tumor, but metastasis alone does not establish a specific subtype because littoral cell hemangioendothelioma can also metastasize."
+    },
+    {
+      "citation_token": "c48efe010a934",
+      "facets": {
+        "outcome": "LCA exclusion",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion – Pathologic diagnosis",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "In the present case, marked cytologic atypia, a Ki-67 labeling index of approximately 40%, mutant-type p53 expression, extensive necrosis, rupture with hemorrhage, and suspected hepatic and osseous involvement were inconsistent with conventional benign LCA.",
+      "quote_offsets": [
+        29889,
+        30146
+      ],
+      "text": "In this case, marked cytologic atypia, Ki-67 labeling index around 40%, mutant-type p53 expression, extensive necrosis, rupture with hemorrhage, and suspected hepatic and osseous involvement were inconsistent with conventional benign LCA."
+    },
+    {
+      "citation_token": "c67d5612dbbee",
+      "facets": {
+        "outcome": "PD-L1 relevance"
+      },
+      "lineage": null,
+      "locator": "Discussion – Pathologic diagnosis",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Supplementary pathology showed a PD-L1 combined positive score of approximately 30. This result should not be used to establish the diagnosis of PSA. Its relevance is mainly therapeutic. Previous studies suggest that PD-L1 may be expressed in some angiosarcomas (28).",
+      "quote_offsets": [
+        30522,
+        30789
+      ],
+      "text": "Supplementary pathology showed PD-L1 combined positive score approximately 30; this should not establish PSA diagnosis, and its relevance is mainly therapeutic, although prior studies suggest PD-L1 may be expressed in some angiosarcomas."
+    },
+    {
+      "citation_token": "c45e790f6faba",
+      "facets": {
+        "outcome": "systemic treatment evidence"
+      },
+      "lineage": null,
+      "locator": "Discussion – Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "There are no disease-specific prospective clinical trials for PSA. Systemic treatment for advanced cases is usually guided by experience with angiosarcoma in general and with soft tissue sarcoma.",
+      "quote_offsets": [
+        31024,
+        31219
+      ],
+      "text": "There are no disease-specific prospective clinical trials for PSA; systemic treatment for advanced cases is usually guided by experience with angiosarcoma and soft tissue sarcoma."
+    },
+    {
+      "citation_token": "c2b32ee6244e1",
+      "facets": {
+        "outcome": "guideline"
+      },
+      "lineage": null,
+      "locator": "Discussion – Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The ESMO guideline for soft tissue and visceral sarcomas provides an overall framework for systemic treatment of advanced soft tissue sarcoma, but it does not establish a separate standard regimen for PSA (29).",
+      "quote_offsets": [
+        31220,
+        31430
+      ],
+      "text": "The ESMO guideline provides an overall framework for systemic treatment of advanced soft tissue sarcoma but does not establish a separate standard regimen for PSA."
+    },
+    {
+      "citation_token": "ce171f9bd4fc7",
+      "facets": {
+        "intervention": "weekly paclitaxel",
+        "outcome": "angiosarcoma"
+      },
+      "lineage": null,
+      "locator": "Discussion – Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Weekly paclitaxel has shown activity in unresectable or metastatic angiosarcoma (31).",
+      "quote_offsets": [
+        31656,
+        31741
+      ],
+      "text": "Weekly paclitaxel has shown activity in unresectable or metastatic angiosarcoma."
+    },
+    {
+      "citation_token": "c6205f558145a",
+      "facets": {
+        "intervention": "anthracycline and paclitaxel regimens",
+        "outcome": "metastatic angiosarcoma"
+      },
+      "lineage": null,
+      "locator": "Discussion – Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Anthracycline-based regimens and paclitaxel regimens have both been used for metastatic angiosarcoma (32).",
+      "quote_offsets": [
+        31742,
+        31848
+      ],
+      "text": "Anthracycline-based and paclitaxel regimens have both been used for metastatic angiosarcoma."
+    },
+    {
+      "citation_token": "c067eca4ae65a",
+      "facets": {
+        "intervention": "gemcitabine",
+        "outcome": "advanced angiosarcoma",
+        "study_type": "observational"
+      },
+      "lineage": null,
+      "locator": "Discussion – Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Retrospective evidence also supports the use of gemcitabine in advanced angiosarcoma (33, 34).",
+      "quote_offsets": [
+        31849,
+        31943
+      ],
+      "text": "Retrospective evidence supports the use of gemcitabine in advanced angiosarcoma."
+    },
+    {
+      "citation_token": "c8e220f75ab1f",
+      "facets": {
+        "direction": "increase",
+        "intervention": "EIM regimen",
+        "outcome": "hepatic lesions",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion – Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "After two cycles, the hemangioma-like hepatic lesions had enlarged. Metastasis could not be excluded, and the lesions were subsequently assessed as metastatic. The treatment response was assessed as PD.",
+      "quote_offsets": [
+        32130,
+        32332
+      ],
+      "text": "After two cycles of first-line EIM chemotherapy, hemangioma-like hepatic lesions had enlarged and response was assessed as PD."
+    },
+    {
+      "citation_token": "cd3b2a0223974",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "gemcitabine plus albumin-bound paclitaxel plus anlotinib",
+        "outcome": "intrahepatic lesions",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion – Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The patient then received second-line treatment with gemcitabine plus albumin-bound paclitaxel combined with anlotinib; this combination was recorded as the GT regimen in the medical record. After two cycles of this regimen, the intrahepatic lesions, which were being assessed as metastatic, were broadly similar to previous images, and the response was assessed as SD.",
+      "quote_offsets": [
+        32334,
+        32703
+      ],
+      "text": "Second-line gemcitabine plus albumin-bound paclitaxel combined with anlotinib was recorded as the GT regimen; after two cycles intrahepatic lesions were broadly similar and response was assessed as SD."
+    },
+    {
+      "citation_token": "c5ea28e1b18ff",
+      "facets": {
+        "intervention": "anlotinib",
+        "outcome": "bone and soft tissue sarcoma"
+      },
+      "lineage": null,
+      "locator": "Discussion – Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Anlotinib is a multi-target tyrosine kinase inhibitor. Its targets include VEGFR, PDGFR, FGFR, and c-Kit. It has an evidence base in bone and soft tissue sarcoma (35).",
+      "quote_offsets": [
+        32759,
+        32926
+      ],
+      "text": "Anlotinib is a multi-target tyrosine kinase inhibitor targeting VEGFR, PDGFR, FGFR, and c-Kit and has an evidence base in bone and soft tissue sarcoma."
+    },
+    {
+      "citation_token": "cd61afb8c1405",
+      "facets": {
+        "intervention": "anlotinib",
+        "outcome": "advanced soft tissue sarcoma"
+      },
+      "lineage": null,
+      "locator": "Discussion – Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The ALTER-S006 study evaluated anlotinib as maintenance treatment after first-line chemotherapy for advanced soft tissue sarcoma (36).",
+      "quote_offsets": [
+        32927,
+        33061
+      ],
+      "text": "The ALTER-S006 study evaluated anlotinib as maintenance treatment after first-line chemotherapy for advanced soft tissue sarcoma."
+    },
+    {
+      "citation_token": "cbdd4ad2832bb",
+      "facets": {
+        "intervention": "anlotinib",
+        "outcome": "disease control rate",
+        "study_type": "meta_analysis"
+      },
+      "lineage": null,
+      "locator": "Discussion – Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "A 2025 systematic review and meta-analysis suggested that anlotinib has a certain disease control rate in advanced bone and soft tissue sarcomas, although the evidence remains limited by study heterogeneity and the relatively high proportion of non-randomized studies (38).",
+      "quote_offsets": [
+        33202,
+        33475
+      ],
+      "text": "A 2025 systematic review and meta-analysis suggested anlotinib has a certain disease control rate in advanced bone and soft tissue sarcomas, with evidence limited by heterogeneity and a high proportion of non-randomized studies."
+    },
+    {
+      "citation_token": "cbb77ae184a5c",
+      "facets": {
+        "intervention": "immune checkpoint inhibitors",
+        "outcome": "angiosarcoma",
+        "study_type": "observational"
+      },
+      "lineage": null,
+      "locator": "Discussion – Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "A retrospective study by Ravi et al. suggested that some patients with angiosarcoma may benefit from immune checkpoint inhibitors (39).",
+      "quote_offsets": [
+        33679,
+        33814
+      ],
+      "text": "A retrospective study by Ravi et al. suggested some angiosarcoma patients may benefit from immune checkpoint inhibitors."
+    },
+    {
+      "citation_token": "cd853865e11aa",
+      "facets": {
+        "intervention": "nivolumab plus ipilimumab",
+        "outcome": "unresectable or metastatic angiosarcoma"
+      },
+      "lineage": null,
+      "locator": "Discussion – Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "In the SWOG S1609 DART study, nivolumab plus ipilimumab showed activity in the cohort of patients with unresectable or metastatic angiosarcoma (40).",
+      "quote_offsets": [
+        33815,
+        33963
+      ],
+      "text": "In SWOG S1609 DART, nivolumab plus ipilimumab showed activity in unresectable or metastatic angiosarcoma."
+    },
+    {
+      "citation_token": "c068a781fd1fd",
+      "facets": {
+        "intervention": "anti-PD-1 plus anti-VEGF",
+        "outcome": "complete remission",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion – Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Xu et al. reported a patient with metastatic PSA and high PD-L1 expression who achieved complete remission after anti-PD-1 therapy combined with anti-VEGF therapy (41).",
+      "quote_offsets": [
+        33964,
+        34132
+      ],
+      "text": "Xu et al. reported a patient with metastatic PSA and high PD-L1 expression who achieved complete remission after anti-PD-1 therapy combined with anti-VEGF therapy."
+    },
+    {
+      "citation_token": "c647cbab9f0fa",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "anlotinib plus sintilimab",
+        "outcome": "hepatic lesions",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion – Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "In the present case, the PD-L1 combined positive score was approximately 30, and the patient subsequently received anlotinib plus sintilimab. Imaging on October 25, 2024 showed partial shrinkage of hepatic lesions, indicating short-term imaging control with this regimen.",
+      "quote_offsets": [
+        34133,
+        34404
+      ],
+      "text": "In this case, PD-L1 CPS was approximately 30, and the patient received anlotinib plus sintilimab; October 25, 2024 imaging showed partial shrinkage of hepatic lesions."
+    },
+    {
+      "citation_token": "ce7d49a60887e",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "anlotinib plus sintilimab",
+        "outcome": "treatment response",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion – Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Treatment response was assessed as SD at follow-up points in January, May, and August 2025.",
+      "quote_offsets": [
+        34405,
+        34496
+      ],
+      "text": "Treatment response was assessed as SD at follow-up points in January, May, and August 2025."
+    },
+    {
+      "citation_token": "c1d454adc23c7",
+      "facets": {
+        "intervention": "denosumab",
+        "outcome": "skeletal-related events",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion – Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Based on these imaging findings of bone lesions, denosumab 120 mg was started by subcutaneous injection on May 8, 2024 and was subsequently administered approximately every 28 days or monthly. Denosumab was used to prevent skeletal-related events related to bone metastasis.",
+      "quote_offsets": [
+        35288,
+        35562
+      ],
+      "text": "Denosumab 120 mg was started subcutaneously on May 8, 2024 and administered approximately every 28 days or monthly to prevent skeletal-related events related to bone metastasis."
+    },
+    {
+      "citation_token": "c98b5cbf41ea5",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "denosumab",
+        "outcome": "bone lesions",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion – Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The follow-up imaging description that “some thoracic vertebrae, parts of the bilateral ribs, and the thoracolumbar vertebrae showed uneven bone density, broadly similar to the previous scan on May 15, 2025” can be used to state that no definite imaging progression of bone lesions was recorded during denosumab treatment. Follow-up CT suggested overall stability of the bone lesions, and no definite new skeletal-related events were recorded. However, the single-agent effect of denosumab cannot be independently evaluated.",
+      "quote_offsets": [
+        35563,
+        36087
+      ],
+      "text": "Follow-up imaging showed no definite imaging progression of bone lesions during denosumab treatment and no definite new skeletal-related events, but the single-agent effect of denosumab cannot be independently evaluated."
+    },
+    {
+      "citation_token": "c8891085f87c5",
+      "facets": {
+        "intervention": "denosumab",
+        "outcome": "skeletal-related events"
+      },
+      "lineage": null,
+      "locator": "Discussion – Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Evidence for denosumab in solid tumor bone metastasis mainly concerns prevention or delay of skeletal-related events, rather than radiologic tumor shrinkage as a primary efficacy endpoint (42, 43).",
+      "quote_offsets": [
+        36088,
+        36285
+      ],
+      "text": "Evidence for denosumab in solid tumor bone metastasis mainly concerns prevention or delay of skeletal-related events rather than radiologic tumor shrinkage as a primary efficacy endpoint."
+    },
+    {
+      "citation_token": "c2c1582d1a134",
+      "facets": {
+        "intervention": "denosumab",
+        "outcome": "osseous metastases",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion – Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Importantly, the timeline shows that imaging evidence suspicious for osseous metastases was already present in February 2024, before splenectomy on March 12, 2024, whereas bone-directed treatment with denosumab was initiated postoperatively on May 8, 2024.",
+      "quote_offsets": [
+        36296,
+        36552
+      ],
+      "text": "The timeline shows imaging evidence suspicious for osseous metastases was present in February 2024 before splenectomy on March 12, 2024, while denosumab was initiated postoperatively on May 8, 2024."
+    },
+    {
+      "citation_token": "cb399161808cf",
+      "facets": {
+        "outcome": "prognosis"
+      },
+      "lineage": null,
+      "locator": "Discussion – Prognosis and follow-up",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The overall prognosis of PSA is poor. Previous pathology series, world reviews, SEER studies, and recent case reports indicate that the disease is often diagnosed at an advanced or metastatic stage. Splenic rupture, distant metastasis, large tumor size, and delayed diagnosis may be associated with poor outcomes (1–8).",
+      "quote_offsets": [
+        38462,
+        38781
+      ],
+      "text": "PSA prognosis is poor; disease is often diagnosed at advanced or metastatic stage, and splenic rupture, distant metastasis, large tumor size, and delayed diagnosis may be associated with poor outcomes."
+    },
+    {
+      "citation_token": "cd897aa78d09c",
+      "facets": {
+        "outcome": "tumor biology",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion – Prognosis and follow-up",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "In this case, splenic rupture with hemorrhage was already present at onset. Preoperative imaging suggested bone lesions. After surgery, the patient was clinically managed as having stage IV disease with hepatic and bone involvement. These data suggest highly aggressive tumor biology in this case.",
+      "quote_offsets": [
+        38782,
+        39079
+      ],
+      "text": "In this case, splenic rupture with hemorrhage was present at onset, preoperative imaging suggested bone lesions, and the patient was clinically managed as stage IV disease with hepatic and bone involvement, suggesting aggressive tumor biology."
+    },
+    {
+      "citation_token": "c81dcdee5750f",
+      "facets": {
+        "direction": "decrease",
+        "outcome": "hepatic lesions",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion – Prognosis and follow-up",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "After multiple lines of systemic therapy, the patient achieved short-term imaging control. Follow-up on October 25, 2024 showed shrinkage of some hepatic lesions.",
+      "quote_offsets": [
+        39081,
+        39243
+      ],
+      "text": "After multiple lines of systemic therapy, the patient achieved short-term imaging control; October 25, 2024 follow-up showed shrinkage of some hepatic lesions."
+    },
+    {
+      "citation_token": "c016a8543e9bb",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "EIM; gemcitabine plus albumin-bound paclitaxel plus anlotinib; anlotinib plus sintilimab",
+        "outcome": "response",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion – Prognosis and follow-up",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The response after first-line EIM therapy was assessed as PD, whereas the response during second-line gemcitabine plus albumin-bound paclitaxel combined with anlotinib and later anlotinib plus sintilimab was recorded several times as SD.",
+      "quote_offsets": [
+        39244,
+        39481
+      ],
+      "text": "Response after first-line EIM therapy was PD, whereas response during second-line gemcitabine plus albumin-bound paclitaxel combined with anlotinib and later anlotinib plus sintilimab was recorded several times as SD."
+    },
+    {
+      "citation_token": "cb1c7c92d0736",
+      "facets": {
+        "direction": "decrease",
+        "outcome": "lesions",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion – Prognosis and follow-up",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Formal imaging reports on January 2, 2025, May 15, 2025, and August 8, 2025 also included descriptions of partial lesion shrinkage.",
+      "quote_offsets": [
+        39482,
+        39613
+      ],
+      "text": "Formal imaging reports on January 2, 2025, May 15, 2025, and August 8, 2025 included descriptions of partial lesion shrinkage."
+    },
+    {
+      "citation_token": "cc008f3e4121a",
+      "facets": {
+        "intervention": "anlotinib plus sintilimab",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion – Prognosis and follow-up",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The last hospitalization record, dated October 10, 2025, showed that the patient was still receiving anlotinib plus sintilimab. His general condition at discharge was acceptable.",
+      "quote_offsets": [
+        39614,
+        39792
+      ],
+      "text": "The last hospitalization record dated October 10, 2025 showed the patient was still receiving anlotinib plus sintilimab with acceptable general condition at discharge."
+    },
+    {
+      "citation_token": "c1a79f17aaef1",
+      "facets": {
+        "outcome": "follow-up evaluation"
+      },
+      "lineage": null,
+      "locator": "Discussion – Prognosis and follow-up",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Future follow-up should record skeletal-related events, pain, analgesic use, serum calcium, renal function, and dental or jaw-related adverse events to allow a more standardized evaluation of the benefit and safety of bone-protective treatment.",
+      "quote_offsets": [
+        39793,
+        40037
+      ],
+      "text": "Future follow-up should record skeletal-related events, pain, analgesic use, serum calcium, renal function, and dental or jaw-related adverse events to allow standardized evaluation of bone-protective treatment benefit and safety."
+    },
+    {
+      "citation_token": "cfce85d256b8d",
+      "facets": {
+        "outcome": "splenic angiosarcoma diagnosis",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Conclusion",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "This case was classified as splenic angiosarcoma based on the resection specimen. Preoperative imaging suggested a vascular lesion at first and later possible lymphoma. Ultimately, pathology of the splenectomy specimen supported the diagnosis of PSA.",
+      "quote_offsets": [
+        40051,
+        40301
+      ],
+      "text": "The case was classified as splenic angiosarcoma based on the resection specimen; preoperative imaging initially suggested a vascular lesion and later possible lymphoma, but splenectomy pathology supported PSA."
+    },
+    {
+      "citation_token": "c9ad15d8a4fa8",
+      "facets": {
+        "outcome": "PSA diagnosis",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Conclusion",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "This case suggests that PSA should be considered early in complex vascular splenic lesions accompanied by splenomegaly, recurrent abdominal pain, anemia, and a tendency toward bleeding or rupture.",
+      "quote_offsets": [
+        40303,
+        40499
+      ],
+      "text": "PSA should be considered early in complex vascular splenic lesions accompanied by splenomegaly, recurrent abdominal pain, anemia, and bleeding or rupture tendency."
+    },
+    {
+      "citation_token": "cd2162f822996",
+      "facets": {
+        "intervention": "splenectomy",
+        "outcome": "diagnosis and treatment",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Conclusion",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "In patients with an unclear diagnosis, complex lesions, or bleeding risk, splenectomy often has both therapeutic and diagnostic value.",
+      "quote_offsets": [
+        40500,
+        40634
+      ],
+      "text": "In patients with unclear diagnosis, complex lesions, or bleeding risk, splenectomy often has both therapeutic and diagnostic value."
+    },
+    {
+      "citation_token": "c6cb1909e4017",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "anlotinib plus sintilimab",
+        "outcome": "disease response",
+        "sample_size": "1 patient",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Conclusion",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Advanced PSA still lacks a standard systemic treatment. In this case, short-term imaging control and partial shrinkage of hepatic lesions occurred during anlotinib plus sintilimab treatment. According to the medical record, the response at several later treatment points was assessed as SD.",
+      "quote_offsets": [
+        40635,
+        40925
+      ],
+      "text": "Advanced PSA lacks a standard systemic treatment; in this case short-term imaging control and partial shrinkage of hepatic lesions occurred during anlotinib plus sintilimab, and later responses were assessed as SD."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5454d9db213d",
+    "run_id": "live2-pmc13724396"
+  },
+  "mentions": [],
+  "run_id": "live2-pmc13724396",
+  "session_id": "live2",
+  "topic_id": null,
+  "version": 1
+}

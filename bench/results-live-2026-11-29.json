@@ -1,0 +1,324 @@
+{
+  "date": "2026-11-29",
+  "model": "deepseek/deepseek-v4.1-flash-1017 (polza)",
+  "golden": "bench/golden/real/facets.json",
+  "protocol": "one fresh live run per config over the 8 real papers, quote matching 'contains', arena --no-extra; extras counted as produced-minus-matched claims",
+  "configs": [
+    {
+      "config": "atomic",
+      "run_dir": "bench/golden/real/runs/deepseek-2026-11-29-atomic",
+      "prompt_version": "5454d9db213d",
+      "prompt": "unbounded 'Extract atomic claims' prompt",
+      "claims": {
+        "expected": 35,
+        "extra": 389,
+        "matched": 29,
+        "missed": 6
+      },
+      "micro_f1": 0.3436,
+      "facets": {
+        "direction": 0.76,
+        "intervention": 0.1579,
+        "outcome": 0.0635,
+        "sample_size": 0.5143,
+        "study_type": 0.6182,
+        "system": 0.0
+      },
+      "token_f1": {
+        "direction": 0.0,
+        "intervention": 0.4007,
+        "outcome": 0.4886,
+        "sample_size": 0.2878,
+        "study_type": 0.0,
+        "system": 0.2764
+      },
+      "per_case": {
+        "pmc11547919": {
+          "matched": 1,
+          "expected": 4,
+          "extra": 51,
+          "missed": 3
+        },
+        "pmc13656753": {
+          "matched": 5,
+          "expected": 5,
+          "extra": 31,
+          "missed": 0
+        },
+        "pmc13661952": {
+          "matched": 3,
+          "expected": 4,
+          "extra": 14,
+          "missed": 1
+        },
+        "pmc13716009": {
+          "matched": 4,
+          "expected": 4,
+          "extra": 43,
+          "missed": 0
+        },
+        "pmc13724396": {
+          "matched": 3,
+          "expected": 4,
+          "extra": 106,
+          "missed": 1
+        },
+        "pmc13773271": {
+          "matched": 4,
+          "expected": 5,
+          "extra": 25,
+          "missed": 1
+        },
+        "pmc13774026": {
+          "matched": 5,
+          "expected": 5,
+          "extra": 47,
+          "missed": 0
+        },
+        "pmc13791180": {
+          "matched": 4,
+          "expected": 4,
+          "extra": 72,
+          "missed": 0
+        }
+      }
+    },
+    {
+      "config": "findings",
+      "run_dir": "bench/golden/real/runs/deepseek-2026-11-29-findings",
+      "prompt_version": "5dba59c5a256",
+      "prompt": "bounded to 8, findings grain, facet wording from the text",
+      "claims": {
+        "expected": 35,
+        "extra": 45,
+        "matched": 16,
+        "missed": 19
+      },
+      "micro_f1": 0.2481,
+      "facets": {
+        "direction": 0.5854,
+        "intervention": 0.1579,
+        "outcome": 0.0392,
+        "sample_size": 0.0769,
+        "study_type": 0.5098,
+        "system": 0.0784
+      },
+      "token_f1": {
+        "direction": 0.0,
+        "intervention": 0.2544,
+        "outcome": 0.4198,
+        "sample_size": 0.5,
+        "study_type": 0.0,
+        "system": 0.193
+      },
+      "per_case": {
+        "pmc11547919": {
+          "matched": 3,
+          "expected": 4,
+          "extra": 5,
+          "missed": 1
+        },
+        "pmc13656753": {
+          "matched": 1,
+          "expected": 5,
+          "extra": 6,
+          "missed": 4
+        },
+        "pmc13661952": {
+          "matched": 2,
+          "expected": 4,
+          "extra": 6,
+          "missed": 2
+        },
+        "pmc13716009": {
+          "matched": 3,
+          "expected": 4,
+          "extra": 4,
+          "missed": 1
+        },
+        "pmc13724396": {
+          "matched": 1,
+          "expected": 4,
+          "extra": 6,
+          "missed": 3
+        },
+        "pmc13773271": {
+          "matched": 0,
+          "expected": 5,
+          "extra": 8,
+          "missed": 5
+        },
+        "pmc13774026": {
+          "matched": 3,
+          "expected": 5,
+          "extra": 5,
+          "missed": 2
+        },
+        "pmc13791180": {
+          "matched": 3,
+          "expected": 4,
+          "extra": 5,
+          "missed": 1
+        }
+      }
+    },
+    {
+      "config": "outcome",
+      "run_dir": "bench/golden/real/runs/deepseek-2026-11-29-outcome",
+      "prompt_version": "fb70794d96a2",
+      "prompt": "bounded to 8, one claim per reported outcome, summary sentences rejected",
+      "claims": {
+        "expected": 35,
+        "extra": 39,
+        "matched": 24,
+        "missed": 11
+      },
+      "micro_f1": 0.3411,
+      "facets": {
+        "direction": 0.84,
+        "intervention": 0.2667,
+        "outcome": 0.0678,
+        "sample_size": 0.2286,
+        "study_type": 0.6182,
+        "system": 0.0364
+      },
+      "token_f1": {
+        "direction": 0.0,
+        "intervention": 0.3778,
+        "outcome": 0.4958,
+        "sample_size": 0.1286,
+        "study_type": 0.0,
+        "system": 0.2133
+      },
+      "per_case": {
+        "pmc11547919": {
+          "matched": 3,
+          "expected": 4,
+          "extra": 4,
+          "missed": 1
+        },
+        "pmc13656753": {
+          "matched": 5,
+          "expected": 5,
+          "extra": 3,
+          "missed": 0
+        },
+        "pmc13661952": {
+          "matched": 1,
+          "expected": 4,
+          "extra": 7,
+          "missed": 3
+        },
+        "pmc13716009": {
+          "matched": 3,
+          "expected": 4,
+          "extra": 5,
+          "missed": 1
+        },
+        "pmc13724396": {
+          "matched": 4,
+          "expected": 4,
+          "extra": 4,
+          "missed": 0
+        },
+        "pmc13773271": {
+          "matched": 4,
+          "expected": 5,
+          "extra": 4,
+          "missed": 1
+        },
+        "pmc13774026": {
+          "matched": 4,
+          "expected": 5,
+          "extra": 4,
+          "missed": 1
+        },
+        "pmc13791180": {
+          "matched": 0,
+          "expected": 4,
+          "extra": 8,
+          "missed": 4
+        }
+      }
+    },
+    {
+      "config": "budget",
+      "run_dir": "bench/golden/real/runs/deepseek-2026-11-29-budget",
+      "prompt_version": "0b776ec87dee",
+      "prompt": "bounded to 8, one claim per outcome, authors' summary sentence allowed, study_type defined",
+      "claims": {
+        "expected": 35,
+        "extra": 37,
+        "matched": 25,
+        "missed": 10
+      },
+      "micro_f1": 0.3636,
+      "facets": {
+        "direction": 0.7755,
+        "intervention": 0.0851,
+        "outcome": 0.0667,
+        "sample_size": 0.4242,
+        "study_type": 0.75,
+        "system": 0.1154
+      },
+      "token_f1": {
+        "direction": 0.0,
+        "intervention": 0.3807,
+        "outcome": 0.462,
+        "sample_size": 0.45,
+        "study_type": 0.0,
+        "system": 0.3082
+      },
+      "per_case": {
+        "pmc11547919": {
+          "matched": 2,
+          "expected": 4,
+          "extra": 6,
+          "missed": 2
+        },
+        "pmc13656753": {
+          "matched": 5,
+          "expected": 5,
+          "extra": 2,
+          "missed": 0
+        },
+        "pmc13661952": {
+          "matched": 3,
+          "expected": 4,
+          "extra": 5,
+          "missed": 1
+        },
+        "pmc13716009": {
+          "matched": 4,
+          "expected": 4,
+          "extra": 4,
+          "missed": 0
+        },
+        "pmc13724396": {
+          "matched": 4,
+          "expected": 4,
+          "extra": 4,
+          "missed": 0
+        },
+        "pmc13773271": {
+          "matched": 3,
+          "expected": 5,
+          "extra": 5,
+          "missed": 2
+        },
+        "pmc13774026": {
+          "matched": 4,
+          "expected": 5,
+          "extra": 4,
+          "missed": 1
+        },
+        "pmc13791180": {
+          "matched": 0,
+          "expected": 4,
+          "extra": 7,
+          "missed": 4
+        }
+      }
+    }
+  ]
+}

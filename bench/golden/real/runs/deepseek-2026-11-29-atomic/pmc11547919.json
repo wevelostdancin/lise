@@ -1,0 +1,911 @@
+{
+  "claims": [
+    {
+      "citation_token": "c0eafddaedfe4",
+      "facets": null,
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Type 2 diabetes mellitus (T2DM) is a disorder characterized by insulin resistance, hyperglycemia, and dyslipidemia.",
+      "quote_offsets": [
+        157,
+        272
+      ],
+      "text": "Type 2 diabetes mellitus is characterized by insulin resistance, hyperglycemia, and dyslipidemia."
+    },
+    {
+      "citation_token": "cbd757034e4a5",
+      "facets": {
+        "intervention": "myricetin",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Myricetin, a flavonoid found in various plants, has shown potential anti-diabetic effects in murine studies.",
+      "quote_offsets": [
+        273,
+        381
+      ],
+      "text": "Myricetin is a flavonoid found in various plants and has shown potential anti-diabetic effects in murine studies."
+    },
+    {
+      "citation_token": "c50599d9f54fc",
+      "facets": {
+        "intervention": "myricetin",
+        "outcome": "glucose metabolism and lipid profiles",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "This meta-analysis aimed to evaluate the impact of myricetin supplementation on glucose metabolism and lipid profiles in mouse models of metabolic diseases.",
+      "quote_offsets": [
+        382,
+        538
+      ],
+      "text": "This meta-analysis aimed to evaluate the impact of myricetin supplementation on glucose metabolism and lipid profiles in mouse models of metabolic diseases."
+    },
+    {
+      "citation_token": "c7cce5420aadb",
+      "facets": {
+        "study_type": "meta_analysis"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "A systematic review and meta-analysis were conducted in accordance with PRISMA guidelines (PROSPERO: CRD42024591569).",
+      "quote_offsets": [
+        548,
+        665
+      ],
+      "text": "The systematic review and meta-analysis followed PRISMA guidelines and was registered in PROSPERO as CRD42024591569."
+    },
+    {
+      "citation_token": "cddb0ed016922",
+      "facets": {
+        "intervention": "myricetin",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Studies involving mice with metabolic disease models and exclusively using myricetin supplementation were checked across four databases (Embase, Scopus, PubMed, and WoS) until 23rd September 2024.",
+      "quote_offsets": [
+        666,
+        862
+      ],
+      "text": "Studies involving mice with metabolic disease models and exclusive myricetin supplementation were searched in Embase, Scopus, PubMed, and WoS until 23rd September 2024."
+    },
+    {
+      "citation_token": "c6bc2a863f67c",
+      "facets": {
+        "outcome": "blood glucose, insulin, TAG, TC, HDL, LDL",
+        "study_type": "meta_analysis"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "The primary outcomes assessed were blood glucose (BG), insulin levels, triacylglycerol (TAG), total cholesterol (TC), HDL, and LDL.",
+      "quote_offsets": [
+        863,
+        994
+      ],
+      "text": "The primary outcomes assessed were blood glucose, insulin, TAG, TC, HDL, and LDL."
+    },
+    {
+      "citation_token": "c7c920c5ebb38",
+      "facets": {
+        "study_type": "meta_analysis"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "A random-effects model was applied to estimate standardized mean differences (SMD), and SYRCLE’s risk-of-bias tool for animal studies was used.",
+      "quote_offsets": [
+        995,
+        1138
+      ],
+      "text": "A random-effects model was used to estimate standardized mean differences, and SYRCLE’s risk-of-bias tool was used for animal studies."
+    },
+    {
+      "citation_token": "ce270d5e50b68",
+      "facets": {
+        "sample_size": "514 mice",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Twenty-one studies with 514 mice met the inclusion criteria.",
+      "quote_offsets": [
+        1148,
+        1208
+      ],
+      "text": "Twenty-one studies with 514 mice met the inclusion criteria."
+    },
+    {
+      "citation_token": "c4711a67881cd",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "myricetin",
+        "outcome": "blood glucose",
+        "sample_size": "514 mice",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Myricetin supplementation significantly reduced BG (SMD = −1.45, CI: −1.91 to −0.99, p < 0.00001, I2 = 74%), insulin (SMD = −1.78, CI: −2.89 to −0.68, p = 0.002, I2 = 86%), TAG (SMD = −2.60, CI: −3.24 to −1.96, p < 0.00001, I2 = 81%), TC (SMD = −1.86, CI: −2.29 to −1.44, p < 0.00001, I2 = 62%), and LDL (SMD = −2.95, CI: −3.75 to −2.14, p < 0.00001, I2 = 74%).",
+      "quote_offsets": [
+        1209,
+        1570
+      ],
+      "text": "Myricetin supplementation significantly reduced blood glucose."
+    },
+    {
+      "citation_token": "c4711a67881cd",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "myricetin",
+        "outcome": "insulin",
+        "sample_size": "514 mice",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Myricetin supplementation significantly reduced BG (SMD = −1.45, CI: −1.91 to −0.99, p < 0.00001, I2 = 74%), insulin (SMD = −1.78, CI: −2.89 to −0.68, p = 0.002, I2 = 86%), TAG (SMD = −2.60, CI: −3.24 to −1.96, p < 0.00001, I2 = 81%), TC (SMD = −1.86, CI: −2.29 to −1.44, p < 0.00001, I2 = 62%), and LDL (SMD = −2.95, CI: −3.75 to −2.14, p < 0.00001, I2 = 74%).",
+      "quote_offsets": [
+        1209,
+        1570
+      ],
+      "text": "Myricetin supplementation significantly reduced insulin levels."
+    },
+    {
+      "citation_token": "c4711a67881cd",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "myricetin",
+        "outcome": "TAG",
+        "sample_size": "514 mice",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Myricetin supplementation significantly reduced BG (SMD = −1.45, CI: −1.91 to −0.99, p < 0.00001, I2 = 74%), insulin (SMD = −1.78, CI: −2.89 to −0.68, p = 0.002, I2 = 86%), TAG (SMD = −2.60, CI: −3.24 to −1.96, p < 0.00001, I2 = 81%), TC (SMD = −1.86, CI: −2.29 to −1.44, p < 0.00001, I2 = 62%), and LDL (SMD = −2.95, CI: −3.75 to −2.14, p < 0.00001, I2 = 74%).",
+      "quote_offsets": [
+        1209,
+        1570
+      ],
+      "text": "Myricetin supplementation significantly reduced TAG."
+    },
+    {
+      "citation_token": "c4711a67881cd",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "myricetin",
+        "outcome": "TC",
+        "sample_size": "514 mice",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Myricetin supplementation significantly reduced BG (SMD = −1.45, CI: −1.91 to −0.99, p < 0.00001, I2 = 74%), insulin (SMD = −1.78, CI: −2.89 to −0.68, p = 0.002, I2 = 86%), TAG (SMD = −2.60, CI: −3.24 to −1.96, p < 0.00001, I2 = 81%), TC (SMD = −1.86, CI: −2.29 to −1.44, p < 0.00001, I2 = 62%), and LDL (SMD = −2.95, CI: −3.75 to −2.14, p < 0.00001, I2 = 74%).",
+      "quote_offsets": [
+        1209,
+        1570
+      ],
+      "text": "Myricetin supplementation significantly reduced TC."
+    },
+    {
+      "citation_token": "c4711a67881cd",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "myricetin",
+        "outcome": "LDL",
+        "sample_size": "514 mice",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Myricetin supplementation significantly reduced BG (SMD = −1.45, CI: −1.91 to −0.99, p < 0.00001, I2 = 74%), insulin (SMD = −1.78, CI: −2.89 to −0.68, p = 0.002, I2 = 86%), TAG (SMD = −2.60, CI: −3.24 to −1.96, p < 0.00001, I2 = 81%), TC (SMD = −1.86, CI: −2.29 to −1.44, p < 0.00001, I2 = 62%), and LDL (SMD = −2.95, CI: −3.75 to −2.14, p < 0.00001, I2 = 74%).",
+      "quote_offsets": [
+        1209,
+        1570
+      ],
+      "text": "Myricetin supplementation significantly reduced LDL."
+    },
+    {
+      "citation_token": "c8db1834d588d",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "myricetin",
+        "outcome": "HDL",
+        "sample_size": "514 mice",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "However, the effect on HDL was not statistically significant (SMD = 0.71, CI: −0.01 to 1.43, p = 0.05, I2 = 83%).",
+      "quote_offsets": [
+        1571,
+        1684
+      ],
+      "text": "The effect of myricetin supplementation on HDL was not statistically significant."
+    },
+    {
+      "citation_token": "cb19ca4388861",
+      "facets": {
+        "intervention": "myricetin",
+        "outcome": "glucose metabolism and lipid profiles",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Myricetin supplementation improved glucose metabolism and lipid profiles in mouse models, suggesting its potential as a therapeutic agent for managing T2DM.",
+      "quote_offsets": [
+        1698,
+        1854
+      ],
+      "text": "Myricetin supplementation improved glucose metabolism and lipid profiles in mouse models and may be a therapeutic agent for managing T2DM."
+    },
+    {
+      "citation_token": "c78f61b55ad1e",
+      "facets": {
+        "system": "humans"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "However, further research is needed to confirm these findings in human studies.",
+      "quote_offsets": [
+        1855,
+        1934
+      ],
+      "text": "Further research is needed to confirm the findings in human studies."
+    },
+    {
+      "citation_token": "cd01a0520c2e9",
+      "facets": {
+        "outcome": "T2DM"
+      },
+      "lineage": null,
+      "locator": "Introduction",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Type 2 diabetes mellitus (T2DM) makes up around 90% of the estimated diabetes cases globally [1].",
+      "quote_offsets": [
+        2364,
+        2461
+      ],
+      "text": "T2DM makes up around 90% of estimated diabetes cases globally."
+    },
+    {
+      "citation_token": "cab584433045e",
+      "facets": {
+        "intervention": "myricetin",
+        "outcome": "dietary intake",
+        "system": "humans"
+      },
+      "lineage": null,
+      "locator": "Introduction",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Tea is the main source of myricetin in the human diet, accounting for 51.8% of intake, followed by wine (22.1%), coffee (8.9%), and vegetables (4.5%), with an estimated daily consumption of 2.3 mg [14].",
+      "quote_offsets": [
+        4371,
+        4573
+      ],
+      "text": "Tea is the main source of myricetin in the human diet, accounting for 51.8% of intake."
+    },
+    {
+      "citation_token": "cab584433045e",
+      "facets": {
+        "intervention": "myricetin",
+        "outcome": "daily consumption",
+        "system": "humans"
+      },
+      "lineage": null,
+      "locator": "Introduction",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Tea is the main source of myricetin in the human diet, accounting for 51.8% of intake, followed by wine (22.1%), coffee (8.9%), and vegetables (4.5%), with an estimated daily consumption of 2.3 mg [14].",
+      "quote_offsets": [
+        4371,
+        4573
+      ],
+      "text": "Estimated daily myricetin consumption is 2.3 mg."
+    },
+    {
+      "citation_token": "c4478ff5c38d6",
+      "facets": {
+        "intervention": "dihydromyricetin",
+        "outcome": "glucose and lipid metabolism",
+        "system": "humans"
+      },
+      "lineage": null,
+      "locator": "Introduction",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "For example, supplementation with dihydromyricetin, a flavonoid structurally related to myricetin, at a dose of 600 mg/d in patients with non-alcoholic fatty liver disease (NAFLD) resulted in significant improvements in glucose and lipid metabolism, along with enhanced insulin sensitivity [19].",
+      "quote_offsets": [
+        5298,
+        5593
+      ],
+      "text": "Dihydromyricetin supplementation at 600 mg/d in patients with NAFLD improved glucose and lipid metabolism and enhanced insulin sensitivity."
+    },
+    {
+      "citation_token": "c377e79731863",
+      "facets": {
+        "intervention": "myricetin",
+        "system": "humans"
+      },
+      "lineage": null,
+      "locator": "Introduction",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "While many health benefits of myricetin are well-established, there is still a lack of human studies assessing the effects of pure myricetin supplementation.",
+      "quote_offsets": [
+        6049,
+        6206
+      ],
+      "text": "There is still a lack of human studies assessing the effects of pure myricetin supplementation."
+    },
+    {
+      "citation_token": "c1a7b4e396881",
+      "facets": {
+        "intervention": "myricetin",
+        "outcome": "T2DM-related outcomes",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Introduction",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Thus, the objective of this meta-analysis was to assess the impact of myricetin supplementation on health outcomes related to T2DM, including glucose metabolism (blood glucose (BG) and insulin levels) and lipid profile (triacylglycerol (TAG), total cholesterol (TC), high-density lipoprotein (HDL), and low-density lipoprotein (LDL) cholesterol) in mice (Mus musculus domesticus Schwarz and Schwarz) research models.",
+      "quote_offsets": [
+        6666,
+        7082
+      ],
+      "text": "The meta-analysis objective was to assess the impact of myricetin supplementation on T2DM-related outcomes in mice research models."
+    },
+    {
+      "citation_token": "c620ca4abfc7b",
+      "facets": {
+        "intervention": "myricetin",
+        "study_type": "in_vivo",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Methods 2.1",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "The inclusion criteria were as follows: (i) only studies involving mice as the experimental subjects; (ii) mice had to be part of metabolic disease models, such as those induced for insulin resistance, hyperglycaemia, or hyperlipidaemia; (iii) studies were required to exclusively use myricetin supplementation as the intervention;",
+      "quote_offsets": [
+        7620,
+        7951
+      ],
+      "text": "Inclusion required studies involving mice with metabolic disease models and exclusive myricetin supplementation as the intervention."
+    },
+    {
+      "citation_token": "c179bda6d0a80",
+      "facets": {
+        "outcome": "TAG, BG, TC, HDL-cholesterol, LDL-cholesterol, insulin",
+        "study_type": "meta_analysis"
+      },
+      "lineage": null,
+      "locator": "Results 3.1",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Ultimately, 21 studies were included in the meta-analysis: TAG (16 studies, 27 arms), BG (15 studies, 27 arms), TC (14 studies, 25 arms), HDL-cholesterol (9 studies, 18 arms), LDL-cholesterol (9 studies, 16 arms), and insulin (7 studies, 12 arms) (Figure 2).",
+      "quote_offsets": [
+        12921,
+        13179
+      ],
+      "text": "Ultimately 21 studies were included, with outcome-specific numbers of studies and arms for TAG, BG, TC, HDL-cholesterol, LDL-cholesterol, and insulin."
+    },
+    {
+      "citation_token": "c7136fa420b83",
+      "facets": {
+        "sample_size": "514 mice",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.2",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "The meta-analysis included a total of 514 mice, with 299 in the intervention groups and 215 in the control groups (Table 1).",
+      "quote_offsets": [
+        13209,
+        13333
+      ],
+      "text": "The meta-analysis included 514 mice, with 299 in intervention groups and 215 in control groups."
+    },
+    {
+      "citation_token": "c84b3a87d34a8",
+      "facets": {
+        "intervention": "myricetin",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.2",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "The interventions used varying doses of myricetin, ranging from a minimum of 5 mg/kg, as seen in Li et al. [23], to a maximum of 800 mg/kg, reported by Guo et al. [24].",
+      "quote_offsets": [
+        13334,
+        13502
+      ],
+      "text": "The interventions used myricetin doses ranging from 5 mg/kg to 800 mg/kg."
+    },
+    {
+      "citation_token": "ce1c9e5d3a038",
+      "facets": {
+        "intervention": "myricetin",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.2",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "The duration of interventions varied significantly from as short as one week (Li et al., 2024 [23]) to as long as 24 wk (Liao et al., 2017 [25]).",
+      "quote_offsets": [
+        13503,
+        13648
+      ],
+      "text": "Intervention duration varied from one week to 24 weeks."
+    },
+    {
+      "citation_token": "cf1bd626b8c42",
+      "facets": {
+        "study_type": "meta_analysis"
+      },
+      "lineage": null,
+      "locator": "Results 3.3",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Most of the studies exhibited a moderate-to-high risk of bias, largely due to incomplete reporting and deficiencies in key methodological aspects.",
+      "quote_offsets": [
+        14765,
+        14911
+      ],
+      "text": "Most included studies had a moderate-to-high risk of bias due to incomplete reporting and methodological deficiencies."
+    },
+    {
+      "citation_token": "c079390ded145",
+      "facets": {
+        "outcome": "BG, TAG, TC, LDL-cholesterol",
+        "study_type": "meta_analysis"
+      },
+      "lineage": null,
+      "locator": "Results 3.3",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "The assessment of publication bias using Egger’s test and the trim-and-fill analysis raises important concerns regarding the validity of the meta-analysis results for most outcomes, particularly BG, TAG, TC, and LDL-cholesterol.",
+      "quote_offsets": [
+        16252,
+        16480
+      ],
+      "text": "Publication bias assessments raised concerns for the validity of meta-analysis results, particularly for BG, TAG, TC, and LDL-cholesterol."
+    },
+    {
+      "citation_token": "c6ed2aa8b9325",
+      "facets": {
+        "outcome": "blood glucose and insulin",
+        "sample_size": "15 studies, 27 arms; 7 studies, 12 arms",
+        "study_type": "meta_analysis"
+      },
+      "lineage": null,
+      "locator": "Results 3.4",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Among the studies included in the analysis, 15 studies with a total of 27 arms reported on the impact of myricetin supplementation on blood glucose levels, while 7 studies comprising 12 arms focused on insulin levels.",
+      "quote_offsets": [
+        16811,
+        17028
+      ],
+      "text": "Fifteen studies with 27 arms reported blood glucose outcomes, and seven studies with 12 arms reported insulin outcomes."
+    },
+    {
+      "citation_token": "cc40b7e09d0d4",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "myricetin",
+        "outcome": "blood glucose",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.4",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Subgroup analysis showed that myricetin supplementation positively affected blood glucose levels, regardless of dose (<100 mg/kg vs. 100–200 mg/kg vs. >200 mg/kg) or duration (≤10 wk vs. >10 wk), with no significant differences between subgroups (Supplementary Materials, Figure S2).",
+      "quote_offsets": [
+        17350,
+        17633
+      ],
+      "text": "Myricetin positively affected blood glucose regardless of dose or duration, with no significant differences between subgroups."
+    },
+    {
+      "citation_token": "cf32809ea578c",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "myricetin",
+        "outcome": "insulin",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.4",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "However, for insulin levels interventions with doses of <100 mg/kg were more effective at reducing insulin levels compared to those with 100–200 mg/kg.",
+      "quote_offsets": [
+        17634,
+        17785
+      ],
+      "text": "For insulin levels, doses below 100 mg/kg were more effective at reducing insulin than doses of 100–200 mg/kg."
+    },
+    {
+      "citation_token": "ca94b74aa6e9c",
+      "facets": {
+        "direction": "increase",
+        "intervention": "myricetin",
+        "outcome": "insulin sensitivity",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.4",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Additionally, longer supplementation durations (>10 wk) were more effective at enhancing insulin sensitivity (Supplementary Materials, Figure S3).",
+      "quote_offsets": [
+        17786,
+        17932
+      ],
+      "text": "Longer supplementation durations of more than 10 weeks were more effective at enhancing insulin sensitivity."
+    },
+    {
+      "citation_token": "c2d45fbf04c65",
+      "facets": {
+        "study_type": "meta_analysis"
+      },
+      "lineage": null,
+      "locator": "Results 3.4",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "The sensitivity analysis did not significantly alter the results.",
+      "quote_offsets": [
+        17933,
+        17998
+      ],
+      "text": "The sensitivity analysis did not significantly alter the results."
+    },
+    {
+      "citation_token": "c430331d2683c",
+      "facets": {
+        "direction": "increase",
+        "intervention": "myricetin",
+        "outcome": "HDL-cholesterol",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.5",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Nevertheless, sensitivity analysis indicated that excluding the first arm of the Nallappan et al. (2023) study [33], which received 75 mg/kg of myricetin, led to a significant improvement in HDL-cholesterol levels (SMD = 0.90, CI: 0.23 to 1.58, p < 0.00001, I2 = 81%).",
+      "quote_offsets": [
+        18846,
+        19114
+      ],
+      "text": "Excluding the first arm of the Nallappan et al. 2023 study, which received 75 mg/kg myricetin, led to a significant improvement in HDL-cholesterol."
+    },
+    {
+      "citation_token": "c8594f7800a98",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "myricetin",
+        "outcome": "TAG, TC, LDL-cholesterol",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.5",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Subgroup analysis showed that myricetin supplementation had a positive impact on TAG, TC, and LDL-cholesterol levels, regardless of dose (<100 mg/kg vs. 100–200 mg/kg vs. >200 mg/kg) or duration of intervention (≤10 wk vs. >10 wk), with no significant differences between subgroups (Supplementary Materials, Figures S4, S5, and S6, respectively).",
+      "quote_offsets": [
+        19216,
+        19562
+      ],
+      "text": "Myricetin had a positive impact on TAG, TC, and LDL-cholesterol regardless of dose or duration, with no significant differences between subgroups."
+    },
+    {
+      "citation_token": "c97f7d2263480",
+      "facets": {
+        "direction": "increase",
+        "intervention": "myricetin",
+        "outcome": "HDL-cholesterol",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.5",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "However, for HDL-cholesterol, the analysis revealed that only doses of 100–200 mg/kg significantly improved its levels (SMD = 1.45, CI: 0.38 to 2.52, p = 0.008, I2 = 70%), while doses above 200 mg/kg did not result in significant improvements (SMD = 1.17, CI: −0.69 to 3.02, p < 0.00001, I2 = 89%).",
+      "quote_offsets": [
+        19563,
+        19861
+      ],
+      "text": "Doses of 100–200 mg/kg significantly improved HDL-cholesterol levels."
+    },
+    {
+      "citation_token": "c97f7d2263480",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "myricetin",
+        "outcome": "HDL-cholesterol",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.5",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "However, for HDL-cholesterol, the analysis revealed that only doses of 100–200 mg/kg significantly improved its levels (SMD = 1.45, CI: 0.38 to 2.52, p = 0.008, I2 = 70%), while doses above 200 mg/kg did not result in significant improvements (SMD = 1.17, CI: −0.69 to 3.02, p < 0.00001, I2 = 89%).",
+      "quote_offsets": [
+        19563,
+        19861
+      ],
+      "text": "Doses above 200 mg/kg did not result in significant improvements in HDL-cholesterol."
+    },
+    {
+      "citation_token": "c7269f09a8862",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "myricetin",
+        "outcome": "HDL-cholesterol",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.5",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Contrary to this, doses below 100 mg/kg significantly reduced HDL-cholesterol (SMD = −2.17, CI: −3.86 to −0.49, p = 0.01, I2 = 68%).",
+      "quote_offsets": [
+        19862,
+        19994
+      ],
+      "text": "Doses below 100 mg/kg significantly reduced HDL-cholesterol."
+    },
+    {
+      "citation_token": "ca1d4e7495fc6",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "myricetin",
+        "outcome": "HDL-cholesterol",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.5",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Additionally, subgroups where myricetin was administered for longer than 10 wk showed significant improvements in HDL-cholesterol (SMD = 1.49, CI: 0.05 to 2.93, p = 0.04, I2 = 87%), compared to interventions lasting 10 wk or less (SMD = 0.21, CI: −0.54 to 0.95, p = 0.59, I2 = 77%) (Supplementary Materials, Figure S7).",
+      "quote_offsets": [
+        19995,
+        20314
+      ],
+      "text": "Myricetin administered for longer than 10 weeks significantly improved HDL-cholesterol, whereas interventions lasting 10 weeks or less did not."
+    },
+    {
+      "citation_token": "cfccad3bc0b7d",
+      "facets": {
+        "intervention": "myricetin",
+        "outcome": "glucose metabolism and lipid profiles",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "In the present meta-analysis, it was found that myricetin supplementation led to significant effects on both glucose metabolism and lipid profiles across various mice studies.",
+      "quote_offsets": [
+        20996,
+        21171
+      ],
+      "text": "The present meta-analysis found that myricetin supplementation led to significant effects on both glucose metabolism and lipid profiles across various mice studies."
+    },
+    {
+      "citation_token": "c98c0d2c5b451",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "myricetin",
+        "outcome": "oral bioavailability"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Myricetin’s oral bioavailability is low, around 9.62% and 9.74% at oral doses of 50 and 100 mg/kg, indicating poor absorption [59].",
+      "quote_offsets": [
+        28462,
+        28593
+      ],
+      "text": "Myricetin’s oral bioavailability is low, around 9.62% and 9.74% at oral doses of 50 and 100 mg/kg."
+    },
+    {
+      "citation_token": "c0007bfa991ce",
+      "facets": {
+        "intervention": "myricetin",
+        "outcome": "stability"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Additionally, its stability is affected by the gastrointestinal environment—it remains stable in simulated gastric fluids and low pH buffer solutions but undergoes pseudo-first-order degradation in simulated intestinal fluids and high pH buffer solutions [60].",
+      "quote_offsets": [
+        28594,
+        28854
+      ],
+      "text": "Myricetin stability is affected by the gastrointestinal environment, remaining stable in simulated gastric fluids and low pH buffers but degrading in simulated intestinal fluids and high pH buffers."
+    },
+    {
+      "citation_token": "ca3b565be2871",
+      "facets": {
+        "study_type": "meta_analysis"
+      },
+      "lineage": null,
+      "locator": "Limitations",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "The key one is that the analysis was based on post-intervention values, as the majority of the included studies did not report baseline data for the evaluated outcomes.",
+      "quote_offsets": [
+        29361,
+        29529
+      ],
+      "text": "The meta-analysis was based on post-intervention values because most included studies did not report baseline data."
+    },
+    {
+      "citation_token": "c9e30b6b98d0c",
+      "facets": {
+        "outcome": "BG, insulin, TAG, cholesterol",
+        "study_type": "meta_analysis"
+      },
+      "lineage": null,
+      "locator": "Limitations",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Also, the included studies in this meta-analysis exhibited high heterogeneity, as indicated by the I2 values for outcomes such as BG, insulin, TAG, and cholesterol levels.",
+      "quote_offsets": [
+        30282,
+        30453
+      ],
+      "text": "Included studies exhibited high heterogeneity for outcomes such as BG, insulin, TAG, and cholesterol levels."
+    },
+    {
+      "citation_token": "ceceb2398f2d4",
+      "facets": {
+        "outcome": "HDL-cholesterol and insulin",
+        "study_type": "meta_analysis"
+      },
+      "lineage": null,
+      "locator": "Limitations",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Moreover, there were few studies focusing on specific key outcomes like HDL-cholesterol and insulin levels, making the conclusions for these markers less robust.",
+      "quote_offsets": [
+        30690,
+        30851
+      ],
+      "text": "Few studies focused on HDL-cholesterol and insulin levels, making conclusions for these markers less robust."
+    },
+    {
+      "citation_token": "c0085b7e1471b",
+      "facets": {
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Limitations",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Lastly, the results of this meta-analysis are derived solely from preclinical studies conducted on mice.",
+      "quote_offsets": [
+        31603,
+        31707
+      ],
+      "text": "The meta-analysis results are derived solely from preclinical studies conducted on mice."
+    },
+    {
+      "citation_token": "cad952ea70019",
+      "facets": {
+        "study_type": "meta_analysis",
+        "system": "humans"
+      },
+      "lineage": null,
+      "locator": "Limitations",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "While these findings provide valuable insights into the potential effects of myricetin on metabolic outcomes, caution is required when extrapolating these results to human populations.",
+      "quote_offsets": [
+        31708,
+        31892
+      ],
+      "text": "Caution is required when extrapolating the mouse findings to human populations."
+    },
+    {
+      "citation_token": "ca6011f204dbf",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "myricetin",
+        "outcome": "BG, insulin, TAG, TC, LDL-cholesterol",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Conclusions",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Myricetin significantly reduced BG, insulin, TAG, TC, and LDL-cholesterol levels, with potential for a dose-dependent impact, especially for longer intervention durations.",
+      "quote_offsets": [
+        33189,
+        33360
+      ],
+      "text": "Myricetin significantly reduced BG, insulin, TAG, TC, and LDL-cholesterol levels, with potential for a dose-dependent impact especially for longer intervention durations."
+    },
+    {
+      "citation_token": "c96855cf06db1",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "myricetin",
+        "outcome": "HDL-cholesterol",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Conclusions",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "However, its effects on HDL-cholesterol remain inconclusive and require further investigation.",
+      "quote_offsets": [
+        33361,
+        33455
+      ],
+      "text": "Myricetin’s effects on HDL-cholesterol remain inconclusive and require further investigation."
+    },
+    {
+      "citation_token": "c33caa47740e6",
+      "facets": {
+        "study_type": "meta_analysis"
+      },
+      "lineage": null,
+      "locator": "Conclusions",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Despite these findings, several limitations, including high heterogeneity, methodological weaknesses in the included studies, and potential publication bias, suggest that the overall effects may be overestimated.",
+      "quote_offsets": [
+        33456,
+        33668
+      ],
+      "text": "Limitations including high heterogeneity, methodological weaknesses, and potential publication bias suggest that the overall effects may be overestimated."
+    },
+    {
+      "citation_token": "c1d8807906503",
+      "facets": {
+        "intervention": "myricetin",
+        "outcome": "T2DM",
+        "system": "humans"
+      },
+      "lineage": null,
+      "locator": "Conclusions",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Further well-designed clinical trials are necessary to validate the therapeutic potential of myricetin in managing metabolic diseases, such as T2DM.",
+      "quote_offsets": [
+        33793,
+        33941
+      ],
+      "text": "Further well-designed clinical trials are necessary to validate the therapeutic potential of myricetin in managing metabolic diseases such as T2DM."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5454d9db213d",
+    "run_id": "live2-pmc11547919"
+  },
+  "mentions": [],
+  "run_id": "live2-pmc11547919",
+  "session_id": "live2",
+  "topic_id": null,
+  "version": 1
+}

@@ -1,0 +1,158 @@
+{
+  "claims": [
+    {
+      "citation_token": "c45bdb8f56499",
+      "facets": {
+        "outcome": "brief global cognitive screening instruments",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Discussion, first paragraph",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "The literature is characterized by a marked predominance of brief global cognitive screening instruments over domain‐specific and behaviorally sensitive measures, reflecting a restricted operationalization of cognitive–behavioral assessment in these disorders.",
+      "quote_offsets": [
+        31020,
+        31280
+      ],
+      "text": "The literature is dominated by brief global cognitive screening instruments rather than domain-specific or behaviorally sensitive measures."
+    },
+    {
+      "citation_token": "c0c7eb6b73363",
+      "facets": {
+        "direction": "increase",
+        "outcome": "global cognitive impairment",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results, Comparative meta‐analyses",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "These results indicate that global cognitive impairment is more severe in PSP than in CBS, particularly for ACE and MoCA.",
+      "quote_offsets": [
+        26567,
+        26688
+      ],
+      "text": "Within-study comparisons found more severe global cognitive impairment in PSP than in CBS, especially for ACE and MoCA."
+    },
+    {
+      "citation_token": "c3edf8808f7f7",
+      "facets": {
+        "direction": "decrease",
+        "outcome": "MMSE scores",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results, Comparative meta‐analyses",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Specifically, PSP showed significantly lower MMSE scores than CBS, with a small‐to‐moderate standardized effect and moderate between‐study heterogeneity.",
+      "quote_offsets": [
+        26229,
+        26382
+      ],
+      "text": "PSP had significantly lower MMSE scores than CBS, with a small-to-moderate standardized effect."
+    },
+    {
+      "citation_token": "c88033409c0ec",
+      "facets": {
+        "direction": "increase",
+        "outcome": "symptom burden in the CBI",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results of meta‐analysis, behavioral and neuropsychiatric scales",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "PSP showed higher symptom burden in the CBI than the CBS group.",
+      "quote_offsets": [
+        24094,
+        24157
+      ],
+      "text": "PSP showed higher CBI symptom burden than CBS."
+    },
+    {
+      "citation_token": "cf69ebcd308b8",
+      "facets": {
+        "direction": "increase",
+        "outcome": "performance in the FAB",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results of meta‐analysis, behavioral and neuropsychiatric scales",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "In the FAB, CBS patients demonstrated better performance than PSP patients.",
+      "quote_offsets": [
+        24158,
+        24233
+      ],
+      "text": "CBS patients demonstrated better FAB performance than PSP patients."
+    },
+    {
+      "citation_token": "c195492c931ce",
+      "facets": {
+        "direction": "increase",
+        "outcome": "disease burden",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results of meta‐analysis, clinical and motor severity scales",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "On clinical and motor severity scales, meta‐analytic estimates showed consistently greater disease burden in PSP.",
+      "quote_offsets": [
+        25549,
+        25662
+      ],
+      "text": "Meta-analytic estimates showed consistently greater disease burden in PSP on clinical and motor severity scales."
+    },
+    {
+      "citation_token": "ca614ee104ba4",
+      "facets": {
+        "direction": "decrease",
+        "outcome": "phonological verbal fluency",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results, Comparative meta‐analyses",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Among them, phonological verbal fluency showed a significant between‐group difference, with poorer performance in CBS relative to PSP",
+      "quote_offsets": [
+        27430,
+        27563
+      ],
+      "text": "Phonological verbal fluency showed a significant between-group difference, with poorer performance in CBS relative to PSP."
+    },
+    {
+      "citation_token": "caf9227622750",
+      "facets": {
+        "direction": "increase",
+        "outcome": "PSP–CBS differences in MMSE performance",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results, Meta‐regression analyses of between‐study heterogeneity",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "For global cognition, longer mean disease duration was associated with larger PSP–CBS differences in MMSE performance (β = 0.31, k = 15, p = 0.004), indicating that studies including samples with greater disease chronicity tended to report greater between‐group separation.",
+      "quote_offsets": [
+        27997,
+        28270
+      ],
+      "text": "Longer mean disease duration was associated with larger PSP–CBS differences in MMSE performance."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "0b776ec87dee",
+    "run_id": "v4a-pmc13774026"
+  },
+  "mentions": [],
+  "run_id": "v4a-pmc13774026",
+  "session_id": "v4a",
+  "topic_id": null,
+  "version": 1
+}

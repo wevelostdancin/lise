@@ -1,0 +1,166 @@
+{
+  "claims": [
+    {
+      "citation_token": "c64543d4f920f",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "extracorporeal pig liver cross-circulation",
+        "outcome": "circulating and transfused platelet clearance",
+        "sample_size": "four decedents",
+        "study_type": "review",
+        "system": "ex vivo normothermic perfusion of genetically modified pig livers with human blood"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "80% to 90% of circulating and transfused platelets were cleared within an hour",
+      "quote_offsets": [
+        531,
+        609
+      ],
+      "text": "In decedent cross-circulation, 80% to 90% of circulating and transfused platelets were cleared within an hour."
+    },
+    {
+      "citation_token": "c690532830deb",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "genotypes tested",
+        "outcome": "platelet loss",
+        "study_type": "review",
+        "system": "ex vivo normothermic perfusion of genetically modified pig livers with human blood"
+      },
+      "lineage": null,
+      "locator": "The clinical phenotype: two separate timescales",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Platelet loss was prompt and profound throughout and was not attenuated by any of the genotypes tested.",
+      "quote_offsets": [
+        16991,
+        17094
+      ],
+      "text": "Platelet loss during ex vivo pig liver perfusion was not attenuated by any of the genotypes tested."
+    },
+    {
+      "citation_token": "c5eb6d4c14d70",
+      "facets": {
+        "direction": "increase",
+        "intervention": "porcine von Willebrand factor",
+        "outcome": "binding to human platelet glycoprotein Ib",
+        "study_type": "review",
+        "system": "ex vivo normothermic perfusion of genetically modified pig livers with human blood"
+      },
+      "lineage": null,
+      "locator": "Graft-derived von Willebrand factor and the glycoprotein Ib axis",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Porcine von Willebrand factor binds human platelet glycoprotein Ib spontaneously, without shear stress and without ristocetin (Figure 1). The binding behaves as a constitutive gain of function, much like type 2B von Willebrand disease.",
+      "quote_offsets": [
+        20428,
+        20663
+      ],
+      "text": "Porcine von Willebrand factor binds human platelet glycoprotein Ib spontaneously and acts as a constitutive gain of function."
+    },
+    {
+      "citation_token": "ca688d1da7717",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ASGR1-deficient pig livers",
+        "outcome": "human platelet uptake",
+        "study_type": "review",
+        "system": "ex vivo normothermic perfusion of genetically modified pig livers with human blood"
+      },
+      "lineage": null,
+      "locator": "Receptor-mediated clearance in the sinusoid",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Human platelets perfused through a pig liver are taken up by porcine liver sinusoidal endothelial cells (7), and asialoglycoprotein receptor 1 mediates this xenogeneic platelet phagocytosis, shown first on porcine vascular endothelium during human-to-pig xenoperfusion (15), and then in the liver itself, where ASGR1-deficient pig livers take up fewer human platelets (16).",
+      "quote_offsets": [
+        22272,
+        22645
+      ],
+      "text": "ASGR1 mediates xenogeneic platelet phagocytosis, and ASGR1-deficient pig livers take up fewer human platelets."
+    },
+    {
+      "citation_token": "c3e362d37b15b",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "porcine thrombomodulin",
+        "outcome": "human protein C activation",
+        "study_type": "review",
+        "system": "ex vivo normothermic perfusion of genetically modified pig livers with human blood"
+      },
+      "lineage": null,
+      "locator": "The broken endothelial anticoagulant surface",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Porcine thrombomodulin binds human thrombin but activates human protein C poorly, so the thrombin produced on the xenograft endothelium is never converted into an anticoagulant signal (12, 17).",
+      "quote_offsets": [
+        23274,
+        23467
+      ],
+      "text": "Porcine thrombomodulin poorly activates human protein C, leaving thrombin procoagulant."
+    },
+    {
+      "citation_token": "cf8db54eeded8",
+      "facets": {
+        "direction": "increase",
+        "intervention": "functioning porcine liver in a human circulation",
+        "outcome": "porcine coagulation protein synthesis",
+        "study_type": "review",
+        "system": "ex vivo normothermic perfusion of genetically modified pig livers with human blood"
+      },
+      "lineage": null,
+      "locator": "Porcine coagulation protein synthesis in human plasma",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "A functioning porcine liver in a human circulation goes on synthesizing porcine fibrinogen, factor VIII, protein C, antithrombin, albumin, and acute phase reactants.",
+      "quote_offsets": [
+        24880,
+        25045
+      ],
+      "text": "A functioning porcine liver continues synthesizing porcine coagulation proteins into the human circulation."
+    },
+    {
+      "citation_token": "c3ceb4344c9ce",
+      "facets": {
+        "intervention": "edits used in humans to date",
+        "outcome": "von Willebrand factor and ASGR1 targeting",
+        "study_type": "review",
+        "system": "ex vivo normothermic perfusion of genetically modified pig livers with human blood"
+      },
+      "lineage": null,
+      "locator": "Genetic engineering strategies and what is still missing",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Even with these changes, 80% to 90% of the platelets were lost in less than an hour. The gap is precisely defined: none of the edits used in humans to date target von Willebrand factor, and none target ASGR1.",
+      "quote_offsets": [
+        29700,
+        29908
+      ],
+      "text": "Despite extensive clinical gene edits, early platelet loss persists, and no construct used in humans targets vWF or ASGR1."
+    },
+    {
+      "citation_token": "c77a103c378f1",
+      "facets": {
+        "intervention": "humanization of the porcine vWF A1 domain, ASGR1 knockout, and matched human liver perfusion on the identical circuit",
+        "outcome": "prioritized future directions",
+        "study_type": "review",
+        "system": "ex vivo normothermic perfusion of genetically modified pig livers with human blood"
+      },
+      "lineage": null,
+      "locator": "Conclusion",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "the three directions we would prioritize are humanization of the porcine vWF A1 domain, ASGR1 knockout, and the inclusion of matched human liver perfusion on the identical circuit as a control.",
+      "quote_offsets": [
+        53498,
+        53691
+      ],
+      "text": "The review prioritizes humanization of porcine vWF A1, ASGR1 knockout, and matched human liver perfusion as a control."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5dba59c5a256",
+    "run_id": "v2a-pmc13791180"
+  },
+  "mentions": [],
+  "run_id": "v2a-pmc13791180",
+  "session_id": "v2a",
+  "topic_id": null,
+  "version": 1
+}
