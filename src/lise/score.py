@@ -9,6 +9,8 @@ that emits no facets score well.
 from __future__ import annotations
 
 import json
+import re
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,8 +19,10 @@ from typing import Any
 from lise.models import FACET_KEYS, ValidationError, _facets
 
 __all__ = [
+    "FREE_FACETS",
     "GOLDEN_VERSION",
     "QUOTE_MATCH_MODES",
+    "TOKEN_F1_THRESHOLD",
     "GoldenCase",
     "GoldenClaim",
     "load_golden",
@@ -125,6 +129,36 @@ def _counters() -> dict[str, int]:
     return {key: 0 for key in _COUNTERS}
 
 
+#: Free-text facets are compared token by token as well as exactly: "24 rats"
+#: and "24 adult albino rats" are the same finding in different words, and an
+#: exact comparison calls both a miss and an invention without saying which.
+TOKEN_F1_THRESHOLD = 0.5
+FREE_FACETS: frozenset[str] = frozenset(FACET_KEYS) - {"direction", "study_type"}
+
+
+def _tokens(value: str) -> list[str]:
+    """Casefold and split a facet value on everything that is not a word."""
+    return [item for item in re.split(r"[^0-9a-z]+", value.casefold()) if item]
+
+
+def token_f1(expected: str, produced: str) -> float:
+    """Overlap F1 of two phrases, on casefolded alphanumeric tokens.
+
+    Multiset overlap, so a repeated word counts twice; 0.0 when nothing is
+    shared (an invention), 1.0 when the same words appear in another order (a
+    paraphrase). Both sides empty is 1.0: two silences agree.
+    """
+    left, right = _tokens(expected), _tokens(produced)
+    if not left or not right:
+        return 0.0 if left or right else 1.0
+    overlap = sum((Counter(left) & Counter(right)).values())
+    if not overlap:
+        return 0.0
+    precision = overlap / len(right)
+    recall = overlap / len(left)
+    return 2 * precision * recall / (precision + recall)
+
+
 #: How a produced quote is matched to a golden one. "exact" is the v0.11 rule;
 #: "contains" accepts a longer or shorter span that contains the labelled one,
 #: because a model may quote the surrounding sentence and still cite the fact.
@@ -163,6 +197,8 @@ def score_case(
             f"unknown quote match mode {match_quotes!r}: expected one of {QUOTE_MATCH_MODES}"
         )
     facets = {key: _counters() for key in sorted(FACET_KEYS)}
+    token_sums = {key: 0.0 for key in sorted(FACET_KEYS)}
+    token_pairs = {key: 0 for key in sorted(FACET_KEYS)}
     claims = {key: 0 for key in _CLAIM_COUNTERS}
     claims["expected"] = len(case.claims)
     used = [False] * len(produced)
@@ -204,6 +240,11 @@ def score_case(
                 outcome = "correct"
             else:
                 outcome = "wrong"
+                # Same finding in other words, or a different finding? The
+                # exact counter cannot tell; the overlap can.
+                if key in FREE_FACETS:
+                    token_sums[key] += token_f1(expected_value, produced_value)
+                    token_pairs[key] += 1
             counts[outcome] += 1
 
     claims["extra"] = len(produced) - used.count(True)
@@ -221,7 +262,14 @@ def score_case(
                     for key in produced_facets:
                         if key in facets:
                             facets[key]["extra"] += 1
-    return {"name": case.name, "claims": claims, "facets": facets}
+    token: dict[str, dict[str, float | int]] = {}
+    for key in sorted(FACET_KEYS):
+        pairs = token_pairs[key]
+        token[key] = {
+            "pairs": pairs,
+            "mean": round(token_sums[key] / pairs, 4) if pairs else 0.0,
+        }
+    return {"name": case.name, "claims": claims, "facets": facets, "token_f1": token}
 
 
 def score_report(
@@ -250,10 +298,16 @@ def score_report(
     ]
     claims = {key: sum(report["claims"][key] for report in reports) for key in _CLAIM_COUNTERS}
     totals = {key: _counters() for key in sorted(FACET_KEYS)}
+    token_sums = {key: 0.0 for key in sorted(FACET_KEYS)}
+    token_pairs = {key: 0 for key in sorted(FACET_KEYS)}
     for report in reports:
         for key, counts in report["facets"].items():
             for outcome in _COUNTERS:
                 totals[key][outcome] += counts[outcome]
+        for key, token in report.get("token_f1", {}).items():
+            pairs = int(token["pairs"])
+            token_sums[key] += float(token["mean"]) * pairs
+            token_pairs[key] += pairs
 
     facets: dict[str, dict[str, float | int]] = {}
     for key, counts in totals.items():
@@ -280,5 +334,8 @@ def score_report(
             "answered_accuracy": round(answered_accuracy, 4),
             "silence_rate": round(silence_rate, 4),
             "hallucination_rate": round(hallucination_rate, 4),
+            # Overlap of the wording where exact comparison said "wrong".
+            "token_f1": round(token_sums[key] / token_pairs[key], 4) if token_pairs[key] else 0.0,
+            "token_pairs": token_pairs[key],
         }
     return {"cases": reports, "totals": {"claims": claims, "facets": facets}}

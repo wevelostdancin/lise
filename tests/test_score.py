@@ -16,6 +16,7 @@ from lise.score import (
     load_golden,
     score_case,
     score_report,
+    token_f1,
 )
 
 _QUOTE_A = "ROCK inhibition raised phagocytosis in TP53-mutant cells"
@@ -201,6 +202,8 @@ def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
         "answered_accuracy": 1.0,
         "silence_rate": 0.5,
         "hallucination_rate": 0.0,
+        "token_f1": 0.0,
+        "token_pairs": 0,
     }
     assert totals["direction"] == {
         "correct": 0,
@@ -213,6 +216,8 @@ def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
         "answered_accuracy": 0.0,
         "silence_rate": 0.0,
         "hallucination_rate": 1.0,
+        "token_f1": 0.0,
+        "token_pairs": 0,
     }
     assert totals["study_type"] == {
         "correct": 0,
@@ -225,6 +230,8 @@ def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
         "answered_accuracy": 0.0,
         "silence_rate": 0.0,
         "hallucination_rate": 1.0,
+        "token_f1": 0.0,
+        "token_pairs": 0,
     }
     assert totals["outcome"] == {
         "correct": 1,
@@ -237,6 +244,8 @@ def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
         "answered_accuracy": 1.0,
         "silence_rate": 0.0,
         "hallucination_rate": 0.0,
+        "token_f1": 0.0,
+        "token_pairs": 0,
     }
     assert totals["sample_size"] == {
         "correct": 0,
@@ -249,6 +258,8 @@ def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
         "answered_accuracy": 0.0,
         "silence_rate": 0.0,
         "hallucination_rate": 1.0,
+        "token_f1": 0.0,
+        "token_pairs": 0,
     }
     assert totals["intervention"] == {
         "correct": 0,
@@ -261,6 +272,8 @@ def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
         "answered_accuracy": 0.0,
         "silence_rate": 0.0,
         "hallucination_rate": 0.0,
+        "token_f1": 0.0,
+        "token_pairs": 0,
     }
 
 
@@ -307,6 +320,8 @@ def test_score_report_zero_counters_give_zero_rates() -> None:
             "answered_accuracy": 0.0,
             "silence_rate": 0.0,
             "hallucination_rate": 0.0,
+            "token_f1": 0.0,
+            "token_pairs": 0,
         }
 
 
@@ -566,3 +581,46 @@ def test_score_report_coverage_lowers_recall_for_a_missed_claim() -> None:
     strict = score_report([case], produced, include_unmatched=True)
     assert plain["totals"]["facets"]["system"]["recall"] == 1.0
     assert strict["totals"]["facets"]["system"]["recall"] == 0.5
+
+
+def test_token_f1_separates_a_paraphrase_from_an_invention() -> None:
+    """Exact comparison calls both a miss; overlap says which one it is."""
+    case = _case(
+        claims=(
+            _claim(_QUOTE_A, {"system": "patients with psoriatic arthritis in moderate disease"}),
+            _claim(_QUOTE_B, {"system": "gut"}),
+        )
+    )
+    produced = [
+        _produced(_QUOTE_A, {"system": "psoriatic arthritis patients with moderate disease"}),
+        _produced(_QUOTE_B, {"system": "skin"}),
+    ]
+
+    report = score_report([case], {"c1": produced})
+    system = report["totals"]["facets"]["system"]
+
+    # Both are "wrong" to an exact comparison, which is exactly the problem:
+    # one said the same thing in another order, the other changed the subject.
+    assert system["wrong"] == 2
+    assert system["token_pairs"] == 2
+    assert (
+        token_f1(
+            "patients with psoriatic arthritis in moderate disease",
+            "psoriatic arthritis patients with moderate disease",
+        )
+        > 0.8
+    )
+    assert token_f1("gut", "skin") == 0.0
+    # The reported mean is the average of the pair, not a verdict on either.
+    assert system["token_f1"] == pytest.approx(0.4608, abs=0.01)
+
+    per_case = report["cases"][0]["token_f1"]["system"]
+    assert per_case["pairs"] == 2
+    assert per_case["mean"] == system["token_f1"]
+
+
+def test_token_f1_is_one_for_another_word_order_and_zero_for_nothing_shared() -> None:
+    assert token_f1("24 rats", "24 adult albino rats") > 0.5
+    assert token_f1("dose dependent effect", "effect dependent dose") == 1.0
+    assert token_f1("gut", "skin") == 0.0
+    assert token_f1("", "") == 1.0

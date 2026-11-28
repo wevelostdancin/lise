@@ -267,6 +267,14 @@ def arena(
             "case_claims": {entry["name"]: entry["claims"] for entry in report["cases"]},
             "claims": report["totals"]["claims"],
             "facets": {key: counts["f1"] for key, counts in report["totals"]["facets"].items()},
+            # Where exact comparison says "wrong", the overlap says whether the
+            # model paraphrased the finding or invented another one.
+            "token_f1": {
+                key: counts["token_f1"] for key, counts in report["totals"]["facets"].items()
+            },
+            "token_pairs": {
+                key: counts["token_pairs"] for key, counts in report["totals"]["facets"].items()
+            },
             "micro": _micro(report["totals"]["facets"]),
             "missing_cases": [case_name for case_name in names if case_name not in production],
             "meta": dict((meta or {}).get(name, {})),
