@@ -224,6 +224,7 @@ class PreparedVersion:
 
     version: str
     status: str = "prepared"
+    paper_id: str = ""
     meta: Mapping[str, Any] = field(default_factory=dict)
     parsed: ParsedFullText | None = None
     license_code: str = ""
@@ -351,6 +352,15 @@ class PmcOaImporter:
         may do in parallel: it writes nothing and has no shared mutable state
         except the HTTP cache, which is lock-guarded.
         """
+        # A paper whose declared body is already stored needs no request: the
+        # artifact holds the text and the bookmark holds the progress. A digest
+        # that points at a missing file stays on the path that can heal it.
+        paper_id = self._store.corpus().resolve_paper({"pmcid": version.split(".")[0]})
+        if paper_id is not None:
+            entity = self._store.corpus().get(paper_id)
+            digest = entity.payload.get("artifact_sha256") if entity is not None else None
+            if isinstance(digest, str) and digest and self._artifacts.has(digest):
+                return PreparedVersion(version, status="known", paper_id=paper_id)
         meta = self._metadata(version)
         if meta.get("is_retracted") is True:
             return PreparedVersion(version, meta=meta, status="skipped_retracted")
@@ -394,6 +404,7 @@ class PmcOaImporter:
             return PmcImportItem(
                 version=prepared.version,
                 status=prepared.status,
+                paper_id=prepared.paper_id,
                 problem=prepared.problem,
             )
         meta = prepared.meta
