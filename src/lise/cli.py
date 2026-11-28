@@ -528,8 +528,10 @@ def _cmd_pool_build(args: argparse.Namespace) -> int:
     from lise.pool import init_pool
     from lise.pool_build import (
         import_openalex,
+        import_openalex_lines,
         import_pmc_inventory,
         import_scimago,
+        refresh_quartiles,
     )
 
     if not (args.scimago or args.openalex or args.pmc_inventory):
@@ -543,21 +545,13 @@ def _cmd_pool_build(args: argparse.Namespace) -> int:
         if args.scimago:
             print(f"journals: {import_scimago(args.scimago, args.pool)}")
         if args.openalex:
-            source = sys.stdin if str(args.openalex) == "-" else args.openalex
-            if source is sys.stdin:
-                import tempfile
-
-                with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False) as handle:
-                    handle.write(sys.stdin.read())
-                    path = Path(handle.name)
-                try:
-                    print(f"works: {import_openalex(path, args.pool, limit=args.limit)}")
-                finally:
-                    path.unlink(missing_ok=True)
+            if str(args.openalex) == "-":
+                print(f"works: {import_openalex_lines(sys.stdin, args.pool, limit=args.limit)}")
             else:
                 print(f"works: {import_openalex(args.openalex, args.pool, limit=args.limit)}")
         if args.pmc_inventory:
             print(f"fulltext: {import_pmc_inventory(args.pmc_inventory, args.pool)}")
+        print(f"quartiles: {refresh_quartiles(args.pool)}")
     except (OSError, ValueError) as exc:
         print(f"pool-build: {exc}", file=sys.stderr)
         return 1

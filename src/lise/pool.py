@@ -27,7 +27,7 @@ __all__ = [
     "quartiles",
 ]
 
-POOL_SCHEMA_VERSION = 1
+POOL_SCHEMA_VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -53,6 +53,11 @@ CREATE TABLE IF NOT EXISTS works (
     is_retracted INTEGER NOT NULL DEFAULT 0,
     cited_by_count INTEGER NOT NULL DEFAULT 0,
     has_full_text INTEGER NOT NULL DEFAULT 0,
+    -- Denormalised at build time: the join-and-CASE ordering forced a filesort
+    -- over the whole match set (170 ms on 500k works), the rank makes it an
+    -- index scan.
+    best_quartile_rank INTEGER NOT NULL DEFAULT 5,
+    max_sjr REAL,
     updated_at TEXT
 );
 CREATE INDEX IF NOT EXISTS works_year ON works(year);
@@ -61,6 +66,11 @@ CREATE INDEX IF NOT EXISTS works_doi ON works(doi);
 CREATE INDEX IF NOT EXISTS works_pmcid ON works(pmcid);
 CREATE INDEX IF NOT EXISTS works_issn ON works(issn_l, year);
 CREATE INDEX IF NOT EXISTS works_ft ON works(has_full_text, year);
+CREATE INDEX IF NOT EXISTS works_rank ON works(best_quartile_rank, cited_by_count DESC);
+CREATE INDEX IF NOT EXISTS works_domain_rank
+    ON works(domain, best_quartile_rank, cited_by_count DESC);
+CREATE INDEX IF NOT EXISTS works_field_rank
+    ON works(field, best_quartile_rank, cited_by_count DESC);
 CREATE TABLE IF NOT EXISTS journals (
     issn_l TEXT NOT NULL,
     year INTEGER NOT NULL,
@@ -82,6 +92,8 @@ CREATE TABLE IF NOT EXISTS fulltext (
 
 _ISSN = re.compile(r"^(\d{4})-?(\d{3}[\dX])$")
 _QUARTILES = ("Q1", "Q2", "Q3", "Q4")
+_QUARTILE_RANK = {name: index + 1 for index, name in enumerate(_QUARTILES)}
+_RANK_QUARTILE = {rank: name for name, rank in _QUARTILE_RANK.items()}
 
 
 class PoolError(ValueError):
@@ -113,7 +125,20 @@ def quartiles(rows: Sequence[tuple[str, float]], *, buckets: int = 4) -> dict[st
 
 
 def init_pool(path: Path) -> None:
-    """Create the catalogue schema and record its version."""
+    """Create the catalogue schema, refusing a catalogue of another version."""
+    if path.exists():
+        with sqlite3.connect(path) as connection:
+            try:
+                row = connection.execute(
+                    "SELECT value FROM meta WHERE key = 'schema_version'"
+                ).fetchone()
+            except sqlite3.DatabaseError:
+                row = None
+        if row is not None and row[0] != str(POOL_SCHEMA_VERSION):
+            raise PoolError(
+                f"pool {path} has schema {row[0]}, this build needs {POOL_SCHEMA_VERSION};"
+                " rebuild the catalogue"
+            )
     with sqlite3.connect(path) as connection:
         connection.executescript(SCHEMA)
         connection.execute(
@@ -178,18 +203,17 @@ class Pool:
             if unknown:
                 raise PoolError(f"unknown quartile(s): {', '.join(unknown)}")
             marks = ",".join("?" for _ in quartile)
-            clauses.append(f"j.quartile IN ({marks})")
-            params.extend(quartile)
+            clauses.append(f"w.best_quartile_rank IN ({marks})")
+            params.extend(_QUARTILE_RANK[item] for item in quartile)
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         sql = (
-            "SELECT w.*, j.quartile AS quartile, j.sjr AS sjr "
-            "FROM works w LEFT JOIN ("
-            "SELECT issn_l, year, MIN(quartile) AS quartile, MAX(sjr) AS sjr "
-            "FROM journals GROUP BY issn_l, year"
-            ") j ON j.issn_l = w.issn_l AND j.year = w.year "
+            "SELECT w.*, "
+            "CASE w.best_quartile_rank WHEN 1 THEN 'Q1' WHEN 2 THEN 'Q2' "
+            "WHEN 3 THEN 'Q3' WHEN 4 THEN 'Q4' ELSE NULL END AS quartile, "
+            "w.max_sjr AS sjr "
+            "FROM works w "
             f"{where} "
-            "ORDER BY CASE j.quartile WHEN 'Q1' THEN 1 WHEN 'Q2' THEN 2 "
-            "WHEN 'Q3' THEN 3 WHEN 'Q4' THEN 4 ELSE 5 END, w.cited_by_count DESC "
+            "ORDER BY w.best_quartile_rank, w.cited_by_count DESC "
             "LIMIT ? OFFSET ?"
         )
         params.extend([limit, offset])

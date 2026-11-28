@@ -1248,6 +1248,44 @@ def topic_corpus(corpus: CorpusStore, store, topic_id: str) -> list[CorpusEntity
 `FACT_TOPIC`. Корпус топика — объединение корпусов его сессий и сущностей топика.
 `list_topics` получает счётчики одним запросом стора.
 
+## lise.pool
+
+Локальный каталог научных работ поверх SQLite: `works`, `journals`, `fulltext`,
+`meta`. Версия схемы — `POOL_SCHEMA_VERSION = 2`; каталог другой версии
+отвергается `PoolError` («rebuild the catalogue»), потому что это сборочный
+артефакт, а не корпус.
+
+```python
+POOL_SCHEMA_VERSION = 2
+def init_pool(path: Path) -> None: ...
+def normalise_issn(text: str) -> str: ...
+def quartiles(rows, *, buckets: int = 4) -> dict[str, str]: ...
+class Pool:
+    def query(*, domain=None, field=None, topic=None, quartile=None,
+              year_from=None, year_to=None, has_full_text=None,
+              license_open=None, limit=100, offset=0) -> list[dict]: ...
+    def get(identifier: str) -> dict | None: ...
+    def stats() -> dict[str, int]: ...
+```
+
+Квартиль журнала не публикуется Scimago, а вычисляется: внутри пары
+(field, year) работы ранжируются по SJR и делятся на Q1–Q4. Лучший квартиль
+работы денормализуется в `works.best_quartile_rank` (1–4, 5 — неизвестно) при
+сборке (`refresh_quartiles`): запрос без этой колонки сортировал весь набор
+совпадений и стоил 170 мс на 500 тыс. работ, с ней — 0.5 мс.
+
+`lise.pool_build` наполняет каталог потоково: `import_scimago` (SJR-таблица
+пользователя), `import_openalex`/`import_openalex_lines` (JSONL снапшота, файл
+или stdin — снапшот не обязан лежать на диске), `import_pmc_inventory`
+(доступность тела по PMCID), `refresh_quartiles`.
+
+CLI: `pool-init`, `pool-build` (`--scimago`, `--openalex PATH|-`,
+`--pmc-inventory`, `--limit`), `pool-query` (`--domain`, `--field`, `--topic`,
+`--quartile Q1..Q4`, `--year-from/--year-to`, `--has-full-text`,
+`--license-open`, `--limit`, `--offset`, `--json`), `pool-get`, `pool-stats`.
+Флаги `--has-full-text` и `--license-open` трёхзначные: их отсутствие — «не
+фильтровать», а не «только выключенные».
+
 ## lise.bibtex
 
 ```python

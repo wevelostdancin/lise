@@ -20,11 +20,13 @@ from lise.pool import normalise_issn, quartiles
 __all__ = [
     "import_fulltext",
     "import_openalex",
+    "import_openalex_lines",
     "import_pmc_inventory",
     "import_scimago",
     "import_works",
     "iter_openalex",
     "openalex_row",
+    "refresh_quartiles",
 ]
 
 _WORK_COLUMNS = (
@@ -267,6 +269,50 @@ def iter_openalex(path: Path) -> Iterator[dict[str, Any]]:
             row = openalex_row(work)
             if row is not None:
                 yield row
+
+
+def refresh_quartiles(pool_path: Path) -> int:
+    """Copy the best journal quartile into every work, once per build.
+
+    The join at query time forced a filesort over the whole match set; the
+    denormalised rank turns ordering into an index scan.
+    """
+    with sqlite3.connect(pool_path) as connection:
+        cursor = connection.execute(
+            "UPDATE works SET "
+            "best_quartile_rank = COALESCE(("
+            "  SELECT MIN(CAST(substr(j.quartile, 2) AS INTEGER)) FROM journals j "
+            "  WHERE j.issn_l = works.issn_l AND j.year = works.year), 5), "
+            "max_sjr = ("
+            "  SELECT MAX(j.sjr) FROM journals j "
+            "  WHERE j.issn_l = works.issn_l AND j.year = works.year)"
+        )
+        connection.commit()
+        return cursor.rowcount
+
+
+def import_openalex_lines(
+    lines: Iterable[str], pool_path: Path, *, limit: int | None = None
+) -> int:
+    """Stream JSONL lines (a file or stdin) without buffering them all."""
+
+    def rows() -> Iterator[dict[str, Any]]:
+        for index, line in enumerate(lines):
+            if limit is not None and index >= limit:
+                return
+            text = line.strip()
+            if not text:
+                continue
+            try:
+                work = json.loads(text)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(work, Mapping):
+                row = openalex_row(work)
+                if row is not None:
+                    yield row
+
+    return import_works(pool_path, rows())
 
 
 def import_openalex(path: Path, pool_path: Path, *, limit: int | None = None) -> int:

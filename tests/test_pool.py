@@ -8,7 +8,12 @@ from typing import Any
 import pytest
 
 from lise.pool import Pool, PoolError, init_pool, normalise_issn, quartiles
-from lise.pool_build import import_fulltext, import_scimago, import_works
+from lise.pool_build import (
+    import_fulltext,
+    import_scimago,
+    import_works,
+    refresh_quartiles,
+)
 
 SCIMAGO_HEADER = "Title,field,year,SJR,h-index,avg_citations,Issn,Sourceid\n"
 
@@ -111,6 +116,7 @@ def test_query_filters_by_quartile_domain_and_year(tmp_path: Path) -> None:
             ),
         ],
     )
+    refresh_quartiles(pool_path)
     pool = Pool(pool_path)
 
     q1 = pool.query(quartile=["Q1"], domain="Life Sciences")
@@ -131,6 +137,7 @@ def test_query_does_not_duplicate_a_work_with_two_journal_fields(tmp_path: Path)
         )
         connection.commit()
     import_works(pool_path, [_work()])
+    refresh_quartiles(pool_path)
 
     rows = Pool(pool_path).query(domain="Life Sciences")
 
