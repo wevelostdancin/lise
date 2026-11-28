@@ -1775,12 +1775,16 @@ class SourceRecord: source, source_id, title, authors, year, abstract, doi, pmid
 def classify_license(text: str) -> str      # "open" | "non_commercial" | "unknown"
 class LicensePolicy:
     allow_non_commercial: bool = False
+    allow_unknown: bool = False
     def decide(self, license_text: str) -> tuple[str, str | None]: ...
 ```
 
 Лицензия сопоставляется по токену, а не подстроке (`science` не должна выглядеть
 как NC). CC BY-NC не входит в корпус без `allow_non_commercial=True`;
-`unknown` — честное «неизвестно», а не синоним open.
+`unknown` — честное «неизвестно», а не синоним open, поэтому `decide` отказывает
+и ему: причина называет флаг `allow_unknown_license`, который открывает дверь
+явно. `non_commercial` и `unknown` — независимые запреты, и включение одного не
+включает другого.
 
 ### lise.ingest.xml
 
@@ -2188,8 +2192,8 @@ DEFAULT_ROUTES = {"doi": ("openalex", "crossref"), "pmid": ("pubmed", "europepmc
                   "arxiv": ("arxiv", "openalex")}
 class ParsedFullText: text, offset_map, authors, title, license, published_at
 class LocalText: identifier, text, title, authors, year, license="", published_at=""
-class IngestPolicy: allow_non_commercial=False, full_text=True,
-                    retraction_check=True, enrich_known=False
+class IngestPolicy: allow_non_commercial=False, allow_unknown_license=False,
+                    full_text=True, retraction_check=True, enrich_known=False
 class IngestItem: source, key, status, paper_id, problem, full_text
 class IngestReport: run_id, requested, items, full_texts, retractions,
                     freshness_sha256
@@ -2271,7 +2275,8 @@ Supplementary-материалы отделены от текста намере
 
 - обнаружение пишет строку `discovered` с URL, медиатипом (по расширению),
   лицензией статьи и `allowed_use` из `classify_license`; байтов не трогает;
-- качать можно только при `allowed_use = open`; `non_commercial` — только с
+- качать можно только при `allowed_use = open`; `unknown` — только с
+  `allow_unknown_license`; `non_commercial` — только с
   `allow_non_commercial`; `unknown` (например `TDM` или пустая лицензия) не
   открыто, файл получает `skipped_license` с причиной, а не качается;
 - отдельного поля лицензии у supplementary в PMC нет: наследуется лицензия
@@ -2494,8 +2499,13 @@ supplementary. Закладка версии 1 открывается и миг�
     кернеле, иначе дословность цитаты не доказать.
 17. JATS принимается только как UTF-8 без объявлений сущностей и внутреннего
     DTD-подмножества; иначе `SourceError`, а не «примерно распарсили».
-18. Лицензионный гейт не ослабляется: non-commercial запись не входит в корпус
-    без явного `allow_non_commercial`; `unknown` не считается open.
+18. Лицензионный гейт симметричен и fail-closed на всех дверях (`Ingestor`,
+    `PmcFullTextResolver`, `PmcOaImporter`, `SupplementFetcher`): non-commercial
+    запись не входит в корпус без явного `allow_non_commercial`; полный текст и
+    вложения с `unknown` не скачиваются и не сохраняются без явного
+    `allow_unknown_license`; неизвестная лицензия не считается открытой ни для
+    API, ни для S3. Единственное исключение — `ingest_local` с `local:*`: текст
+    предоставил сам пользователь, и лицензия там заявлена им же.
 19. Инжест идемпотентен: известная статья не перезаписывается и повторно не
     фетчится (кроме `enrich_known`); ошибка одного item не отменяет остальные.
 20. Каждое новое ребро `corpus_links` несёт непустые `justification` и `source`:
