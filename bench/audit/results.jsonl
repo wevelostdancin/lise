@@ -1,0 +1,30 @@
+{"case": "test_A01_sigkill_mid_import_leaves_no_orphan_and_replays", "expected": "after SIGKILL: bookmark <= corpus truth, no orphan artifact, no textless paper; resume finishes 2/2", "outcome": "passed"}
+{"case": "test_A02_missing_artifact_file_is_fail_closed_and_resume_repeatable", "expected": "citecheck ok=True -> artifact_missing when file deleted -> ok=True again after restore; no claim changes", "outcome": "passed"}
+{"case": "test_A03_swapped_artifact_bytes_are_caught_by_digest", "expected": "attach_claim raises digest mismatch; citation_outcome reports artifact_digest_mismatch", "outcome": "passed"}
+{"case": "test_A04_license_gate_s3_metadata", "expected": "NC -> skipped_license; NC + allow -> attached; unknown -> skipped_license", "outcome": "passed"}
+{"case": "test_A05_retraction_metadata_excludes_new_papers_and_new_claims", "expected": "skipped_retracted, zero body requests; attach_claim to retracted paper raises", "outcome": "passed"}
+{"case": "test_A06_path_traversal_ids_and_uri", "expected": "local id with ../ or / rejected; no file created outside the artifacts root", "outcome": "passed"}
+{"case": "test_A07_oversized_payload_and_giant_quote_leave_no_partial_write", "expected": "ValidationError for >4KiB payload and >2000-char quote; paper/claim counts unchanged", "outcome": "passed"}
+{"case": "test_A08_sql_injection_via_cli_filters_is_parameter_only", "expected": "nonzero/empty result, DB row counts and schema unchanged for pool-query, list, hydrate --dry-run", "outcome": "passed"}
+{"case": "test_A09_second_writer_hits_lock_without_corruption", "expected": "child exits nonzero with 'database is locked' while parent holds the write lock; corpus intact", "outcome": "passed"}
+{"case": "test_A10_pool_sync_prune_guards_and_host_rows", "expected": "ValueError twice; then absent=1, pruned=1, host row survives; repeat changes nothing", "outcome": "passed"}
+{"case": "test_B11_offline_reingest_from_cache_reproduces_digests", "expected": "8/8 papers attached with the same artifact_sha256 as real.db; transport calls == 0", "outcome": "passed"}
+{"case": "test_B12_second_hydration_makes_zero_requests", "expected": "resume: 0 ingestor/importer calls, artifact digests and 13 supplements unchanged", "outcome": "passed"}
+{"case": "test_B13_s3_and_efetch_texts_match_for_three_real_articles", "expected": "3/3 overlapping papers: identical artifact_sha256 and identical text across real.db and hyd2.db", "outcome": "passed"}
+{"case": "test_B14_jats_excluded_sections_are_route_independent", "expected": "ack/keyword/contrib excluded on both routes; back matter dropped whole, so data-availability is not in the text", "outcome": "passed"}
+{"case": "test_B15_malformed_xml_bom_crlf_and_dtd", "expected": "truncation/entity/internal DTD/non-UTF8 declaration -> SourceError; external SYSTEM DOCTYPE tolerated; BOM+CRLF clean", "outcome": "passed"}
+{"case": "test_B16_jats_above_8mib_is_refused", "expected": "SourceError with size message; no partially parsed text", "outcome": "passed"}
+{"case": "test_B17_unicode_quotes_normalize_without_breaking_offsets", "expected": "golden quotes verify at normalized JATS offsets; normalize_text is NFC+newlines only, NFKC not applied", "outcome": "passed"}
+{"case": "test_B18_source_errors_are_per_item_and_run_continues", "expected": "404 -> not_found; empty body, 500 and HTML -> per-item error; a valid record still yields ok", "outcome": "passed"}
+{"case": "test_B19_hydration_bookmark_versions", "expected": "99 and 'latest' -> ValueError; v1 -> opens as v3 with all rows preserved, pmc_version and runs.options added", "outcome": "passed"}
+{"case": "test_B20_extract_claims_without_model_or_cache_fails_cleanly", "expected": "both invocations return code 1 with 'model is required' / 'not cached'; 0 new claims", "outcome": "passed"}
+{"case": "test_C21_end_to_end_timing_and_request_counts", "expected": "all stages complete; second hydrate 0 requests; 35/35 golden quotes yield claims; arena micro=1.0 for echo run", "outcome": "passed"}
+{"case": "test_C22_pool_sync_incremental_counts", "expected": "first sync: seen=4, unchanged=1, added=1, updated=1, stale=1, duplicate=1; repeat all 0", "outcome": "passed"}
+{"case": "test_C23_disk_and_duplicate_growth", "expected": "second run: +0 entities, +0 artifact files, DB size growth < 5%", "outcome": "passed"}
+{"case": "test_C24_hard_limits_payload_jats_http", "expected": "payload 4097 -> ValidationError; JATS 8MiB+1 -> SourceError; HTTP > max_bytes -> ResponseTooLarge", "outcome": "passed"}
+{"case": "test_D25_missing_bucket_object_is_not_found_not_version_guess", "expected": "status not_found; requested URLs contain PMC1.2 only, never PMC1.1", "outcome": "passed"}
+{"case": "test_D26_two_catalogue_rows_share_one_version_request", "expected": "duplicate version in one batch -> exactly one metadata + one XML request and one report item (dedupe by key)", "outcome": "passed"}
+{"case": "test_D27_garbage_pmc_version_uses_api_door", "expected": "two rows: version row -> bucket, 'latest' row -> ingestor (API), importer called once", "outcome": "passed"}
+{"case": "test_D28_topic_id_binds_only_new_papers", "expected": "first import sets topic_id='new-thread'; second import with another topic leaves it unchanged", "outcome": "passed"}
+{"case": "test_D29_figures_are_recorded_as_supplements", "expected": "every row discovered (figures included), image media types present, all open; the default fetch skips figures", "outcome": "passed"}
+{"case": "test_D30_s3_hydrate_does_not_use_http_cache", "expected": "cache table 0 rows; in-process LRU makes repeat 0 requests, but a fresh process would re-fetch metadata+XML", "outcome": "passed"}

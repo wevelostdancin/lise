@@ -15,6 +15,14 @@ The harness prints a table per scenario and writes raw samples as JSON with the
 environment (Python, SQLite, platform, CPU count, git commit) when --json is
 given. Results live in [RESULTS.md](RESULTS.md).
 
+## External audit
+
+[audit/](audit/README.md) holds the independent 30-case adversarial suite
+(provenance, stability, efficiency, S3 bridge). It is not part of `pytest tests/`
+because it needs scratch corpora under `/tmp/lise-real/`:
+
+    uv run python -m pytest bench/audit -q      # 30 passed
+
 ## What is measured
 
 | scenario | what it answers |
