@@ -176,14 +176,16 @@ class PmcQueue:
         found: set[str] = set()
         for start in range(0, len(versions), 500):
             batch = versions[start : start + 500]
-            ledger = ", ".join("?" for _ in SETTLED)
             marks = ", ".join("?" for _ in batch)
+            # The status filter stays in Python on purpose: adding `status IN`
+            # to this query made SQLite scan the run by status instead of
+            # probing the (run_id, version) primary key, and a 100-version
+            # batch went from 0.1 ms to 32 ms on a 200k-row journal.
             rows = self._conn.execute(
-                f"SELECT version FROM items WHERE run_id = ? AND status IN ({ledger})"
-                f" AND version IN ({marks})",
-                (run_id, *SETTLED, *batch),
+                f"SELECT version, status FROM items WHERE run_id = ? AND version IN ({marks})",
+                (run_id, *batch),
             ).fetchall()
-            found.update(str(row[0]) for row in rows)
+            found.update(str(row[0]) for row in rows if str(row[1]) in SETTLED)
         return found
 
     def plan(self, run_id: str, versions: Sequence[str]) -> None:

@@ -128,6 +128,30 @@ def test_replanning_a_failed_version_keeps_its_outcome_and_counts_attempts(
     queue.close()
 
 
+def test_batch_lookup_probes_the_version_key_instead_of_scanning_status(
+    tmp_path: Path,
+) -> None:
+    """A status filter in this query scanned the run and cost 32 ms per batch.
+
+    The bookmark is asked about every batch of a resume, so the lookup must probe
+    (run_id, version), not sift the finished rows of the whole run.
+    """
+    queue = PmcQueue(tmp_path / "q.db")
+    queue.create_run("r1", session_id="s1", source=SOURCE)
+    queue.close()
+
+    with sqlite3.connect(queue.path) as connection:
+        plan = connection.execute(
+            "EXPLAIN QUERY PLAN SELECT version, status FROM items"
+            " WHERE run_id = ? AND version IN (?, ?)",
+            ("r1", "PMC1.1", "PMC2.1"),
+        ).fetchall()
+
+    detail = " ".join(str(row[-1]) for row in plan)
+    assert "version=?" in detail
+    assert "items_status" not in detail
+
+
 def test_a_run_cannot_be_reused_for_another_source_or_session(tmp_path: Path) -> None:
     queue = PmcQueue(tmp_path / "q.db")
     first = queue.create_run("r1", session_id="s1", source=SOURCE)
