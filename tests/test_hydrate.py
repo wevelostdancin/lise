@@ -1,0 +1,341 @@
+"""The hydration bridge: planning from the catalogue and fetching through ingest."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from lise.artifacts import FileArtifactStore
+from lise.cli import main
+from lise.ingest.http import HostPolicy, HttpClient, RawResponse
+from lise.ingest.hydrate import HydrationCandidate, HydrationQuery, hydrate, plan_hydration
+from lise.ingest.pipeline import IngestItem, Ingestor, IngestPolicy, IngestReport
+from lise.ingest.records import SourceId, SourceRecord
+from lise.ingest.sources.base import SourceAdapter
+from lise.kernel import SqliteKernel
+from lise.models import Paper
+from lise.pool import Pool, init_pool
+from lise.pool_build import import_works, refresh_quartiles
+from lise.service import attach_paper
+
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
+
+
+def _work(**changes: Any) -> dict[str, Any]:
+    """One catalogue row in the shape the builders accept."""
+    base: dict[str, Any] = {
+        "openalex_id": "W1",
+        "doi": "10.1000/x",
+        "pmcid": "PMC1",
+        "title": "A work",
+        "year": 2024,
+        "issn_l": "1111-1111",
+        "journal": "Journal A",
+        "domain": "Life Sciences",
+        "field": "Genetics",
+        "subfield": "Molecular Biology",
+        "topic": "Gene regulation",
+        "is_oa": True,
+        "license": "cc-by",
+        "cited_by_count": 10,
+    }
+    base.update(changes)
+    return base
+
+
+def _journals(pool_path: Path, quartiles: dict[str, str]) -> None:
+    """Write one journal row per ISSN with the quartile the test needs."""
+    with sqlite3.connect(pool_path) as connection:
+        for issn, quartile in quartiles.items():
+            connection.execute(
+                "INSERT INTO journals(issn_l, year, field, title, sjr, quartile) "
+                "VALUES (?, 2024, '1000', ?, 1.0, ?)",
+                (issn, issn, quartile),
+            )
+        connection.commit()
+
+
+def _pool_with(tmp_path: Path, works: list[dict[str, Any]], quartiles: dict[str, str]) -> Path:
+    """A catalogue holding the given works, with their journal quartiles."""
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    _journals(pool_path, quartiles)
+    import_works(pool_path, works)
+    refresh_quartiles(pool_path)
+    return pool_path
+
+
+def test_plan_orders_by_quartile_and_marks_known_and_retracted(
+    tmp_path: Path, kernel: SqliteKernel
+) -> None:
+    """The plan follows the catalogue order and skips what is done or refused."""
+    pool_path = _pool_with(
+        tmp_path,
+        [
+            _work(openalex_id="W1", pmcid="PMC1", doi="10.1000/a", cited_by_count=5),
+            _work(openalex_id="W2", pmcid="PMC2", doi="10.1000/b", cited_by_count=50),
+            _work(
+                openalex_id="W3",
+                pmcid="PMC3",
+                doi="10.1000/c",
+                issn_l="2222-2222",
+                cited_by_count=99,
+            ),
+            _work(
+                openalex_id="W4",
+                pmcid="PMC4",
+                doi="10.1000/d",
+                issn_l="3333-3333",
+                is_retracted=True,
+            ),
+        ],
+        {"1111-1111": "Q1", "2222-2222": "Q2", "3333-3333": "Q3"},
+    )
+    attach_paper(
+        kernel,
+        Paper(title="Known", authors=("A",), year=2024, pmcid="PMC3", doi="10.1000/c"),
+        session_id="s1",
+    )
+
+    planned = plan_hydration(
+        Pool(pool_path),
+        kernel.corpus(),
+        HydrationQuery(quartile=("Q1", "Q2", "Q3")),
+    )
+
+    assert [(item.openalex_id, item.status) for item in planned] == [
+        ("W2", "pending"),
+        ("W1", "pending"),
+        ("W3", "known"),
+        ("W4", "skipped_retracted"),
+    ]
+    assert planned[0].identifier == "pmcid:PMC2"
+    assert planned[0].quartile == "Q1"
+    assert planned[2].paper_id is not None
+    assert planned[3].identifier == ""
+
+
+def test_plan_without_a_corpus_treats_every_row_as_unknown(tmp_path: Path) -> None:
+    """A dry run over a corpus that does not exist yet opens no database."""
+    pool_path = _pool_with(
+        tmp_path,
+        [_work(openalex_id="W1")],
+        {"1111-1111": "Q1"},
+    )
+
+    planned = plan_hydration(Pool(pool_path), None, HydrationQuery())
+
+    assert [item.status for item in planned] == ["pending"]
+
+
+def test_plan_routes_a_row_with_only_an_openalex_id(tmp_path: Path) -> None:
+    """A work without a DOI or a PMCID is still reachable by its OpenAlex id."""
+    pool_path = _pool_with(
+        tmp_path,
+        [_work(openalex_id="W7", doi=None, pmcid=None)],
+        {"1111-1111": "Q1"},
+    )
+
+    planned = plan_hydration(Pool(pool_path), None, HydrationQuery())
+
+    assert planned[0].identifier == "openalex_id:W7"
+
+
+class _FakeIngestor:
+    """An ingest pipeline that answers from a fixed table, without a network."""
+
+    def __init__(self, items: tuple[IngestItem, ...]) -> None:
+        self.items = items
+        self.requested: list[str] = []
+
+    def ingest(
+        self,
+        identifiers: Any,
+        *,
+        session_id: str,
+        topic_id: str | None = None,
+        policy: IngestPolicy | None = None,
+    ) -> IngestReport:
+        self.requested.extend(identifiers)
+        return IngestReport(
+            run_id="run-1",
+            requested=len(identifiers),
+            items=self.items,
+            full_texts=1,
+        )
+
+
+def test_hydrate_maps_pipeline_outcomes_onto_candidates() -> None:
+    """Each candidate keeps the pipeline verdict; known rows are not re-requested."""
+    planned = (
+        HydrationCandidate("W1", "A", 2024, identifier="pmcid:PMC1"),
+        HydrationCandidate("W2", "B", 2024, identifier="pmcid:PMC2"),
+        HydrationCandidate("W3", "C", 2024, identifier="pmcid:PMC3"),
+        HydrationCandidate("W4", "D", 2024, status="known", paper_id="p-4"),
+    )
+    fake = _FakeIngestor(
+        (
+            IngestItem(source="pmcid", key="pmcid:PMC1", status="attached", paper_id="p-1"),
+            IngestItem(source="pmcid", key="pmcid:PMC2", status="skipped", problem="licence"),
+            IngestItem(source="pmcid", key="pmcid:PMC3", status="not_found"),
+        )
+    )
+
+    report = hydrate(planned, ingestor=fake, session_id="s1")  # type: ignore[arg-type]
+
+    assert fake.requested == ["pmcid:PMC1", "pmcid:PMC2", "pmcid:PMC3"]
+    assert [item.status for item in report.candidates] == [
+        "attached",
+        "skipped",
+        "not_found",
+        "known",
+    ]
+    assert report.counts() == {
+        "planned": 4,
+        "attached": 1,
+        "skipped": 1,
+        "not_found": 1,
+        "known": 1,
+    }
+    assert report.candidates[0].paper_id == "p-1"
+    assert report.run_id == "run-1"
+    assert report.full_texts == 1
+
+
+def test_hydrate_makes_no_request_when_nothing_is_pending() -> None:
+    """A plan of known and retracted rows is a no-op, not an empty run."""
+    fake = _FakeIngestor(())
+    planned = (HydrationCandidate("W1", "A", 2024, status="known"),)
+
+    report = hydrate(planned, ingestor=fake, session_id="s1")  # type: ignore[arg-type]
+
+    assert fake.requested == []
+    assert report.run_id == ""
+    assert report.counts() == {"planned": 1, "known": 1}
+
+
+def _client() -> HttpClient:
+    """A client whose transport never leaves the test."""
+    return HttpClient(
+        policies=[HostPolicy("api.example.org")],
+        transport=lambda request: RawResponse(200, {}, b"", request.url),
+        now=lambda: NOW,
+    )
+
+
+def _record(pmcid: str) -> SourceRecord:
+    """One record a stub adapter answers with."""
+    return SourceRecord(
+        source="europepmc",
+        source_id=pmcid,
+        title="A paper",
+        authors=("Doe J",),
+        year=2024,
+        pmcid=pmcid,
+        license="cc-by",
+    )
+
+
+class _StubAdapter(SourceAdapter):
+    """A source adapter over a fixed dictionary of records."""
+
+    batch_size = 10
+    supported_schemes = frozenset({"pmcid", "doi", "pmid", "openalex_id"})
+
+    def __init__(self, name: str, records: dict[str, SourceRecord]) -> None:
+        super().__init__(_client(), None)
+        self.name = name
+        self.records = records
+
+    def _fetch_batch(self, ids: list[SourceId]) -> dict[str, SourceRecord]:
+        return {sid.key: self.records[sid.key] for sid in ids if sid.key in self.records}
+
+
+def test_hydrate_attaches_a_paper_through_the_pipeline(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    """The bridge hands identifiers to the real pipeline and the corpus keeps them."""
+    adapter = _StubAdapter("europepmc", {"pmcid:PMC9": _record("PMC9")})
+    ingestor = Ingestor(
+        kernel,
+        FileArtifactStore(tmp_path / "artifacts"),
+        client=_client(),
+        adapters={"europepmc": adapter},
+    )
+    planned = (HydrationCandidate("W9", "A paper", 2024, pmcid="PMC9", identifier="pmcid:PMC9"),)
+
+    report = hydrate(
+        planned,
+        ingestor=ingestor,
+        session_id="s1",
+        policy=IngestPolicy(retraction_check=False),
+    )
+
+    assert report.candidates[0].status == "attached"
+    assert report.candidates[0].paper_id is not None
+    assert kernel.corpus().resolve_paper({"pmcid": "PMC9"}) == report.candidates[0].paper_id
+
+
+def test_cli_hydrate_dry_run_does_not_create_the_corpus(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A preview over a missing corpus prints the plan and writes nothing."""
+    pool_path = _pool_with(tmp_path, [_work()], {"1111-1111": "Q1"})
+    db = tmp_path / "cli.db"
+
+    code = main(
+        [
+            "hydrate",
+            "--pool",
+            str(pool_path),
+            "--db",
+            str(db),
+            "--session",
+            "s1",
+            "--dry-run",
+            "--json",
+        ]
+    )
+
+    assert code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["counts"] == {"planned": 1, "pending": 1}
+    assert payload["candidates"][0]["identifier"] == "pmcid:PMC1"
+    assert not db.exists()
+
+
+def test_cli_hydrate_dry_run_marks_a_known_paper(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The plan reads the corpus when it exists and reports what is already there."""
+    pool_path = _pool_with(tmp_path, [_work()], {"1111-1111": "Q1"})
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db) as kernel:
+        attach_paper(
+            kernel,
+            Paper(title="A work", authors=("A",), year=2024, pmcid="PMC1"),
+            session_id="s1",
+        )
+
+    code = main(
+        [
+            "hydrate",
+            "--pool",
+            str(pool_path),
+            "--db",
+            str(db),
+            "--session",
+            "s1",
+            "--dry-run",
+            "--json",
+        ]
+    )
+
+    assert code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["counts"] == {"planned": 1, "known": 1}

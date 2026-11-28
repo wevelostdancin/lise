@@ -1261,8 +1261,8 @@ def init_pool(path: Path) -> None: ...
 def normalise_issn(text: str) -> str: ...
 def quartiles(rows, *, buckets: int = 4) -> dict[str, str]: ...
 class Pool:
-    def query(*, domain=None, field=None, topic=None, quartile=None,
-              year_from=None, year_to=None, has_full_text=None,
+    def query(*, domain=None, field=None, work_topic=None, topic=None,
+              quartile=None, year_from=None, year_to=None, has_full_text=None,
               license_open=None, limit=100, offset=0) -> list[dict]: ...
     def get(identifier: str) -> dict | None: ...
     def stats() -> dict[str, int]: ...
@@ -1300,13 +1300,14 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 Команда `lise` (entry point `lise.cli:main`): `init`, `topics`, `list`,
 `show`, `bibtex`, `audit`, `check`, `contradictions`, `score-facets`, `eval`,
 `extract`, `extract-claims`, `mentions`,
-`ingest`, `ingest-pmc`, `refresh`, `cache`, `sources`.
+`ingest`, `ingest-pmc`, `hydrate`, `refresh`, `cache`, `sources`.
 У всех, кроме `sources`, `score-facets` и `eval arena`, обязателен `--db`; у `cache`
 допустим `--cache` вместо `--db`. Читают БД `topics`, `list`, `show`, `bibtex`, `audit`,
 `check`, `contradictions`, `eval corpus`;
 пишут — `init` (схема), `extract` (батч claim/entity/mention),
 `extract-claims` (вызов модели + батч + манифест рана), `mentions`
-(детерминированные рёбра `mentions`), `ingest` (сеть + корпус), `refresh`
+(детерминированные рёбра `mentions`), `ingest`, `ingest-pmc`, `hydrate`
+(сеть + корпус), `refresh`
 (сеть + корпус), `cache` (своя база кэша). Ни одна команда не придумывает
 цитаты.
 
@@ -1353,6 +1354,16 @@ local:), `--session`, `--topic`, `--source`, `--cache`, `--artifacts`,
 несовместимость с `--source`, `--enrich-known` и `--no-full-text` (код 2 и
 `ingest: ...` в stderr), `--id local:...` без `--file` — тоже код 2. Клиент
 сети в этом режиме не создаётся; нечитаемый файл — код 1.
+`hydrate --pool PATH --db DB --session S` прикрепляет строки каталога к корпусу
+через `lise.ingest.pipeline`. Отбор: `--domain`, `--field`, `--work-topic`
+(тема OpenAlex, подстрока `works.topic`), повторяемый `--quartile`, `--year-from`,
+`--year-to`, трёхзначные `--has-full-text`/`--license-open`, `--limit`,
+`--offset`; `--topic` — исследовательская нить корпуса, к которой привязываются
+статьи, как у `ingest`. `--dry-run` печатает план и не ходит в сеть;
+отсутствующий `--db` при `--dry-run` не создаётся. `--cache`, `--artifacts`,
+`--mailto`, `--allow-non-commercial`, `--no-full-text`,
+`--no-retraction-check`, `--json` — как у `ingest`. Код возврата 1, если хотя бы
+один item — `error`. `pool-query` принимает `--work-topic` как синоним `--topic`.
 `refresh` принимает `--session`, `--max-age-days`, `--limit`, `--cache`,
 `--artifacts`, `--mailto`, `--json`.
 Сетевые команды читают окружение: `LISE_MAILTO` — контакт polite-пула (нужен
@@ -1822,6 +1833,54 @@ def parse_jats_full_text(raw: bytes) -> ParsedFullText
   `"tool": "lise.ingest.local"`; проверка отзыва не выполняется, и статья остаётся
   `unchecked`, а не «чистой»;
 
+### lise.ingest.hydrate
+
+Мост между каталогом и корпусом. Каталог говорит, что существует, насколько
+хорош журнал и есть ли тело; корпус держит прочитанные тексты. Модуль планирует
+выборку из каталога и передаёт её существующему `Ingestor`; сам он в корпус не
+пишет и правила провенанса не ослабляет — лицензию, отзыв и артефакт решает
+пайплайн. Каталог здесь — подсказка, а не источник истины: `has_full_text`, 
+`is_oa` и `is_retracted` из снапшота могут разойтись с источником, поэтому план
+решает только *что запросить*.
+
+```python
+PENDING = "pending"
+class HydrationQuery: domain=None, field=None, work_topic=None, quartile=(),
+                     year_from=None, year_to=None, has_full_text=None,
+                     license_open=None, limit=50, offset=0
+class HydrationCandidate: openalex_id, title, year, doi=None, pmid=None, pmcid=None,
+                          quartile=None, has_full_text=False, is_retracted=False,
+                          status=PENDING, identifier="", paper_id=None
+    def as_dict(self) -> dict[str, Any]: ...
+class HydrationReport: run_id, candidates, full_texts=0
+    def counts(self) -> dict[str, int]: ...
+    def as_dict(self) -> dict[str, Any]: ...
+def plan_hydration(pool: Pool, corpus: CorpusStore | None,
+                   query: HydrationQuery) -> tuple[HydrationCandidate, ...]: ...
+def hydrate(planned, *, ingestor: Ingestor, session_id: str,
+            topic_id: str | None = None, policy: IngestPolicy | None = None)
+    -> HydrationReport: ...
+```
+
+Правила:
+
+- `work_topic` — тема работы по классификатору OpenAlex; это не `topic_id`
+  корпуса. В CLI `lise hydrate --topic` привязывает статьи к исследовательской
+  нити корпуса (`lise.topics`), а `--work-topic` отбирает строки каталога;
+  `Pool.query(topic=...)` остаётся синонимом `work_topic` для старых вызовов;
+- порядок кандидатов — порядок `Pool.query` (`best_quartile_rank`, затем
+  `cited_by_count`); план не пересортировывает выдачу;
+- статус кандидата до запроса: `pending`, `known` (корпус уже держит статью по
+  любому из идентификаторов через `resolve_paper`), `skipped_retracted`
+  (каталог помечает отзыв) или `no_route` (у строки нет ни одного
+  идентификатора, который можно запросить);
+- после запроса статус кандидата — статус `IngestItem` (`attached`, `enriched`,
+  `known`, `skipped`, `not_found`, `error`) без переименований, поэтому отказ
+  лицензии и отсутствие тела в отчёте не сливаются;
+- `pending`-кандидаты не запрашиваются повторно, если план уже ничего не ждёт:
+  пустой `pending` — это не пустой run;
+- `corpus=None` допустим: так планируют dry-run по корпусу, которого ещё нет,
+  не создавая базу.
 ## Правила провенанса (не ослабляются)
 
 1. Claim без `paper_id`, `locator` и `quote_offsets` — отказ.

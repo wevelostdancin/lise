@@ -179,3 +179,20 @@ def test_unknown_quartile_is_refused(tmp_path: Path) -> None:
 
     with pytest.raises(PoolError, match="unknown quartile"):
         Pool(pool_path).query(quartile=["Q9"])
+
+
+def test_query_accepts_work_topic_and_the_old_topic_alias(tmp_path: Path) -> None:
+    """The OpenAlex topic is called work_topic; topic stays as a working alias."""
+    pool_path = tmp_path / "pool.db"
+    init_pool(pool_path)
+    import_works(
+        pool_path,
+        [
+            _work(openalex_id="W1", topic="Gene regulation"),
+            _work(openalex_id="W2", doi="10.1000/y", pmcid="PMC2", topic="Coral reefs"),
+        ],
+    )
+    pool = Pool(pool_path)
+
+    assert [row["openalex_id"] for row in pool.query(work_topic="gene")] == ["W1"]
+    assert [row["openalex_id"] for row in pool.query(topic="coral")] == ["W2"]

@@ -163,6 +163,7 @@ class Pool:
         *,
         domain: str | None = None,
         field: str | None = None,
+        work_topic: str | None = None,
         topic: str | None = None,
         quartile: Sequence[str] | None = None,
         year_from: int | None = None,
@@ -172,7 +173,12 @@ class Pool:
         limit: int = 100,
         offset: int = 0,
     ) -> list[dict[str, Any]]:
-        """Return works matching the filters, best journal quartile first."""
+        """Return works matching the filters, best journal quartile first.
+
+        `work_topic` is the OpenAlex topic of a work; `topic` is kept as an
+        alias so an old caller keeps working. Neither is the corpus research
+        thread, which lives in `lise.topics` and never in this catalogue.
+        """
         if limit < 1 or limit > 10_000:
             raise PoolError("limit must be between 1 and 10000")
         clauses: list[str] = []
@@ -183,9 +189,10 @@ class Pool:
         if field:
             clauses.append("w.field = ?")
             params.append(field)
-        if topic:
+        sought_topic = work_topic or topic
+        if sought_topic:
             clauses.append("w.topic LIKE ?")
-            params.append(f"%{topic}%")
+            params.append(f"%{sought_topic}%")
         if year_from is not None:
             clauses.append("w.year >= ?")
             params.append(year_from)

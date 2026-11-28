@@ -566,6 +566,7 @@ def _cmd_pool_query(args: argparse.Namespace) -> int:
         rows = Pool(args.pool).query(
             domain=args.domain,
             field=args.field,
+            work_topic=args.work_topic,
             topic=args.topic,
             quartile=args.quartile,
             year_from=args.year_from,
@@ -616,6 +617,83 @@ def _cmd_pool_stats(args: argparse.Namespace) -> int:
         return 1
     print(json.dumps(stats, ensure_ascii=False, indent=2, sort_keys=True))
     return 0
+
+
+def _cmd_hydrate(args: argparse.Namespace) -> int:
+    """Attach catalogue rows to the corpus, skipping what it already holds."""
+    from lise.ingest.hydrate import HydrationQuery, HydrationReport, hydrate, plan_hydration
+    from lise.ingest.pipeline import IngestPolicy
+    from lise.pool import Pool
+
+    if not args.pool.exists():
+        print(f"hydrate: catalogue not found: {args.pool}", file=sys.stderr)
+        return 2
+    query = HydrationQuery(
+        domain=args.domain,
+        field=args.field,
+        work_topic=args.work_topic,
+        quartile=tuple(args.quartile or ()),
+        year_from=args.year_from,
+        year_to=args.year_to,
+        has_full_text=args.has_full_text,
+        license_open=args.license_open,
+        limit=args.limit,
+        offset=args.offset,
+    )
+    try:
+        if args.dry_run and not args.db.exists():
+            # A preview over a corpus that does not exist yet must not create it.
+            report = HydrationReport(
+                run_id="", candidates=plan_hydration(Pool(args.pool), None, query)
+            )
+        else:
+            with SqliteKernel(args.db) as kernel:
+                planned = plan_hydration(Pool(args.pool), kernel.corpus(), query)
+                if args.dry_run:
+                    report = HydrationReport(run_id="", candidates=planned)
+                else:
+                    cache = HttpCache(_cache_path(args))
+                    try:
+                        client = _build_client(args)
+                        ingestor = Ingestor(
+                            kernel,
+                            FileArtifactStore(_artifacts_path(args)),
+                            client=client,
+                            cache=cache,
+                            adapters=_adapters(client, cache),
+                            full_text_resolver=PmcFullTextResolver(
+                                client, allow_non_commercial=args.allow_non_commercial
+                            ),
+                        )
+                        report = hydrate(
+                            planned,
+                            ingestor=ingestor,
+                            session_id=args.session,
+                            topic_id=args.topic,
+                            policy=IngestPolicy(
+                                allow_non_commercial=args.allow_non_commercial,
+                                full_text=not args.no_full_text,
+                                retraction_check=not args.no_retraction_check,
+                            ),
+                        )
+                    finally:
+                        cache.close()
+    except (OSError, ValueError, IngestError) as exc:
+        print(f"hydrate: {exc}", file=sys.stderr)
+        return 1
+    counts = report.counts()
+    if args.json:
+        print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
+    else:
+        summary = ", ".join(f"{name} {value}" for name, value in counts.items())
+        print(f"hydrate: {summary}")
+        for candidate in report.candidates:
+            route = candidate.identifier or "-"
+            print(
+                f"  {candidate.status:<18} {candidate.quartile or '-':<3} "
+                f"{candidate.year} {route:<22} {candidate.title[:60]}"
+            )
+    return 1 if counts.get("error") else 0
 
 
 def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
@@ -954,6 +1032,7 @@ def build_parser() -> argparse.ArgumentParser:
     pool_query.add_argument("--domain")
     pool_query.add_argument("--field")
     pool_query.add_argument("--topic")
+    pool_query.add_argument("--work-topic", dest="work_topic", help="alias of --topic")
     pool_query.add_argument("--quartile", action="append", choices=("Q1", "Q2", "Q3", "Q4"))
     pool_query.add_argument("--year-from", type=int, dest="year_from")
     pool_query.add_argument("--year-to", type=int, dest="year_to")
@@ -976,6 +1055,35 @@ def build_parser() -> argparse.ArgumentParser:
     pool_stats = commands.add_parser("pool-stats", help="print catalogue counts")
     pool_stats.add_argument("--pool", required=True, type=Path)
     pool_stats.set_defaults(handler=_cmd_pool_stats)
+
+    hydrate = commands.add_parser("hydrate", help="attach catalogue rows to the corpus")
+    hydrate.add_argument("--pool", required=True, type=Path)
+    hydrate.add_argument("--db", required=True, type=Path)
+    hydrate.add_argument("--session", required=True)
+    hydrate.add_argument("--topic", help="corpus research thread to bind the papers to")
+    hydrate.add_argument("--work-topic", dest="work_topic", help="OpenAlex topic to select")
+    hydrate.add_argument("--domain")
+    hydrate.add_argument("--field")
+    hydrate.add_argument("--quartile", action="append", choices=("Q1", "Q2", "Q3", "Q4"))
+    hydrate.add_argument("--year-from", type=int, dest="year_from")
+    hydrate.add_argument("--year-to", type=int, dest="year_to")
+    hydrate.add_argument(
+        "--has-full-text", action="store_const", const=True, default=None, dest="has_full_text"
+    )
+    hydrate.add_argument(
+        "--license-open", action="store_const", const=True, default=None, dest="license_open"
+    )
+    hydrate.add_argument("--limit", type=int, default=50)
+    hydrate.add_argument("--offset", type=int, default=0)
+    hydrate.add_argument("--dry-run", action="store_true", dest="dry_run")
+    hydrate.add_argument("--cache", type=Path)
+    hydrate.add_argument("--artifacts", type=Path)
+    hydrate.add_argument("--mailto", default="")
+    hydrate.add_argument("--allow-non-commercial", action="store_true", dest="allow_non_commercial")
+    hydrate.add_argument("--no-full-text", action="store_true", dest="no_full_text")
+    hydrate.add_argument("--no-retraction-check", action="store_true", dest="no_retraction_check")
+    hydrate.add_argument("--json", action="store_true")
+    hydrate.set_defaults(handler=_cmd_hydrate)
 
     refresh = add("refresh", _cmd_refresh)
     refresh.add_argument("--session", required=True)
