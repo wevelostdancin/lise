@@ -228,8 +228,9 @@ def test_resume_retries_only_the_failed_version(kernel: SqliteKernel, tmp_path: 
 
     assert second.requested == 1
     assert second.attached == 1
-    # The retry settles PMC2.1 first, then the stream skips all three.
-    assert second.skipped_recorded == 3
+    # The retry handles PMC2.1 first; the stream then skips the two settled
+    # versions and does not re-fetch the one this run already attempted.
+    assert second.skipped_recorded == 2
     assert all("PMC2.1" in url for url in calls)
     assert _attempts(queue.path) == {"PMC1.1": 1, "PMC2.1": 2, "PMC3.1": 1}
 
@@ -423,6 +424,13 @@ def test_cli_rejects_a_chunk_smaller_than_one(
 
     assert code == 2
     assert "--chunk must be at least 1" in capsys.readouterr().err
+
+
+NO_AUTHORS_BODY = (
+    b"<article><front><article-meta><title-group><article-title>Editorial</article-title>"
+    b"</title-group><pub-date><year>2024</year></pub-date></article-meta></front>"
+    b"<body><sec><p>" + b"Text of an authorless record. " * 20 + b"</p></sec></body></article>"
+)
 
 
 NO_YEAR = (
@@ -757,3 +765,187 @@ def test_cli_rejects_a_non_positive_limit(
 
     assert code == 2
     assert "--limit must be at least 1" in capsys.readouterr().err
+
+
+def test_a_known_textless_paper_that_cannot_be_filled_is_not_called_known(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    """Closing a textless paper as "known" would hide it forever."""
+    paper = Paper(
+        title="Article PMC1",
+        authors=("Doe J",),
+        year=2024,
+        pmid="1",
+        pmcid="PMC1",
+        doi="10.1000/pmc1",
+        source="crossref",
+        retrieved_at=NOW.isoformat(),
+    )
+    paper_id = attach_paper(kernel, paper, session_id="s1")
+    queue = PmcQueue(tmp_path / "q.db")
+    queue.create_run("r1", session_id="s1", source=SOURCE)
+
+    def no_authors(request: Any) -> RawResponse:
+        if "/metadata/" in request.url:
+            return RawResponse(200, {}, _metadata("PMC1.1"), request.url)
+        return RawResponse(200, {}, NO_AUTHORS_BODY, request.url)
+
+    client, _ = _client(no_authors)
+    report = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "a"), client).import_versions(
+        ["PMC1.1"], session_id="s1", run_id="r1", queue=queue
+    )
+
+    assert report.skipped_incomplete == 1
+    assert report.known == 0
+    assert report.items[0].paper_id == paper_id
+    assert "no authors" in report.items[0].problem
+    assert queue.counts("r1") == {"planned": 1, "skipped_incomplete": 1}
+    queue.close()
+
+
+def test_a_retry_that_fails_again_is_not_fetched_twice_in_one_resume(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    queue = PmcQueue(tmp_path / "q.db")
+    queue.create_run("r1", session_id="s1", source=SOURCE)
+
+    def broken(request: Any) -> RawResponse:
+        if "/metadata/" in request.url:
+            return RawResponse(500, {}, b"boom", request.url)
+        return _ok(request)
+
+    first_client, _ = _client(broken)
+    first = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "a"), first_client).import_versions(
+        ["PMC1.1"], session_id="s1", run_id="r1", queue=queue
+    )
+    assert first.failed == 1
+    assert _attempts(queue.path) == {"PMC1.1": 1}
+
+    again_client, calls = _client(broken)
+    second = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "a"), again_client).import_versions(
+        ["PMC1.1"], session_id="s1", run_id="r1", queue=queue
+    )
+
+    assert second.failed == 1
+    assert len(second.items) == 1
+    assert _attempts(queue.path) == {"PMC1.1": 2}
+    assert len(calls) == 1  # metadata only, the body is never requested
+    queue.close()
+
+
+def test_the_report_caps_its_rows_but_not_its_counts(kernel: SqliteKernel, tmp_path: Path) -> None:
+    client, _ = _client()
+    report = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "a"), client).import_versions(
+        ["PMC1.1", "PMC2.1", "PMC3.1"], session_id="s1", max_items=1
+    )
+
+    assert len(report.items) == 1
+    assert report.requested == 3
+    assert report.attached == 3
+    assert report.omitted == 2
+    assert report.as_dict()["omitted"] == 2
+
+
+def test_a_batch_of_refusals_writes_no_manifest(kernel: SqliteKernel, tmp_path: Path) -> None:
+    queue = PmcQueue(tmp_path / "q.db")
+    queue.create_run("r1", session_id="s1", source=SOURCE)
+
+    def refused(request: Any) -> RawResponse:
+        return RawResponse(200, {}, _metadata("PMC9.1", license_code="CC BY-NC"), request.url)
+
+    client, _ = _client(refused)
+    report = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "a"), client).import_versions(
+        ["PMC9.1"], session_id="s1", run_id="r1", queue=queue
+    )
+
+    assert report.skipped_license == 1
+    with sqlite3.connect(tmp_path / "lise.db") as connection:
+        assert connection.execute("SELECT COUNT(*) FROM corpus_runs").fetchone()[0] == 0
+    with sqlite3.connect(queue.path) as connection:
+        assert connection.execute("SELECT corpus_run_id FROM items").fetchone()[0] == ""
+    queue.close()
+
+
+def test_a_bookmark_of_another_schema_is_refused(tmp_path: Path) -> None:
+    path = tmp_path / "q.db"
+    queue = PmcQueue(path)
+    queue.close()
+    with sqlite3.connect(path) as connection:
+        connection.execute("UPDATE meta SET value = '99' WHERE key = 'schema_version'")
+        connection.commit()
+
+    with pytest.raises(ValueError, match="has schema 99"):
+        PmcQueue(path)
+    with pytest.raises(ValueError, match="has schema 99"):
+        PmcQueue(path, writable=False)
+
+
+def test_a_read_only_open_refuses_a_plain_sqlite_file(tmp_path: Path) -> None:
+    path = tmp_path / "not-a-bookmark.db"
+    with sqlite3.connect(path) as connection:
+        connection.execute("CREATE TABLE something (id TEXT)")
+        connection.commit()
+
+    with pytest.raises(ValueError, match="not a bookmark file"):
+        PmcQueue(path, writable=False)
+
+
+def test_cli_exit_code_is_one_when_a_version_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    inventory = _inventory(tmp_path / "inventory.csv.gz", ["PMC1.1"])
+    db = tmp_path / "lise.db"
+
+    def failing(args: Any) -> HttpClient:
+        client, _ = _client(lambda request: RawResponse(500, {}, b"boom", request.url))
+        return client
+
+    monkeypatch.setattr("lise.cli._build_client", failing)
+
+    code = main(
+        [
+            "ingest-pmc",
+            "--db",
+            str(db),
+            "--session",
+            "s1",
+            "--inventory",
+            str(inventory),
+            "--run-id",
+            "r1",
+        ]
+    )
+
+    assert code == 1
+    assert "failed 1" in capsys.readouterr().out
+
+
+def test_cli_resume_rejects_another_session(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    inventory = _inventory(tmp_path / "inventory.csv.gz", ["PMC1.1"])
+    db = tmp_path / "lise.db"
+    working, _ = _client()
+    monkeypatch.setattr("lise.cli._build_client", lambda args: working)
+    assert (
+        main(
+            [
+                "ingest-pmc",
+                "--db",
+                str(db),
+                "--session",
+                "s1",
+                "--inventory",
+                str(inventory),
+                "--run-id",
+                "r1",
+            ]
+        )
+        == 0
+    )
+    capsys.readouterr()
+
+    code = main(["ingest-pmc", "--db", str(db), "--resume", "r1", "--session", "s2"])
+
+    assert code == 2
+    assert "recorded for session 's1'" in capsys.readouterr().err

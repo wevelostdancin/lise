@@ -948,6 +948,11 @@ def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
     elif not args.session and not args.dry_run:
         return usage("--session is required unless --resume names a recorded run")
 
+    try:
+        profile = resolve_profile(args.profile)
+    except ValueError as exc:
+        return usage(str(exc))
+
     path = args.queue if args.queue is not None else queue_path(args.db)
     queue: PmcQueue | None = None
     try:
@@ -986,6 +991,10 @@ def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
         allow_non_commercial = bool(options.get("allow_non_commercial"))
         if header is not None and args.allow_non_commercial and not allow_non_commercial:
             return usage("--allow-non-commercial contradicts the recorded run; start a new run")
+        if header is not None and args.session and args.session != str(header["session_id"]):
+            return usage(
+                f"run {header['run_id']!r} was recorded for session {header['session_id']!r}"
+            )
         session = str(header["session_id"]) if header is not None else str(args.session or "")
         run_id = args.resume or args.run_id or "pmc-" + datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
         limit = source.get("limit") if isinstance(source.get("limit"), int) else None
@@ -1017,7 +1026,9 @@ def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
             f"resume with: lise ingest-pmc --db {args.db}{queue_flag} --resume {run_id}",
             file=sys.stderr,
         )
-        artifacts = FileArtifactStore(_artifacts_path(args))
+        artifacts = FileArtifactStore(
+            _artifacts_path(args), compresslevel=profile.artifact_compresslevel
+        )
         with SqliteKernel(args.db) as kernel:
             importer = PmcOaImporter(
                 kernel,
@@ -1025,7 +1036,6 @@ def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
                 client,
                 policy=LicensePolicy(allow_non_commercial=allow_non_commercial),
             )
-            profile = resolve_profile(args.profile)
             workers = args.workers if args.workers is not None else profile.fetch_workers
             report = importer.import_versions(
                 versions,
@@ -1052,10 +1062,11 @@ def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
             f"run {report.run_id}: requested {report.requested}; "
             f"attached {report.attached}; known {report.known}{recorded}; "
             f"skipped retracted {report.skipped_retracted}, license {report.skipped_license}, "
-            f"incomplete {report.skipped_incomplete}; "
+            f"incomplete {report.skipped_incomplete}, not found {report.not_found}; "
             f"failed {report.failed}"
         )
-    return 0
+    # Like the other ingest commands: a run with a real failure is not a success.
+    return 1 if report.failed else 0
 
 
 def _cmd_ingest_local(args: argparse.Namespace) -> int:

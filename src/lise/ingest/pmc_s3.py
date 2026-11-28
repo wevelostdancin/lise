@@ -13,7 +13,7 @@ from __future__ import annotations
 import csv
 import gzip
 import re
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -31,7 +31,7 @@ from lise.ingest.pmc_queue import PmcQueue
 from lise.ingest.supplements import supplement_entries
 from lise.ingest.xml import parse_xml
 from lise.kernel import LiseStore
-from lise.models import Paper, ValidationError, normalize_identifier
+from lise.models import Lineage, Paper, ValidationError, normalize_identifier
 from lise.service import attach_paper, discover_supplements
 
 __all__ = [
@@ -174,6 +174,11 @@ def _year(meta: Mapping[str, Any], published_at: str) -> int:
     raise ValidationError("the record has no usable publication year")
 
 
+def _lineage(version: str, run_id: str) -> Lineage:
+    """Who brought this body in: the bulk importer, for this run and version."""
+    return Lineage(agent="lise", tool="ingest-pmc", query=version, run_id=run_id)
+
+
 def _identifiers(meta: Mapping[str, Any], version: str) -> dict[str, str]:
     """Every identifier the metadata carries, as the corpus stores them.
 
@@ -234,6 +239,8 @@ class PmcImportReport:
     #: Versions the bookmark already settled, so this invocation skipped them
     #: before any request.
     skipped_recorded: int = 0
+    #: Outcomes beyond the report's row cap; the counts still include them.
+    omitted: int = 0
     skipped_retracted: int = 0
     skipped_license: int = 0
     skipped_incomplete: int = 0
@@ -248,6 +255,7 @@ class PmcImportReport:
             "attached": self.attached,
             "known": self.known,
             "skipped_recorded": self.skipped_recorded,
+            "omitted": self.omitted,
             "skipped_retracted": self.skipped_retracted,
             "skipped_license": self.skipped_license,
             "skipped_incomplete": self.skipped_incomplete,
@@ -370,7 +378,7 @@ class PmcOaImporter:
         identifiers = _identifiers(meta, version)
         existing = self._store.corpus().resolve_paper(identifiers) if identifiers else None
         if existing is not None:
-            problem = self._fill_missing_text(
+            status, problem = self._fill_missing_text(
                 str(existing),
                 meta,
                 parsed,
@@ -385,7 +393,13 @@ class PmcOaImporter:
             # supplements were recorded still learns what it ships.
             self._discover_supplements(str(existing), meta, license_code, session_id, run_id)
             return PmcImportItem(
-                version=version, status="known", paper_id=str(existing), problem=problem
+                version=version,
+                # A known paper whose text could not be attached is not "known"
+                # as an imported version: closing it would hide a paper that
+                # stays textless forever.
+                status=status,
+                paper_id=str(existing),
+                problem=problem,
             )
         paper = self._paper(
             meta,
@@ -403,6 +417,7 @@ class PmcOaImporter:
             artifact_store=self._artifacts,
             artifact_text=parsed.text,
             artifact_map=parsed.offset_map,
+            lineage=_lineage(version, run_id),
             run_id=run_id,
         )
         self._discover_supplements(paper_id, meta, license_code, session_id, run_id)
@@ -447,7 +462,7 @@ class PmcOaImporter:
         run_id: str,
         license_code: str,
         allowed_use: str,
-    ) -> str:
+    ) -> tuple[str, str]:
         """Give a known paper without text the body of this version.
 
         A paper can enter the corpus by DOI without its text (a scout, or the
@@ -455,12 +470,27 @@ class PmcOaImporter:
         it fills the gap. A paper that already has a text keeps it: the corpus
         stores the first artifact on purpose, and a newer version must not
         silently rewrite the evidence older quotes were checked against.
+
+        Returns the status this version deserves and a problem, if any: a
+        declared artifact missing from the store, or a version that cannot
+        rebuild the paper, is not silently "known".
         """
         entity = self._store.corpus().get(paper_id)
-        if entity is None or entity.payload.get("artifact_sha256"):
-            return ""
+        if entity is None:
+            return "known", ""
+        digest = entity.payload.get("artifact_sha256")
+        if isinstance(digest, str) and digest:
+            if self._artifacts.has(digest):
+                return "known", ""
+            return (
+                "skipped_incomplete",
+                "the known paper declares an artifact that is missing from the store",
+            )
         if not parsed.authors:
-            return "the known paper has no text and the version carries no authors"
+            return (
+                "skipped_incomplete",
+                "the known paper has no text and the version carries no authors",
+            )
         try:
             paper = self._paper(
                 meta,
@@ -471,7 +501,7 @@ class PmcOaImporter:
                 allowed_use=allowed_use,
             )
         except ValidationError as exc:
-            return f"the known paper has no text: {exc}"
+            return "skipped_incomplete", f"the known paper has no text: {exc}"
         attach_paper(
             self._store,
             paper,
@@ -480,9 +510,10 @@ class PmcOaImporter:
             artifact_store=self._artifacts,
             artifact_text=parsed.text,
             artifact_map=parsed.offset_map,
+            lineage=_lineage(version, run_id),
             run_id=run_id,
         )
-        return ""
+        return "known", ""
 
     def _discover_supplements(
         self,
@@ -524,6 +555,7 @@ class PmcOaImporter:
         workers: int = 1,
         queue: PmcQueue | None = None,
         chunk: int = 100,
+        max_items: int = 10_000,
     ) -> PmcImportReport:
         """Import versions, fetching in parallel and writing in one thread.
 
@@ -535,19 +567,34 @@ class PmcOaImporter:
         outcomes are recorded after, so a killed process resumes at the batch it
         was in. A version the bookmark already settled is skipped before any
         request is made, which is the whole point of recording refusals.
+
+        Outcomes are counted as they happen and only the first `max_items` rows
+        are kept: a three-million-version run must not hold three million report
+        rows in memory to print a summary. `omitted` says how many were dropped.
         """
         moment = datetime.now(UTC)
         run = run_id or "pmc-" + moment.strftime("%Y%m%dT%H%M%S")
         items: list[PmcImportItem] = []
+        tally: dict[str, int] = {}
         skipped = 0
+
+        def keep(results: Sequence[PmcImportItem]) -> None:
+            for item in results:
+                tally[item.status] = tally.get(item.status, 0) + 1
+                if len(items) < max_items:
+                    items.append(item)
+
         # A resume owes a retry to everything it recorded as unfinished, even
         # when the replayed source no longer lists it: the stream is a snapshot,
         # and a version that failed under it must not become unreachable.
         recorded = queue.retryable(run) if queue is not None else []
+        # One run, one attempt per version: a version retried here must not be
+        # fetched again when the same stream reaches it in this run.
+        attempted = set(recorded)
         for start in range(0, len(recorded), max(1, chunk)):
-            skipped += self._import_batch(
+            skipped += self._keep(
+                keep,
                 recorded[start : start + chunk],
-                items,
                 queue=queue,
                 run=run,
                 session_id=session_id,
@@ -560,61 +607,93 @@ class PmcOaImporter:
                 break
             batch.append(version)
             if len(batch) >= max(1, chunk):
-                skipped += self._import_batch(
+                skipped += self._keep(
+                    keep,
                     batch,
-                    items,
                     queue=queue,
                     run=run,
                     session_id=session_id,
                     moment=moment,
                     workers=workers,
+                    skip=attempted,
                 )
                 batch = []
         if batch:
-            skipped += self._import_batch(
+            skipped += self._keep(
+                keep,
                 batch,
-                items,
                 queue=queue,
                 run=run,
                 session_id=session_id,
                 moment=moment,
                 workers=workers,
+                skip=attempted,
             )
+        requested = sum(tally.values())
         return PmcImportReport(
             run_id=run,
-            requested=len(items),
-            attached=sum(1 for item in items if item.status == "attached"),
-            known=sum(1 for item in items if item.status == "known"),
+            requested=requested,
+            attached=tally.get("attached", 0),
+            known=tally.get("known", 0),
             skipped_recorded=skipped,
-            skipped_retracted=sum(1 for item in items if item.status == "skipped_retracted"),
-            skipped_license=sum(1 for item in items if item.status == "skipped_license"),
-            skipped_incomplete=sum(1 for item in items if item.status == "skipped_incomplete"),
-            not_found=sum(1 for item in items if item.status == "not_found"),
-            failed=sum(1 for item in items if item.status == "error"),
+            skipped_retracted=tally.get("skipped_retracted", 0),
+            skipped_license=tally.get("skipped_license", 0),
+            skipped_incomplete=tally.get("skipped_incomplete", 0),
+            not_found=tally.get("not_found", 0),
+            failed=tally.get("error", 0),
+            omitted=max(0, requested - len(items)),
             items=tuple(items),
         )
 
-    def _import_batch(
+    def _keep(
         self,
+        keep: Callable[[Sequence[PmcImportItem]], None],
         batch: Sequence[str],
-        items: list[PmcImportItem],
         *,
         queue: PmcQueue | None,
         run: str,
         session_id: str,
         moment: datetime,
         workers: int,
+        skip: set[str] | None = None,
     ) -> int:
-        """Fetch and admit one batch; return how many versions it skipped.
+        """Import one batch and hand its outcomes to the run's tally."""
+        count, results = self._import_batch(
+            batch,
+            queue=queue,
+            run=run,
+            session_id=session_id,
+            moment=moment,
+            workers=workers,
+            skip=skip,
+        )
+        keep(results)
+        return count
+
+    def _import_batch(
+        self,
+        batch: Sequence[str],
+        *,
+        queue: PmcQueue | None,
+        run: str,
+        session_id: str,
+        moment: datetime,
+        workers: int,
+        skip: set[str] | None = None,
+    ) -> tuple[int, list[PmcImportItem]]:
+        """Fetch and admit one batch; return the skipped count and its outcomes.
 
         The bookmark is consulted before the network and written after the
         corpus, in that order: a crash leaves rows behind the truth, and the
         corpus is asked again on the next attempt rather than trusted blindly.
         """
         skipped = 0
-        # One version, one request: a duplicated key in an inventory costs the
-        # same metadata twice, and the bookmark has a single row for it anyway.
+        # One version, one request within a batch: a duplicated key in an
+        # inventory costs the same metadata twice, and the bookmark has a single
+        # row for it anyway.
         todo = list(dict.fromkeys(batch))
+        if skip:
+            todo = [version for version in todo if version not in skip]
         if queue is not None:
             settled = queue.settled_among(run, todo)
             skipped = len(settled)
@@ -622,31 +701,45 @@ class PmcOaImporter:
             if todo:
                 queue.plan(run, todo)
         if not todo:
-            return skipped
-        # Each batch is its own corpus run: a manifest is immutable and add_run
-        # keeps the first record of an id, so a resumed run cannot share one.
-        corpus_run = f"{run}-{uuid4().hex[:12]}"
-        self._store.add_run(corpus_run, payload={"tool": "ingest-pmc", "versions": list(todo)})
+            return skipped, []
         prepared: list[PreparedVersion]
         if workers > 1 and len(todo) > 1:
             with ThreadPoolExecutor(max_workers=workers) as pool:
                 prepared = list(pool.map(self._prepare_safely, todo))
         else:
             prepared = [self._prepare_safely(version) for version in todo]
+        # Each batch that can touch the corpus is its own run: a manifest is
+        # immutable and add_run keeps the first record of an id, so a resumed
+        # run cannot share one. A batch of pure refusals writes no manifest.
+        corpus_run = f"{run}-{uuid4().hex[:12]}"
+        if any(one.status == "prepared" for one in prepared):
+            self._store.add_run(
+                corpus_run,
+                payload={
+                    "tool": "ingest-pmc",
+                    "bookmark_run_id": run,
+                    "requested": len(todo),
+                },
+            )
         results = [
             self._admit_safely(one, session_id=session_id, run_id=corpus_run, moment=moment)
             for one in prepared
         ]
-        items.extend(results)
         if queue is not None:
             queue.record_many(
                 run,
                 [
-                    (item.version, item.status, item.paper_id, item.problem, corpus_run)
+                    (
+                        item.version,
+                        item.status,
+                        item.paper_id,
+                        item.problem,
+                        corpus_run if item.status in ("attached", "known") else "",
+                    )
                     for item in results
                 ],
             )
-        return skipped
+        return skipped, results
 
     def _admit_safely(
         self,

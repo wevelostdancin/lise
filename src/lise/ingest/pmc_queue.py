@@ -106,24 +106,55 @@ class PmcQueue:
 
     def __init__(self, path: Path, *, writable: bool = True) -> None:
         self.path = path
+        self._writable = writable
         if not writable:
             # A dry run reads the bookmark of a recorded run without creating it
             # and without touching the meta row a writable open would rewrite.
             self._conn = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
             self._conn.row_factory = sqlite3.Row
+            try:
+                self._check_schema()
+            except Exception:
+                self._conn.close()
+                raise
             return
         self._conn = sqlite3.connect(str(path))
         self._conn.row_factory = sqlite3.Row
-        self._conn.execute("PRAGMA journal_mode=WAL")
-        self._conn.execute("PRAGMA synchronous=NORMAL")
-        self._conn.execute("PRAGMA busy_timeout=5000")
-        self._conn.execute("PRAGMA wal_autocheckpoint=65536")
-        self._conn.executescript(SCHEMA)
-        self._conn.execute(
-            "INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', ?)",
-            (str(QUEUE_SCHEMA_VERSION),),
-        )
-        self._conn.commit()
+        try:
+            self._check_schema()
+            self._conn.execute("PRAGMA journal_mode=WAL")
+            self._conn.execute("PRAGMA synchronous=NORMAL")
+            self._conn.execute("PRAGMA busy_timeout=5000")
+            self._conn.execute("PRAGMA wal_autocheckpoint=65536")
+            self._conn.executescript(SCHEMA)
+            self._conn.execute(
+                "INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', ?)",
+                (str(QUEUE_SCHEMA_VERSION),),
+            )
+            self._conn.commit()
+        except Exception:
+            self._conn.close()
+            raise
+
+    def _check_schema(self) -> None:
+        """Refuse a bookmark this build cannot read; a read-only open must say why.
+
+        A writable open of a new path creates the schema a moment later, so a
+        missing meta table is only an error when the file is opened read-only.
+        """
+        try:
+            row = self._conn.execute(
+                "SELECT value FROM meta WHERE key = 'schema_version'"
+            ).fetchone()
+        except sqlite3.DatabaseError:
+            if self._writable:
+                return
+            raise ValueError(f"{self.path} is not a bookmark file") from None
+        if row is not None and str(row[0]) != str(QUEUE_SCHEMA_VERSION):
+            raise ValueError(
+                f"bookmark {self.path} has schema {row[0]}, this build needs"
+                f" {QUEUE_SCHEMA_VERSION}; remove it and start a new run"
+            )
 
     def close(self) -> None:
         """Close the bookmark connection."""
