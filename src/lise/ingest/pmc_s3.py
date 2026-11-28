@@ -13,7 +13,7 @@ from __future__ import annotations
 import csv
 import gzip
 import re
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -26,6 +26,7 @@ from lise.ingest.errors import IngestError
 from lise.ingest.http import HttpClient
 from lise.ingest.license import LicensePolicy
 from lise.ingest.pipeline import FullTextParser, ParsedFullText, parse_jats_full_text
+from lise.ingest.pmc_queue import PmcQueue
 from lise.ingest.supplements import supplement_entries
 from lise.ingest.xml import parse_xml
 from lise.kernel import LiseStore
@@ -40,6 +41,7 @@ __all__ = [
     "PmcImportReport",
     "PmcOaImporter",
     "PreparedVersion",
+    "count_versions",
     "list_article_prefixes",
     "read_inventory",
 ]
@@ -74,6 +76,42 @@ def read_inventory(path: Path) -> Iterator[str]:
                 yield _version(row[1])
             except ValueError:
                 continue
+
+
+def count_versions(
+    versions: Iterable[str],
+    *,
+    queue: PmcQueue | None = None,
+    run_id: str = "",
+    limit: int | None = None,
+    chunk: int = 100,
+) -> dict[str, int]:
+    """Count what a run would ask for, without writing or fetching anything.
+
+    The source is streamed and the bookmark is asked batch by batch, so a dry
+    run over a million-version inventory costs one pass over the file and no
+    network: `recorded` is what a resume would skip, `todo` what is left.
+    """
+    seen = 0
+    recorded = 0
+    batch: list[str] = []
+
+    def flush() -> None:
+        nonlocal recorded
+        if queue is not None and run_id:
+            recorded += len(queue.settled_among(run_id, batch))
+        batch.clear()
+
+    for index, version in enumerate(versions):
+        if limit is not None and index >= limit:
+            break
+        seen += 1
+        batch.append(version)
+        if len(batch) >= max(1, chunk):
+            flush()
+    if batch:
+        flush()
+    return {"versions": seen, "recorded": recorded, "todo": seen - recorded}
 
 
 def _common_prefixes(xml: bytes) -> tuple[list[str], str]:
@@ -161,6 +199,9 @@ class PmcImportReport:
     requested: int
     attached: int = 0
     known: int = 0
+    #: Versions the bookmark already settled, so this invocation skipped them
+    #: before any request.
+    skipped_recorded: int = 0
     skipped_retracted: int = 0
     skipped_license: int = 0
     skipped_incomplete: int = 0
@@ -174,6 +215,7 @@ class PmcImportReport:
             "requested": self.requested,
             "attached": self.attached,
             "known": self.known,
+            "skipped_recorded": self.skipped_recorded,
             "skipped_retracted": self.skipped_retracted,
             "skipped_license": self.skipped_license,
             "skipped_incomplete": self.skipped_incomplete,
@@ -364,43 +406,56 @@ class PmcOaImporter:
         run_id: str | None = None,
         limit: int | None = None,
         workers: int = 1,
+        queue: PmcQueue | None = None,
+        chunk: int = 100,
     ) -> PmcImportReport:
         """Import versions, fetching in parallel and writing in one thread.
 
         The corpus has one writer by design; the network is what a bulk run
         waits on, so preparing (metadata, body, parse) runs in a pool while
         admitting stays sequential and ordered like the input.
+
+        With a bookmark each batch is planned before it is fetched and its
+        outcomes are recorded after, so a killed process resumes at the batch it
+        was in. A version the bookmark already settled is skipped before any
+        request is made, which is the whole point of recording refusals.
         """
         moment = datetime.now(UTC)
         run = run_id or "pmc-" + moment.strftime("%Y%m%dT%H%M%S")
-        chosen: list[str] = []
+        items: list[PmcImportItem] = []
+        skipped = 0
+        batch: list[str] = []
         for index, version in enumerate(versions):
             if limit is not None and index >= limit:
                 break
-            chosen.append(version)
-        prepared: list[PreparedVersion]
-        if workers > 1 and len(chosen) > 1:
-            with ThreadPoolExecutor(max_workers=workers) as pool:
-                prepared = list(pool.map(self._prepare_safely, chosen))
-        else:
-            prepared = [self._prepare_safely(version) for version in chosen]
-        items: list[PmcImportItem] = []
-        for one in prepared:
-            try:
-                items.append(self._admit(one, session_id=session_id, run_id=run, moment=moment))
-            except ValidationError as exc:
-                items.append(
-                    PmcImportItem(
-                        version=one.version, status="skipped_incomplete", problem=str(exc)
-                    )
+            batch.append(version)
+            if len(batch) >= max(1, chunk):
+                skipped += self._import_batch(
+                    batch,
+                    items,
+                    queue=queue,
+                    run=run,
+                    session_id=session_id,
+                    moment=moment,
+                    workers=workers,
                 )
-            except (IngestError, ValueError, OSError) as exc:
-                items.append(PmcImportItem(version=one.version, status="error", problem=str(exc)))
+                batch = []
+        if batch:
+            skipped += self._import_batch(
+                batch,
+                items,
+                queue=queue,
+                run=run,
+                session_id=session_id,
+                moment=moment,
+                workers=workers,
+            )
         return PmcImportReport(
             run_id=run,
             requested=len(items),
             attached=sum(1 for item in items if item.status == "attached"),
             known=sum(1 for item in items if item.status == "known"),
+            skipped_recorded=skipped,
             skipped_retracted=sum(1 for item in items if item.status == "skipped_retracted"),
             skipped_license=sum(1 for item in items if item.status == "skipped_license"),
             skipped_incomplete=sum(1 for item in items if item.status == "skipped_incomplete"),
@@ -408,3 +463,66 @@ class PmcOaImporter:
             failed=sum(1 for item in items if item.status == "error"),
             items=tuple(items),
         )
+
+    def _import_batch(
+        self,
+        batch: Sequence[str],
+        items: list[PmcImportItem],
+        *,
+        queue: PmcQueue | None,
+        run: str,
+        session_id: str,
+        moment: datetime,
+        workers: int,
+    ) -> int:
+        """Fetch and admit one batch; return how many versions it skipped.
+
+        The bookmark is consulted before the network and written after the
+        corpus, in that order: a crash leaves rows behind the truth, and the
+        corpus is asked again on the next attempt rather than trusted blindly.
+        """
+        skipped = 0
+        todo = list(batch)
+        if queue is not None:
+            settled = queue.settled_among(run, todo)
+            skipped = len(settled)
+            todo = [version for version in todo if version not in settled]
+            if todo:
+                queue.plan(run, todo)
+        if not todo:
+            return skipped
+        prepared: list[PreparedVersion]
+        if workers > 1 and len(todo) > 1:
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                prepared = list(pool.map(self._prepare_safely, todo))
+        else:
+            prepared = [self._prepare_safely(version) for version in todo]
+        results = [
+            self._admit_safely(one, session_id=session_id, run_id=run, moment=moment)
+            for one in prepared
+        ]
+        items.extend(results)
+        if queue is not None:
+            queue.record_many(
+                run,
+                [(item.version, item.status, item.paper_id, item.problem, run) for item in results],
+            )
+        return skipped
+
+    def _admit_safely(
+        self,
+        prepared: PreparedVersion,
+        *,
+        session_id: str,
+        run_id: str,
+        moment: datetime,
+    ) -> PmcImportItem:
+        """Admit one prepared version, turning a refusal into a reportable item."""
+        try:
+            return self._admit(prepared, session_id=session_id, run_id=run_id, moment=moment)
+        except ValidationError as exc:
+            return PmcImportItem(
+                version=prepared.version, status="skipped_incomplete", problem=str(exc)
+            )
+        except (IngestError, ValueError, OSError) as exc:
+            return PmcImportItem(version=prepared.version, status="error", problem=str(exc))

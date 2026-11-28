@@ -7,7 +7,7 @@ import json
 import os
 import sqlite3
 import sys
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -888,26 +888,98 @@ def _cmd_fetch_supplements(args: argparse.Namespace) -> int:
     return 1 if counts.get("error") else 0
 
 
+def _pmc_source(args: argparse.Namespace) -> dict[str, Any]:
+    """How this run gets its versions, recorded so a resume can replay it."""
+    if args.inventory is not None:
+        return {"kind": "inventory", "path": str(args.inventory.resolve()), "limit": args.limit}
+    return {"kind": "prefix", "prefix": args.prefix or "", "limit": args.limit}
+
+
+def _pmc_versions(source: Mapping[str, Any], client: HttpClient) -> Iterable[str]:
+    """The version stream of a recorded source: a file or a bucket listing."""
+    from lise.ingest.pmc_s3 import list_article_prefixes, read_inventory
+
+    if source.get("kind") == "inventory":
+        return read_inventory(Path(str(source.get("path") or "")))
+    return list_article_prefixes(
+        client,
+        prefix=str(source.get("prefix") or ""),
+        limit=source.get("limit") if isinstance(source.get("limit"), int) else None,
+    )
+
+
 def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
     """Import PMC Open Access versions from the public S3 bucket."""
     from lise.ingest.license import LicensePolicy
-    from lise.ingest.pmc_s3 import PmcOaImporter, list_article_prefixes, read_inventory
+    from lise.ingest.pmc_queue import PmcQueue, queue_path
+    from lise.ingest.pmc_s3 import PmcOaImporter, count_versions
 
-    if args.inventory is None and args.limit is None:
-        print(
-            "ingest-pmc: pass --inventory PATH or --limit N; an unbounded listing "
-            "of the whole bucket is not a run",
-            file=sys.stderr,
-        )
+    def usage(problem: str) -> int:
+        print(f"ingest-pmc: {problem}", file=sys.stderr)
         return 2
-    artifacts = FileArtifactStore(_artifacts_path(args))
-    client = _build_client(args)
-    try:
-        versions = (
-            read_inventory(args.inventory)
-            if args.inventory is not None
-            else list_article_prefixes(client, prefix=args.prefix or "", limit=args.limit)
+
+    if args.chunk < 1:
+        return usage("--chunk must be at least 1")
+    if args.resume is not None:
+        if (
+            args.run_id is not None
+            or args.inventory is not None
+            or args.prefix
+            or args.limit is not None
+        ):
+            return usage(
+                "--resume replays the recorded source; drop --inventory, --prefix, "
+                "--limit and --run-id"
+            )
+    elif args.inventory is None and args.limit is None:
+        return usage(
+            "pass --inventory PATH or --limit N; an unbounded listing of the whole "
+            "bucket is not a run"
         )
+    elif not args.session and not args.dry_run:
+        return usage("--session is required unless --resume names a recorded run")
+
+    path = args.queue if args.queue is not None else queue_path(args.db)
+    queue: PmcQueue | None = None
+    try:
+        header: dict[str, Any] | None = None
+        if args.resume is not None:
+            if not path.exists():
+                print(
+                    f"ingest-pmc: unknown run {args.resume!r}: no bookmark at {path}",
+                    file=sys.stderr,
+                )
+                return 1
+            queue = PmcQueue(path)
+            header = queue.get_run(args.resume)
+            if header is None:
+                print(f"ingest-pmc: unknown run {args.resume!r}", file=sys.stderr)
+                return 1
+        elif not args.dry_run:
+            queue = PmcQueue(path)
+        source = dict(header["source"]) if header is not None else _pmc_source(args)
+        session = str(header["session_id"]) if header is not None else str(args.session or "")
+        run_id = args.resume or args.run_id or "pmc-" + datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
+        limit = source.get("limit") if isinstance(source.get("limit"), int) else None
+        client = _build_client(args)
+        versions = _pmc_versions(source, client)
+        if args.dry_run:
+            counts = count_versions(
+                versions, queue=queue, run_id=run_id, limit=limit, chunk=args.chunk
+            )
+            payload = {"run_id": run_id, "source": source, **counts}
+            if args.json:
+                print(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True))
+            else:
+                print(
+                    f"run {run_id}: source has {counts['versions']} version(s); "
+                    f"recorded {counts['recorded']}; to request {counts['todo']}"
+                )
+            return 0
+        assert queue is not None  # a writing run always has a bookmark
+        queue.create_run(run_id, session_id=session, source=source)
+        print(f"resume with: lise ingest-pmc --db {args.db} --resume {run_id}", file=sys.stderr)
+        artifacts = FileArtifactStore(_artifacts_path(args))
         with SqliteKernel(args.db) as kernel:
             importer = PmcOaImporter(
                 kernel,
@@ -919,20 +991,28 @@ def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
             workers = args.workers if args.workers is not None else profile.fetch_workers
             report = importer.import_versions(
                 versions,
-                session_id=args.session,
-                run_id=args.run_id,
-                limit=args.limit,
+                session_id=session,
+                run_id=run_id,
+                limit=limit,
                 workers=max(1, workers),
+                queue=queue,
+                chunk=args.chunk,
             )
-    except (OSError, ValueError, IngestError) as exc:
+    except (OSError, ValueError, IngestError, sqlite3.DatabaseError) as exc:
         print(f"ingest-pmc: {exc}", file=sys.stderr)
         return 1
+    finally:
+        if queue is not None:
+            queue.close()
     if args.json:
         print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
     else:
+        recorded = (
+            f"; already recorded {report.skipped_recorded}" if report.skipped_recorded else ""
+        )
         print(
             f"run {report.run_id}: requested {report.requested}; "
-            f"attached {report.attached}; known {report.known}; "
+            f"attached {report.attached}; known {report.known}{recorded}; "
             f"skipped retracted {report.skipped_retracted}, license {report.skipped_license}, "
             f"incomplete {report.skipped_incomplete}; "
             f"failed {report.failed}"
@@ -1204,11 +1284,17 @@ def build_parser() -> argparse.ArgumentParser:
     ingest.add_argument("--json", action="store_true")
 
     ingest_pmc = add("ingest-pmc", _cmd_ingest_pmc)
-    ingest_pmc.add_argument("--session", required=True)
+    ingest_pmc.add_argument("--session", help="required unless --resume names a run")
     ingest_pmc.add_argument("--inventory", type=Path)
     ingest_pmc.add_argument("--prefix", default="")
     ingest_pmc.add_argument("--limit", type=int)
     ingest_pmc.add_argument("--run-id")
+    ingest_pmc.add_argument("--resume", metavar="RUN_ID", help="continue a recorded run")
+    ingest_pmc.add_argument(
+        "--queue", type=Path, help="bookmark file (default: <db>.ingest-pmc.db)"
+    )
+    ingest_pmc.add_argument("--chunk", type=int, default=100, help="versions planned per batch")
+    ingest_pmc.add_argument("--dry-run", action="store_true", dest="dry_run")
     ingest_pmc.add_argument("--artifacts", type=Path)
     ingest_pmc.add_argument("--mailto", default="")
     ingest_pmc.add_argument("--allow-non-commercial", action="store_true")

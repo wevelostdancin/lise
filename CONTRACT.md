@@ -1829,15 +1829,18 @@ PMC_OA_HOST = "pmc-oa-opendata.s3.amazonaws.com"
 INVENTORY_PREFIX = "inventory-reports/pmc-oa-opendata/metadata/"
 def read_inventory(path: Path) -> Iterator[str]: ...
 def list_article_prefixes(client, *, prefix="", limit=None) -> list[str]: ...
+def count_versions(versions, *, queue=None, run_id="", limit=None,
+                   chunk=100) -> dict[str, int]: ...  # versions/recorded/todo
 class PmcImportItem: version, status, paper_id, problem
-class PmcImportReport: run_id, requested, attached, known, skipped_retracted,
-                       skipped_license, skipped_incomplete, not_found, failed, items
+class PmcImportReport: run_id, requested, attached, known, skipped_recorded,
+                       skipped_retracted, skipped_license, skipped_incomplete,
+                       not_found, failed, items
     def as_dict(self) -> dict[str, Any]: ...
 class PmcOaImporter:
     def __init__(self, store, artifacts, client, *, parser=None, policy=None): ...
     def import_version(self, version, *, session_id, run_id, moment) -> PmcImportItem: ...
-    def import_versions(self, versions, *, session_id, run_id=None, limit=None)
-        -> PmcImportReport: ...
+    def import_versions(self, versions, *, session_id, run_id=None, limit=None,
+                        workers=1, queue=None, chunk=100) -> PmcImportReport: ...
 ```
 
 Массовое наполнение из публичного бакета PMC Open Access: инвентарь — gzipped
@@ -1857,15 +1860,86 @@ CC BY-NC — только с `allow_non_commercial`), запись без авт
 отозванные версии просто не входят в корпус.
 
 CLI: `lise ingest-pmc --db DB --session SID (--inventory PATH | --limit N)`,
-плюс `--prefix`, `--run-id`, `--artifacts`, `--mailto`,
-`--allow-non-commercial`, `--workers`/`--profile` (по умолчанию — профиль),
-`--json`. Без `--inventory` и без `--limit` команда отказывает (код 2):
-неограниченный листинг всего бакета — не прогон.
+плюс `--prefix`, `--run-id`, `--chunk N`, `--queue PATH`, `--artifacts`,
+`--mailto`, `--allow-non-commercial`, `--workers`/`--profile` (по умолчанию —
+профиль), `--json`. Без `--inventory` и без `--limit` команда отказывает
+(код 2): неограниченный листинг всего бакета — не прогон; `--chunk` меньше
+единицы — тоже код 2.
+
+Каждый пишущий прогон ведёт закладку `<db>.ingest-pmc.db` (`--queue`
+переопределяет путь) и печатает `resume with: ...` в stderr, чтобы `--json`
+оставался машиночитаемым. `--run-id` задаёт id прогона. `--resume RUN_ID`
+продолжает записанный прогон: `--session` и флаги источника не нужны — они
+берутся из заголовка закладки, а записанный источник переигрывается целиком,
+поэтому `--inventory`/`--prefix`/`--limit`/`--run-id` вместе с `--resume` —
+код 2. Неизвестный прогон (нет файла закладки или нет такой строки) —
+`ingest-pmc: ...` в stderr и код 1, корпус при этом не создаётся.
+`--dry-run` печатает «версий в источнике / уже записано / к запросу» и не
+создаёт ни корпус, ни закладку, ни артефакты; в сеть он не ходит, кроме
+листинга `--prefix`, который и есть источник плана.
 
 Подготовка версии (`_prepare`: метаданные, тело, разбор JATS) не пишет в
 корпус и потому может идти в пуле (`workers`), а `_admit` — единственный
 писатель и идёт последовательно в порядке входа. Порядок и статусы отчёта от
-числа потоков не зависят.
+числа потоков не зависят. С закладкой пачка сначала планируется, затем
+готовится в пуле и допускается; исходы пишутся одной транзакцией на пачку.
+Версия, которую закладка уже закрыла, не доходит ни до сети, ни до отчёта о
+запросах: она считается в `skipped_recorded`, а не в `requested`.
+### lise.ingest.pmc_queue
+
+```python
+QUEUE_SCHEMA_VERSION = 1
+SETTLED = ("attached", "known", "skipped_retracted", "skipped_license",
+           "skipped_incomplete")
+RETRYABLE = ("pending", "error")
+def queue_path(db_path: Path) -> Path: ...  # <db>.ingest-pmc.db
+class PmcQueue:
+    def __init__(self, path: Path) -> None: ...
+    def create_run(self, run_id, *, session_id, source) -> dict[str, Any]: ...
+    def get_run(self, run_id) -> dict[str, Any] | None: ...
+    def settled_among(self, run_id, versions) -> set[str]: ...
+    def plan(self, run_id, versions) -> None: ...
+    def record_many(self, run_id, outcomes) -> None: ...
+    def counts(self, run_id) -> dict[str, int]: ...
+    def close(self) -> None: ...
+```
+
+Закладка массового импорта: рядом с корпусом (`<db>.ingest-pmc.db`), своя
+схема, WAL и `busy_timeout` как у закладки гидратации; `SCHEMA_VERSION`
+корпуса не трогает.
+
+Правила:
+
+- **план пишется пачками перед запросом пачки**, а не целиком: инвентарь — это
+  поток на миллионы версий, и материализовать его в закладку значило бы
+  записать гигабайты до первого запроса; падение теряет не больше одной пачки
+  невыполненных строк (`chunk`), а не прогон;
+- **ключ строки — версия** (`PMC<id>.<ver>`), не PMCID: новая версия известной
+  статьи — новая работа для импортёра, и закрытая строка старой версии не
+  должна её закрывать;
+- **завершённые статусы** (`SETTLED`) не пересматриваются на повторе: отказ
+  лицензии — вердикт этого прогона, а не случайность, поэтому смена политики
+  (например `--allow-non-commercial`) — новый прогон, а не тихая смена
+  вердикта внутри старого;
+- **`pending` и `error` повторяются**: `pending` остаётся от падения между
+  планом и запросом, `error` — от реального сбоя; повторный `plan` не стирает
+  записанный исход (`INSERT OR IGNORE`);
+- **`attempts` растёт только за реальный запрос**: строка, закрытая закладкой,
+  до `record_many` не доходит и счётчик не увеличивает;
+- **источник прогона** (для инвентаря — абсолютный путь, иначе `prefix` и
+  `limit`) хранится в заголовке; тот же `run_id` с другим источником или
+  сессией — `ValueError`, а не молчаливая перезапись плана. Если источник
+  изменился между запусками (новый инвентарь того же пути, другой листинг),
+  повтор берёт новый поток, а закрытые версии всё равно узнаёт по ключу: закладка
+  помнит версию, а не позицию в файле;
+- **корпус — источник истины о прочитанном**: крэш между `attach_paper` и
+  записью исхода оставляет закладку позади, поэтому повтор снова спрашивает
+  корпус (`_admit` → `known`) и повторно обнаруживает supplementary;
+- **закладка спрашивается пачкой** (`settled_among`), чтобы повтор над
+  миллионом закрытых версий не поднимал их все в память;
+- `count_versions` — тот же проход по источнику без записи и сети, для
+  `--dry-run`; листинг `--prefix` остаётся частью источника плана, поэтому
+  dry-run по такому источнику делает один listing и ни одного скачивания.
 ### lise.ingest.retraction
 
 ```python
