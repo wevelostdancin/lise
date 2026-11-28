@@ -105,6 +105,39 @@ def make_client(
     )
 
 
+def test_ncbi_api_key_is_appended_to_eutils_requests() -> None:
+    url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi"
+    transport = FakeTransport(responses=[raw(url=url)])
+    client = make_client(
+        transport,
+        policies=[HostPolicy("eutils.ncbi.nlm.nih.gov", min_interval=0.0)],
+        ncbi_api_key="secret",
+    )
+
+    client.get(url)
+
+    assert "api_key=secret" in transport.calls[0].url
+
+
+def test_ncbi_api_key_is_not_sent_to_other_hosts() -> None:
+    transport = FakeTransport(responses=[raw()])
+    client = make_client(transport, ncbi_api_key="secret")
+
+    client.get(f"https://{HOST}/works")
+
+    assert "api_key" not in transport.calls[0].url
+
+
+def test_a_key_lifts_the_eutils_pace_to_ten_per_second() -> None:
+    from lise.ingest.http import default_policies
+
+    keyed = {item.host: item for item in default_policies("secret")}
+    plain = {item.host: item for item in default_policies()}
+
+    assert keyed["eutils.ncbi.nlm.nih.gov"].min_interval == 0.1
+    assert plain["eutils.ncbi.nlm.nih.gov"].min_interval == 0.4
+
+
 def test_host_outside_allow_list_is_refused_before_any_request() -> None:
     transport = FakeTransport()
     client = make_client(transport)

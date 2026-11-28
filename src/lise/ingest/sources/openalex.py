@@ -165,6 +165,13 @@ class OpenAlexSource(SourceAdapter):
         if isinstance(works, list):
             referenced = [item.rsplit("/", 1)[-1] for item in works if isinstance(item, str)]
 
+        open_access = work.get("open_access")
+        is_open_access = (
+            open_access.get("is_oa")
+            if isinstance(open_access, dict) and isinstance(open_access.get("is_oa"), bool)
+            else None
+        )
+
         published = work.get("publication_date")
         return SourceRecord(
             source="openalex",
@@ -180,6 +187,7 @@ class OpenAlexSource(SourceAdapter):
             arxiv_id=arxiv_id,
             published_at=published if isinstance(published, str) else "",
             license=license_text,
+            is_open_access=is_open_access,
             is_retracted=retracted,
             retraction_notices=tuple(notices),
             referenced_works=tuple(referenced),

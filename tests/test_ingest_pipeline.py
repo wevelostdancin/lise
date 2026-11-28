@@ -112,6 +112,61 @@ def build(
     return ingestor, artifacts
 
 
+class StubResolver:
+    def __init__(self, payload: FullTextPayload | None) -> None:
+        self.payload = payload
+        self.calls: list[SourceRecord] = []
+
+    def resolve(self, record: SourceRecord) -> FullTextPayload | None:
+        self.calls.append(record)
+        return self.payload
+
+
+def test_resolver_attaches_full_text_when_the_adapter_has_none(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    adapter = StubAdapter("openalex", {"doi:10.1000/x": record()})
+    payload = FullTextPayload(
+        kind="jats", raw=b"<article/>", url="https://api.example.org/full", sha256="f" * 64
+    )
+    resolver = StubResolver(payload)
+    artifacts = FileArtifactStore(tmp_path / "artifacts")
+    ingestor = Ingestor(
+        kernel,
+        artifacts,
+        client=make_client(),
+        adapters={"openalex": adapter},
+        full_text_parser=fake_parser,
+        full_text_resolver=resolver,
+    )
+
+    report = ingestor.ingest(["doi:10.1000/x"], session_id="s1")
+
+    assert report.full_texts == 1
+    assert [item.doi for item in resolver.calls] == ["10.1000/x"]
+
+
+def test_resolver_is_not_asked_when_the_adapter_already_has_the_text(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    adapter = StubAdapter("openalex", {"doi:10.1000/x": record()}, full_text=b"<article/>")
+    resolver = StubResolver(FullTextPayload(kind="jats", raw=b"<other/>", url="u", sha256="a" * 64))
+    artifacts = FileArtifactStore(tmp_path / "artifacts")
+    ingestor = Ingestor(
+        kernel,
+        artifacts,
+        client=make_client(),
+        adapters={"openalex": adapter},
+        full_text_parser=fake_parser,
+        full_text_resolver=resolver,
+    )
+
+    report = ingestor.ingest(["doi:10.1000/x"], session_id="s1")
+
+    assert report.full_texts == 1
+    assert resolver.calls == []
+
+
 def test_ingest_attaches_a_paper_from_a_source(kernel: SqliteKernel, tmp_path: Path) -> None:
     adapter = StubAdapter("openalex", {"doi:10.1000/x": record()})
     ingestor, _ = build(kernel, tmp_path, {"openalex": adapter})

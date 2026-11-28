@@ -25,7 +25,8 @@ from lise.extract import (
 from lise.extractor import ExtractorClient, build_extraction_prompt, compile_extract_batch
 from lise.ingest.cache import HttpCache
 from lise.ingest.errors import TransportError
-from lise.ingest.http import DEFAULT_POLICIES, HttpClient
+from lise.ingest.fulltext import PmcFullTextResolver
+from lise.ingest.http import DEFAULT_POLICIES, HttpClient, default_policies
 from lise.ingest.pipeline import Ingestor, IngestReport
 from lise.ingest.retraction import RetractionWatcher
 from lise.ingest.sources.base import SourceAdapter
@@ -409,7 +410,12 @@ def _artifacts_path(args: argparse.Namespace) -> Path:
 
 def _build_client(args: argparse.Namespace) -> HttpClient:
     """The HTTP client of a network command; tests replace this seam."""
-    return HttpClient(contact=args.mailto or os.environ.get("LISE_MAILTO", ""))
+    api_key = os.environ.get("LISE_NCBI_API_KEY", "")
+    return HttpClient(
+        policies=default_policies(api_key),
+        contact=args.mailto or os.environ.get("LISE_MAILTO", ""),
+        ncbi_api_key=api_key,
+    )
 
 
 def _llm_config(args: argparse.Namespace) -> LlmConfig:
@@ -482,6 +488,9 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
                 client=client,
                 cache=cache,
                 adapters=_adapters(client, cache),
+                full_text_resolver=PmcFullTextResolver(
+                    client, allow_non_commercial=args.allow_non_commercial
+                ),
             )
             report = ingestor.ingest(
                 args.id,

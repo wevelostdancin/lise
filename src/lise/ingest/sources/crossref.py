@@ -59,8 +59,9 @@ class CrossrefSource(SourceAdapter):
             if sid.scheme != "doi":
                 continue
             url = f"https://api.crossref.org/works/{quote(sid.value, safe='')}"
+            params = {"mailto": self.client.contact} if self.client.contact else None
             try:
-                response = self.client.get(url)
+                response = self.client.get(url, params)
             except HttpNotFound:
                 # One missing DOI must not discard the records already fetched.
                 continue

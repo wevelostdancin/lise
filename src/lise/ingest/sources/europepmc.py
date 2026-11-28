@@ -158,8 +158,9 @@ class EuropePmcSource(SourceAdapter):
                     elif kind == "Expression of concern in":
                         concern_notices.append(notice)
 
+        is_open_access = hit.get("isOpenAccess") == "Y"
         full_text_url = ""
-        if hit.get("inEPMC") == "Y" and hit.get("isOpenAccess") == "Y" and pmcid:
+        if hit.get("inEPMC") == "Y" and is_open_access and pmcid:
             full_text_url = f"{_FULL_TEXT_BASE}{pmcid}/fullTextXML"
 
         abstract = hit.get("abstractText")
@@ -176,6 +177,7 @@ class EuropePmcSource(SourceAdapter):
             pmcid=pmcid,
             published_at=published if isinstance(published, str) else "",
             license=str(hit.get("license") or ""),
+            is_open_access=is_open_access,
             is_retracted=retracted,
             retraction_notices=tuple(retraction_notices),
             correction_notices=tuple(correction_notices),

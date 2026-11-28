@@ -144,6 +144,8 @@ class SourceRecord:
     published_at: str = ""
     #: The licence statement exactly as the source stated it.
     license: str = ""
+    #: The source's own open-access verdict; None means the source did not say.
+    is_open_access: bool | None = None
     #: The source's own retraction flag; the watcher cross-checks it.
     is_retracted: bool = False
     retraction_checked_at: str | None = None
@@ -248,6 +250,7 @@ class SourceRecord:
                 arxiv_id=data.get("arxiv_id"),
                 published_at=str(data.get("published_at", "")),
                 license=str(data.get("license", "")),
+                is_open_access=data.get("is_open_access"),
                 is_retracted=bool(data.get("is_retracted", False)),
                 retraction_checked_at=data.get("retraction_checked_at"),
                 retraction_notices=tuple(data.get("retraction_notices", ())),

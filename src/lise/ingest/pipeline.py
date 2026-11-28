@@ -18,7 +18,7 @@ import json
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Protocol
 from uuid import uuid4
 
 from lise.artifacts import ArtifactStore, normalize_text, sha256_of
@@ -26,15 +26,16 @@ from lise.ingest.cache import HttpCache
 from lise.ingest.errors import SourceError
 from lise.ingest.http import HttpClient
 from lise.ingest.license import LicensePolicy
-from lise.ingest.records import SourceId, parse_source_id
+from lise.ingest.records import SourceId, SourceRecord, parse_source_id
 from lise.ingest.retraction import RetractionVerdict, RetractionWatcher
-from lise.ingest.sources.base import FetchOutcome, SourceAdapter
+from lise.ingest.sources.base import FetchOutcome, FullTextPayload, SourceAdapter
 from lise.kernel import LiseStore
 from lise.models import Lineage, Paper, ValidationError
 from lise.service import attach_paper
 
 __all__ = [
     "DEFAULT_ROUTES",
+    "FullTextResolver",
     "IngestItem",
     "IngestPolicy",
     "IngestReport",
@@ -74,6 +75,12 @@ class ParsedFullText:
 
 
 FullTextParser = Callable[[bytes], ParsedFullText]
+
+
+class FullTextResolver(Protocol):
+    """Fetches a body for a record whose adapter offered none."""
+
+    def resolve(self, record: SourceRecord) -> FullTextPayload | None: ...
 
 
 def _now() -> datetime:
@@ -203,6 +210,7 @@ class Ingestor:
         cache: HttpCache | None = None,
         adapters: Mapping[str, SourceAdapter] | None = None,
         full_text_parser: FullTextParser | None = None,
+        full_text_resolver: FullTextResolver | None = None,
     ) -> None:
         self._store = store
         self._artifacts = artifacts
@@ -210,6 +218,7 @@ class Ingestor:
         self._cache = cache
         self._adapters = dict(adapters or {})
         self._parser = full_text_parser or parse_jats_full_text
+        self._resolver = full_text_resolver
 
     def ingest(
         self,
@@ -317,23 +326,26 @@ class Ingestor:
             text: str | None = None
             offset_map: Mapping[str, Any] | None = None
             problem = ""
+            full_text = None
             if chosen.full_text:
                 full_text = adapters[adapter_name].fetch_full_text(record, now=moment)
-                if full_text is not None:
-                    try:
-                        parsed = self._parser(full_text.raw)
-                    except (SourceError, ValueError) as exc:
-                        problem = f"full text was not attached: {exc}"
-                    else:
-                        text, offset_map = parsed.text, parsed.offset_map
-                        full_text_digests.add(full_text.sha256)
-                        record = replace(
-                            record,
-                            authors=record.authors or parsed.authors,
-                            title=record.title or parsed.title,
-                            license=record.license or parsed.license,
-                            published_at=record.published_at or parsed.published_at,
-                        )
+            if full_text is None and self._resolver is not None:
+                full_text = self._resolver.resolve(record)
+            if full_text is not None:
+                try:
+                    parsed = self._parser(full_text.raw)
+                except (SourceError, ValueError) as exc:
+                    problem = f"full text was not attached: {exc}"
+                else:
+                    text, offset_map = parsed.text, parsed.offset_map
+                    full_text_digests.add(full_text.sha256)
+                    record = replace(
+                        record,
+                        authors=record.authors or parsed.authors,
+                        title=record.title or parsed.title,
+                        license=record.license or parsed.license,
+                        published_at=record.published_at or parsed.published_at,
+                    )
             allowed_use, rejection = LicensePolicy(chosen.allow_non_commercial).decide(
                 record.license
             )

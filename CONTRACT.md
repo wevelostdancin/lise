@@ -1316,6 +1316,9 @@ local:), `--session`, `--topic`, `--source`, `--cache`, `--artifacts`,
 сети в этом режиме не создаётся; нечитаемый файл — код 1.
 `refresh` принимает `--session`, `--max-age-days`, `--limit`, `--cache`,
 `--artifacts`, `--mailto`, `--json`.
+Сетевые команды читают окружение: `LISE_MAILTO` — контакт polite-пула (нужен
+Unpaywall), `LISE_NCBI_API_KEY` — ключ NCBI, поднимающий пейсинг eutils до
+10 запросов/с.
 `cache` принимает `--cache`/`--db`, `--purge-expired`, `--json`.
 `sources` печатает реестр адаптеров и политики хостов, `--json` — машиночитаемо.
 `extract` принимает `--input PATH` с JSON-батчем версии 1 и необязательный
@@ -1376,6 +1379,7 @@ class SourceError(IngestError): source, reason
 ```python
 DEFAULT_MAX_BYTES = 8 * 1024 * 1024
 DEFAULT_POLICIES: tuple[HostPolicy, ...]
+def default_policies(ncbi_api_key: str | None = None) -> tuple[HostPolicy, ...]: ...
 class HostPolicy: host, min_interval=0.0, retries=2, timeout=20.0
 class HttpRequest: url, headers, timeout
 class RawResponse: status, headers, body, url
@@ -1387,6 +1391,7 @@ class UrllibTransport: ...
 class HttpClient:
     def __init__(self, policies=None, *, transport=None, clock=None, sleep=None,
                  now=None, user_agent=..., contact="", max_bytes=...,
+                 ncbi_api_key="",
                  cache_size=256, cache_seconds=900.0, max_retry_after=60.0,
                  retries=None) -> None: ...
     @property allowed_hosts -> frozenset[str]
@@ -1460,7 +1465,7 @@ class SourceId: scheme, value
 def parse_source_id(text: str) -> SourceId
 class SourceRecord: source, source_id, title, authors, year, abstract, doi, pmid,
                     pmcid, openalex_id, arxiv_id, published_at, license,
-                    is_retracted, retraction_checked_at, retraction_notices,
+                    is_open_access, is_retracted, retraction_checked_at, retraction_notices,
                     correction_notices, concern_notices, referenced_works,
                     full_text_url, full_text_kind, source_url, raw_sha256,
                     retrieved_at
@@ -1590,7 +1595,12 @@ per-item статусы — в базовом классе; отсутствую
 Europe PMC. Адаптер пробует их по порядку и кэширует первый успешный ответ,
 поэтому медленный провайдер — резерв, а не единственный путь: лицензионный гейт
 остаётся на записи (нет full_text_url — нет полного текста), а PMCID сам по
-себе разрешением не считается.
+себе разрешением не считается. Записи без собственного тела (OpenAlex,
+Crossref, PubMed, bioRxiv) догружаются через lise.ingest.fulltext.
+
+Пейсинг хостов следует опубликованным лимитам: eutils 0.4 s (0.1 s с
+api_key), Crossref 0.1 s (polite, один DOI), Unpaywall 1.0 s (100 000/день),
+Europe PMC таймаут 60 s и один ретрай.
 
 Каждый адаптер объявляет `supported_schemes`: неподдерживаемая схема не
 запрашивается и не кэшируется как `not_found`, иначе источник получает ложную
@@ -1598,6 +1608,34 @@ Europe PMC. Адаптер пробует их по порядку и кэшир
 элемента (Crossref, bioRxiv) изолирует 404 на элементе и не теряет уже
 полученные записи батча.
 
+### lise.ingest.fulltext
+
+```python
+IDCONV_URL = "https://www.ncbi.nlm.nih.gov/pmc/utils/idconv/v1.0/"
+UNPAYWALL_URL = "https://api.unpaywall.org/v2/"
+EFETCH_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi"
+IDCONV_BATCH = 200
+def resolve_pmcids(client, ids, *, tool="lise") -> dict[str, str]: ...
+class PmcFullTextResolver:
+    def __init__(self, client, *, allow_non_commercial=False) -> None: ...
+    def resolve(self, record) -> FullTextPayload | None: ...
+```
+
+Резолвер — резервный слой для записи, чей адаптер не отдал тело: он
+превращает DOI/PMID в PMCID через NCBI ID Converter, проверяет право на
+скачивание и забирает JATS из PMC (efetch?db=pmc). Право решается только
+положительно: full_text_kind="jats" (источник сам объявил OA), is_open_access
+is True, открытая лицензия по LicensePolicy, либо подтверждение Unpaywall —
+и всё это лишь при известном email; неизвестная лицензия не открыта, а
+CC BY-NC* требует allow_non_commercial. Любая ошибка резолвера (запрещённый
+хост, таймаут, битый ответ) означает «полного текста нет», а не сбой прогона.
+
+Порядок провайдеров внутри EuropePmcSource: NCBI efetch первым, Europe PMC
+резервом; лицензионный гейт остаётся на записи, PMCID сам по себе разрешением
+не считается. Препринты bioRxiv/medRxiv полный текст в вебе за Cloudflare не
+отдают: путь для них — массовый s3://biorxiv-src-monthly (requester-pays,
+.meca = PDF + JATS), а не поштучное скачивание; резолвер подхватит копию из
+PMC, если она есть.
 ### lise.ingest.retraction
 
 ```python

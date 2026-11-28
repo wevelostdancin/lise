@@ -80,18 +80,31 @@ class HostPolicy:
 
 
 #: The source hosts of the L0 layer, with their published politeness limits.
-DEFAULT_POLICIES: tuple[HostPolicy, ...] = (
-    HostPolicy("api.openalex.org", min_interval=0.1),
-    HostPolicy("api.crossref.org", min_interval=0.05),
-    # NCBI answers a full-text efetch in about a second; a long article can
-    # take longer, so the timeout is generous and retries stay cheap.
-    HostPolicy("eutils.ncbi.nlm.nih.gov", min_interval=0.4, timeout=30.0),
-    # Europe PMC regularly takes 20+ seconds for a JATS body. The old 20 s
-    # timeout turned a working but slow source into a hang, then into a failure.
-    HostPolicy("www.ebi.ac.uk", min_interval=0.2, timeout=60.0, retries=1),
-    HostPolicy("export.arxiv.org", min_interval=3.0),
-    HostPolicy("api.biorxiv.org", min_interval=0.1),
-)
+def default_policies(ncbi_api_key: str | None = None) -> tuple[HostPolicy, ...]:
+    """Host policies for one client; an NCBI key lifts the eutils pace to 10/s."""
+    eutils_interval = 0.1 if ncbi_api_key else 0.4
+    return (
+        HostPolicy("api.openalex.org", min_interval=0.1),
+        # Crossref's December-2025 limits: 10/s for one record in the polite
+        # pool, 3/s for a list; this adapter asks for one record at a time.
+        HostPolicy("api.crossref.org", min_interval=0.1),
+        # NCBI answers a full-text efetch in about a second; a long article can
+        # take longer, so the timeout is generous and retries stay cheap.
+        HostPolicy("eutils.ncbi.nlm.nih.gov", min_interval=eutils_interval, timeout=30.0),
+        # The ID converter and Unpaywall answer the "which PMCID" and "is this
+        # open" questions that decide whether a body may be fetched at all.
+        HostPolicy("www.ncbi.nlm.nih.gov", min_interval=eutils_interval, timeout=30.0),
+        # Unpaywall allows 100 000 calls a day; 1/s keeps a long run inside it.
+        HostPolicy("api.unpaywall.org", min_interval=1.0),
+        # Europe PMC regularly takes 20+ seconds for a JATS body. The old 20 s
+        # timeout turned a working but slow source into a hang, then into a failure.
+        HostPolicy("www.ebi.ac.uk", min_interval=0.2, timeout=60.0, retries=1),
+        HostPolicy("export.arxiv.org", min_interval=3.0),
+        HostPolicy("api.biorxiv.org", min_interval=0.1),
+    )
+
+
+DEFAULT_POLICIES: tuple[HostPolicy, ...] = default_policies()
 
 
 @dataclass(frozen=True)
@@ -305,6 +318,7 @@ class HttpClient:
         cache_seconds: float = 900.0,
         max_retry_after: float = 60.0,
         retries: int | None = None,
+        ncbi_api_key: str = "",
     ) -> None:
         if isinstance(policies, Mapping):
             configured = list(policies.values())
@@ -335,6 +349,7 @@ class HttpClient:
         self._cache_seconds = cache_seconds
         self._max_retry_after = max_retry_after
         self._retries_override = retries
+        self._ncbi_api_key = ncbi_api_key.strip()
         self._cache: OrderedDict[str, tuple[float, HttpResponse]] = OrderedDict()
         self._cache_lock = threading.Lock()
         self._last_call: dict[str, float] = {}
@@ -367,6 +382,11 @@ class HttpClient:
             if clean:
                 separator = "&" if urllib.parse.urlsplit(full_url).query else "?"
                 full_url = full_url + separator + urllib.parse.urlencode(clean)
+        if self._ncbi_api_key and host == "eutils.ncbi.nlm.nih.gov" and "api_key=" not in full_url:
+            separator = "&" if urllib.parse.urlsplit(full_url).query else "?"
+            full_url = (
+                full_url + separator + urllib.parse.urlencode({"api_key": self._ncbi_api_key})
+            )
         policy = self._policies[host]
         request_headers = {
             "User-Agent": self._user_agent,
