@@ -20,9 +20,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote, urlsplit
+from uuid import uuid4
 
 from lise.artifacts import ArtifactStore
-from lise.ingest.errors import IngestError
+from lise.ingest.errors import HttpNotFound, IngestError
 from lise.ingest.http import HttpClient
 from lise.ingest.license import LicensePolicy
 from lise.ingest.pipeline import FullTextParser, ParsedFullText, parse_jats_full_text
@@ -30,7 +31,7 @@ from lise.ingest.pmc_queue import PmcQueue
 from lise.ingest.supplements import supplement_entries
 from lise.ingest.xml import parse_xml
 from lise.kernel import LiseStore
-from lise.models import Paper, ValidationError
+from lise.models import Paper, ValidationError, normalize_identifier
 from lise.service import attach_paper, discover_supplements
 
 __all__ = [
@@ -90,17 +91,24 @@ def count_versions(
 
     The source is streamed and the bookmark is asked batch by batch, so a dry
     run over a million-version inventory costs one pass over the file and no
-    network: `recorded` is what a resume would skip, `todo` what is left.
+    network. `retryable` counts recorded versions a resume owes a retry even if
+    the source no longer lists them; `todo` is what the run would request now.
     """
+    retry = set(queue.retryable(run_id)) if queue is not None and run_id else set()
     seen = 0
     recorded = 0
+    todo = len(retry)
     batch: list[str] = []
 
     def flush() -> None:
-        nonlocal recorded
-        if queue is not None and run_id:
-            recorded += len(queue.settled_among(run_id, batch))
+        nonlocal recorded, todo
+        unique = list(dict.fromkeys(batch))
         batch.clear()
+        if queue is not None and run_id:
+            done = queue.settled_among(run_id, unique)
+            recorded += len(done)
+            unique = [version for version in unique if version not in done]
+        todo += sum(1 for version in unique if version not in retry)
 
     for index, version in enumerate(versions):
         if limit is not None and index >= limit:
@@ -111,7 +119,7 @@ def count_versions(
             flush()
     if batch:
         flush()
-    return {"versions": seen, "recorded": recorded, "todo": seen - recorded}
+    return {"versions": seen, "recorded": recorded, "retryable": len(retry), "todo": todo}
 
 
 def _common_prefixes(xml: bytes) -> tuple[list[str], str]:
@@ -161,7 +169,31 @@ def _year(meta: Mapping[str, Any], published_at: str) -> int:
         match = _YEAR.search(citation)
         if match:
             return int(match.group(0))
-    raise ValueError("the record has no usable publication year")
+    # A record without a usable year is incomplete, not a transport failure:
+    # retrying it on every resume would never make a year appear.
+    raise ValidationError("the record has no usable publication year")
+
+
+def _identifiers(meta: Mapping[str, Any], version: str) -> dict[str, str]:
+    """Every identifier the metadata carries, as the corpus stores them.
+
+    Resolving by PMCID alone misses a paper the corpus knows by DOI (a scout or
+    the hydration bridge), and importing it again would report a new node that
+    was never created.
+    """
+    found: dict[str, str] = {}
+    candidates = (
+        ("pmcid", meta.get("pmcid") or version.split(".")[0]),
+        ("pmid", meta.get("pmid")),
+        ("doi", meta.get("doi")),
+    )
+    for scheme, value in candidates:
+        if value in (None, ""):
+            continue
+        normalised = normalize_identifier(scheme, str(value))
+        if normalised:
+            found[scheme] = normalised
+    return found
 
 
 @dataclass(frozen=True)
@@ -275,6 +307,8 @@ class PmcOaImporter:
             return self._prepare(version)
         except ValidationError as exc:
             return PreparedVersion(version, status="skipped_incomplete", problem=str(exc))
+        except HttpNotFound as exc:
+            return PreparedVersion(version, status="not_found", problem=str(exc))
         except (IngestError, ValueError, OSError) as exc:
             return PreparedVersion(version, status="error", problem=str(exc))
 
@@ -333,26 +367,32 @@ class PmcOaImporter:
         license_code = prepared.license_code
         allowed_use = prepared.allowed_use
         parsed = prepared.parsed
-        pmcid = str(meta.get("pmcid") or version.split(".")[0])
-        existing = self._store.corpus().resolve_paper({"pmcid": pmcid})
+        identifiers = _identifiers(meta, version)
+        existing = self._store.corpus().resolve_paper(identifiers) if identifiers else None
         if existing is not None:
+            problem = self._fill_missing_text(
+                str(existing),
+                meta,
+                parsed,
+                version,
+                moment=moment,
+                session_id=session_id,
+                run_id=run_id,
+                license_code=license_code,
+                allowed_use=allowed_use,
+            )
             # The metadata is already in hand, so a paper imported before
             # supplements were recorded still learns what it ships.
             self._discover_supplements(str(existing), meta, license_code, session_id, run_id)
-            return PmcImportItem(version=version, status="known", paper_id=str(existing))
-        year = _year(meta, parsed.published_at)
-        pmid = meta.get("pmid")
-        paper = Paper(
-            title=parsed.title or str(meta.get("title") or ""),
-            authors=parsed.authors,
-            year=year,
-            pmid=str(pmid) if pmid else None,
-            pmcid=pmcid,
-            doi=str(meta["doi"]) if meta.get("doi") else None,
-            source="pmc",
-            retrieved_at=moment.isoformat(),
-            published_at=parsed.published_at,
-            license=parsed.license or license_code,
+            return PmcImportItem(
+                version=version, status="known", paper_id=str(existing), problem=problem
+            )
+        paper = self._paper(
+            meta,
+            parsed,
+            version,
+            moment,
+            license_code=license_code,
             allowed_use=allowed_use,
         )
         paper_id = attach_paper(
@@ -367,6 +407,82 @@ class PmcOaImporter:
         )
         self._discover_supplements(paper_id, meta, license_code, session_id, run_id)
         return PmcImportItem(version=version, status="attached", paper_id=paper_id)
+
+    def _paper(
+        self,
+        meta: Mapping[str, Any],
+        parsed: ParsedFullText,
+        version: str,
+        moment: datetime,
+        *,
+        license_code: str = "",
+        allowed_use: str = "unknown",
+    ) -> Paper:
+        """The corpus record of one version: version metadata plus the body."""
+        pmcid = str(meta.get("pmcid") or version.split(".")[0])
+        pmid = meta.get("pmid")
+        return Paper(
+            title=parsed.title or str(meta.get("title") or ""),
+            authors=parsed.authors,
+            year=_year(meta, parsed.published_at),
+            pmid=str(pmid) if pmid else None,
+            pmcid=pmcid,
+            doi=str(meta["doi"]) if meta.get("doi") else None,
+            source="pmc",
+            retrieved_at=moment.isoformat(),
+            published_at=parsed.published_at,
+            license=parsed.license or license_code,
+            allowed_use=allowed_use,
+        )
+
+    def _fill_missing_text(
+        self,
+        paper_id: str,
+        meta: Mapping[str, Any],
+        parsed: ParsedFullText,
+        version: str,
+        *,
+        moment: datetime,
+        session_id: str,
+        run_id: str,
+        license_code: str,
+        allowed_use: str,
+    ) -> str:
+        """Give a known paper without text the body of this version.
+
+        A paper can enter the corpus by DOI without its text (a scout, or the
+        hydration bridge). The bulk import is the door that carries the body, so
+        it fills the gap. A paper that already has a text keeps it: the corpus
+        stores the first artifact on purpose, and a newer version must not
+        silently rewrite the evidence older quotes were checked against.
+        """
+        entity = self._store.corpus().get(paper_id)
+        if entity is None or entity.payload.get("artifact_sha256"):
+            return ""
+        if not parsed.authors:
+            return "the known paper has no text and the version carries no authors"
+        try:
+            paper = self._paper(
+                meta,
+                parsed,
+                version,
+                moment,
+                license_code=license_code,
+                allowed_use=allowed_use,
+            )
+        except ValidationError as exc:
+            return f"the known paper has no text: {exc}"
+        attach_paper(
+            self._store,
+            paper,
+            session_id=session_id,
+            audit=f"filled the text of a known paper from {PMC_OA_BUCKET} ({version})",
+            artifact_store=self._artifacts,
+            artifact_text=parsed.text,
+            artifact_map=parsed.offset_map,
+            run_id=run_id,
+        )
+        return ""
 
     def _discover_supplements(
         self,
@@ -424,6 +540,20 @@ class PmcOaImporter:
         run = run_id or "pmc-" + moment.strftime("%Y%m%dT%H%M%S")
         items: list[PmcImportItem] = []
         skipped = 0
+        # A resume owes a retry to everything it recorded as unfinished, even
+        # when the replayed source no longer lists it: the stream is a snapshot,
+        # and a version that failed under it must not become unreachable.
+        recorded = queue.retryable(run) if queue is not None else []
+        for start in range(0, len(recorded), max(1, chunk)):
+            skipped += self._import_batch(
+                recorded[start : start + chunk],
+                items,
+                queue=queue,
+                run=run,
+                session_id=session_id,
+                moment=moment,
+                workers=workers,
+            )
         batch: list[str] = []
         for index, version in enumerate(versions):
             if limit is not None and index >= limit:
@@ -482,7 +612,9 @@ class PmcOaImporter:
         corpus is asked again on the next attempt rather than trusted blindly.
         """
         skipped = 0
-        todo = list(batch)
+        # One version, one request: a duplicated key in an inventory costs the
+        # same metadata twice, and the bookmark has a single row for it anyway.
+        todo = list(dict.fromkeys(batch))
         if queue is not None:
             settled = queue.settled_among(run, todo)
             skipped = len(settled)
@@ -491,6 +623,10 @@ class PmcOaImporter:
                 queue.plan(run, todo)
         if not todo:
             return skipped
+        # Each batch is its own corpus run: a manifest is immutable and add_run
+        # keeps the first record of an id, so a resumed run cannot share one.
+        corpus_run = f"{run}-{uuid4().hex[:12]}"
+        self._store.add_run(corpus_run, payload={"tool": "ingest-pmc", "versions": list(todo)})
         prepared: list[PreparedVersion]
         if workers > 1 and len(todo) > 1:
             with ThreadPoolExecutor(max_workers=workers) as pool:
@@ -498,14 +634,17 @@ class PmcOaImporter:
         else:
             prepared = [self._prepare_safely(version) for version in todo]
         results = [
-            self._admit_safely(one, session_id=session_id, run_id=run, moment=moment)
+            self._admit_safely(one, session_id=session_id, run_id=corpus_run, moment=moment)
             for one in prepared
         ]
         items.extend(results)
         if queue is not None:
             queue.record_many(
                 run,
-                [(item.version, item.status, item.paper_id, item.problem, run) for item in results],
+                [
+                    (item.version, item.status, item.paper_id, item.problem, corpus_run)
+                    for item in results
+                ],
             )
         return skipped
 

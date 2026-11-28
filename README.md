@@ -189,6 +189,8 @@ lise ingest --db research.db --id doi:10.1038/nature12373 --session s1
 lise ingest --db research.db --id pmid:9500320 --id pmcid:PMC13801649 --session s1 --json
 lise ingest-pmc --db research.db --session bulk --limit 100
 lise ingest-pmc --db research.db --session bulk --inventory inventory.csv.gz
+lise ingest-pmc --db research.db --resume pmc-20261128T120000  # continue a killed run
+lise ingest-pmc --db research.db --inventory inventory.csv.gz --dry-run  # what is left
 lise refresh --db research.db --session s1 --max-age-days 7
 lise sources
 ```
@@ -198,6 +200,9 @@ lise sources
 и JATS-тело, и применяет те же правила допуска, что API-путь — отозванные и
 некоммерческие версии не входят, записи без авторов уходят в
 `skipped_incomplete`. Один воркер даёт ~2 700 статей/час при пейсинге 0.1 с.
+Каждый прогон пишет закладку `<db>.ingest-pmc.db`: `--resume RUN` продолжает
+её с той пачки, где процесс умер, не запрашивая уже закрытые версии заново, а
+`--dry-run` показывает, сколько версий в источнике и сколько ещё осталось.
 
 Полный текст догружается цепочкой: адаптер отдаёт тело, если умеет; иначе
 резолвер превращает DOI/PMID в PMCID (NCBI ID Converter), проверяет открытую

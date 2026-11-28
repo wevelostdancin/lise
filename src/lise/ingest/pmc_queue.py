@@ -45,7 +45,10 @@ CREATE TABLE IF NOT EXISTS runs (
     updated_at TEXT NOT NULL,
     session_id TEXT NOT NULL,
     -- How the run got its versions, so --resume can replay the same stream.
-    source TEXT NOT NULL DEFAULT '{}'
+    source TEXT NOT NULL DEFAULT '{}',
+    -- The decisions that are not part of the stream but change outcomes, e.g.
+    -- the licence policy. A resume must not silently judge by another one.
+    options TEXT NOT NULL DEFAULT '{}'
 );
 CREATE TABLE IF NOT EXISTS items (
     run_id TEXT NOT NULL,
@@ -71,6 +74,9 @@ SETTLED = (
     "skipped_retracted",
     "skipped_license",
     "skipped_incomplete",
+    # A 404/410 is terminal for that version: the object is gone, and asking
+    # again on every resume would only pay for the same answer.
+    "not_found",
 )
 #: Outcomes a resumed run picks up again.
 RETRYABLE = ("pending", "error")
@@ -86,11 +92,26 @@ def queue_path(db_path: Path) -> Path:
     return Path(f"{db_path}.ingest-pmc.db")
 
 
+def _decoded(raw: object) -> dict[str, Any]:
+    """A JSON object column as a dict; a corrupt value reads as an empty one."""
+    try:
+        parsed = json.loads(str(raw))
+    except json.JSONDecodeError:
+        return {}
+    return dict(parsed) if isinstance(parsed, Mapping) else {}
+
+
 class PmcQueue:
     """The bookmark of one bulk run, in its own SQLite file."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, *, writable: bool = True) -> None:
         self.path = path
+        if not writable:
+            # A dry run reads the bookmark of a recorded run without creating it
+            # and without touching the meta row a writable open would rewrite.
+            self._conn = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
+            self._conn.row_factory = sqlite3.Row
+            return
         self._conn = sqlite3.connect(str(path))
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA journal_mode=WAL")
@@ -109,7 +130,12 @@ class PmcQueue:
         self._conn.close()
 
     def create_run(
-        self, run_id: str, *, session_id: str, source: Mapping[str, Any]
+        self,
+        run_id: str,
+        *,
+        session_id: str,
+        source: Mapping[str, Any],
+        options: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Record one run once; reusing an id must describe the same stream.
 
@@ -119,24 +145,33 @@ class PmcQueue:
         """
         moment = _now()
         serialised = json.dumps(dict(source), sort_keys=True)
+        decisions = json.dumps(dict(options or {}), sort_keys=True)
         with self._conn:
             row = self._conn.execute(
-                "SELECT session_id, source FROM runs WHERE run_id = ?", (run_id,)
+                "SELECT session_id, source, options FROM runs WHERE run_id = ?", (run_id,)
             ).fetchone()
             if row is None:
                 self._conn.execute(
-                    "INSERT INTO runs(run_id, created_at, updated_at, session_id, source)"
-                    " VALUES (?, ?, ?, ?, ?)",
-                    (run_id, moment, moment, session_id, serialised),
+                    "INSERT INTO runs(run_id, created_at, updated_at, session_id, source, options)"
+                    " VALUES (?, ?, ?, ?, ?, ?)",
+                    (run_id, moment, moment, session_id, serialised, decisions),
                 )
             else:
                 try:
                     stored = json.loads(str(row["source"]))
                 except json.JSONDecodeError:
                     stored = {}
-                if str(row["session_id"]) != session_id or stored != dict(source):
+                try:
+                    stored_options = json.loads(str(row["options"]))
+                except json.JSONDecodeError:
+                    stored_options = {}
+                if (
+                    str(row["session_id"]) != session_id
+                    or stored != dict(source)
+                    or stored_options != dict(options or {})
+                ):
                     raise ValueError(
-                        f"run {run_id!r} was recorded for another session or source;"
+                        f"run {run_id!r} was recorded for another session, source or policy;"
                         " pass a new --run-id or resume the recorded one"
                     )
                 self._conn.execute(
@@ -148,24 +183,36 @@ class PmcQueue:
         return header
 
     def get_run(self, run_id: str) -> dict[str, Any] | None:
-        """Return one run header with its source decoded, or None."""
+        """Return one run header with its source and options decoded, or None."""
         row = self._conn.execute(
-            "SELECT run_id, created_at, updated_at, session_id, source FROM runs WHERE run_id = ?",
+            "SELECT run_id, created_at, updated_at, session_id, source, options"
+            " FROM runs WHERE run_id = ?",
             (run_id,),
         ).fetchone()
         if row is None:
             return None
-        try:
-            source = json.loads(str(row["source"]))
-        except json.JSONDecodeError:
-            source = {}
         return {
             "run_id": str(row["run_id"]),
             "created_at": str(row["created_at"]),
             "updated_at": str(row["updated_at"]),
             "session_id": str(row["session_id"]),
-            "source": dict(source) if isinstance(source, Mapping) else {},
+            "source": _decoded(row["source"]),
+            "options": _decoded(row["options"]),
         }
+
+    def retryable(self, run_id: str) -> list[str]:
+        """Versions the run planned but did not settle, in plan order.
+
+        A resume takes these first: the recorded stream is only a hint about
+        what exists, so a failed version that the source no longer lists must
+        still be retried rather than left behind forever.
+        """
+        marks = ", ".join("?" for _ in RETRYABLE)
+        rows = self._conn.execute(
+            f"SELECT version FROM items WHERE run_id = ? AND status IN ({marks}) ORDER BY rowid",
+            (run_id, *RETRYABLE),
+        ).fetchall()
+        return [str(row[0]) for row in rows]
 
     def settled_among(self, run_id: str, versions: Sequence[str]) -> set[str]:
         """Which of these versions the run already finished.

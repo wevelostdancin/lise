@@ -899,13 +899,20 @@ def _pmc_versions(source: Mapping[str, Any], client: HttpClient) -> Iterable[str
     """The version stream of a recorded source: a file or a bucket listing."""
     from lise.ingest.pmc_s3 import list_article_prefixes, read_inventory
 
-    if source.get("kind") == "inventory":
-        return read_inventory(Path(str(source.get("path") or "")))
-    return list_article_prefixes(
-        client,
-        prefix=str(source.get("prefix") or ""),
-        limit=source.get("limit") if isinstance(source.get("limit"), int) else None,
-    )
+    kind = source.get("kind")
+    if kind == "inventory":
+        recorded = source.get("path")
+        if not isinstance(recorded, str) or not recorded:
+            raise ValueError("the recorded run has no inventory path")
+        return read_inventory(Path(recorded))
+    if kind == "prefix":
+        limit = source.get("limit")
+        if not isinstance(limit, int) or limit < 1:
+            # A recorded prefix run always has a bound; without one a corrupt
+            # header would turn a resume into a listing of the whole bucket.
+            raise ValueError("the recorded run has no listing limit")
+        return list_article_prefixes(client, prefix=str(source.get("prefix") or ""), limit=limit)
+    raise ValueError("the recorded run has no readable source")
 
 
 def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
@@ -920,6 +927,8 @@ def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
 
     if args.chunk < 1:
         return usage("--chunk must be at least 1")
+    if args.limit is not None and args.limit < 1:
+        return usage("--limit must be at least 1")
     if args.resume is not None:
         if (
             args.run_id is not None
@@ -950,14 +959,33 @@ def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
                     file=sys.stderr,
                 )
                 return 1
-            queue = PmcQueue(path)
+            queue = PmcQueue(path, writable=not args.dry_run)
             header = queue.get_run(args.resume)
             if header is None:
                 print(f"ingest-pmc: unknown run {args.resume!r}", file=sys.stderr)
                 return 1
-        elif not args.dry_run:
+        elif args.dry_run:
+            # A dry run must not create a bookmark; an existing one for the
+            # named run is exactly what makes the count honest.
+            if args.run_id is not None and path.exists():
+                queue = PmcQueue(path, writable=False)
+                header = queue.get_run(args.run_id)
+                if header is not None and dict(header["source"]) != _pmc_source(args):
+                    return usage(
+                        f"run {args.run_id!r} was recorded for another source;"
+                        " pass a new --run-id or use --resume"
+                    )
+        else:
             queue = PmcQueue(path)
         source = dict(header["source"]) if header is not None else _pmc_source(args)
+        options = (
+            dict(header["options"])
+            if header is not None
+            else {"allow_non_commercial": bool(args.allow_non_commercial)}
+        )
+        allow_non_commercial = bool(options.get("allow_non_commercial"))
+        if header is not None and args.allow_non_commercial and not allow_non_commercial:
+            return usage("--allow-non-commercial contradicts the recorded run; start a new run")
         session = str(header["session_id"]) if header is not None else str(args.session or "")
         run_id = args.resume or args.run_id or "pmc-" + datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
         limit = source.get("limit") if isinstance(source.get("limit"), int) else None
@@ -967,25 +995,35 @@ def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
             counts = count_versions(
                 versions, queue=queue, run_id=run_id, limit=limit, chunk=args.chunk
             )
-            payload = {"run_id": run_id, "source": source, **counts}
+            payload = {"run_id": run_id, "source": source, "options": options, **counts}
             if args.json:
                 print(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True))
             else:
+                retries = (
+                    f" (including {counts['retryable']} recorded failure(s))"
+                    if counts.get("retryable")
+                    else ""
+                )
                 print(
                     f"run {run_id}: source has {counts['versions']} version(s); "
-                    f"recorded {counts['recorded']}; to request {counts['todo']}"
+                    f"recorded {counts['recorded']}; to request {counts['todo']}{retries}"
                 )
             return 0
         assert queue is not None  # a writing run always has a bookmark
-        queue.create_run(run_id, session_id=session, source=source)
-        print(f"resume with: lise ingest-pmc --db {args.db} --resume {run_id}", file=sys.stderr)
+        queue.create_run(run_id, session_id=session, source=source, options=options)
+        # The printed command must work as printed, including a custom bookmark.
+        queue_flag = f" --queue {args.queue}" if args.queue is not None else ""
+        print(
+            f"resume with: lise ingest-pmc --db {args.db}{queue_flag} --resume {run_id}",
+            file=sys.stderr,
+        )
         artifacts = FileArtifactStore(_artifacts_path(args))
         with SqliteKernel(args.db) as kernel:
             importer = PmcOaImporter(
                 kernel,
                 artifacts,
                 client,
-                policy=LicensePolicy(allow_non_commercial=args.allow_non_commercial),
+                policy=LicensePolicy(allow_non_commercial=allow_non_commercial),
             )
             profile = resolve_profile(args.profile)
             workers = args.workers if args.workers is not None else profile.fetch_workers

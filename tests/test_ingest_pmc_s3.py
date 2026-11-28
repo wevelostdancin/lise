@@ -41,11 +41,12 @@ def _client(responder: Any):
 
 
 def _metadata(**changes: Any) -> bytes:
+    pmcid = str(changes.get("pmcid") or "PMC1")
     data: dict[str, Any] = {
-        "pmcid": "PMC1",
+        "pmcid": pmcid,
         "version": 1,
-        "pmid": 42,
-        "doi": "10.1000/x",
+        "pmid": int(pmcid.removeprefix("PMC")),
+        "doi": f"10.1000/{pmcid.lower()}",
         "title": "A fixture article",
         "citation": "Journal. 2024 Mar;1(1):1-2.",
         "is_pmc_openaccess": True,

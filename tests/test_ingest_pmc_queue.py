@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import gzip
+import hashlib
 import json
 import sqlite3
 from datetime import UTC, datetime
@@ -17,6 +18,8 @@ from lise.ingest.http import HostPolicy, HttpClient, RawResponse
 from lise.ingest.pmc_queue import PmcQueue, queue_path
 from lise.ingest.pmc_s3 import PmcOaImporter, count_versions
 from lise.kernel import SqliteKernel
+from lise.models import Paper
+from lise.service import attach_paper
 
 HOST = "pmc-oa-opendata.s3.amazonaws.com"
 NOW = datetime(2026, 1, 2, tzinfo=UTC)
@@ -159,10 +162,14 @@ def test_a_run_cannot_be_reused_for_another_source_or_session(tmp_path: Path) ->
     again = queue.create_run("r1", session_id="s1", source=SOURCE)
     assert again["created_at"] == first["created_at"]
 
-    with pytest.raises(ValueError, match="another session or source"):
+    with pytest.raises(ValueError, match="another session, source or policy"):
         queue.create_run("r1", session_id="s1", source={**SOURCE, "limit": 10})
-    with pytest.raises(ValueError, match="another session or source"):
+    with pytest.raises(ValueError, match="another session, source or policy"):
         queue.create_run("r1", session_id="s2", source=SOURCE)
+    with pytest.raises(ValueError, match="another session, source or policy"):
+        queue.create_run(
+            "r1", session_id="s1", source=SOURCE, options={"allow_non_commercial": True}
+        )
     queue.close()
 
 
@@ -221,7 +228,8 @@ def test_resume_retries_only_the_failed_version(kernel: SqliteKernel, tmp_path: 
 
     assert second.requested == 1
     assert second.attached == 1
-    assert second.skipped_recorded == 2
+    # The retry settles PMC2.1 first, then the stream skips all three.
+    assert second.skipped_recorded == 3
     assert all("PMC2.1" in url for url in calls)
     assert _attempts(queue.path) == {"PMC1.1": 1, "PMC2.1": 2, "PMC3.1": 1}
 
@@ -263,10 +271,11 @@ def test_count_versions_splits_what_the_bookmark_already_settled(tmp_path: Path)
 
     counts = count_versions(["PMC1.1", "PMC2.1", "PMC3.1"], queue=queue, run_id="r1", chunk=1)
 
-    assert counts == {"versions": 3, "recorded": 1, "todo": 2}
+    assert counts == {"versions": 3, "recorded": 1, "retryable": 1, "todo": 2}
     assert count_versions(["PMC1.1", "PMC2.1"]) == {
         "versions": 2,
         "recorded": 0,
+        "retryable": 0,
         "todo": 2,
     }
     queue.close()
@@ -414,3 +423,337 @@ def test_cli_rejects_a_chunk_smaller_than_one(
 
     assert code == 2
     assert "--chunk must be at least 1" in capsys.readouterr().err
+
+
+NO_YEAR = (
+    b"<article><front><article-meta><title-group><article-title>Dateless</article-title>"
+    b'</title-group><contrib-group><contrib contrib-type="author"><name>'
+    b"<surname>Doe</surname><given-names>J</given-names></name></contrib></contrib-group>"
+    b"</article-meta></front><body><sec><p>"
+    + b"Text of the dateless record. " * 20
+    + b"</p></sec></body></article>"
+)
+
+
+def test_resume_retries_a_recorded_failure_the_source_no_longer_lists(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    """A snapshot moves on: a failed version must not become unreachable."""
+    queue = PmcQueue(tmp_path / "q.db")
+    queue.create_run("r1", session_id="s1", source=SOURCE)
+    queue.plan("r1", ["PMC7.1"])
+    queue.record_many("r1", [("PMC7.1", "error", None, "HTTP 500", "r1")])
+    client, calls = _client()
+
+    report = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "a"), client).import_versions(
+        ["PMC1.1"], session_id="s1", run_id="r1", queue=queue
+    )
+
+    assert report.attached == 2
+    assert {item.version for item in report.items} == {"PMC7.1", "PMC1.1"}
+    assert _attempts(queue.path) == {"PMC7.1": 2, "PMC1.1": 1}
+    assert "error" not in queue.counts("r1")
+    assert len(calls) == 4
+    queue.close()
+
+
+def test_duplicate_versions_in_one_batch_are_one_request(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    queue = PmcQueue(tmp_path / "q.db")
+    queue.create_run("r1", session_id="s1", source=SOURCE)
+    client, calls = _client()
+
+    report = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "a"), client).import_versions(
+        ["PMC1.1", "PMC1.1"], session_id="s1", run_id="r1", queue=queue, chunk=10
+    )
+
+    assert len(report.items) == 1
+    assert report.attached == 1
+    assert len(calls) == 2
+    assert _attempts(queue.path) == {"PMC1.1": 1}
+    queue.close()
+
+
+def test_a_missing_object_is_terminal_and_never_asked_again(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    queue = PmcQueue(tmp_path / "q.db")
+    queue.create_run("r1", session_id="s1", source=SOURCE)
+
+    def gone(request: Any) -> RawResponse:
+        return RawResponse(404, {}, b"no such object", request.url)
+
+    client, _ = _client(gone)
+    first = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "a"), client).import_versions(
+        ["PMC404.1"], session_id="s1", run_id="r1", queue=queue
+    )
+
+    assert first.not_found == 1
+    assert first.failed == 0
+    assert queue.counts("r1") == {"planned": 1, "not_found": 1}
+
+    quiet, calls = _client()
+    second = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "a"), quiet).import_versions(
+        ["PMC404.1"], session_id="s1", run_id="r1", queue=queue
+    )
+
+    assert second.requested == 0
+    assert second.skipped_recorded == 1
+    assert calls == []
+    queue.close()
+
+
+def test_a_record_without_a_year_is_incomplete_not_an_error(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    queue = PmcQueue(tmp_path / "q.db")
+    queue.create_run("r1", session_id="s1", source=SOURCE)
+
+    def responder(request: Any) -> RawResponse:
+        if "/metadata/" in request.url:
+            return RawResponse(
+                200,
+                {},
+                _metadata("PMC3.1", citation="Journal of Nothing."),
+                request.url,
+            )
+        return RawResponse(200, {}, NO_YEAR, request.url)
+
+    client, _ = _client(responder)
+    report = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "a"), client).import_versions(
+        ["PMC3.1"], session_id="s1", run_id="r1", queue=queue
+    )
+
+    assert report.skipped_incomplete == 1
+    assert report.failed == 0
+    assert queue.counts("r1")["skipped_incomplete"] == 1
+    queue.close()
+
+
+def test_a_known_paper_without_text_gets_the_body(kernel: SqliteKernel, tmp_path: Path) -> None:
+    """The bridge can attach a paper by DOI and no body; the bulk import fills it."""
+    paper = Paper(
+        title="Article PMC1",
+        authors=("Doe J",),
+        year=2024,
+        pmid="1",
+        pmcid="PMC1",
+        doi="10.1000/pmc1",
+        source="crossref",
+        retrieved_at=NOW.isoformat(),
+    )
+    paper_id = attach_paper(kernel, paper, session_id="s1")
+    assert kernel.corpus().get(paper_id).payload.get("artifact_sha256") is None
+
+    queue = PmcQueue(tmp_path / "q.db")
+    queue.create_run("r1", session_id="s1", source=SOURCE)
+    client, _ = _client()
+    report = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "a"), client).import_versions(
+        ["PMC1.1"], session_id="s1", run_id="r1", queue=queue
+    )
+
+    assert report.known == 1
+    assert report.attached == 0
+    assert kernel.corpus().get(paper_id).payload["artifact_sha256"]
+    queue.close()
+
+
+def test_a_new_version_does_not_rewrite_the_first_artifact(
+    kernel: SqliteKernel, tmp_path: Path
+) -> None:
+    queue = PmcQueue(tmp_path / "q.db")
+    queue.create_run("r1", session_id="s1", source=SOURCE)
+    first_client, _ = _client()
+    first = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "a"), first_client).import_versions(
+        ["PMC1.1"], session_id="s1", run_id="r1", queue=queue
+    )
+    paper_id = first.items[0].paper_id
+    digest = kernel.corpus().get(paper_id).payload["artifact_sha256"]
+
+    second_client, calls = _client()
+    second = PmcOaImporter(
+        kernel, FileArtifactStore(tmp_path / "a"), second_client
+    ).import_versions(["PMC1.2"], session_id="s1", run_id="r1", queue=queue)
+
+    assert second.known == 1
+    assert len(calls) == 2  # a new version is fetched, its outcome is "known"
+    assert kernel.corpus().get(paper_id).payload["artifact_sha256"] == digest
+    queue.close()
+
+
+def test_each_batch_registers_its_own_corpus_run(kernel: SqliteKernel, tmp_path: Path) -> None:
+    queue = PmcQueue(tmp_path / "q.db")
+    queue.create_run("r1", session_id="s1", source=SOURCE)
+    client, _ = _client()
+
+    PmcOaImporter(kernel, FileArtifactStore(tmp_path / "a"), client).import_versions(
+        ["PMC1.1", "PMC2.1", "PMC3.1"], session_id="s1", run_id="r1", queue=queue, chunk=1
+    )
+
+    with sqlite3.connect(queue.path) as connection:
+        runs = [row[0] for row in connection.execute("SELECT DISTINCT corpus_run_id FROM items")]
+    assert len(runs) == 3
+    for run_id in runs:
+        assert kernel.get_run(run_id) is not None
+        assert run_id.startswith("r1-")
+    queue.close()
+
+
+def test_cli_resume_hint_keeps_a_custom_bookmark_path(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    inventory = _inventory(tmp_path / "inventory.csv.gz", ["PMC1.1"])
+    db = tmp_path / "lise.db"
+    custom = tmp_path / "custom-queue.db"
+    working, _ = _client()
+    monkeypatch.setattr("lise.cli._build_client", lambda args: working)
+
+    code = main(
+        [
+            "ingest-pmc",
+            "--db",
+            str(db),
+            "--session",
+            "s1",
+            "--inventory",
+            str(inventory),
+            "--run-id",
+            "r1",
+            "--queue",
+            str(custom),
+        ]
+    )
+
+    assert code == 0
+    err = capsys.readouterr().err
+    assert f"--queue {custom}" in err
+    assert not queue_path(db).exists()
+
+
+def test_cli_resume_cannot_change_the_licence_policy(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    inventory = _inventory(tmp_path / "inventory.csv.gz", ["PMC1.1"])
+    db = tmp_path / "lise.db"
+    working, _ = _client()
+    monkeypatch.setattr("lise.cli._build_client", lambda args: working)
+    assert (
+        main(
+            [
+                "ingest-pmc",
+                "--db",
+                str(db),
+                "--session",
+                "s1",
+                "--inventory",
+                str(inventory),
+                "--run-id",
+                "r1",
+            ]
+        )
+        == 0
+    )
+    capsys.readouterr()
+
+    code = main(["ingest-pmc", "--db", str(db), "--resume", "r1", "--allow-non-commercial"])
+
+    assert code == 2
+    assert "contradicts the recorded run" in capsys.readouterr().err
+
+
+def test_cli_dry_run_reads_an_existing_bookmark_without_writing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    inventory = _inventory(tmp_path / "inventory.csv.gz", ["PMC1.1", "PMC2.1"])
+    db = tmp_path / "lise.db"
+    working, _ = _client()
+    monkeypatch.setattr("lise.cli._build_client", lambda args: working)
+    assert (
+        main(
+            [
+                "ingest-pmc",
+                "--db",
+                str(db),
+                "--session",
+                "s1",
+                "--inventory",
+                str(inventory),
+                "--run-id",
+                "r1",
+            ]
+        )
+        == 0
+    )
+    capsys.readouterr()
+    bookmark = queue_path(db)
+    before = hashlib.sha256(bookmark.read_bytes()).hexdigest()
+
+    code = main(
+        [
+            "ingest-pmc",
+            "--db",
+            str(db),
+            "--inventory",
+            str(inventory),
+            "--run-id",
+            "r1",
+            "--dry-run",
+            "--json",
+        ]
+    )
+
+    assert code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["recorded"] == 2
+    assert payload["todo"] == 0
+    assert hashlib.sha256(bookmark.read_bytes()).hexdigest() == before
+
+
+def test_cli_resume_refuses_a_corrupt_source_instead_of_listing_the_bucket(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    inventory = _inventory(tmp_path / "inventory.csv.gz", ["PMC1.1"])
+    db = tmp_path / "lise.db"
+    working, _ = _client()
+    monkeypatch.setattr("lise.cli._build_client", lambda args: working)
+    assert (
+        main(
+            [
+                "ingest-pmc",
+                "--db",
+                str(db),
+                "--session",
+                "s1",
+                "--inventory",
+                str(inventory),
+                "--run-id",
+                "r1",
+            ]
+        )
+        == 0
+    )
+    capsys.readouterr()
+    with sqlite3.connect(queue_path(db)) as connection:
+        connection.execute("UPDATE runs SET source = '{}'")
+        connection.commit()
+
+    def refusing(args: Any) -> HttpClient:
+        client, _ = _client(lambda request: pytest.fail(f"unexpected request: {request.url}"))
+        return client
+
+    monkeypatch.setattr("lise.cli._build_client", refusing)
+
+    code = main(["ingest-pmc", "--db", str(db), "--resume", "r1"])
+
+    assert code == 1
+    assert "no readable source" in capsys.readouterr().err
+
+
+def test_cli_rejects_a_non_positive_limit(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = main(["ingest-pmc", "--db", str(tmp_path / "lise.db"), "--limit", "0"])
+
+    assert code == 2
+    assert "--limit must be at least 1" in capsys.readouterr().err
