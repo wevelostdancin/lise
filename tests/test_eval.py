@@ -65,6 +65,9 @@ def _attach_paper(
 def _attach_claim(
     kernel: SqliteKernel, paper_id: str, artifacts: InMemoryArtifactStore | None = None
 ) -> str:
+    # With a text the claim is proven at its span; without one the fixture is a
+    # metadata-only corpus, read the way an inherited corpus is read. The strict
+    # default is pinned in tests/test_service.py.
     return attach_claim(
         kernel,
         Claim(
@@ -76,15 +79,19 @@ def _attach_claim(
         ),
         session_id="s1",
         artifact_store=artifacts,
+        require_artifact=artifacts is not None,
     )
 
 
 def _retract(kernel: SqliteKernel, paper_id: str, paper: Paper) -> None:
-    body = canonical_payload(
-        "paper",
-        asdict(replace(paper, is_retracted=True, retraction_checked_at="2026-02-01T00:00:00Z")),
-    )
-    SqliteCorpusStore(kernel).update_payload(paper_id, body)
+    # The rewrite must keep the artifact the paper already declares: a retraction
+    # is a verdict on the paper, not a loss of its text.
+    corpus = SqliteCorpusStore(kernel)
+    entity = corpus.get(paper_id)
+    body = dict(entity.payload) if entity is not None else asdict(paper)
+    body["is_retracted"] = True
+    body["retraction_checked_at"] = "2026-02-01T00:00:00Z"
+    corpus.update_payload(paper_id, canonical_payload("paper", body))
 
 
 def test_answer_states_is_a_closed_vocabulary() -> None:
@@ -133,14 +140,14 @@ def test_citation_fidelity_unknown_paper_is_an_outcome(kernel: SqliteKernel) -> 
         },
     )
 
-    report = citation_fidelity(kernel, [claim])
+    report = citation_fidelity(kernel, [claim], require_artifact=False)
 
     assert report["outcomes"]["unknown_paper"] == 1
     assert report["problems"][0]["outcome"] == "unknown_paper"
 
 
 def test_citation_fidelity_of_an_empty_scope_has_zero_rates(kernel: SqliteKernel) -> None:
-    report = citation_fidelity(kernel, [])
+    report = citation_fidelity(kernel, [], require_artifact=False)
 
     assert report["verified"] == {"numerator": 0, "denominator": 0, "rate": 0.0}
     assert set(report["outcomes"]) == set(CITATION_OUTCOMES)

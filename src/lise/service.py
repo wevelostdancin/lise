@@ -281,16 +281,38 @@ def paper_text(
     return text
 
 
+def evidence_tier(paper: CorpusEntity) -> str:
+    """What a paper can carry: a verified full text, or metadata only.
+
+    A paper without an artifact was never read: it still searches, deduplicates
+    and gets a retraction verdict, but no quote of it can be checked, so it is
+    not evidence. The tier is derived from the payload, never stored twice.
+    """
+    sha = paper.payload.get("artifact_sha256")
+    return "full_text" if isinstance(sha, str) and sha else "metadata_only"
+
+
 def _verify_claim(
     store: LiseStore,
     paper: CorpusEntity,
     claim: Claim,
     *,
     artifact_store: ArtifactStore | None,
+    require_artifact: bool = True,
 ) -> None:
-    """Refuse a quote that does not read exactly at its span in the artifact."""
+    """Refuse a quote that does not read exactly at its span in the artifact.
+
+    A metadata-only paper cannot host evidence: the arithmetic check alone would
+    let a hallucinated quote pass as provenance. `require_artifact=False` is the
+    reading mode for inherited corpora, not a write mode.
+    """
     text = paper_text(store, paper, artifact_store=artifact_store)
     if text is None:
+        if require_artifact:
+            raise ValidationError(
+                f"paper {paper.id} is {evidence_tier(paper)}:"
+                " a claim needs a verified artifact to be evidence"
+            )
         return
     start, end = claim.quote_offsets
     problem = check_quote(text, (start, end), claim.quote)
@@ -501,11 +523,14 @@ def attach_claim(
     artifact_store: ArtifactStore | None = None,
     lineage: Lineage | None = None,
     run_id: str | None = None,
+    require_artifact: bool = True,
 ) -> str:
     """Attach a claim to an existing, non-retracted paper and link the two.
 
-    The quote is verified against the paper artifact when the paper has one,
-    and a claim that already exists under its citation token is reused.
+    The quote is verified against the paper artifact, which the paper must have:
+    a metadata-only paper is not evidence, so a claim on it is refused unless
+    the caller explicitly reads an inherited corpus. A claim that already exists
+    under its citation token is reused.
     """
     payload = _with_lineage(_payload("claim", claim), lineage, run_id)
     corpus = _corpus(store)
@@ -513,7 +538,13 @@ def attach_claim(
     try:
         with store.write_transaction():
             paper = _live_paper(store, claim.paper_id, owner="claim")
-            _verify_claim(store, paper, claim, artifact_store=artifact_store)
+            _verify_claim(
+                store,
+                paper,
+                claim,
+                artifact_store=artifact_store,
+                require_artifact=require_artifact,
+            )
             existing = corpus.find_by_dedupe_key(key) if key is not None else None
             if existing is not None:
                 store.add_audit(
@@ -1193,7 +1224,7 @@ def citation_outcome(
     *,
     label: str = "claim",
     artifact_store: ArtifactStore | None = None,
-    require_artifact: bool = False,
+    require_artifact: bool = True,
     text_cache: MutableMapping[str, tuple[str, str] | None] | None = None,
 ) -> tuple[str, tuple[str, ...]]:
     """(outcome, every reason this claim cannot be cited).
@@ -1296,15 +1327,18 @@ def citecheck(
     hypothesis_id: str,
     *,
     artifact_store: ArtifactStore | None = None,
-    require_artifact: bool = False,
+    require_artifact: bool = True,
     require_edge_provenance: bool = False,
 ) -> CiteCheck:
     """Check that every evidence edge still resolves to a citable claim.
 
     With an artifact store the check goes further than resolution: the quote
-    must read exactly at its offsets in the paper text. Stricter callers can
-    also require every edge to carry a justification and a source; legacy v3
-    edges have neither, so the default stays readable on migrated corpora.
+    must read exactly at its offsets in the paper text. A paper without an
+    artifact cannot carry verified evidence, so citing one fails by default;
+    `require_artifact=False` reads an inherited corpus without claiming it is
+    proven. Stricter callers can also require every edge to carry a
+    justification and a source; legacy v3 edges have neither, so that check
+    stays opt-in.
     """
     evidence, claims, papers = _evidence_rows(store, hypothesis_id)
     problems: list[str] = []

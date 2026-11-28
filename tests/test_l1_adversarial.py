@@ -216,7 +216,7 @@ def test_declared_artifact_without_a_store_is_not_silently_skipped(kernel: Sqlit
         artifact_store=artifacts,
     )
     with pytest.raises(ValidationError, match="pass artifact_store"):
-        attach_claim(kernel, _claim(paper_id), session_id="s1")
+        attach_claim(kernel, _claim(paper_id), session_id="s1", require_artifact=False)
 
 
 def test_artifact_text_without_a_store_is_refused(kernel: SqliteKernel) -> None:
@@ -227,7 +227,7 @@ def test_artifact_text_without_a_store_is_refused(kernel: SqliteKernel) -> None:
 def test_citecheck_without_a_store_reports_unverified_artifact(kernel: SqliteKernel) -> None:
     paper_id, artifacts = _with_article(kernel, "art-6")
     hypothesis_id, _ = _hypothesis_with_claim(kernel, paper_id, artifacts)
-    unchecked = citecheck(kernel, hypothesis_id)
+    unchecked = citecheck(kernel, hypothesis_id, require_artifact=False)
     assert unchecked.ok is False
     assert any("was not checked" in problem for problem in unchecked.problems)
     checked = citecheck(kernel, hypothesis_id, artifact_store=artifacts)
@@ -354,8 +354,8 @@ def test_claim_dedupe_by_token_survives_forged_tokens_and_new_locators(
     paper_id = attach_paper(kernel, _paper("claim-dedupe"), session_id="s1")
     attacker = _claim(paper_id, citation_token="forged-one", locator="p.1")
     again = replace(attacker, citation_token="forged-two", locator="p.99")
-    first = attach_claim(kernel, attacker, session_id="s1")
-    second = attach_claim(kernel, again, session_id="s2")
+    first = attach_claim(kernel, attacker, session_id="s1", require_artifact=False)
+    second = attach_claim(kernel, again, session_id="s2", require_artifact=False)
     assert first == second
     stored = kernel.corpus().get(first)
     assert stored is not None
@@ -441,6 +441,9 @@ def test_domain_operations_run_against_a_protocol_only_store(kernel: SqliteKerne
         _claim(paper_id, quote=QUOTE, quote_offsets=SPAN),
         session_id="s1",
         artifact_store=artifacts,
+        # This test exercises the store protocol, not provenance: the paper here
+        # has no text, so the claim is admitted in the inherited-corpus read mode.
+        require_artifact=False,
     )
     hypothesis_id = create_hypothesis(facade, "H?", session_id="s1")
     add_evidence(
@@ -454,7 +457,7 @@ def test_domain_operations_run_against_a_protocol_only_store(kernel: SqliteKerne
     attach_method(facade, Method("m", paper_id, "p.2"), session_id="s1")
     assert [row["version"] for row in hypothesis_history(facade, hypothesis_id)] == [1, 2]
     assert len(evidence_of(facade, hypothesis_id)) == 1
-    assert citecheck(facade, hypothesis_id).ok is True
+    assert citecheck(facade, hypothesis_id, require_artifact=False).ok is True
     assert len(list_entities(facade, kind="paper")) == 1
     topic = create_topic(facade, "Proxy topic")
     set_session_topic(facade, "s1", topic.id)
@@ -612,7 +615,12 @@ def test_lineage_reaches_every_entity_kind(kernel: SqliteKernel) -> None:
         kernel, _paper("lin-1"), session_id="s1", lineage=lineage, run_id="run-lin"
     )
     claim_id = attach_claim(
-        kernel, _claim(paper_id), session_id="s1", lineage=lineage, run_id="run-lin"
+        kernel,
+        _claim(paper_id),
+        session_id="s1",
+        lineage=lineage,
+        run_id="run-lin",
+        require_artifact=False,
     )
     method_id = attach_method(
         kernel, Method("m", paper_id, "p.2"), session_id="s1", lineage=lineage, run_id="run-lin"
@@ -635,7 +643,9 @@ def test_lineage_reaches_every_entity_kind(kernel: SqliteKernel) -> None:
 
 def test_run_id_reaches_all_audited_writes_and_versions(kernel: SqliteKernel) -> None:
     paper_id = attach_paper(kernel, _paper("run-audit"), session_id="s1", run_id="run-A")
-    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", run_id="run-B")
+    claim_id = attach_claim(
+        kernel, _claim(paper_id), session_id="s1", run_id="run-B", require_artifact=False
+    )
     hypothesis_id = create_hypothesis(kernel, "H?", session_id="s1", run_id="run-C")
     add_evidence(
         kernel,

@@ -628,8 +628,14 @@ def apply_extract_batch(
     batch: ExtractBatch,
     *,
     artifact_store: ArtifactStore | None = None,
+    require_artifact: bool = True,
 ) -> BatchReport:
-    """Apply one validated batch in one transaction; a failure writes nothing."""
+    """Apply one validated batch in one transaction; a failure writes nothing.
+
+    Every claim is verified against its paper's artifact, so a batch whose paper
+    is metadata-only is refused: a batch is a write of evidence, and inherited
+    corpora are read with `require_artifact=False`, not extended that way.
+    """
     corpus = store.corpus()
     claim_ids: list[str] = []
     entity_ids: list[str] = []
@@ -647,6 +653,7 @@ def apply_extract_batch(
                     lineage=_effective_lineage(body, batch.lineage, batch.run_id),
                     run_id=batch.run_id,
                     artifact_store=artifact_store,
+                    require_artifact=require_artifact,
                 )
             )
         for body in batch.entities:

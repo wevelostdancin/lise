@@ -32,6 +32,7 @@ from lise.service import (
     citecheck,
     create_hypothesis,
     evidence_of,
+    evidence_tier,
     expire_edges_of,
     hypothesis_history,
     link_mention,
@@ -66,7 +67,7 @@ def _claim(paper_id: str) -> Claim:
 
 def _chain(store: LiseStore) -> tuple[str, str, str]:
     paper_id = attach_paper(store, _paper(), session_id="s1")
-    claim_id = attach_claim(store, _claim(paper_id), session_id="s1")
+    claim_id = attach_claim(store, _claim(paper_id), session_id="s1", require_artifact=False)
     hypothesis_id = create_hypothesis(store, "Inhibition helps", session_id="s1")
     return paper_id, claim_id, hypothesis_id
 
@@ -84,7 +85,7 @@ def test_attach_paper_claim_method_and_claim_of_link(kernel: SqliteKernel) -> No
     corpus = SqliteCorpusStore(kernel)
     paper_id = attach_paper(kernel, _paper(), session_id="s1", topic_id="t1")
     claim = _claim(paper_id)
-    claim_id = attach_claim(kernel, claim, session_id="s1", topic_id="t1")
+    claim_id = attach_claim(kernel, claim, session_id="s1", topic_id="t1", require_artifact=False)
     method_id = attach_method(
         kernel, Method("A protocol", paper_id, "p.2:methods"), session_id="s1"
     )
@@ -100,13 +101,13 @@ def test_attach_paper_claim_method_and_claim_of_link(kernel: SqliteKernel) -> No
 
 def test_attach_claim_unknown_paper_fails(kernel: SqliteKernel) -> None:
     with pytest.raises(ValidationError, match="claim cites unknown paper missing"):
-        attach_claim(kernel, _claim("missing"), session_id="s1")
+        attach_claim(kernel, _claim("missing"), session_id="s1", require_artifact=False)
 
 
 def test_attach_claim_retracted_paper_fails(kernel: SqliteKernel) -> None:
     paper_id = attach_paper(kernel, _paper(retracted=True), session_id="s1")
     with pytest.raises(ValidationError, match="is retracted"):
-        attach_claim(kernel, _claim(paper_id), session_id="s1")
+        attach_claim(kernel, _claim(paper_id), session_id="s1", require_artifact=False)
 
 
 def test_attach_method_unknown_paper_fails(kernel: SqliteKernel) -> None:
@@ -142,7 +143,7 @@ def test_create_hypothesis_starts_at_version_one(kernel: SqliteKernel) -> None:
 
 def _claim_and_hypothesis(kernel: SqliteKernel) -> tuple[str, str]:
     paper_id = attach_paper(kernel, _paper(), session_id="s1")
-    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", require_artifact=False)
     hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
     return hypothesis_id, claim_id
 
@@ -393,7 +394,7 @@ def test_non_blocked_rejects_blocked_reason(kernel: SqliteKernel) -> None:
 def test_closing_rechecks_paper_retraction(kernel: SqliteKernel) -> None:
     paper = _paper()
     paper_id = attach_paper(kernel, paper, session_id="s1")
-    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", require_artifact=False)
     hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
     add_evidence(
         kernel,
@@ -413,7 +414,7 @@ def test_closing_rechecks_paper_retraction(kernel: SqliteKernel) -> None:
 def test_failed_attach_claim_leaves_no_entity(kernel: SqliteKernel) -> None:
     before = list_entities(kernel, session_id="s1")
     with pytest.raises(ValidationError):
-        attach_claim(kernel, _claim("missing"), session_id="s1")
+        attach_claim(kernel, _claim("missing"), session_id="s1", require_artifact=False)
     assert list_entities(kernel, session_id="s1") == before
 
 
@@ -469,7 +470,7 @@ def test_citecheck_ok_on_valid_chain(kernel: SqliteKernel) -> None:
         session_id="s1",
         justification="the claim supports the hypothesis",
     )
-    report = citecheck(kernel, hypothesis_id)
+    report = citecheck(kernel, hypothesis_id, require_artifact=False)
 
     assert report.ok
     assert report.problems == ()
@@ -484,7 +485,7 @@ def test_citecheck_ok_on_valid_chain(kernel: SqliteKernel) -> None:
 
 def test_citecheck_reports_empty_hypothesis(kernel: SqliteKernel) -> None:
     hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
-    report = citecheck(kernel, hypothesis_id)
+    report = citecheck(kernel, hypothesis_id, require_artifact=False)
     assert not report.ok
     assert report.problems == ("the hypothesis cites no evidence",)
     assert report.evidence == ()
@@ -493,7 +494,7 @@ def test_citecheck_reports_empty_hypothesis(kernel: SqliteKernel) -> None:
 def test_citecheck_reports_retracted_paper(kernel: SqliteKernel) -> None:
     paper = _paper()
     paper_id = attach_paper(kernel, paper, session_id="s1")
-    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", require_artifact=False)
     hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
     add_evidence(
         kernel,
@@ -504,14 +505,16 @@ def test_citecheck_reports_retracted_paper(kernel: SqliteKernel) -> None:
     )
     _retract(kernel, paper_id, paper)
 
-    report = citecheck(kernel, hypothesis_id)
+    report = citecheck(kernel, hypothesis_id, require_artifact=False)
     assert not report.ok
     assert f"evidence {claim_id} cites retracted paper {paper_id}" in report.problems
 
 
 def test_list_entities_filters_by_topic_and_kind(kernel: SqliteKernel) -> None:
     paper_one = attach_paper(kernel, _paper("P1"), session_id="s1", topic_id="t1")
-    claim_one = attach_claim(kernel, _claim(paper_one), session_id="s1", topic_id="t1")
+    claim_one = attach_claim(
+        kernel, _claim(paper_one), session_id="s1", topic_id="t1", require_artifact=False
+    )
     paper_two = attach_paper(kernel, _paper("P2"), session_id="s1", topic_id="t2")
 
     assert [e["id"] for e in list_entities(kernel, topic_id="t1", kind="paper")] == [paper_one]
@@ -593,7 +596,7 @@ def test_citecheck_detects_a_forged_citation_token(kernel: SqliteKernel) -> None
             "UPDATE corpus_entities SET payload = ? WHERE id = ?",
             (json.dumps(payload, sort_keys=True), claim_id),
         )
-    report = citecheck(kernel, hypothesis_id)
+    report = citecheck(kernel, hypothesis_id, require_artifact=False)
     assert not report.ok
     assert any("citation token does not match" in problem for problem in report.problems)
 
@@ -939,7 +942,7 @@ def test_citecheck_flags_a_source_that_is_not_the_claim_paper(kernel: SqliteKern
     SqliteCorpusStore(kernel).link(
         hypothesis_id, claim_id, "supports", justification="why", source="not-the-paper"
     )
-    check = citecheck(kernel, hypothesis_id)
+    check = citecheck(kernel, hypothesis_id, require_artifact=False)
     assert not check.ok
     assert any("source" in problem for problem in check.problems)
 
@@ -969,7 +972,7 @@ def _legacy_edge(kernel: SqliteKernel, src: str, dst: str, rel: str) -> None:
 
 def _dated_chain(kernel: SqliteKernel, day: str = "2020-01-01") -> tuple[str, str, str]:
     paper_id = attach_paper(kernel, replace(_paper(), published_at=day), session_id="s1")
-    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", require_artifact=False)
     hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
     return paper_id, claim_id, hypothesis_id
 
@@ -1174,10 +1177,20 @@ def test_citation_outcomes_is_a_closed_vocabulary() -> None:
     )
 
 
-def test_citation_outcome_verified_claim() -> None:
-    claim, paper = _verdict_pair()
+def _checked_pair(
+    **kwargs: object,
+) -> tuple[CorpusEntity, CorpusEntity, InMemoryArtifactStore]:
+    """A claim whose paper really carries the text the quote was read from."""
+    store = InMemoryArtifactStore()
+    reference = store.put(normalize_text(_QUOTE))
+    claim, paper = _verdict_pair(artifact_sha256=reference.sha256, **kwargs)  # type: ignore[arg-type]
+    return claim, paper, store
 
-    assert citation_outcome(claim, paper) == ("verified", ())
+
+def test_citation_outcome_verified_claim() -> None:
+    claim, paper, store = _checked_pair()
+
+    assert citation_outcome(claim, paper, artifact_store=store) == ("verified", ())
 
 
 def test_citation_outcome_unknown_paper() -> None:
@@ -1199,53 +1212,78 @@ def test_citation_outcome_unknown_paper() -> None:
 
 
 def test_citation_outcome_retracted_paper() -> None:
-    claim, paper = _verdict_pair(retracted=True)
+    claim, paper, store = _checked_pair(retracted=True)
 
-    assert citation_outcome(claim, paper) == (
+    assert citation_outcome(claim, paper, artifact_store=store) == (
         "retracted_paper",
         ("claim c1 cites retracted paper paper-1",),
     )
 
 
 def test_citation_outcome_forged_token() -> None:
-    claim, paper = _verdict_pair(token="cdeadbeef000")
+    claim, paper, store = _checked_pair(token="cdeadbeef000")
 
-    assert citation_outcome(claim, paper) == (
+    assert citation_outcome(claim, paper, artifact_store=store) == (
         "token_mismatch",
         ("claim c1 citation token does not match its span",),
     )
 
 
 def test_citation_outcome_shifted_offsets() -> None:
-    claim, paper = _verdict_pair()
+    claim, paper, store = _checked_pair()
     shifted = replace(claim, payload={**claim.payload, "quote_offsets": [1, len(_QUOTE) + 1]})
 
-    outcome, problems = citation_outcome(shifted, paper)
+    outcome, problems = citation_outcome(shifted, paper, artifact_store=store)
 
     assert outcome == "token_mismatch"
-    assert problems == ("claim c1 citation token does not match its span",)
+    # A shifted span is both a forged token and a span that no longer fits the
+    # text: the reader gets both facts, not the first one.
+    assert problems[0] == "claim c1 citation token does not match its span"
+    assert "is outside the artifact" in problems[1]
 
 
 def test_citation_outcome_missing_offsets() -> None:
-    claim, paper = _verdict_pair(offsets=None, token="cfixedtoken")
+    claim, paper, store = _checked_pair(offsets=None, token="cfixedtoken")
 
-    assert citation_outcome(claim, paper) == (
+    assert citation_outcome(claim, paper, artifact_store=store) == (
         "offset_mismatch",
         ("claim c1 has no quote offsets",),
     )
 
 
-def test_citation_outcome_without_artifact_is_free_unless_required() -> None:
+def test_citation_outcome_refuses_a_metadata_only_paper_by_default() -> None:
     claim, paper = _verdict_pair()
 
-    assert citation_outcome(claim, paper) == ("verified", ())
-    assert citation_outcome(claim, paper, require_artifact=True) == (
+    assert citation_outcome(claim, paper) == (
         "no_artifact_declared",
         (
             "claim c1 cites paper paper-1 without an artifact:"
             " the quote was never checked against the text",
         ),
     )
+    # Reading an inherited corpus is the one documented relaxation: the quote is
+    # not proven, the corpus is merely still readable.
+    assert citation_outcome(claim, paper, require_artifact=False) == ("verified", ())
+
+
+def test_evidence_tier_separates_full_text_from_metadata_only() -> None:
+    _, full_text, _ = _checked_pair()
+    _, bare = _verdict_pair()
+
+    assert evidence_tier(full_text) == "full_text"
+    assert evidence_tier(bare) == "metadata_only"
+
+
+def test_attach_claim_refuses_a_metadata_only_paper(kernel: SqliteKernel) -> None:
+    paper_id = attach_paper(kernel, _paper(), session_id="s1")
+
+    with pytest.raises(
+        ValidationError, match="is metadata_only: a claim needs a verified artifact"
+    ):
+        attach_claim(kernel, _claim(paper_id), session_id="s1")
+
+    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", require_artifact=False)
+    assert kernel.corpus().get(claim_id).kind == "claim"
 
 
 def test_citation_outcome_artifact_store_not_passed() -> None:

@@ -50,7 +50,7 @@ def _mention_targets(kernel: SqliteKernel, claim_id: str) -> set[str]:
 
 def test_extract_mentions_matches_labels_and_aliases(kernel: SqliteKernel) -> None:
     paper_id = attach_paper(kernel, _paper(), session_id="s1")
-    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", require_artifact=False)
     tp53, _ = attach_entity(
         kernel, EntityNode(type="gene", label="TP53", aliases=("p53",)), session_id="s1"
     )
@@ -70,7 +70,10 @@ def test_extract_mentions_matches_labels_and_aliases(kernel: SqliteKernel) -> No
 def test_extract_mentions_refuses_substrings_and_short_aliases(kernel: SqliteKernel) -> None:
     paper_id = attach_paper(kernel, _paper(), session_id="s1")
     claim_id = attach_claim(
-        kernel, _claim(paper_id, quote="IL6R signaling and IL-6 in TP53A cells"), session_id="s1"
+        kernel,
+        _claim(paper_id, quote="IL6R signaling and IL-6 in TP53A cells"),
+        session_id="s1",
+        require_artifact=False,
     )
     attach_entity(kernel, EntityNode(type="gene", label="IL6"), session_id="s1")
     attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
@@ -90,7 +93,10 @@ def test_extract_mentions_refuses_substrings_and_short_aliases(kernel: SqliteKer
 def test_extract_mentions_prefers_the_longest_bounded_name(kernel: SqliteKernel) -> None:
     paper_id = attach_paper(kernel, _paper(), session_id="s1")
     claim_id = attach_claim(
-        kernel, _claim(paper_id, quote="IL-6R binds IL-6 but TP53 stays TP53"), session_id="s1"
+        kernel,
+        _claim(paper_id, quote="IL-6R binds IL-6 but TP53 stays TP53"),
+        session_id="s1",
+        require_artifact=False,
     )
     il6, _ = attach_entity(kernel, EntityNode(type="protein", label="IL-6"), session_id="s1")
     il6r, _ = attach_entity(kernel, EntityNode(type="protein", label="IL-6R"), session_id="s1")
@@ -105,7 +111,9 @@ def test_extract_mentions_prefers_the_longest_bounded_name(kernel: SqliteKernel)
 
 def test_a_name_shared_by_two_types_is_a_human_gate(kernel: SqliteKernel) -> None:
     paper_id = attach_paper(kernel, _paper(), session_id="s1")
-    claim_id = attach_claim(kernel, _claim(paper_id, quote="TP53 is discussed"), session_id="s1")
+    claim_id = attach_claim(
+        kernel, _claim(paper_id, quote="TP53 is discussed"), session_id="s1", require_artifact=False
+    )
     gene, _ = attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
     disease, _ = attach_entity(kernel, EntityNode(type="disease", label="TP53"), session_id="s1")
 
@@ -124,7 +132,7 @@ def test_a_name_shared_by_two_types_is_a_human_gate(kernel: SqliteKernel) -> Non
 
 def test_extract_mentions_is_idempotent_across_runs(kernel: SqliteKernel) -> None:
     paper_id = attach_paper(kernel, _paper(), session_id="s1")
-    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", require_artifact=False)
     tp53, _ = attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
 
     first = extract_mentions(kernel, MentionScope(session_id="s1"), run_id="run-1")
@@ -141,7 +149,7 @@ def test_extract_mentions_is_idempotent_across_runs(kernel: SqliteKernel) -> Non
 
 def test_extract_mentions_skips_a_retracted_paper(kernel: SqliteKernel) -> None:
     paper_id = attach_paper(kernel, _paper(), session_id="s1")
-    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", require_artifact=False)
     attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
     retracted = canonical_payload(
         "paper",
@@ -158,9 +166,11 @@ def test_extract_mentions_skips_a_retracted_paper(kernel: SqliteKernel) -> None:
 
 def test_extract_mentions_does_not_leak_across_scopes(kernel: SqliteKernel) -> None:
     first_paper = attach_paper(kernel, _paper("pmid-1"), session_id="s1")
-    first_claim = attach_claim(kernel, _claim(first_paper), session_id="s1")
+    first_claim = attach_claim(kernel, _claim(first_paper), session_id="s1", require_artifact=False)
     second_paper = attach_paper(kernel, _paper("pmid-2"), session_id="s2")
-    second_claim = attach_claim(kernel, _claim(second_paper), session_id="s2")
+    second_claim = attach_claim(
+        kernel, _claim(second_paper), session_id="s2", require_artifact=False
+    )
     attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
 
     report = extract_mentions(kernel, MentionScope(session_id="s1"))
@@ -172,9 +182,15 @@ def test_extract_mentions_does_not_leak_across_scopes(kernel: SqliteKernel) -> N
 
 def test_extract_mentions_covers_a_synthetic_corpus(kernel: SqliteKernel) -> None:
     paper = attach_paper(kernel, _paper(), session_id="s1")
-    first = attach_claim(kernel, _claim(paper, quote="TP53 and ROCK"), session_id="s1")
-    second = attach_claim(kernel, _claim(paper, quote="ROCK only"), session_id="s1")
-    third = attach_claim(kernel, _claim(paper, quote="nothing here"), session_id="s1")
+    first = attach_claim(
+        kernel, _claim(paper, quote="TP53 and ROCK"), session_id="s1", require_artifact=False
+    )
+    second = attach_claim(
+        kernel, _claim(paper, quote="ROCK only"), session_id="s1", require_artifact=False
+    )
+    third = attach_claim(
+        kernel, _claim(paper, quote="nothing here"), session_id="s1", require_artifact=False
+    )
     tp53, _ = attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
     rock, _ = attach_entity(kernel, EntityNode(type="chemical", label="ROCK"), session_id="s1")
 
@@ -237,7 +253,7 @@ def test_apply_extract_batch_creates_claims_entities_and_mentions(kernel: Sqlite
     paper_id = attach_paper(kernel, _paper(), session_id="s1")
     batch = parse_extract_batch(_batch_payload(paper_id))
 
-    report = apply_extract_batch(kernel, batch)
+    report = apply_extract_batch(kernel, batch, require_artifact=False)
 
     assert isinstance(report, BatchReport)
     assert len(report.claims) == 1 and len(report.entities) == 1
@@ -267,7 +283,7 @@ def test_a_failed_batch_rolls_back_every_claim(kernel: SqliteKernel) -> None:
     before = (kernel.corpus().count(kind="claim"), kernel.corpus().count(kind="entity"))
 
     with pytest.raises(ValidationError, match="unknown paper"):
-        apply_extract_batch(kernel, batch)
+        apply_extract_batch(kernel, batch, require_artifact=False)
 
     assert (kernel.corpus().count(kind="claim"), kernel.corpus().count(kind="entity")) == before
     assert [row["action"] for row in kernel.audit_page(20)].count("extract_batch") == 0
@@ -285,16 +301,20 @@ def test_a_failed_batch_rolls_back_every_entity(kernel: SqliteKernel) -> None:
     before = kernel.corpus().count(kind="entity")
 
     with pytest.raises(ValidationError):
-        apply_extract_batch(kernel, batch)
+        apply_extract_batch(kernel, batch, require_artifact=False)
 
     assert kernel.corpus().count(kind="entity") == before
 
 
 def test_a_batch_does_not_version_an_existing_mention(kernel: SqliteKernel) -> None:
     paper_id = attach_paper(kernel, _paper(), session_id="s1")
-    first = apply_extract_batch(kernel, parse_extract_batch(_batch_payload(paper_id)))
+    first = apply_extract_batch(
+        kernel, parse_extract_batch(_batch_payload(paper_id)), require_artifact=False
+    )
     second = apply_extract_batch(
-        kernel, parse_extract_batch(_batch_payload(paper_id, run_id="run-2"))
+        kernel,
+        parse_extract_batch(_batch_payload(paper_id, run_id="run-2")),
+        require_artifact=False,
     )
     assert (first.mentions_written, first.mentions_existing) == (1, 0)
     assert (second.mentions_written, second.mentions_existing) == (0, 1)
@@ -332,7 +352,7 @@ def test_load_extract_batch_reads_a_json_file(tmp_path: Path) -> None:
 
 def test_extract_mentions_preserves_an_existing_manual_edge(kernel: SqliteKernel) -> None:
     paper_id = attach_paper(kernel, _paper(), session_id="s1")
-    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", require_artifact=False)
     tp53, _ = attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
     link_mention(
         kernel,
@@ -358,11 +378,13 @@ def test_extract_mentions_supports_paper_topic_and_whole_corpus_scopes(
     kernel: SqliteKernel,
 ) -> None:
     paper = attach_paper(kernel, _paper("pmid-1"), session_id="s1")
-    claim = attach_claim(kernel, _claim(paper), session_id="s1")
+    claim = attach_claim(kernel, _claim(paper), session_id="s1", require_artifact=False)
     attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
     topic = create_topic(kernel, "Topic")
     topic_paper = attach_paper(kernel, _paper("pmid-2"), session_id="s2", topic_id=topic.id)
-    topic_claim = attach_claim(kernel, _claim(topic_paper), session_id="s2", topic_id=topic.id)
+    topic_claim = attach_claim(
+        kernel, _claim(topic_paper), session_id="s2", topic_id=topic.id, require_artifact=False
+    )
 
     paper_report = extract_mentions(kernel, MentionScope(paper_id=paper))
     assert paper_report.claims_scanned == 1
@@ -386,7 +408,12 @@ def test_extract_mentions_pages_across_batches(
 ) -> None:
     paper = attach_paper(kernel, _paper(), session_id="s1")
     claims = [
-        attach_claim(kernel, _claim(paper, quote=f"TP53 number {index}"), session_id="s1")
+        attach_claim(
+            kernel,
+            _claim(paper, quote=f"TP53 number {index}"),
+            session_id="s1",
+            require_artifact=False,
+        )
         for index in range(5)
     ]
     attach_entity(kernel, EntityNode(type="gene", label="TP53"), session_id="s1")
@@ -402,7 +429,10 @@ def test_extract_mentions_pages_across_batches(
 def test_extract_mentions_handles_punctuation_edged_names(kernel: SqliteKernel) -> None:
     paper = attach_paper(kernel, _paper(), session_id="s1")
     claim = attach_claim(
-        kernel, _claim(paper, quote="CD4+ T cells and xCD4+ noise"), session_id="s1"
+        kernel,
+        _claim(paper, quote="CD4+ T cells and xCD4+ noise"),
+        session_id="s1",
+        require_artifact=False,
     )
     cd4, _ = attach_entity(kernel, EntityNode(type="cell_type", label="CD4+"), session_id="s1")
 
@@ -413,7 +443,12 @@ def test_extract_mentions_handles_punctuation_edged_names(kernel: SqliteKernel) 
 
 def test_an_ambiguous_longer_name_shadows_a_shorter_prefix(kernel: SqliteKernel) -> None:
     paper = attach_paper(kernel, _paper(), session_id="s1")
-    claim = attach_claim(kernel, _claim(paper, quote="ROCK pathway activation"), session_id="s1")
+    claim = attach_claim(
+        kernel,
+        _claim(paper, quote="ROCK pathway activation"),
+        session_id="s1",
+        require_artifact=False,
+    )
     rock, _ = attach_entity(kernel, EntityNode(type="chemical", label="ROCK"), session_id="s1")
     protein, _ = attach_entity(
         kernel, EntityNode(type="protein", label="ROCK pathway"), session_id="s1"
@@ -448,7 +483,7 @@ def test_apply_extract_batch_verifies_quotes_against_an_artifact(kernel: SqliteK
     batch = parse_extract_batch(payload)
 
     with pytest.raises(ValidationError, match="artifact"):
-        apply_extract_batch(kernel, batch)
+        apply_extract_batch(kernel, batch, require_artifact=False)
 
     report = apply_extract_batch(kernel, batch, artifact_store=artifacts)
     assert report.mentions_written == 1
@@ -456,7 +491,9 @@ def test_apply_extract_batch_verifies_quotes_against_an_artifact(kernel: SqliteK
 
 def test_apply_extract_batch_dates_mentions_from_the_paper(kernel: SqliteKernel) -> None:
     paper_id = attach_paper(kernel, replace(_paper(), published_at="2020-05-06"), session_id="s1")
-    report = apply_extract_batch(kernel, parse_extract_batch(_batch_payload(paper_id)))
+    report = apply_extract_batch(
+        kernel, parse_extract_batch(_batch_payload(paper_id)), require_artifact=False
+    )
 
     links = kernel.corpus().links_of(report.claims[0], rel="mentions")
     assert len(links) == 1

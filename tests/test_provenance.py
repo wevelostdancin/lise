@@ -121,7 +121,7 @@ def test_a_paper_with_an_artifact_needs_the_store_to_attach_claims(
     store = InMemoryArtifactStore()
     paper_id, _ = _paper_with_text(kernel, store)
     with pytest.raises(ValidationError, match="pass artifact_store"):
-        attach_claim(kernel, _claim(paper_id), session_id="s1")
+        attach_claim(kernel, _claim(paper_id), session_id="s1", require_artifact=False)
 
 
 def test_a_missing_artifact_is_refused(kernel: SqliteKernel) -> None:
@@ -162,7 +162,7 @@ def test_citecheck_reports_an_unchecked_artifact(kernel: SqliteKernel) -> None:
         justification="the claim supports the hypothesis",
     )
 
-    report = citecheck(kernel, hypothesis_id)
+    report = citecheck(kernel, hypothesis_id, require_artifact=False)
     assert not report.ok
     assert any("was not checked" in problem and sha in problem for problem in report.problems)
 
@@ -240,7 +240,7 @@ def test_file_store_works_end_to_end(kernel: SqliteKernel, tmp_path: object) -> 
 
 def test_citecheck_can_require_a_checked_artifact(kernel: SqliteKernel) -> None:
     paper_id = attach_paper(kernel, PAPER, session_id="s1")
-    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1")
+    claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", require_artifact=False)
     hypothesis_id = create_hypothesis(kernel, "H", session_id="s1")
     add_evidence(
         kernel,
@@ -251,7 +251,7 @@ def test_citecheck_can_require_a_checked_artifact(kernel: SqliteKernel) -> None:
     )
 
     # Legacy mode: a paper without an artifact is not a failure by itself.
-    assert citecheck(kernel, hypothesis_id).ok
+    assert citecheck(kernel, hypothesis_id, require_artifact=False).ok
     # Strict mode: a quote nobody checked against a text is a problem.
     report = citecheck(kernel, hypothesis_id, require_artifact=True)
     assert not report.ok
