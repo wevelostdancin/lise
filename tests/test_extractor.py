@@ -12,6 +12,7 @@ from lise.extract import apply_extract_batch
 from lise.extractor import (
     EXTRACTION_SYSTEM_PROMPT,
     EXTRACTION_USER_TEMPLATE,
+    PROMPT_CLAIM_BUDGET,
     PROMPT_VERSION,
     RESPONSE_FORMAT,
     SCHEMA_SHA256,
@@ -139,6 +140,37 @@ def test_prompt_carries_title_text_and_stable_versions(
 def test_the_system_prompt_asks_for_string_facet_values() -> None:
     assert "every facet value must be a non-empty string" in EXTRACTION_SYSTEM_PROMPT
     assert '"sample_size": "24 rats", never a bare number' in EXTRACTION_SYSTEM_PROMPT
+
+
+def test_the_system_prompt_bounds_the_claim_count() -> None:
+    # A real paper yields 20-100 atomic sentences and 4-5 findings: an unbounded
+    # "atomic claims" instruction buried the findings in 389 extra claims.
+    assert PROMPT_CLAIM_BUDGET == 8
+    assert f"at most {PROMPT_CLAIM_BUDGET} claims" in EXTRACTION_SYSTEM_PROMPT
+    assert "do not pad the list" in EXTRACTION_SYSTEM_PROMPT
+    assert "main findings" in EXTRACTION_SYSTEM_PROMPT
+    # One claim per reported outcome, not a summary of several: the first
+    # bounded prompt made the model merge three labelled findings into one
+    # sentence and halved recall.
+    assert "A claim is one outcome or measurement" in EXTRACTION_SYSTEM_PROMPT
+    assert "Do not merge several outcomes into one claim" in EXTRACTION_SYSTEM_PROMPT
+    # The authors' own summary sentence of one analysis is still a finding.
+    assert "that sentence is a claim too" in EXTRACTION_SYSTEM_PROMPT
+
+
+def test_the_system_prompt_asks_for_the_text_wording() -> None:
+    # token_f1 measured paraphrase, not invention: the prompt must ask for the
+    # text's own words in a facet, and repeat the paper-level facets.
+    assert "in the words of the text" in EXTRACTION_SYSTEM_PROMPT
+    assert "study_type and system describe the whole paper" in EXTRACTION_SYSTEM_PROMPT
+
+
+def test_the_system_prompt_defines_the_closed_study_types() -> None:
+    # A closed vocabulary without meanings let an ex vivo paper come back as
+    # "review"; the definition is what keeps the label comparable to a label.
+    assert "classifies how the data were produced" in EXTRACTION_SYSTEM_PROMPT
+    assert "ex_vivo for isolated organ or tissue experiments" in EXTRACTION_SYSTEM_PROMPT
+    assert "meta_analysis for a pooled quantitative synthesis" in EXTRACTION_SYSTEM_PROMPT
 
 
 def test_prompt_refuses_unknown_non_paper_and_retracted(

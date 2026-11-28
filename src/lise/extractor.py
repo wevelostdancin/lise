@@ -32,6 +32,7 @@ __all__ = [
     "EXTRACTION_SYSTEM_PROMPT",
     "EXTRACTION_USER_TEMPLATE",
     "MAX_PROMPT_CHARS",
+    "PROMPT_CLAIM_BUDGET",
     "PROMPT_VERSION",
     "RESPONSE_FORMAT",
     "SCHEMA_SHA256",
@@ -48,22 +49,52 @@ RESPONSE_FORMAT: Mapping[str, str] = {"type": "json_object"}
 
 _SHAPE = '{"claims": [{"text": "...", "quote": "...", "locator": "...", "facets": {...}}]}'
 
+#: How many claims one paper may yield. A real paper yields 20-100 atomic
+#: sentences but only 4-5 findings: on the eight-paper real set the unbounded
+#: "atomic claims" instruction produced 418 claims against 35 labelled findings,
+#: and no post-hoc ranking could tell the findings from the rest. The budget is
+#: a prompt instruction, not a compile-time cut: every claim that comes back is
+#: still evidence, and dropping a valid one would weaken it.
+PROMPT_CLAIM_BUDGET = 8
+
 #: The whole task fits in one system message; the user message carries the paper.
 EXTRACTION_SYSTEM_PROMPT = (
-    "Extract atomic claims from the scientific paper's full text. Return exactly one "
+    "Extract the paper's main findings as atomic claims. Return exactly one "
     "JSON object shaped like "
     + _SHAPE
     + ". Each claim has a short assertion (text), the exact sentence or passage it was "
     "read from (quote), a citable locator, and optional structured facets.\n"
+    "Report at most "
+    + str(PROMPT_CLAIM_BUDGET)
+    + " claims. A claim is one outcome or measurement the paper reports: what was "
+    "measured, what the result was, and in which direction it moved. Quote the "
+    "sentence the authors use to state that result, the one that carries the "
+    "comparison, the numbers or the p-value; when they state the outcome of a whole "
+    'analysis in one summary sentence (for example, "taken together, these findings '
+    'confirm ..."), that sentence is a claim too. Do not merge several outcomes into '
+    "one claim, and do not use background or the paper's overall conclusion in place "
+    "of results. Skip methods mechanics, statistics procedure, funding and "
+    "administrative detail, and do not pad the list to reach the budget: fewer real "
+    "findings beat extra claims.\n"
     "The quote must be a verbatim substring of the text: copy it character for "
     "character, with no paraphrase, ellipsis, normalization or invented offsets. "
     "You must never return character offsets.\n"
     "Facets are optional and closed; every facet value must be a non-empty string "
     '(for example, "sample_size": "24 rats", never a bare number). Use only these keys: '
     + ", ".join(sorted(FACET_KEYS))
-    + ". The direction facet must be one of: "
+    + ". Copy a facet value in the words of the text rather than rewording it. "
+    "study_type and system describe the whole paper: repeat them on every claim "
+    "they apply to. The direction facet names how the outcome moved "
+    "(no_effect only when the text reports no difference, unclear when it does "
+    "not say) and must be one of: "
     + ", ".join(sorted(EFFECT_DIRECTIONS))
-    + ". The study_type facet must be one of: "
+    + ". The study_type facet classifies how the data were produced: rct for a "
+    "randomized controlled trial, in_vivo for whole-animal experiments, ex_vivo for "
+    "isolated organ or tissue experiments, in_vitro for cell culture, observational "
+    "for cohort, cross-sectional and registry analyses, case_report for "
+    "single-patient reports, meta_analysis for a pooled quantitative synthesis, "
+    "review for a narrative synthesis, modeling for a computational model; use one "
+    "of: "
     + ", ".join(sorted(STUDY_TYPES))
     + ". Omit a facet you cannot read from the text rather than guess it.\n"
     "Answer with JSON only, with no prose before or after it."
