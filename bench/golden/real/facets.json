@@ -395,11 +395,11 @@
           }
         },
         {
-          "quote": "The gene-edited constructs used in humans to date target complement regulation, the protein C axis, purinergic control, and macrophage recognition, and none of them target von Willebrand factor or ASGR1.",
+          "quote": "Even with these changes, 80% to 90% of the platelets were lost in less than an hour. The gap is precisely defined: none of the edits used in humans to date target von Willebrand factor, and none target ASGR1.",
           "facets": {
             "system": "gene-edited porcine liver constructs used in human decedent cross-circulation",
-            "intervention": "complement regulation, protein C axis, purinergic control and macrophage-recognition edits",
-            "outcome": "edits that target von Willebrand factor or ASGR1",
+            "intervention": "triple glycan knockouts and seven human transgenes without vWF or ASGR1 edits",
+            "outcome": "prevention of early platelet loss within one hour",
             "direction": "no_effect",
             "study_type": "review"
           }

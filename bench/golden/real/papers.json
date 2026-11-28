@@ -97,7 +97,7 @@
       "published_at": "2026-10-19",
       "artifact_sha256": "fc278842880e66528c02c893a7b07c95dcc2e36ccc555ec197b2683aaeaca3d9",
       "text_chars": 41015,
-      "prompt_chars": 39934,
+      "prompt_chars": 39998,
       "prompt_truncated": true,
       "is_retracted": false,
       "retraction_checked_at": "2026-11-27T21:25:40.335744+00:00"
@@ -113,7 +113,7 @@
       "published_at": "2026-11-01",
       "artifact_sha256": "60702293bf8821585816f8f291454b84df2546611ef5c34e4ef9941cd20e40f1",
       "text_chars": 48502,
-      "prompt_chars": 39944,
+      "prompt_chars": 39989,
       "prompt_truncated": true,
       "is_retracted": false,
       "retraction_checked_at": "2026-11-27T21:25:40.335744+00:00"
@@ -129,7 +129,7 @@
       "published_at": "2026-11-09",
       "artifact_sha256": "182a7433365bd1572bad9dc682357fb4035d58a5f1a3950f2eb4c59111cb87a5",
       "text_chars": 54007,
-      "prompt_chars": 39914,
+      "prompt_chars": 39998,
       "prompt_truncated": true,
       "is_retracted": false,
       "retraction_checked_at": "2026-11-27T21:28:56.144895+00:00"

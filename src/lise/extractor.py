@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Mapping
+import re
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -223,17 +224,65 @@ def build_extraction_prompt(
 _RESULT_SLUGS = frozenset(
     {"results", "result", "discussion", "conclusion", "conclusions", "findings"}
 )
-_PRIORITY_KINDS = frozenset({"title", "abstract", "table-row", "table-caption", "fig-caption"})
+#: A table cell is not a sentence: it ranks below prose on purpose.
+_CELL_KINDS = frozenset({"table-row"})
+
+#: The words a section title uses when it carries the answer. A publisher that
+#: numbers its sections leaves the locator blind (sec:4); the section's own title
+#: block is the only place its name survives, and dropping prose while keeping
+#: tables is exactly the failure this recognises.
+_RESULT_TITLE_WORDS = frozenset(
+    {"result", "results", "discussion", "conclusion", "conclusions", "finding", "findings"}
+)
 
 
-def _block_rank(block: Block) -> int:
-    """Order blocks by how much their loss would damage the answer."""
+def _section_titles(blocks: Sequence[Block], text: str) -> dict[str, str]:
+    """Map every section path to its lowercased title, read from the map."""
+    titles: dict[str, str] = {}
+    for block in blocks:
+        if block.kind != "title" or not block.locator.endswith("/title"):
+            continue
+        titles[block.locator[: -len("/title")]] = text[block.start : block.end].strip().lower()
+    return titles
+
+
+def _names_a_result(title: str) -> bool:
+    """Whether a section title names one of the sections whose loss hurts most."""
+    return any(word in _RESULT_TITLE_WORDS for word in re.split(r"[^a-z]+", title))
+
+
+def _in_named_result_section(block: Block, titles: Mapping[str, str] | None) -> bool:
+    """Whether the block belongs to a section whose name says it has the answer."""
+    parts = block.locator.split("/")
+    for part in parts:
+        if part.startswith("sec:") and part[4:].split("-")[0] in _RESULT_SLUGS:
+            return True
+    if not titles:
+        return False
+    # The locator answers only when the publisher named its sections; the title
+    # blocks answer when it only numbered them (sec:4).
+    for depth in range(1, len(parts)):
+        title = titles.get("/".join(parts[:depth]))
+        if title and _names_a_result(title):
+            return True
+    return False
+
+
+def _block_rank(block: Block, titles: Mapping[str, str] | None = None) -> int:
+    """Order blocks by how much their loss would damage the answer.
+
+    0 is the title and the abstract, 1 a caption or the prose of a section whose
+    name carries the answer, 2 the rest of the prose, 3 a table cell: a cell is
+    not a sentence, and a wide table that reaches the budget first would drop the
+    paper's argument while keeping its numbers.
+    """
     if block.kind in ("title", "abstract"):
         return 0
-    for part in block.locator.split("/"):
-        if part.startswith("sec:") and part[4:].split("-")[0] in _RESULT_SLUGS:
-            return 1
-    if block.kind in _PRIORITY_KINDS:
+    if block.kind in _CELL_KINDS:
+        return 3
+    if block.kind in ("table-caption", "fig-caption"):
+        return 1
+    if _in_named_result_section(block, titles):
         return 1
     return 2
 
@@ -266,9 +315,10 @@ def _select_excerpt(
     if not blocks:
         return None
 
+    titles = _section_titles(blocks, text)
     chosen: list[Block] = []
     used = 0
-    for block in sorted(blocks, key=lambda item: (_block_rank(item), item.start)):
+    for block in sorted(blocks, key=lambda item: (_block_rank(item, titles), item.start)):
         cost = block.end - block.start + 1
         if used + cost > max_chars:
             continue

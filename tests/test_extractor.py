@@ -590,3 +590,83 @@ def test_salvaged_batch_is_applied_and_writes_only_valid_claims(
     report = apply_extract_batch(kernel, batch, artifact_store=artifacts)
 
     assert len(report.claims) == 1
+
+
+def test_a_numbered_section_is_recognised_by_its_title(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    """A publisher that numbers sections leaves no name in the locator.
+
+    `sec:4` says nothing, and the excerpt must still prefer a section whose own
+    title says it carries the answer instead of keeping whatever fits first.
+    """
+    text = (
+        "Title\n"
+        "Introduction\n"
+        + "Background paragraph that must lose the budget. " * 6
+        + "\nResults\n"
+        + "ROCK inhibition raised phagocytosis in RPE cells.\n"
+    )
+    intro_title_end = len("Title\nIntroduction\n")
+    intro_start = intro_title_end
+    intro_end = intro_start + len("Background paragraph that must lose the budget. " * 6)
+    results_title_start = intro_end
+    results_title_end = results_title_start + len("\nResults\n")
+    results_start = results_title_end
+    results_end = results_start + len("ROCK inhibition raised phagocytosis in RPE cells.\n")
+    blocks = (
+        Block("title", "title", 0, len("Title\n"), 0, 1),
+        Block("sec:1/title", "title", len("Title\n"), intro_title_end, 0, 1),
+        Block("sec:1/p:1", "p", intro_start, intro_end, 0, 1),
+        Block("sec:4/title", "title", results_title_start, results_title_end, 0, 1),
+        Block("sec:4/p:1", "p", results_start, results_end, 0, 1),
+    )
+    paper_id = _attach_with_map(kernel, artifacts, text, blocks)
+
+    prompt = build_extraction_prompt(
+        kernel,
+        paper_id,
+        artifact_store=artifacts,
+        max_chars=len(text) - 60,
+    )
+
+    assert prompt.truncated is True
+    assert "ROCK inhibition raised phagocytosis" in prompt.text
+    assert "Background paragraph" not in prompt.text
+
+
+def test_table_cells_lose_the_budget_before_prose(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    """A wide table must not squeeze the sentence a claim can be read from."""
+    title = "Title\n"
+    prose = "ROCK inhibition raised phagocytosis in RPE cells.\n"
+    rows = "".join(f"cell {index}\n" for index in range(40))
+    text = title + prose + rows
+    r_start = len(title)
+    r_end = r_start + len(prose)
+    row_start = r_end
+    blocks = [
+        Block("title", "title", 0, len(title), 0, 1),
+        Block("sec:1/p:1", "p", r_start, r_end, 0, 1),
+    ]
+    cursor = row_start
+    for index in range(40):
+        piece = f"cell {index}\n"
+        blocks.append(
+            Block(f"table:T1/row:{index + 1}/col:1", "table-row", cursor, cursor + len(piece), 0, 1)
+        )
+        cursor += len(piece)
+    paper_id = _attach_with_map(kernel, artifacts, text, tuple(blocks))
+
+    prompt = build_extraction_prompt(
+        kernel,
+        paper_id,
+        artifact_store=artifacts,
+        max_chars=len(title) + len(prose) + 50,
+    )
+
+    assert prompt.truncated is True
+    assert "ROCK inhibition raised phagocytosis" in prompt.text
+    assert prompt.omitted
+    assert all(locator.startswith("table:T1/row") for locator in prompt.omitted)
