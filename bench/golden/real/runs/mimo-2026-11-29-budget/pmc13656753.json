@@ -1,0 +1,172 @@
+{
+  "claims": [
+    {
+      "citation_token": "c28f8b612c71b",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "a multispecies (Lactobacillus, Bifidobacterium) probiotic or placebo for 12 weeks",
+        "outcome": "treatment response, defined as achieving low disease activity or remission (PASDAS ≤3.2) at week 12",
+        "sample_size": "56 participants (30 probiotic, 26 placebo)",
+        "study_type": "rct",
+        "system": "PsA patients with moderate disease activity"
+      },
+      "lineage": null,
+      "locator": "Results, Clinical outcomes",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "The primary outcome was achieved by 13 (43%) participants in the probiotic group and 17 (65%) in the placebo group (P = 0.167).",
+      "quote_offsets": [
+        18851,
+        18978
+      ],
+      "text": "Treatment response at week 12 was achieved less often with probiotic than placebo (43% vs 65%), a difference that was not statistically significant (P = 0.167)."
+    },
+    {
+      "citation_token": "cc7cfe1106acf",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "a multispecies (Lactobacillus, Bifidobacterium) probiotic or placebo for 12 weeks",
+        "outcome": "odds ratio for treatment response at week 12",
+        "sample_size": "56 participants (30 probiotic, 26 placebo)",
+        "study_type": "rct",
+        "system": "PsA patients with moderate disease activity"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "The corresponding odds ratio was 0.4 (95% CI 0.13–1.18).",
+      "quote_offsets": [
+        1273,
+        1329
+      ],
+      "text": "The odds of treatment response were lower in the probiotic group than in the placebo group (OR 0.4, 95% CI 0.13–1.18)."
+    },
+    {
+      "citation_token": "c7042acd5c03e",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "a multispecies (Lactobacillus, Bifidobacterium) probiotic or placebo for 12 weeks",
+        "outcome": "quantitative PASDAS values at week 12",
+        "sample_size": "56 participants (30 probiotic, 26 placebo)",
+        "study_type": "rct",
+        "system": "PsA patients with moderate disease activity"
+      },
+      "lineage": null,
+      "locator": "Results, Clinical outcomes",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "In the univariable analysis with PASDAS as the dependent variable, the placebo group showed lower scores than the probiotic group, though the difference was not statistically significant after adjustment for relevant covariates (i.e. disease duration, NSAID use, DMARD treatment, HAQ, FACIT fatigue and HADS-D Scores).",
+      "quote_offsets": [
+        19121,
+        19439
+      ],
+      "text": "Quantitative PASDAS scores were lower in the placebo group than in the probiotic group in univariable analysis, but the difference was not statistically significant after adjustment for relevant covariates."
+    },
+    {
+      "citation_token": "ceeb72d9df2a1",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "a multispecies (Lactobacillus, Bifidobacterium) probiotic or placebo for 12 weeks",
+        "outcome": "secondary clinical outcomes from baseline to week 12",
+        "sample_size": "56 participants (30 probiotic, 26 placebo)",
+        "study_type": "rct",
+        "system": "PsA patients with moderate disease activity"
+      },
+      "lineage": null,
+      "locator": "Results, Clinical outcomes",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "No secondary clinical outcomes differed between the groups from baseline to week 12 (see Table 3 and Supplementary Table S5).",
+      "quote_offsets": [
+        21423,
+        21548
+      ],
+      "text": "No secondary clinical outcomes differed between the groups from baseline to week 12."
+    },
+    {
+      "citation_token": "c206ee00cbdb4",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "a multispecies (Lactobacillus, Bifidobacterium) probiotic or placebo for 12 weeks",
+        "outcome": "gut permeability markers (zonulin, calprotectin, alpha-1 antitrypsin)",
+        "study_type": "rct",
+        "system": "PsA patients with moderate disease activity"
+      },
+      "lineage": null,
+      "locator": "Results, Gut permeability markers",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "At the 12-week follow-up, all markers remained similar, with slightly lower zonulin values in both the probiotic and placebo groups, and no differences between the groups (see Fig. 3 and Supplementary Table S7).",
+      "quote_offsets": [
+        23430,
+        23641
+      ],
+      "text": "Gut permeability markers (zonulin, calprotectin, alpha-1 antitrypsin) showed no differences between probiotic and placebo at week 12."
+    },
+    {
+      "citation_token": "c25336354a447",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "a multispecies (Lactobacillus, Bifidobacterium) probiotic or placebo for 12 weeks",
+        "outcome": "stool microbial community structure (beta diversity)",
+        "study_type": "rct",
+        "system": "PsA patients with moderate disease activity"
+      },
+      "lineage": null,
+      "locator": "Results, Microbiome and immune cell analyses",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "Similarly, microbial community structure did not differ significantly between the groups (PERMANOVA, P > 0.05) (see Supplementary Fig. S3).",
+      "quote_offsets": [
+        24825,
+        24964
+      ],
+      "text": "Microbial community structure did not differ significantly between the probiotic and placebo groups (PERMANOVA, P > 0.05)."
+    },
+    {
+      "citation_token": "c4ab07fed037e",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "a multispecies (Lactobacillus, Bifidobacterium) probiotic or placebo for 12 weeks",
+        "outcome": "T cell distribution and neutrophil function (phagocytosis)",
+        "study_type": "rct",
+        "system": "PsA patients with moderate disease activity"
+      },
+      "lineage": null,
+      "locator": "Results, Microbiome and immune cell analyses",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "T-cell subset composition including disease-relevant Th1, Th2, Th17 and Treg cells as well as phagocytosis tests were all similar between the probiotic and placebo group at baseline and no relevant changes were observed from baseline to week 12 in all participants and between week 12 and week 24 in participants in the placebo group receiving the probiotic in the open-label phase (see Supplementary Tables S9–S12).",
+      "quote_offsets": [
+        25617,
+        26033
+      ],
+      "text": "T-cell subset composition and phagocytosis tests were similar between the probiotic and placebo group, with no relevant changes from baseline to week 12."
+    },
+    {
+      "citation_token": "c582e77dc350c",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "a multispecies (Lactobacillus, Bifidobacterium) probiotic or placebo for 12 weeks",
+        "outcome": "adverse events over the 24-week study period",
+        "sample_size": "65 individuals who received study treatment",
+        "study_type": "rct",
+        "system": "PsA patients with moderate disease activity"
+      },
+      "lineage": null,
+      "locator": "Results, Adverse events",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "Adverse events were evenly distributed between the two groups over the 24-week study period, occurring in 21% of participants in the placebo group and 19% in the probiotic group among all individuals who received study treatment (n = 65; see Supplementary Table S13).",
+      "quote_offsets": [
+        26051,
+        26318
+      ],
+      "text": "Adverse events were evenly distributed between the groups (21% placebo vs 19% probiotic), with no new safety signals under the tested probiotic treatment."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "xiaomi/mimo-v2.6-pro",
+    "prompt_version": "0b776ec87dee",
+    "run_id": "mimoa-pmc13656753"
+  },
+  "mentions": [],
+  "run_id": "mimoa-pmc13656753",
+  "session_id": "mimoa",
+  "topic_id": null,
+  "version": 1
+}

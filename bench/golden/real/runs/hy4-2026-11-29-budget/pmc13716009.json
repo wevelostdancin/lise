@@ -1,0 +1,164 @@
+{
+  "claims": [
+    {
+      "citation_token": "c06eddda71382",
+      "facets": {
+        "direction": "unclear",
+        "outcome": "radiographic appearance",
+        "sample_size": "5 expert volunteers",
+        "study_type": "modeling",
+        "system": "x‐ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "Abstract — Results",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The 3D‐printed x‐ray lithophanes test‐plates' radiographic appearance was rated as “Adequate” to “Good” across all fields of the survey, with participants praising their realism.",
+      "quote_offsets": [
+        1624,
+        1802
+      ],
+      "text": "The lithophane test-plates' radiographic appearance was rated Adequate to Good across all survey fields."
+    },
+    {
+      "citation_token": "c8f5a8e682c52",
+      "facets": {
+        "direction": "unclear",
+        "outcome": "joint‐histogram correlation coefficients",
+        "study_type": "modeling",
+        "system": "x‐ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "Abstract — Results",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "joint‐histogram correlation coefficients above 0.9",
+      "quote_offsets": [
+        1896,
+        1946
+      ],
+      "text": "Joint-histogram correlation coefficients for recreating the TAVI scene were above 0.9 across x-ray systems."
+    },
+    {
+      "citation_token": "cffeac589ec5c",
+      "facets": {
+        "direction": "unclear",
+        "outcome": "global structural similarity",
+        "study_type": "modeling",
+        "system": "x‐ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "Abstract — Results",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "global structural similarity above 0.8",
+      "quote_offsets": [
+        1952,
+        1990
+      ],
+      "text": "Global structural similarity for recreating the TAVI scene was above 0.8."
+    },
+    {
+      "citation_token": "c7d24194a5310",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "TAVIPILOT AI",
+        "outcome": "TAVIPILOT AI responded to the simulator as if it was operating on a real anatomical image",
+        "study_type": "modeling",
+        "system": "x‐ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "Abstract — Results",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The lithophanes were imaged as a standalone test plate and as a backing to dynamic TAVI interventional simulators; in both cases, TAVIPILOT AI responded to the simulator as if it was operating on a real anatomical image.",
+      "quote_offsets": [
+        1992,
+        2212
+      ],
+      "text": "TAVIPILOT AI responded to lithophane-backed simulators as if operating on a real anatomical image."
+    },
+    {
+      "citation_token": "cd835066de037",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "TAVIPILOT",
+        "outcome": "all landmarks were identified and marked correctly",
+        "study_type": "modeling",
+        "system": "x‐ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "RESULTS — AI‐based evaluation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "In the lithophane images, all landmarks were identified and marked correctly both on the lithophane in Simulation 1 and during valve alignment/deployment in Simulation 2.",
+      "quote_offsets": [
+        30253,
+        30423
+      ],
+      "text": "All landmarks were identified and marked correctly in lithophane images from Simulations 1 and 2."
+    },
+    {
+      "citation_token": "c0d670de38dfb",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "Caranx Medical robot autonomously driven by TAVIPILOT",
+        "outcome": "successful alignment of the stent phantom",
+        "study_type": "modeling",
+        "system": "x‐ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "RESULTS — AI‐based evaluation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "Simulation 3 resulted in a successful alignment of the stent phantom using the Caranx Medical robot autonomously driven by TAVIPILOT.",
+      "quote_offsets": [
+        31491,
+        31624
+      ],
+      "text": "Simulation 3 achieved successful autonomous alignment of the stent phantom using the TAVIPILOT-driven Caranx Medical robot."
+    },
+    {
+      "citation_token": "c6bb57b01499f",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "scores and random selection at 1/4 (25%)",
+        "sample_size": "5 expert volunteers",
+        "study_type": "modeling",
+        "system": "x‐ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "RESULTS — Survey‐based evaluation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "In a two tailed t‐test at 5% significance there was no statistically significant difference between the scores and random selection at 1/4 (25%) (p = 0.1302).",
+      "quote_offsets": [
+        32206,
+        32364
+      ],
+      "text": "Expert accuracy at spotting fake fluoroscopies did not differ significantly from random selection."
+    },
+    {
+      "citation_token": "c8dae83ed66f1",
+      "facets": {
+        "direction": "increase",
+        "outcome": "reliably recreate patient images and enhance the radiographic appearance of interventional phantoms",
+        "study_type": "modeling",
+        "system": "x‐ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "DISCUSSION",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The survey responses, mathematical evaluation, and outputs from TAVIPILOT all show that lithophanes can reliably recreate patient images and enhance the radiographic appearance of interventional phantoms, providing highly‐realistic uniplanar simulation environment to test AI systems such as TAVIPILOT.",
+      "quote_offsets": [
+        44149,
+        44451
+      ],
+      "text": "Across evaluations, lithophanes reliably recreated patient images and enhanced interventional phantom radiographic appearance."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "tencent/hy4-flash",
+    "prompt_version": "0b776ec87dee",
+    "run_id": "hy4a-pmc13716009"
+  },
+  "mentions": [],
+  "run_id": "hy4a-pmc13716009",
+  "session_id": "hy4a",
+  "topic_id": null,
+  "version": 1
+}

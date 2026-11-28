@@ -1,0 +1,166 @@
+{
+  "claims": [
+    {
+      "citation_token": "c7facdca6b866",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "decedent cross-circulation series",
+        "outcome": "both circulating and transfused platelets were cleared",
+        "sample_size": "first three decedents",
+        "study_type": "review",
+        "system": "decedent cross-circulation series"
+      },
+      "lineage": null,
+      "locator": "The clinical phenotype: two separate timescales",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "In the decedent cross-circulation series, 80% to 90% of both circulating and transfused platelets were cleared in less than one hour in the first three decedents (8).",
+      "quote_offsets": [
+        16405,
+        16571
+      ],
+      "text": "In decedent cross-circulation, 80% to 90% of circulating and transfused platelets were cleared within one hour."
+    },
+    {
+      "citation_token": "c62fa76a0c520",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "porcine von Willebrand factor and glycoprotein Ib interaction",
+        "outcome": "early thrombocytopenia",
+        "study_type": "review",
+        "system": "decedent cross-circulation work"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "The decedent cross-circulation work has shown otherwise and provides the strongest current human evidence that the porcine von Willebrand factor and glycoprotein Ib interaction is a major contributor to early thrombocytopenia (8, 13).",
+      "quote_offsets": [
+        49988,
+        50222
+      ],
+      "text": "The porcine von Willebrand factor and glycoprotein Ib interaction is a major contributor to early thrombocytopenia."
+    },
+    {
+      "citation_token": "c21bbc5c41984",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ASGR1-deficient pig livers",
+        "outcome": "human platelet uptake",
+        "study_type": "review",
+        "system": "pig livers"
+      },
+      "lineage": null,
+      "locator": "Molecular mechanisms > Receptor-mediated clearance in the sinusoid",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "ASGR1-deficient pig livers take up fewer human platelets",
+      "quote_offsets": [
+        22583,
+        22639
+      ],
+      "text": "ASGR1-deficient pig livers take up fewer human platelets."
+    },
+    {
+      "citation_token": "cca4d06bbf72b",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "Porcine thrombomodulin",
+        "outcome": "human protein C",
+        "study_type": "review",
+        "system": "xenograft endothelium"
+      },
+      "lineage": null,
+      "locator": "Molecular mechanisms > The broken endothelial anticoagulant surface",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Porcine thrombomodulin binds human thrombin but activates human protein C poorly",
+      "quote_offsets": [
+        23274,
+        23354
+      ],
+      "text": "Porcine thrombomodulin activates human protein C poorly."
+    },
+    {
+      "citation_token": "cc632865fe24c",
+      "facets": {
+        "direction": "increase",
+        "outcome": "porcine acute-phase proteins and coagulation factors",
+        "study_type": "review",
+        "system": "decedent series"
+      },
+      "lineage": null,
+      "locator": "Porcine coagulation protein synthesis in human plasma",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Multiomics analysis of the decedent series found rising porcine acute-phase proteins and coagulation factors",
+      "quote_offsets": [
+        25046,
+        25154
+      ],
+      "text": "Porcine acute-phase proteins and coagulation factors rose in the decedent series."
+    },
+    {
+      "citation_token": "c5de9c38a1692",
+      "facets": {
+        "direction": "increase",
+        "intervention": "normothermic machine perfusion of human livers",
+        "outcome": "Coagulation factors",
+        "study_type": "review",
+        "system": "normothermic machine perfusion of human livers"
+      },
+      "lineage": null,
+      "locator": "Distinguishing circuit-related from species-specific effects",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Coagulation factors accumulate during normothermic machine perfusion of human livers regardless of donor type or degree of ischemic injury (22).",
+      "quote_offsets": [
+        27420,
+        27564
+      ],
+      "text": "Coagulation factors accumulate during normothermic machine perfusion of human livers."
+    },
+    {
+      "citation_token": "c9b94c17e66bc",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "Humanized porcine VWF",
+        "outcome": "platelet sequestration",
+        "study_type": "review",
+        "system": "ex vivo and in vivo xenotransplant models"
+      },
+      "lineage": null,
+      "locator": "Table 3 caption",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Humanized porcine VWF reduces platelet sequestration in ex vivo and in vivo xenotransplant models (26).",
+      "quote_offsets": [
+        34043,
+        34146
+      ],
+      "text": "Humanized porcine VWF reduces platelet sequestration in ex vivo and in vivo xenotransplant models."
+    },
+    {
+      "citation_token": "c002c7e5e418d",
+      "facets": {
+        "intervention": "edits used in humans to date",
+        "outcome": "target von Willebrand factor, and none target ASGR1",
+        "study_type": "review",
+        "system": "clinical gene-edited constructs"
+      },
+      "lineage": null,
+      "locator": "Genetic engineering strategies and what is still missing",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "The gap is precisely defined: none of the edits used in humans to date target von Willebrand factor, and none target ASGR1.",
+      "quote_offsets": [
+        29785,
+        29908
+      ],
+      "text": "No edits used in humans to date target von Willebrand factor or ASGR1."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "tencent/hy4-flash",
+    "prompt_version": "0b776ec87dee",
+    "run_id": "hy4a-pmc13791180"
+  },
+  "mentions": [],
+  "run_id": "hy4a-pmc13791180",
+  "session_id": "hy4a",
+  "topic_id": null,
+  "version": 1
+}

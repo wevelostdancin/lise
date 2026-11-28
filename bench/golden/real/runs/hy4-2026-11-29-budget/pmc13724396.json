@@ -1,0 +1,163 @@
+{
+  "claims": [
+    {
+      "citation_token": "c191463d6dfbb",
+      "facets": {
+        "direction": "increase",
+        "outcome": "Multiple hemangioma-like or low-density hepatic lesions",
+        "study_type": "case_report",
+        "system": "spleen"
+      },
+      "lineage": null,
+      "locator": "Case presentation—Imaging findings and preoperative diagnostic process",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Upper abdominal CT on February 19, 2024 showed post-treatment changes of multiple splenic masses with local rupture and hemorrhage, with possible local infarction. Multiple hemangioma-like or low-density hepatic lesions had increased in number and size compared with previous images, and metastasis could not be excluded.",
+      "quote_offsets": [
+        6671,
+        6992
+      ],
+      "text": "Hepatic lesions increased in number and size on February 19 CT."
+    },
+    {
+      "citation_token": "cd90933a11d1d",
+      "facets": {
+        "direction": "unclear",
+        "outcome": "fresh bloody intraperitoneal fluid",
+        "study_type": "case_report",
+        "system": "spleen"
+      },
+      "lineage": null,
+      "locator": "Case presentation—Surgical treatment",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Exploration revealed a large volume of fresh bloody intraperitoneal fluid, approximately 4000 mL.",
+      "quote_offsets": [
+        11803,
+        11900
+      ],
+      "text": "Exploration revealed approximately 4000 mL of fresh bloody intraperitoneal fluid."
+    },
+    {
+      "citation_token": "c0d6977f91b57",
+      "facets": {
+        "direction": "unclear",
+        "outcome": "pathologic diagnosis",
+        "study_type": "case_report",
+        "system": "spleen"
+      },
+      "lineage": null,
+      "locator": "Case presentation—Pathologic examination",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The pathology report concluded that the findings supported a malignant vascular tumor. Considering the morphology of the resection specimen, positivity for vascular endothelial markers, a high proliferative index, mutant-type p53 expression, extensive necrosis, rupture with hemorrhage, and the clinical course, the pathologic diagnosis was splenic angiosarcoma (Figure 2).",
+      "quote_offsets": [
+        15054,
+        15427
+      ],
+      "text": "Resection pathology supported the diagnosis of splenic angiosarcoma."
+    },
+    {
+      "citation_token": "c347db4fb7135",
+      "facets": {
+        "direction": "unclear",
+        "outcome": "combined positive score",
+        "study_type": "case_report",
+        "system": "spleen"
+      },
+      "lineage": null,
+      "locator": "Case presentation—Pathologic examination",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "A supplementary pathology report on September 4, 2024 showed positive PD-L1 immunohistochemistry (SP263, Ventana BenchMark ULTRA), with a combined positive score of approximately 30.",
+      "quote_offsets": [
+        15868,
+        16050
+      ],
+      "text": "PD-L1 combined positive score was approximately 30."
+    },
+    {
+      "citation_token": "c8e220f75ab1f",
+      "facets": {
+        "direction": "increase",
+        "intervention": "EIM regimen containing ifosfamide and epirubicin",
+        "outcome": "hemangioma-like hepatic lesions",
+        "study_type": "case_report",
+        "system": "spleen"
+      },
+      "lineage": null,
+      "locator": "Discussion—Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "After two cycles, the hemangioma-like hepatic lesions had enlarged. Metastasis could not be excluded, and the lesions were subsequently assessed as metastatic. The treatment response was assessed as PD.",
+      "quote_offsets": [
+        32130,
+        32332
+      ],
+      "text": "After two cycles of EIM, hepatic lesions enlarged and response was assessed as PD."
+    },
+    {
+      "citation_token": "ce4c3e9d8192a",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "gemcitabine plus albumin-bound paclitaxel combined with anlotinib",
+        "outcome": "intrahepatic lesions",
+        "study_type": "case_report",
+        "system": "spleen"
+      },
+      "lineage": null,
+      "locator": "Discussion—Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "After two cycles of this regimen, the intrahepatic lesions, which were being assessed as metastatic, were broadly similar to previous images, and the response was assessed as SD. Follow-up on August 31, 2024 was also recorded as SD.",
+      "quote_offsets": [
+        32525,
+        32757
+      ],
+      "text": "Second-line gemcitabine plus albumin-bound paclitaxel combined with anlotinib was followed by stable disease."
+    },
+    {
+      "citation_token": "c3996a21876c1",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "anlotinib plus sintilimab",
+        "outcome": "hepatic lesions",
+        "study_type": "case_report",
+        "system": "spleen"
+      },
+      "lineage": null,
+      "locator": "Discussion—Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Imaging on October 25, 2024 showed partial shrinkage of hepatic lesions, indicating short-term imaging control with this regimen.",
+      "quote_offsets": [
+        34275,
+        34404
+      ],
+      "text": "Anlotinib plus sintilimab was followed by partial shrinkage of hepatic lesions."
+    },
+    {
+      "citation_token": "ce7d49a60887e",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "anlotinib plus sintilimab",
+        "outcome": "Treatment response",
+        "study_type": "case_report",
+        "system": "spleen"
+      },
+      "lineage": null,
+      "locator": "Discussion—Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Treatment response was assessed as SD at follow-up points in January, May, and August 2025.",
+      "quote_offsets": [
+        34405,
+        34496
+      ],
+      "text": "Later follow-up during anlotinib plus sintilimab was repeatedly assessed as stable disease."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "tencent/hy4-flash",
+    "prompt_version": "0b776ec87dee",
+    "run_id": "hy4a-pmc13724396"
+  },
+  "mentions": [],
+  "run_id": "hy4a-pmc13724396",
+  "session_id": "hy4a",
+  "topic_id": null,
+  "version": 1
+}

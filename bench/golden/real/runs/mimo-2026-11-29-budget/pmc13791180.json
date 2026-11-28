@@ -1,0 +1,171 @@
+{
+  "claims": [
+    {
+      "citation_token": "c7facdca6b866",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "extracorporeal liver cross-circulation",
+        "outcome": "platelet counts (circulating and transfused)",
+        "sample_size": "the first three decedents",
+        "study_type": "review",
+        "system": "extracorporeal liver cross-circulation with a genetically engineered porcine liver in human decedents"
+      },
+      "lineage": null,
+      "locator": "The clinical phenotype: two separate timescales",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "In the decedent cross-circulation series, 80% to 90% of both circulating and transfused platelets were cleared in less than one hour in the first three decedents (8).",
+      "quote_offsets": [
+        16405,
+        16571
+      ],
+      "text": "In the decedent cross-circulation series, 80% to 90% of both circulating and transfused platelets were cleared in less than one hour in the first three decedents."
+    },
+    {
+      "citation_token": "c690532830deb",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "wild-type, GTKO.hCD55, and more extensively modified pig livers",
+        "outcome": "platelet loss",
+        "study_type": "review",
+        "system": "ex vivo perfusion of pig livers with heparinized human whole blood"
+      },
+      "lineage": null,
+      "locator": "The clinical phenotype: two separate timescales",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Platelet loss was prompt and profound throughout and was not attenuated by any of the genotypes tested.",
+      "quote_offsets": [
+        16991,
+        17094
+      ],
+      "text": "Platelet loss was prompt and profound in all perfused genotypes and was not attenuated by any of the genotypes tested."
+    },
+    {
+      "citation_token": "c0a67c2683756",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "caplacizumab",
+        "outcome": "PAC-1 and CD62P expression on human platelets",
+        "sample_size": "three decedents",
+        "study_type": "review",
+        "system": "decedent cross-circulation platform with in vitro human platelet activation assays"
+      },
+      "lineage": null,
+      "locator": "Molecular mechanisms — Graft-derived von Willebrand factor and the glycoprotein Ib axis",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Plasma collected after xenograft connection induced both PAC-1 and CD62P expression on human platelets; caplacizumab completely inhibited this activation.",
+      "quote_offsets": [
+        20983,
+        21137
+      ],
+      "text": "Plasma collected after xenograft connection induced PAC-1 and CD62P expression on human platelets, and caplacizumab completely inhibited this activation."
+    },
+    {
+      "citation_token": "cdc5c39101324",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ASGR1 knockout",
+        "outcome": "human platelet uptake by pig liver",
+        "study_type": "review",
+        "system": "pig liver xenoperfusion"
+      },
+      "lineage": null,
+      "locator": "Genetic engineering strategies and what is still missing",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "ASGR1 knockout reduced the human platelet uptake by pig liver (16).",
+      "quote_offsets": [
+        41893,
+        41960
+      ],
+      "text": "ASGR1 knockout reduced human platelet uptake by pig liver."
+    },
+    {
+      "citation_token": "c264b51f2b705",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "humanizing the A1 region of the pig vWF",
+        "outcome": "early platelet sequestration",
+        "study_type": "review",
+        "system": "ex vivo and in vivo xenotransplant models"
+      },
+      "lineage": null,
+      "locator": "Genetic engineering strategies and what is still missing",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "humanizing the A1 region of the pig vWF was shown to reduce platelet sequestration in ex vivo and in vivo xenotransplant models (26)",
+      "quote_offsets": [
+        41755,
+        41887
+      ],
+      "text": "Humanizing the A1 region of pig vWF was shown to reduce platelet sequestration in ex vivo and in vivo xenotransplant models."
+    },
+    {
+      "citation_token": "cfed88e248a14",
+      "facets": {
+        "direction": "increase",
+        "intervention": "extracorporeal liver cross-circulation",
+        "outcome": "porcine acute-phase proteins and coagulation factors in plasma",
+        "study_type": "review",
+        "system": "human-decedent extracorporeal liver cross-circulation with multiomics analysis"
+      },
+      "lineage": null,
+      "locator": "Porcine coagulation protein synthesis in human plasma",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Multiomics analysis of the decedent series found rising porcine acute-phase proteins and coagulation factors, along with suppressed human complement and elevated porcine complement (13).",
+      "quote_offsets": [
+        25046,
+        25232
+      ],
+      "text": "Multiomics analysis of the decedent series found rising porcine acute-phase proteins and coagulation factors, with suppressed human complement and elevated porcine complement."
+    },
+    {
+      "citation_token": "ce14294ec0995",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "porcine livers carrying five modifications (GTKO, CMAHKO, β4GalNT2KO, hCD55, and human thrombomodulin)",
+        "outcome": "thrombotic microangiopathy",
+        "sample_size": "four Tibetan macaques",
+        "study_type": "review",
+        "system": "orthotopic porcine liver transplantation in Tibetan macaques"
+      },
+      "lineage": null,
+      "locator": "The broken endothelial anticoagulant surface",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "neither the graft nor the recipient organs developed thrombotic microangiopathy despite transient hypercoagulability (21)",
+      "quote_offsets": [
+        24554,
+        24675
+      ],
+      "text": "In macaques given five-modification porcine livers, neither the graft nor the recipient organs developed thrombotic microangiopathy despite transient hypercoagulability."
+    },
+    {
+      "citation_token": "c5ab7d3555ce9",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "an auxiliary graft from a ten-edit Diannan miniature pig",
+        "outcome": "xenotransplantation-associated thrombotic microangiopathy and graft survival",
+        "sample_size": "one living recipient",
+        "study_type": "review",
+        "system": "auxiliary porcine liver graft in a living human recipient"
+      },
+      "lineage": null,
+      "locator": "The clinical phenotype: two separate timescales",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Xenotransplantation-associated thrombotic microangiopathy then developed, was treated with eculizumab and plasma exchange, and led to explantation of the graft on postoperative day 38, by which time the native liver had regenerated.",
+      "quote_offsets": [
+        19246,
+        19478
+      ],
+      "text": "In the first living recipient of a ten-edit Diannan miniature pig auxiliary graft, xenotransplantation-associated thrombotic microangiopathy developed and led to explantation of the graft on postoperative day 38."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "xiaomi/mimo-v2.6-pro",
+    "prompt_version": "0b776ec87dee",
+    "run_id": "mimoa-pmc13791180"
+  },
+  "mentions": [],
+  "run_id": "mimoa-pmc13791180",
+  "session_id": "mimoa",
+  "topic_id": null,
+  "version": 1
+}

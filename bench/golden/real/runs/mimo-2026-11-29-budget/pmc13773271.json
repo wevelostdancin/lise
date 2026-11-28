@@ -1,0 +1,172 @@
+{
+  "claims": [
+    {
+      "citation_token": "ccb84581b4b4f",
+      "facets": {
+        "direction": "mixed",
+        "outcome": "expression of OXCT1 and BDH1",
+        "sample_size": "representative of at least 3 independent experiments",
+        "study_type": "in_vitro",
+        "system": "murine and human cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, first paragraph (Fig 1)",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "In Fig 1, we show that cancer cells have variable expression of OXCT1 and BDH1.",
+      "quote_offsets": [
+        15679,
+        15758
+      ],
+      "text": "Cancer cell lines show variable expression of the ketolytic enzymes OXCT1 and BDH1."
+    },
+    {
+      "citation_token": "c98385d4fa217",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "βHB-supplemented glucose free conditions",
+        "outcome": "correlation between ketolytic enzyme expression and βHB depletion",
+        "study_type": "in_vitro",
+        "system": "murine and human cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, 'A β-hydroxybutyrate depletion assay suggests which cancer cell lines can take up and metabolize ketone bodies'",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "Comparison of OXCT1 and BDH1 expression profiles with βHB depletion patterns revealed no clear correlation.",
+      "quote_offsets": [
+        17473,
+        17580
+      ],
+      "text": "OXCT1 and BDH1 expression profiles do not clearly correlate with βHB depletion patterns."
+    },
+    {
+      "citation_token": "c3933f881c5d9",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "βHB-supplemented glucose free conditions",
+        "outcome": "βHB depleted from the medium",
+        "sample_size": "n = 3",
+        "study_type": "in_vitro",
+        "system": "murine cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, 'A β-hydroxybutyrate depletion assay suggests which cancer cell lines can take up and metabolize ketone bodies' (Fig 1B)",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "In our screening of 7 murine cancer cell lines, we found that the mouse melanoma cell line B16-F10 and the mouse prostate cancer cell line, MyC-CaP, significantly depleted βHB from the medium they were growing in while other cell lines, including the lung cancer cell line, CL-13, the colon adenocarcinoma cell line, CT-26, and the EO771 breast cancer cell line, did not (Fig 1B).",
+      "quote_offsets": [
+        17091,
+        17471
+      ],
+      "text": "Among 7 murine cancer cell lines, B16-F10 and MyC-CaP significantly depleted βHB from the medium, while CL-13, CT-26 and EO771 did not."
+    },
+    {
+      "citation_token": "c0458efe68d4d",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "βHB-supplemented glucose free conditions",
+        "outcome": "βHB depleted from the medium",
+        "sample_size": "n = 3",
+        "study_type": "in_vitro",
+        "system": "human cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, 'In vitro growth studies in general show a good correspondence with our βHB depletion studies' (Fig 2B)",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "We also performed the βHB depletion assay and found that the breast cancer cell line MCF-7, and the colorectal cancer cell lines SW480 and COLO-205, significantly depleted βHB from the medium they were growing in while other cell lines, including the lung cancer cell line, H1299, did not (Fig 2B).",
+      "quote_offsets": [
+        19046,
+        19344
+      ],
+      "text": "Among human cancer cell lines, MCF-7, SW480 and COLO-205 significantly depleted βHB from the medium, while H1299 and others did not."
+    },
+    {
+      "citation_token": "c86685fc6b57e",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet (KD)",
+        "outcome": "tumor growth",
+        "sample_size": "n = 8-15",
+        "study_type": "in_vivo",
+        "system": "murine cancer-implanted mouse models"
+      },
+      "lineage": null,
+      "locator": "Fig 3 caption",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "Although ketogenic diet (KD) did not slow tumor growth in most murine cancer-implanted mouse models (A)",
+      "quote_offsets": [
+        21902,
+        22005
+      ],
+      "text": "A ketogenic diet did not slow tumor growth in most murine cancer-implanted mouse models."
+    },
+    {
+      "citation_token": "cbd394b5da8d8",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet (KD)",
+        "outcome": "tumor growth",
+        "sample_size": "n = 8-15",
+        "study_type": "in_vivo",
+        "system": "human cancer-implanted NRG mouse models"
+      },
+      "lineage": null,
+      "locator": "Results, 'In vivo studies to confirm in vitro results' (Fig 3B)",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "More importantly, we also observed that the KD was more effective at slowing the growth of SW480 colon cancer implanted cells (which depletes βHB), than H1299-lung cancer cells (which does not deplete βHB) (Fig 3B).",
+      "quote_offsets": [
+        22921,
+        23136
+      ],
+      "text": "The ketogenic diet slowed SW480 colon cancer tumor growth to a greater extent than H1299 lung cancer tumor growth, the reverse of the in vitro prediction."
+    },
+    {
+      "citation_token": "c5253c5c66877",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet (KD)",
+        "outcome": "blood glucose and plasma insulin",
+        "sample_size": "n = 3",
+        "study_type": "in_vivo",
+        "system": "human cancer-implanted NRG mouse models"
+      },
+      "lineage": null,
+      "locator": "Fig 4 caption (Fig 4B)",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "Ketogenic diet feeding also reduced blood glucose and plasma insulin to a greater extent in SW480 tumor-bearing mice than in H1299 tumor-bearing mice (B).",
+      "quote_offsets": [
+        25109,
+        25263
+      ],
+      "text": "Ketogenic diet feeding reduced blood glucose and plasma insulin more in SW480 tumor-bearing mice than in H1299 tumor-bearing mice."
+    },
+    {
+      "citation_token": "cb7caacb49d6c",
+      "facets": {
+        "direction": "increase",
+        "outcome": "lactate produced into the supernatants",
+        "sample_size": "n = 3",
+        "study_type": "in_vitro",
+        "system": "human cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, lactate production paragraph (Fig 4D)",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "We found, as shown in Fig 4D that H1299 cells indeed produce more lactate into the supernatants than SW480.",
+      "quote_offsets": [
+        28350,
+        28457
+      ],
+      "text": "H1299 cells produced more lactate into the supernatant than SW480 cells in vitro."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "xiaomi/mimo-v2.6-pro",
+    "prompt_version": "0b776ec87dee",
+    "run_id": "mimoa-pmc13773271"
+  },
+  "mentions": [],
+  "run_id": "mimoa-pmc13773271",
+  "session_id": "mimoa",
+  "topic_id": null,
+  "version": 1
+}

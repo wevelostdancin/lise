@@ -1,0 +1,164 @@
+{
+  "claims": [
+    {
+      "citation_token": "cb3e727fd0b2e",
+      "facets": {
+        "direction": "unclear",
+        "outcome": "immunohistochemical profile of the splenic tumor",
+        "study_type": "case_report",
+        "system": "splenectomy specimen"
+      },
+      "lineage": null,
+      "locator": "Case presentation — Pathologic examination",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Immunohistochemistry showed CD31 (diffuse positive), CD34 (positive), Ki-67 (labeling index approximately 40% positive), p53 (mutant-type expression pattern), INI-1 (diffuse positive), D2-40 (negative), EMA (negative), desmin (negative), SMA (negative), S-100 (focal positive), STAT6 (focal positive), FLI-1 (diffuse positive), ERG (positive), and HHV8 (negative).",
+      "quote_offsets": [
+        14688,
+        15052
+      ],
+      "text": "The splenic tumor showed diffuse endothelial-marker positivity (CD31, CD34, FLI-1, ERG), a Ki-67 labeling index of approximately 40%, mutant-type p53 expression, and HHV8 negativity."
+    },
+    {
+      "citation_token": "c599ac220c2a0",
+      "facets": {
+        "direction": "unclear",
+        "outcome": "pathologic diagnosis",
+        "study_type": "case_report",
+        "system": "a 42-year-old man"
+      },
+      "lineage": null,
+      "locator": "Case presentation — Pathologic examination",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Considering the morphology of the resection specimen, positivity for vascular endothelial markers, a high proliferative index, mutant-type p53 expression, extensive necrosis, rupture with hemorrhage, and the clinical course, the pathologic diagnosis was splenic angiosarcoma (Figure 2).",
+      "quote_offsets": [
+        15141,
+        15427
+      ],
+      "text": "The resection specimen's morphology, vascular endothelial marker positivity, high proliferative index, mutant-type p53, extensive necrosis and rupture with hemorrhage led to the pathologic diagnosis of splenic angiosarcoma."
+    },
+    {
+      "citation_token": "c8e220f75ab1f",
+      "facets": {
+        "direction": "increase",
+        "intervention": "the EIM regimen containing ifosfamide and epirubicin",
+        "outcome": "treatment response after two cycles of first-line EIM therapy",
+        "study_type": "case_report",
+        "system": "a 42-year-old man"
+      },
+      "lineage": null,
+      "locator": "Discussion — Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "After two cycles, the hemangioma-like hepatic lesions had enlarged. Metastasis could not be excluded, and the lesions were subsequently assessed as metastatic. The treatment response was assessed as PD.",
+      "quote_offsets": [
+        32130,
+        32332
+      ],
+      "text": "After two cycles of first-line EIM chemotherapy the hepatic lesions enlarged and the response was assessed as progressive disease (PD)."
+    },
+    {
+      "citation_token": "ce4c3e9d8192a",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "gemcitabine plus albumin-bound paclitaxel combined with anlotinib",
+        "outcome": "response after two cycles of the GT regimen",
+        "study_type": "case_report",
+        "system": "a 42-year-old man"
+      },
+      "lineage": null,
+      "locator": "Discussion — Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "After two cycles of this regimen, the intrahepatic lesions, which were being assessed as metastatic, were broadly similar to previous images, and the response was assessed as SD. Follow-up on August 31, 2024 was also recorded as SD.",
+      "quote_offsets": [
+        32525,
+        32757
+      ],
+      "text": "After two cycles of second-line gemcitabine plus albumin-bound paclitaxel combined with anlotinib, the intrahepatic lesions were broadly similar to previous images and the response was assessed as stable disease (SD)."
+    },
+    {
+      "citation_token": "c3996a21876c1",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "anlotinib plus sintilimab",
+        "outcome": "hepatic lesion size on imaging",
+        "study_type": "case_report",
+        "system": "a 42-year-old man"
+      },
+      "lineage": null,
+      "locator": "Discussion — Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Imaging on October 25, 2024 showed partial shrinkage of hepatic lesions, indicating short-term imaging control with this regimen.",
+      "quote_offsets": [
+        34275,
+        34404
+      ],
+      "text": "Imaging on October 25, 2024 showed partial shrinkage of hepatic lesions during anlotinib plus sintilimab, indicating short-term imaging control."
+    },
+    {
+      "citation_token": "ce7d49a60887e",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "anlotinib plus sintilimab",
+        "outcome": "treatment response during later follow-up",
+        "study_type": "case_report",
+        "system": "a 42-year-old man"
+      },
+      "lineage": null,
+      "locator": "Discussion — Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Treatment response was assessed as SD at follow-up points in January, May, and August 2025.",
+      "quote_offsets": [
+        34405,
+        34496
+      ],
+      "text": "During anlotinib plus sintilimab, treatment response was assessed as stable disease at follow-up points in January, May, and August 2025."
+    },
+    {
+      "citation_token": "c347db4fb7135",
+      "facets": {
+        "direction": "unclear",
+        "outcome": "PD-L1 combined positive score",
+        "study_type": "case_report",
+        "system": "a 42-year-old man"
+      },
+      "lineage": null,
+      "locator": "Case presentation — Pathologic examination",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "A supplementary pathology report on September 4, 2024 showed positive PD-L1 immunohistochemistry (SP263, Ventana BenchMark ULTRA), with a combined positive score of approximately 30.",
+      "quote_offsets": [
+        15868,
+        16050
+      ],
+      "text": "Supplementary pathology on September 4, 2024 showed positive PD-L1 immunohistochemistry with a combined positive score of approximately 30."
+    },
+    {
+      "citation_token": "c8afed559b550",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "denosumab 120 mg",
+        "outcome": "bone lesion imaging and skeletal-related events",
+        "study_type": "case_report",
+        "system": "a 42-year-old man"
+      },
+      "lineage": null,
+      "locator": "Discussion — Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Follow-up CT suggested overall stability of the bone lesions, and no definite new skeletal-related events were recorded.",
+      "quote_offsets": [
+        35886,
+        36006
+      ],
+      "text": "During denosumab treatment, follow-up CT showed overall stability of the bone lesions and no definite new skeletal-related events were recorded."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "xiaomi/mimo-v2.6-pro",
+    "prompt_version": "0b776ec87dee",
+    "run_id": "mimoa-pmc13724396"
+  },
+  "mentions": [],
+  "run_id": "mimoa-pmc13724396",
+  "session_id": "mimoa",
+  "topic_id": null,
+  "version": 1
+}

@@ -1,0 +1,414 @@
+{
+  "date": "2026-11-29",
+  "protocol": "same shipped prompt (0b776ec87dee), one fresh run per model over the eight real papers, quote matching 'contains', arena --no-extra; extras = produced minus matched",
+  "configs": [
+    {
+      "config": "deepseek",
+      "run_dir": "bench/golden/real/runs/deepseek-2026-11-29-budget",
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "reasoning_effort": "",
+      "claims": {
+        "expected": 35,
+        "extra": 37,
+        "matched": 25,
+        "missed": 10
+      },
+      "micro_f1": 0.3636,
+      "facets": {
+        "direction": 0.7755,
+        "intervention": 0.0851,
+        "outcome": 0.0667,
+        "sample_size": 0.4242,
+        "study_type": 0.75,
+        "system": 0.1154
+      },
+      "token_f1": {
+        "direction": 0.0,
+        "intervention": 0.3807,
+        "outcome": 0.462,
+        "sample_size": 0.45,
+        "study_type": 0.0,
+        "system": 0.3082
+      },
+      "per_case": {
+        "pmc11547919": {
+          "matched": 2,
+          "expected": 4,
+          "extra": 6,
+          "missed": 2
+        },
+        "pmc13656753": {
+          "matched": 5,
+          "expected": 5,
+          "extra": 2,
+          "missed": 0
+        },
+        "pmc13661952": {
+          "matched": 3,
+          "expected": 4,
+          "extra": 5,
+          "missed": 1
+        },
+        "pmc13716009": {
+          "matched": 4,
+          "expected": 4,
+          "extra": 4,
+          "missed": 0
+        },
+        "pmc13724396": {
+          "matched": 4,
+          "expected": 4,
+          "extra": 4,
+          "missed": 0
+        },
+        "pmc13773271": {
+          "matched": 3,
+          "expected": 5,
+          "extra": 5,
+          "missed": 2
+        },
+        "pmc13774026": {
+          "matched": 4,
+          "expected": 5,
+          "extra": 4,
+          "missed": 1
+        },
+        "pmc13791180": {
+          "matched": 0,
+          "expected": 4,
+          "extra": 7,
+          "missed": 4
+        }
+      }
+    },
+    {
+      "config": "mimo",
+      "run_dir": "bench/golden/real/runs/mimo-2026-11-29-budget",
+      "model": "xiaomi/mimo-v2.6-pro",
+      "reasoning_effort": "",
+      "claims": {
+        "expected": 35,
+        "extra": 42,
+        "matched": 22,
+        "missed": 13
+      },
+      "micro_f1": 0.2961,
+      "facets": {
+        "direction": 0.6667,
+        "intervention": 0.1818,
+        "outcome": 0.1404,
+        "sample_size": 0.0,
+        "study_type": 0.7018,
+        "system": 0.0
+      },
+      "token_f1": {
+        "direction": 0.0,
+        "intervention": 0.5461,
+        "outcome": 0.5033,
+        "sample_size": 0.3874,
+        "study_type": 0.0,
+        "system": 0.5746
+      },
+      "per_case": {
+        "pmc11547919": {
+          "matched": 4,
+          "expected": 4,
+          "extra": 4,
+          "missed": 0
+        },
+        "pmc13656753": {
+          "matched": 5,
+          "expected": 5,
+          "extra": 3,
+          "missed": 0
+        },
+        "pmc13661952": {
+          "matched": 2,
+          "expected": 4,
+          "extra": 6,
+          "missed": 2
+        },
+        "pmc13716009": {
+          "matched": 2,
+          "expected": 4,
+          "extra": 6,
+          "missed": 2
+        },
+        "pmc13724396": {
+          "matched": 1,
+          "expected": 4,
+          "extra": 7,
+          "missed": 3
+        },
+        "pmc13773271": {
+          "matched": 4,
+          "expected": 5,
+          "extra": 4,
+          "missed": 1
+        },
+        "pmc13774026": {
+          "matched": 3,
+          "expected": 5,
+          "extra": 5,
+          "missed": 2
+        },
+        "pmc13791180": {
+          "matched": 1,
+          "expected": 4,
+          "extra": 7,
+          "missed": 3
+        }
+      }
+    },
+    {
+      "config": "hy4",
+      "run_dir": "bench/golden/real/runs/hy4-2026-11-29-budget",
+      "model": "tencent/hy4-flash",
+      "reasoning_effort": "low",
+      "claims": {
+        "expected": 35,
+        "extra": 42,
+        "matched": 22,
+        "missed": 13
+      },
+      "micro_f1": 0.3322,
+      "facets": {
+        "direction": 0.72,
+        "intervention": 0.1905,
+        "outcome": 0.0,
+        "sample_size": 0.125,
+        "study_type": 0.7368,
+        "system": 0.1404
+      },
+      "token_f1": {
+        "direction": 0.0,
+        "intervention": 0.3315,
+        "outcome": 0.4672,
+        "sample_size": 0.4371,
+        "study_type": 0.0,
+        "system": 0.2353
+      },
+      "per_case": {
+        "pmc11547919": {
+          "matched": 3,
+          "expected": 4,
+          "extra": 5,
+          "missed": 1
+        },
+        "pmc13656753": {
+          "matched": 4,
+          "expected": 5,
+          "extra": 4,
+          "missed": 1
+        },
+        "pmc13661952": {
+          "matched": 1,
+          "expected": 4,
+          "extra": 7,
+          "missed": 3
+        },
+        "pmc13716009": {
+          "matched": 4,
+          "expected": 4,
+          "extra": 4,
+          "missed": 0
+        },
+        "pmc13724396": {
+          "matched": 1,
+          "expected": 4,
+          "extra": 7,
+          "missed": 3
+        },
+        "pmc13773271": {
+          "matched": 3,
+          "expected": 5,
+          "extra": 5,
+          "missed": 2
+        },
+        "pmc13774026": {
+          "matched": 3,
+          "expected": 5,
+          "extra": 5,
+          "missed": 2
+        },
+        "pmc13791180": {
+          "matched": 3,
+          "expected": 4,
+          "extra": 5,
+          "missed": 1
+        }
+      }
+    }
+  ],
+  "agreement": {
+    "method": "a golden claim counts as found if its quote is matched (contains) by at least one model; matched_by lists the models that found it",
+    "golden_claims_found_by_at_least_one_model": 32,
+    "golden_claims_found_by_no_model": {
+      "pmc13774026[0]": {
+        "facets": {
+          "system": "patients with progressive supranuclear palsy and corticobasal syndrome",
+          "outcome": "frequency of global cognitive screening instrument reporting",
+          "study_type": "meta_analysis",
+          "sample_size": "124 cross-sectional studies"
+        },
+        "quote": "In cross‐sectional studies, the MMSE was reported in 72 studies (58.1%), followed by the Montreal Cognitive Assessment (MoCA) in 31 studies (25.0%) and Addenbrooke's Cognitive Examination–Revised (ACE‐R) in 20 studies (16.1%), whereas the ACE version was rarely used (five studies, 4.0%)."
+      },
+      "pmc13661952[0]": {
+        "facets": {
+          "system": "UK Biobank participants",
+          "outcome": "incident all-cause depression",
+          "study_type": "observational",
+          "sample_size": "265,311 participants"
+        },
+        "quote": "265,311 participants entered the primary analysis. During the follow-up period, incident all-cause depression occurred in 10,766 participants (4.06%)."
+      },
+      "pmc13791180[1]": {
+        "facets": {
+          "system": "porcine von Willebrand factor and human platelet glycoprotein Ib",
+          "outcome": "spontaneous binding of porcine von Willebrand factor to human platelet glycoprotein Ib",
+          "direction": "increase",
+          "study_type": "review"
+        },
+        "quote": "Porcine von Willebrand factor binds human platelet glycoprotein Ib spontaneously, without shear stress and without ristocetin (Figure 1)."
+      }
+    },
+    "matched_by": {
+      "pmc13656753[0]": [
+        "deepseek",
+        "mimo"
+      ],
+      "pmc13656753[1]": [
+        "deepseek",
+        "mimo",
+        "hy4"
+      ],
+      "pmc13656753[2]": [
+        "deepseek",
+        "mimo",
+        "hy4"
+      ],
+      "pmc13656753[3]": [
+        "deepseek",
+        "mimo",
+        "hy4"
+      ],
+      "pmc13656753[4]": [
+        "deepseek",
+        "mimo",
+        "hy4"
+      ],
+      "pmc13774026[0]": [],
+      "pmc13774026[1]": [
+        "deepseek",
+        "mimo"
+      ],
+      "pmc13774026[2]": [
+        "deepseek",
+        "hy4"
+      ],
+      "pmc13774026[3]": [
+        "deepseek",
+        "mimo",
+        "hy4"
+      ],
+      "pmc13774026[4]": [
+        "deepseek",
+        "mimo",
+        "hy4"
+      ],
+      "pmc11547919[0]": [
+        "mimo",
+        "hy4"
+      ],
+      "pmc11547919[1]": [
+        "deepseek",
+        "mimo",
+        "hy4"
+      ],
+      "pmc11547919[2]": [
+        "mimo",
+        "hy4"
+      ],
+      "pmc11547919[3]": [
+        "deepseek",
+        "mimo"
+      ],
+      "pmc13773271[0]": [
+        "deepseek",
+        "mimo"
+      ],
+      "pmc13773271[1]": [
+        "deepseek",
+        "mimo"
+      ],
+      "pmc13773271[2]": [
+        "deepseek",
+        "mimo",
+        "hy4"
+      ],
+      "pmc13773271[3]": [
+        "hy4"
+      ],
+      "pmc13773271[4]": [
+        "mimo",
+        "hy4"
+      ],
+      "pmc13661952[0]": [],
+      "pmc13661952[1]": [
+        "deepseek",
+        "mimo"
+      ],
+      "pmc13661952[2]": [
+        "deepseek",
+        "mimo",
+        "hy4"
+      ],
+      "pmc13661952[3]": [
+        "deepseek"
+      ],
+      "pmc13724396[0]": [
+        "deepseek"
+      ],
+      "pmc13724396[1]": [
+        "deepseek"
+      ],
+      "pmc13724396[2]": [
+        "deepseek"
+      ],
+      "pmc13724396[3]": [
+        "deepseek",
+        "mimo",
+        "hy4"
+      ],
+      "pmc13716009[0]": [
+        "deepseek",
+        "hy4"
+      ],
+      "pmc13716009[1]": [
+        "deepseek",
+        "mimo",
+        "hy4"
+      ],
+      "pmc13716009[2]": [
+        "deepseek",
+        "mimo",
+        "hy4"
+      ],
+      "pmc13716009[3]": [
+        "deepseek",
+        "hy4"
+      ],
+      "pmc13791180[0]": [
+        "mimo",
+        "hy4"
+      ],
+      "pmc13791180[1]": [],
+      "pmc13791180[2]": [
+        "hy4"
+      ],
+      "pmc13791180[3]": [
+        "hy4"
+      ]
+    }
+  }
+}

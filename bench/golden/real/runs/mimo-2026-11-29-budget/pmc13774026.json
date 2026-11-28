@@ -1,0 +1,162 @@
+{
+  "claims": [
+    {
+      "citation_token": "c3edf8808f7f7",
+      "facets": {
+        "direction": "decrease",
+        "outcome": "MMSE scores in PSP relative to CBS",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS patients"
+      },
+      "lineage": null,
+      "locator": "RESULTS, Comparative meta‐analyses (Table S7; Figure 3)",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Specifically, PSP showed significantly lower MMSE scores than CBS, with a small‐to‐moderate standardized effect and moderate between‐study heterogeneity.",
+      "quote_offsets": [
+        26229,
+        26382
+      ],
+      "text": "Within-study comparisons showed significantly lower MMSE scores in PSP than CBS."
+    },
+    {
+      "citation_token": "c00cca00f9569",
+      "facets": {
+        "direction": "decrease",
+        "outcome": "ACE and MoCA performance in PSP relative to CBS",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS patients"
+      },
+      "lineage": null,
+      "locator": "RESULTS, Comparative meta‐analyses (Table S7; Figures S87‐S97)",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "In the same line, differences observed for the ACE and the MoCA were highly consistent across studies with statistically significant effects favoring CBS and negligible heterogeneity.",
+      "quote_offsets": [
+        26383,
+        26566
+      ],
+      "text": "Within-study ACE and MoCA differences were significant and favored CBS, with negligible heterogeneity."
+    },
+    {
+      "citation_token": "c5ed597f26046",
+      "facets": {
+        "direction": "decrease",
+        "outcome": "phonological verbal fluency performance in CBS relative to PSP",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS patients"
+      },
+      "lineage": null,
+      "locator": "DISCUSSION, paragraph 3 (Supplementary Material)",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Among additional cognitive, behavioral, and clinical measures, within‐study comparative analyses showed a significant difference in phonological verbal fluency favoring PSP, with poorer performance in CBS.",
+      "quote_offsets": [
+        32600,
+        32805
+      ],
+      "text": "Within-study comparative analyses found a significant difference in phonological verbal fluency favoring PSP, i.e. poorer performance in CBS."
+    },
+    {
+      "citation_token": "c2dd7e994742b",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "semantic verbal fluency, FAB, CBI, PSPRS, CDR and UPDRS",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS patients"
+      },
+      "lineage": null,
+      "locator": "DISCUSSION, paragraph 3 (Supplementary Material)",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "No consistent between‐group differences were observed for semantic verbal fluency, FAB, CBI, PSPRS, CDR, or UPDRS.",
+      "quote_offsets": [
+        32806,
+        32920
+      ],
+      "text": "No consistent between-group differences were found for semantic verbal fluency, FAB, CBI, PSPRS, CDR or UPDRS."
+    },
+    {
+      "citation_token": "c6cb9c590f4db",
+      "facets": {
+        "direction": "increase",
+        "outcome": "H&Y staging, PSPRS and UPDRS disease burden scores",
+        "sample_size": "21 studies for H&Y in PSP and 5 studies in CBS",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS patients"
+      },
+      "lineage": null,
+      "locator": "RESULTS, Results of meta‐analysis, clinical and motor severity scales",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "On clinical and motor severity scales, meta‐analytic estimates showed consistently greater disease burden in PSP. H&Y staging averaged 3.30 ± 0.11 in PSP (21 studies) compared with 2.82 ± 0.14 in CBS (5 studies).",
+      "quote_offsets": [
+        25549,
+        25761
+      ],
+      "text": "Meta-analytic estimates indicated consistently greater clinical and motor disease burden in PSP than CBS, including higher H&Y staging."
+    },
+    {
+      "citation_token": "caf9227622750",
+      "facets": {
+        "direction": "increase",
+        "outcome": "PSP–CBS differences in MMSE performance",
+        "sample_size": "k = 15",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS patients"
+      },
+      "lineage": null,
+      "locator": "RESULTS, Meta‐regression analyses of between‐study heterogeneity (Table S8)",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "For global cognition, longer mean disease duration was associated with larger PSP–CBS differences in MMSE performance (β = 0.31, k = 15, p = 0.004), indicating that studies including samples with greater disease chronicity tended to report greater between‐group separation.",
+      "quote_offsets": [
+        27997,
+        28270
+      ],
+      "text": "Longer mean disease duration was associated with larger PSP–CBS differences in MMSE performance, while age and education were not."
+    },
+    {
+      "citation_token": "c352ff0d24673",
+      "facets": {
+        "direction": "mixed",
+        "outcome": "subgroup effects on pooled outcomes by methodological characteristics",
+        "sample_size": "34 analyses",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS patients"
+      },
+      "lineage": null,
+      "locator": "RESULTS, Meta‐regression analyses of between‐study heterogeneity, exploratory subgroup analyses",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Significant subgroup effects were identified in only five of the 34 analyses performed.",
+      "quote_offsets": [
+        29126,
+        29213
+      ],
+      "text": "Exploratory subgroup analyses found significant subgroup effects in only five of 34 analyses, with most methodological subgroup analyses showing no significant effects."
+    },
+    {
+      "citation_token": "c3067ec1e0a53",
+      "facets": {
+        "direction": "unclear",
+        "outcome": "small‐study effects assessed with Egger's regression",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS patients"
+      },
+      "lineage": null,
+      "locator": "RESULTS, Meta‐regression analyses of between‐study heterogeneity, final paragraph (Table S4)",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Assessment of small‐study effects using Egger's test revealed asymmetry for several outcomes, mostly in PSP samples, including global cognitive screening measures and selected executive, language, and motor outcomes.",
+      "quote_offsets": [
+        30368,
+        30584
+      ],
+      "text": "Egger's test revealed funnel-plot asymmetry for several outcomes, mostly in PSP samples, whereas most CBS outcomes showed no evidence of publication bias."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "xiaomi/mimo-v2.6-pro",
+    "prompt_version": "0b776ec87dee",
+    "run_id": "mimoa-pmc13774026"
+  },
+  "mentions": [],
+  "run_id": "mimoa-pmc13774026",
+  "session_id": "mimoa",
+  "topic_id": null,
+  "version": 1
+}

@@ -1,0 +1,171 @@
+{
+  "claims": [
+    {
+      "citation_token": "cfa10f78ce5b5",
+      "facets": {
+        "direction": "unclear",
+        "outcome": "functional ketone utilization",
+        "study_type": "in_vitro",
+        "system": "cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "did not always correspond to functional ketone utilization",
+      "quote_offsets": [
+        1150,
+        1208
+      ],
+      "text": "OXCT1/BDH1 expression did not always correspond to functional ketone utilization."
+    },
+    {
+      "citation_token": "c18655fded251",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "βHB",
+        "outcome": "ability of the cells to rely on βHB to survive",
+        "sample_size": "12 human cancer cell lines",
+        "study_type": "in_vitro",
+        "system": "human cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results — In vitro growth studies in general show a good correspondence with our βHB depletion studies",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "Together, these findings indicate that βHB depletion may also not reliably predict the ability of the cells to rely on βHB to survive.",
+      "quote_offsets": [
+        20535,
+        20669
+      ],
+      "text": "βHB depletion did not reliably predict cell reliance on βHB for survival."
+    },
+    {
+      "citation_token": "c5ca40b828d22",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet (KD)",
+        "outcome": "tumor growth",
+        "sample_size": "n = 8-15",
+        "study_type": "in_vivo",
+        "system": "murine cancer-implanted mouse models"
+      },
+      "lineage": null,
+      "locator": "Fig 3 caption",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "ketogenic diet (KD) did not slow tumor growth in most murine cancer-implanted mouse models",
+      "quote_offsets": [
+        21911,
+        22001
+      ],
+      "text": "KD did not slow tumor growth in most murine cancer-implanted mouse models."
+    },
+    {
+      "citation_token": "c459965faf78c",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KD",
+        "outcome": "growth",
+        "sample_size": "n = 8-15",
+        "study_type": "in_vivo",
+        "system": "NRG mice"
+      },
+      "lineage": null,
+      "locator": "Results — In vivo studies to confirm in vitro results",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "both human cell lines grew slower on a KD than a Western diet",
+      "quote_offsets": [
+        22768,
+        22829
+      ],
+      "text": "Both human cancer cell lines grew slower on a KD than a Western diet."
+    },
+    {
+      "citation_token": "cd44d3b7df78a",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KD",
+        "outcome": "growth of SW480 colon cancer implanted cells",
+        "sample_size": "n = 8-15",
+        "study_type": "in_vivo",
+        "system": "NRG mice"
+      },
+      "lineage": null,
+      "locator": "Results — In vivo studies to confirm in vitro results",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "the KD was more effective at slowing the growth of SW480 colon cancer implanted cells (which depletes βHB), than H1299-lung cancer cells (which does not deplete βHB)",
+      "quote_offsets": [
+        22961,
+        23126
+      ],
+      "text": "KD was more effective at slowing SW480 tumor growth than H1299 tumor growth."
+    },
+    {
+      "citation_token": "cf3182105447f",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KD",
+        "outcome": "blood glucose levels",
+        "sample_size": "n = 3",
+        "study_type": "in_vivo",
+        "system": "NRG mice"
+      },
+      "lineage": null,
+      "locator": "Results — paragraph beginning 'Testing their blood glucose levels'",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "the SW480-implanted mice on the KD had significantly lower blood glucose levels than the H1299-implanted mice on the same diet (Fig 4B).",
+      "quote_offsets": [
+        26639,
+        26775
+      ],
+      "text": "SW480-implanted mice on KD had lower blood glucose than H1299-implanted mice on KD."
+    },
+    {
+      "citation_token": "ca3e85e2aa47b",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet",
+        "outcome": "plasma lactate levels",
+        "sample_size": "n = 3",
+        "study_type": "in_vivo",
+        "system": "NRG mice"
+      },
+      "lineage": null,
+      "locator": "Fig 4 caption",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "Consistent with these findings, ketogenic diet-fed SW480 tumor-bearing mice also exhibited significantly lower plasma lactate levels than H1299 tumor-bearing mice (C).",
+      "quote_offsets": [
+        25264,
+        25431
+      ],
+      "text": "KD-fed SW480 tumor-bearing mice had lower plasma lactate than H1299 tumor-bearing mice."
+    },
+    {
+      "citation_token": "c456975d36fd4",
+      "facets": {
+        "direction": "increase",
+        "outcome": "lactate into the supernatants",
+        "study_type": "in_vitro",
+        "system": "H1299 and SW480 cells"
+      },
+      "lineage": null,
+      "locator": "Results — paragraph beginning 'To confirm that the impact we observed in vivo could be attributed...'",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "H1299 cells indeed produce more lactate into the supernatants than SW480.",
+      "quote_offsets": [
+        28384,
+        28457
+      ],
+      "text": "H1299 cells produced more lactate into the supernatants than SW480 cells."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "tencent/hy4-flash",
+    "prompt_version": "0b776ec87dee",
+    "run_id": "hy4a-pmc13773271"
+  },
+  "mentions": [],
+  "run_id": "hy4a-pmc13773271",
+  "session_id": "hy4a",
+  "topic_id": null,
+  "version": 1
+}

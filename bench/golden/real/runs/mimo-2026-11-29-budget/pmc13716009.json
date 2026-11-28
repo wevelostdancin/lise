@@ -1,0 +1,171 @@
+{
+  "claims": [
+    {
+      "citation_token": "c11644df5490f",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "2 x 2 cm Fe-PLA blocks 3D-printed with thicknesses 1–30 mm",
+        "outcome": "2D cross correlation between the line of best fit and the data points",
+        "study_type": "in_vitro",
+        "system": "Fe-PLA x-ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "Results, Lithophane generation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "2D cross correlation between the line of best fit and the data points in model 1 was 0.933 (p [formula] 0.0001).",
+      "quote_offsets": [
+        26470,
+        26582
+      ],
+      "text": "Mathematical model 1 fitted the Fe-PLA block thickness–intensity data with a 2D cross correlation of 0.933."
+    },
+    {
+      "citation_token": "cb8e1cfee92ab",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "2 x 2 cm Fe-PLA blocks 3D-printed with thicknesses 1–30 mm",
+        "outcome": "linear correlation coefficient",
+        "study_type": "in_vitro",
+        "system": "Fe-PLA x-ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "Results, Lithophane generation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The linear correlation coefficients for the points recorded in this graph was 0.953 (p [formula] 0.0001).",
+      "quote_offsets": [
+        26937,
+        27042
+      ],
+      "text": "Mathematical model 2's linear fit of background intensity reached a correlation coefficient of 0.953."
+    },
+    {
+      "citation_token": "c3795c65c5e32",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "3D-printed x-ray lithophane imaged with Protocol 2",
+        "outcome": "joint histograms, image sharpness, NRMSE, pixel difference, and global SSI",
+        "study_type": "in_vitro",
+        "system": "Fe-PLA x-ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "Discussion, paragraph 3",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "Using Protocol 2 (74.6 pkV) improved the joint histograms (r = 0.933), image sharpness (VoL = 21), NRMSE (0.0393), and the pixel difference (‐1 [formula] 10); however the global SSI value was worsened (0.827).",
+      "quote_offsets": [
+        37398,
+        37607
+      ],
+      "text": "On the Artis Q Protocol 2, the lithophane image improved joint-histogram linearity, sharpness, NRMSE and pixel difference versus the original patient image, but the global SSI worsened to 0.827."
+    },
+    {
+      "citation_token": "c3099102fadfb",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "3D-printed x-ray lithophane imaged with the Cios Spin x-ray system",
+        "outcome": "image sharpness and global SSI",
+        "study_type": "in_vitro",
+        "system": "Fe-PLA x-ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "Discussion, paragraph 3",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The lithophane image had a sharper appearance (VoL = 354) than the original, but was arguably affected by more noise than the other two (global SSI = 0.623).",
+      "quote_offsets": [
+        37970,
+        38127
+      ],
+      "text": "The Cios Spin lithophane image was sharper than the original patient image but more affected by noise, with a global SSI of 0.623."
+    },
+    {
+      "citation_token": "cd835066de037",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "lithophane test-plate and lithophane-backed rigid aortic phantom",
+        "outcome": "landmark identification and marking by TAVIPILOT",
+        "sample_size": "Simulations 1 and 2",
+        "study_type": "in_vitro",
+        "system": "Fe-PLA x-ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "Results, AI-based evaluation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "In the lithophane images, all landmarks were identified and marked correctly both on the lithophane in Simulation 1 and during valve alignment/deployment in Simulation 2.",
+      "quote_offsets": [
+        30253,
+        30423
+      ],
+      "text": "TAVIPILOT identified and marked all landmarks correctly on the lithophane images in Simulations 1 and 2."
+    },
+    {
+      "citation_token": "c0d670de38dfb",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "lithophane background with flexible beating aortic phantom",
+        "outcome": "alignment of the stent phantom",
+        "sample_size": "Simulation 3",
+        "study_type": "in_vitro",
+        "system": "Fe-PLA x-ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "Results, AI-based evaluation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "Simulation 3 resulted in a successful alignment of the stent phantom using the Caranx Medical robot autonomously driven by TAVIPILOT.",
+      "quote_offsets": [
+        31491,
+        31624
+      ],
+      "text": "In Simulation 3 the Caranx Medical robot, autonomously driven by TAVIPILOT, successfully aligned the stent phantom."
+    },
+    {
+      "citation_token": "c26fd6cf15b3d",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "5 3D-printed lithophanes mixed with 5 real images",
+        "outcome": "accuracy in spotting the fakes",
+        "sample_size": "5 expert volunteers",
+        "study_type": "in_vitro",
+        "system": "Fe-PLA x-ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "Discussion, survey-based evaluation paragraph",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "Despite their expertise, the participants accuracy (36.00% [formula] 12.94%) did not significantly differ from random selection (p = 0.1302).",
+      "quote_offsets": [
+        43285,
+        43426
+      ],
+      "text": "Expert participants spotted the lithophane images at 36.00% accuracy, which did not significantly differ from random selection."
+    },
+    {
+      "citation_token": "c6b518275f501",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "5 3D-printed lithophanes mixed with 5 real images",
+        "outcome": "clinical appearance ratings",
+        "sample_size": "5 expert volunteers",
+        "study_type": "in_vitro",
+        "system": "Fe-PLA x-ray lithophanes"
+      },
+      "lineage": null,
+      "locator": "Discussion, survey-based evaluation paragraph",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "Answers to the second part of the survey showed that the lithophane not only maintain resemblance of their original image, as proven in Simulation 1, but also score “Adequate” or “Good” (3.24–3.56) on all fields of clinical appearance.",
+      "quote_offsets": [
+        43668,
+        43903
+      ],
+      "text": "Expert volunteers rated the lithophanes' clinical appearance between 3.24 and 3.56 on all fields of the survey."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "xiaomi/mimo-v2.6-pro",
+    "prompt_version": "0b776ec87dee",
+    "run_id": "mimoa-pmc13716009"
+  },
+  "mentions": [],
+  "run_id": "mimoa-pmc13716009",
+  "session_id": "mimoa",
+  "topic_id": null,
+  "version": 1
+}

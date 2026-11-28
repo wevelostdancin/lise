@@ -1,0 +1,161 @@
+{
+  "claims": [
+    {
+      "citation_token": "c130956261e72",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "performance across groups",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "RESULTS, first paragraph",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "REML pooled estimates suggested broadly comparable performance across groups",
+      "quote_offsets": [
+        872,
+        948
+      ],
+      "text": "Pooled pooled estimates suggested broadly comparable performance across groups."
+    },
+    {
+      "citation_token": "c5b66af8f2e20",
+      "facets": {
+        "direction": "increase",
+        "outcome": "global cognitive impairment",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "RESULTS, first paragraph",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "within‐study comparisons indicated more severe global cognitive impairment in PSP.",
+      "quote_offsets": [
+        958,
+        1040
+      ],
+      "text": "Within-study comparisons indicated more severe global cognitive impairment in PSP."
+    },
+    {
+      "citation_token": "cff0eba27c7e2",
+      "facets": {
+        "direction": "increase",
+        "outcome": "screening‐based cognitive or behavioral assessments",
+        "sample_size": "96 studies, 77.4%",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "RESULTS, paragraph 2",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "The majority of cross‐sectional studies used screening‐based cognitive or behavioral assessments (96 studies, 77.4%), whereas fewer implemented full cognitive assessments (28 studies, 22.6%).",
+      "quote_offsets": [
+        15387,
+        15578
+      ],
+      "text": "Screening-based cognitive or behavioral assessments predominated in cross-sectional studies."
+    },
+    {
+      "citation_token": "c88033409c0ec",
+      "facets": {
+        "direction": "increase",
+        "outcome": "symptom burden in the CBI",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results of meta-analysis, behavioral and neuropsychiatric scales paragraph",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "PSP showed higher symptom burden in the CBI than the CBS group.",
+      "quote_offsets": [
+        24094,
+        24157
+      ],
+      "text": "PSP showed higher symptom burden in the CBI than CBS."
+    },
+    {
+      "citation_token": "c195492c931ce",
+      "facets": {
+        "direction": "increase",
+        "outcome": "disease burden",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results of meta-analysis, clinical and motor severity paragraph",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "On clinical and motor severity scales, meta‐analytic estimates showed consistently greater disease burden in PSP.",
+      "quote_offsets": [
+        25549,
+        25662
+      ],
+      "text": "Clinical and motor severity scales showed greater disease burden in PSP."
+    },
+    {
+      "citation_token": "c14c3564391a9",
+      "facets": {
+        "direction": "decrease",
+        "outcome": "phonological verbal fluency",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Comparative meta-analyses, paragraph 2",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "phonological verbal fluency showed a significant between‐group difference, with poorer performance in CBS relative to PSP",
+      "quote_offsets": [
+        27442,
+        27563
+      ],
+      "text": "Phonological verbal fluency was poorer in CBS relative to PSP."
+    },
+    {
+      "citation_token": "c2dd7e994742b",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "semantic verbal fluency, FAB, CBI, PSPRS, CDR, or UPDRS",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "DISCUSSION, paragraph 3",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "No consistent between‐group differences were observed for semantic verbal fluency, FAB, CBI, PSPRS, CDR, or UPDRS.",
+      "quote_offsets": [
+        32806,
+        32920
+      ],
+      "text": "No consistent between-group differences were observed for several additional cognitive, behavioral, and clinical measures."
+    },
+    {
+      "citation_token": "caf9227622750",
+      "facets": {
+        "direction": "increase",
+        "outcome": "PSP–CBS differences in MMSE performance",
+        "sample_size": "k = 15",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Meta-regression analyses of between-study heterogeneity, paragraph 1",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "For global cognition, longer mean disease duration was associated with larger PSP–CBS differences in MMSE performance (β = 0.31, k = 15, p = 0.004), indicating that studies including samples with greater disease chronicity tended to report greater between‐group separation.",
+      "quote_offsets": [
+        27997,
+        28270
+      ],
+      "text": "Longer mean disease duration was associated with larger PSP–CBS MMSE differences."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "tencent/hy4-flash",
+    "prompt_version": "0b776ec87dee",
+    "run_id": "hy4a-pmc13774026"
+  },
+  "mentions": [],
+  "run_id": "hy4a-pmc13774026",
+  "session_id": "hy4a",
+  "topic_id": null,
+  "version": 1
+}
