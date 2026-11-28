@@ -510,6 +510,120 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
     return 1 if report.counts().get("error") else 0
 
 
+def _cmd_pool_init(args: argparse.Namespace) -> int:
+    """Create an empty pool catalogue."""
+    from lise.pool import init_pool
+
+    try:
+        init_pool(args.pool)
+    except (OSError, ValueError) as exc:
+        print(f"pool-init: {exc}", file=sys.stderr)
+        return 1
+    print(f"pool {args.pool}: schema ready")
+    return 0
+
+
+def _cmd_pool_build(args: argparse.Namespace) -> int:
+    """Fill the pool from a Scimago table, an OpenAlex JSONL and PMC inventory."""
+    from lise.pool import init_pool
+    from lise.pool_build import (
+        import_openalex,
+        import_pmc_inventory,
+        import_scimago,
+    )
+
+    if not (args.scimago or args.openalex or args.pmc_inventory):
+        print(
+            "pool-build: pass at least one of --scimago, --openalex, --pmc-inventory",
+            file=sys.stderr,
+        )
+        return 2
+    try:
+        init_pool(args.pool)
+        if args.scimago:
+            print(f"journals: {import_scimago(args.scimago, args.pool)}")
+        if args.openalex:
+            source = sys.stdin if str(args.openalex) == "-" else args.openalex
+            if source is sys.stdin:
+                import tempfile
+
+                with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False) as handle:
+                    handle.write(sys.stdin.read())
+                    path = Path(handle.name)
+                try:
+                    print(f"works: {import_openalex(path, args.pool, limit=args.limit)}")
+                finally:
+                    path.unlink(missing_ok=True)
+            else:
+                print(f"works: {import_openalex(args.openalex, args.pool, limit=args.limit)}")
+        if args.pmc_inventory:
+            print(f"fulltext: {import_pmc_inventory(args.pmc_inventory, args.pool)}")
+    except (OSError, ValueError) as exc:
+        print(f"pool-build: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _cmd_pool_query(args: argparse.Namespace) -> int:
+    """Query the catalogue by domain, field, topic, quartile and year."""
+    from lise.pool import Pool
+
+    try:
+        rows = Pool(args.pool).query(
+            domain=args.domain,
+            field=args.field,
+            topic=args.topic,
+            quartile=args.quartile,
+            year_from=args.year_from,
+            year_to=args.year_to,
+            has_full_text=args.has_full_text,
+            license_open=args.license_open,
+            limit=args.limit,
+            offset=args.offset,
+        )
+    except (OSError, ValueError) as exc:
+        print(f"pool-query: {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(rows, ensure_ascii=False, indent=2, sort_keys=True))
+    else:
+        for row in rows:
+            print(
+                f"{row.get('quartile') or '-':<3} {row['year']} "
+                f"{row['openalex_id']:<12} {row.get('doi') or '-'!s:<28} {row['title'][:70]}"
+            )
+    return 0
+
+
+def _cmd_pool_get(args: argparse.Namespace) -> int:
+    """Show one catalogue row by DOI, PMID, PMCID or OpenAlex id."""
+    from lise.pool import Pool
+
+    try:
+        row = Pool(args.pool).get(args.id)
+    except (OSError, ValueError) as exc:
+        print(f"pool-get: {exc}", file=sys.stderr)
+        return 1
+    if row is None:
+        print(f"pool-get: not found: {args.id}", file=sys.stderr)
+        return 1
+    print(json.dumps(row, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
+
+
+def _cmd_pool_stats(args: argparse.Namespace) -> int:
+    """Print catalogue counts."""
+    from lise.pool import Pool
+
+    try:
+        stats = Pool(args.pool).stats()
+    except (OSError, ValueError) as exc:
+        print(f"pool-stats: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(stats, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
+
+
 def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
     """Import PMC Open Access versions from the public S3 bucket."""
     from lise.ingest.license import LicensePolicy
@@ -828,6 +942,46 @@ def build_parser() -> argparse.ArgumentParser:
     ingest_pmc.add_argument("--mailto", default="")
     ingest_pmc.add_argument("--allow-non-commercial", action="store_true")
     ingest_pmc.add_argument("--json", action="store_true")
+
+    pool_init = commands.add_parser("pool-init", help="create an empty pool catalogue")
+    pool_init.add_argument("--pool", required=True, type=Path)
+    pool_init.set_defaults(handler=_cmd_pool_init)
+
+    pool_build = commands.add_parser("pool-build", help="fill the pool from snapshots")
+    pool_build.add_argument("--pool", required=True, type=Path)
+    pool_build.add_argument("--scimago", type=Path)
+    pool_build.add_argument("--openalex", type=Path)
+    pool_build.add_argument("--pmc-inventory", type=Path)
+    pool_build.add_argument("--limit", type=int)
+    pool_build.set_defaults(handler=_cmd_pool_build)
+
+    pool_query = commands.add_parser("pool-query", help="query the catalogue")
+    pool_query.add_argument("--pool", required=True, type=Path)
+    pool_query.add_argument("--domain")
+    pool_query.add_argument("--field")
+    pool_query.add_argument("--topic")
+    pool_query.add_argument("--quartile", action="append", choices=("Q1", "Q2", "Q3", "Q4"))
+    pool_query.add_argument("--year-from", type=int, dest="year_from")
+    pool_query.add_argument("--year-to", type=int, dest="year_to")
+    pool_query.add_argument(
+        "--has-full-text", action="store_const", const=True, default=None, dest="has_full_text"
+    )
+    pool_query.add_argument(
+        "--license-open", action="store_const", const=True, default=None, dest="license_open"
+    )
+    pool_query.add_argument("--limit", type=int, default=50)
+    pool_query.add_argument("--offset", type=int, default=0)
+    pool_query.add_argument("--json", action="store_true")
+    pool_query.set_defaults(handler=_cmd_pool_query)
+
+    pool_get = commands.add_parser("pool-get", help="show one catalogue row")
+    pool_get.add_argument("--pool", required=True, type=Path)
+    pool_get.add_argument("--id", required=True)
+    pool_get.set_defaults(handler=_cmd_pool_get)
+
+    pool_stats = commands.add_parser("pool-stats", help="print catalogue counts")
+    pool_stats.add_argument("--pool", required=True, type=Path)
+    pool_stats.set_defaults(handler=_cmd_pool_stats)
 
     refresh = add("refresh", _cmd_refresh)
     refresh.add_argument("--session", required=True)

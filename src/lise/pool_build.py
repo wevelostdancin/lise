@@ -8,15 +8,24 @@ writes in batches inside one transaction per batch.
 from __future__ import annotations
 
 import csv
+import json
 import sqlite3
 from collections import defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
 from lise.pool import normalise_issn, quartiles
 
-__all__ = ["import_fulltext", "import_scimago", "import_works"]
+__all__ = [
+    "import_fulltext",
+    "import_openalex",
+    "import_pmc_inventory",
+    "import_scimago",
+    "import_works",
+    "iter_openalex",
+    "openalex_row",
+]
 
 _WORK_COLUMNS = (
     "openalex_id",
@@ -183,3 +192,101 @@ def _write_fulltext(connection: sqlite3.Connection, rows: list[tuple[Any, ...]])
         "UPDATE works SET has_full_text = 1 WHERE pmcid = ?",
         [(row[0],) for row in rows],
     )
+
+
+def _name(value: Any) -> str | None:
+    if isinstance(value, Mapping):
+        name = value.get("display_name")
+        return name if isinstance(name, str) else None
+    return None
+
+
+def _ident(value: Any) -> str | None:
+    if not isinstance(value, str) or not value:
+        return None
+    return value.rstrip("/").rsplit("/", 1)[-1]
+
+
+def openalex_row(work: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Map one OpenAlex work to the flat shape the catalogue stores."""
+    openalex_id = _ident(work.get("id"))
+    title = work.get("title") or work.get("display_name")
+    year = work.get("publication_year")
+    if not openalex_id or not isinstance(title, str) or not title:
+        return None
+    if not isinstance(year, int) or year < 1500:
+        return None
+    raw_ids = work.get("ids")
+    ids: Mapping[str, Any] = raw_ids if isinstance(raw_ids, Mapping) else {}
+    topics = work.get("topics")
+    top = topics[0] if isinstance(topics, list) and topics else {}
+    primary = work.get("primary_location")
+    primary = primary if isinstance(primary, Mapping) else {}
+    source = primary.get("source")
+    source = source if isinstance(source, Mapping) else {}
+    best = work.get("best_oa_location")
+    best = best if isinstance(best, Mapping) else {}
+    open_access = work.get("open_access")
+    open_access = open_access if isinstance(open_access, Mapping) else {}
+    doi = work.get("doi")
+    return {
+        "openalex_id": openalex_id,
+        "doi": doi.removeprefix("https://doi.org/").lower() if isinstance(doi, str) else None,
+        "pmid": _ident(ids.get("pmid")),
+        "pmcid": _ident(ids.get("pmcid")),
+        "title": title,
+        "year": year,
+        "issn_l": source.get("issn_l"),
+        "journal": source.get("display_name"),
+        "work_type": work.get("type"),
+        "domain": _name(top.get("domain")),
+        "field": _name(top.get("field")),
+        "subfield": _name(top.get("subfield")),
+        "topic": top.get("display_name"),
+        "is_oa": bool(open_access.get("is_oa")),
+        "license": best.get("license") or primary.get("license") or None,
+        "is_retracted": bool(work.get("is_retracted")),
+        "cited_by_count": int(work.get("cited_by_count") or 0),
+        "updated_at": work.get("updated_date"),
+    }
+
+
+def iter_openalex(path: Path) -> Iterator[dict[str, Any]]:
+    """Project one OpenAlex JSONL snapshot line into a catalogue row."""
+    with path.open("r", encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                work = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(work, Mapping):
+                continue
+            row = openalex_row(work)
+            if row is not None:
+                yield row
+
+
+def import_openalex(path: Path, pool_path: Path, *, limit: int | None = None) -> int:
+    """Stream an OpenAlex JSONL snapshot into the catalogue."""
+
+    def bounded() -> Iterator[dict[str, Any]]:
+        for index, row in enumerate(iter_openalex(path)):
+            if limit is not None and index >= limit:
+                return
+            yield row
+
+    return import_works(pool_path, bounded())
+
+
+def import_pmc_inventory(path: Path, pool_path: Path) -> int:
+    """Mark every version listed by the PMC S3 inventory as having a body."""
+    from lise.ingest.pmc_s3 import read_inventory
+
+    def rows() -> Iterator[dict[str, Any]]:
+        for version in read_inventory(path):
+            yield {"pmcid": version.split(".")[0], "source": "pmc-oa"}
+
+    return import_fulltext(pool_path, rows())
