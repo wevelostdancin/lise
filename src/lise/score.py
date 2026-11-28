@@ -263,10 +263,22 @@ def score_report(
         precision = correct / precision_denominator if precision_denominator else 0.0
         recall = correct / recall_denominator if recall_denominator else 0.0
         f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+        # Silence and invention are different failures: a model that stays
+        # quiet is incomplete, a model that guesses is wrong. One blended F1
+        # would reward guessing, so the rates are reported apart.
+        answered = correct + wrong
+        answered_accuracy = correct / answered if answered else 0.0
+        silence_rate = missed / recall_denominator if recall_denominator else 0.0
+        hallucination_rate = (
+            (wrong + extra) / precision_denominator if precision_denominator else 0.0
+        )
         facets[key] = {
             **counts,
             "precision": round(precision, 4),
             "recall": round(recall, 4),
             "f1": round(f1, 4),
+            "answered_accuracy": round(answered_accuracy, 4),
+            "silence_rate": round(silence_rate, 4),
+            "hallucination_rate": round(hallucination_rate, 4),
         }
     return {"cases": reports, "totals": {"claims": claims, "facets": facets}}

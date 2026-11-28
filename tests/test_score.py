@@ -198,6 +198,9 @@ def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
         "precision": 1.0,
         "recall": 0.5,
         "f1": 0.6667,
+        "answered_accuracy": 1.0,
+        "silence_rate": 0.5,
+        "hallucination_rate": 0.0,
     }
     assert totals["direction"] == {
         "correct": 0,
@@ -207,6 +210,9 @@ def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
         "precision": 0.0,
         "recall": 0.0,
         "f1": 0.0,
+        "answered_accuracy": 0.0,
+        "silence_rate": 0.0,
+        "hallucination_rate": 1.0,
     }
     assert totals["study_type"] == {
         "correct": 0,
@@ -216,6 +222,9 @@ def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
         "precision": 0.0,
         "recall": 0.0,
         "f1": 0.0,
+        "answered_accuracy": 0.0,
+        "silence_rate": 0.0,
+        "hallucination_rate": 1.0,
     }
     assert totals["outcome"] == {
         "correct": 1,
@@ -225,6 +234,9 @@ def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
         "precision": 1.0,
         "recall": 1.0,
         "f1": 1.0,
+        "answered_accuracy": 1.0,
+        "silence_rate": 0.0,
+        "hallucination_rate": 0.0,
     }
     assert totals["sample_size"] == {
         "correct": 0,
@@ -234,6 +246,9 @@ def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
         "precision": 0.0,
         "recall": 0.0,
         "f1": 0.0,
+        "answered_accuracy": 0.0,
+        "silence_rate": 0.0,
+        "hallucination_rate": 1.0,
     }
     assert totals["intervention"] == {
         "correct": 0,
@@ -243,7 +258,35 @@ def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
         "precision": 0.0,
         "recall": 0.0,
         "f1": 0.0,
+        "answered_accuracy": 0.0,
+        "silence_rate": 0.0,
+        "hallucination_rate": 0.0,
     }
+
+
+def test_silence_and_hallucination_are_reported_apart() -> None:
+    case = _case(
+        claims=(
+            _claim(_QUOTE_A, {"system": "gut", "direction": "increase"}),
+            _claim(_QUOTE_B, {"outcome": "A"}),
+        )
+    )
+    produced = [
+        _produced(_QUOTE_A, {"system": "gut"}),
+        _produced(_QUOTE_B, {"outcome": "B"}),
+    ]
+
+    report = score_report([case], {"c1": produced})
+    facets = report["totals"]["facets"]
+
+    # A silent facet is incomplete, not wrong: it has no precision penalty.
+    assert facets["direction"]["silence_rate"] == 1.0
+    assert facets["direction"]["hallucination_rate"] == 0.0
+    # A guessed facet is wrong, not silent: it has no recall credit.
+    assert facets["outcome"]["silence_rate"] == 0.0
+    assert facets["outcome"]["hallucination_rate"] == 1.0
+    assert facets["outcome"]["answered_accuracy"] == 0.0
+    assert facets["system"]["answered_accuracy"] == 1.0
 
 
 def test_score_report_zero_counters_give_zero_rates() -> None:
@@ -261,6 +304,9 @@ def test_score_report_zero_counters_give_zero_rates() -> None:
             "precision": 0.0,
             "recall": 0.0,
             "f1": 0.0,
+            "answered_accuracy": 0.0,
+            "silence_rate": 0.0,
+            "hallucination_rate": 0.0,
         }
 
 

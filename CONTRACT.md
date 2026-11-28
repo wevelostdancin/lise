@@ -1126,6 +1126,12 @@ claim попадает в `claims.missed` и не меняет счётчики 
 `precision = correct / (correct + wrong + extra)`,
 `recall = correct / (correct + wrong + missed)`,
 `f1 = 2 * precision * recall / (precision + recall)`.
+Молчание и выдумка — разные отказы, поэтому рядом лежат ещё три метрики:
+`answered_accuracy = correct / (correct + wrong)` (точность среди тех фасетов,
+на которые модель ответила), `silence_rate = missed / (correct + wrong + missed)`
+и `hallucination_rate = (wrong + extra) / (correct + wrong + extra)`. Смешанный
+F1 вознаграждал бы угадывание; раздельные метрики делают видимым, чего у прогона
+больше — пробелов или выдумки.
 Если знаменатель нулевой, соответствующая метрика — `0.0`, а не ошибка; значения
 округляются до четырёх знаков. Один и тот же вход даёт равный отчёт: порядок
 ключей в `facets` отсортирован, порядок кейсов — как в файле.
