@@ -18,3 +18,7 @@ ruff + format + mypy + pytest + `verify.py` (для B).
 
 Правила провенанса не ослабляются: отказ, а не предупреждение. Каждое правило —
 тест. CONTRACT.md обновляется тем же коммитом, что и поведение.
+
+**Статус 28.11.2026:** все шесть пунктов внедрены в `main` (1021 тест,
+`verify.py` 35/35, повторный `ingest-pmc` — 0 запросов). Отчёт:
+[docs/reports/2026-11-28-lise-ws1-implementation.md](../reports/2026-11-28-lise-ws1-implementation.md).
