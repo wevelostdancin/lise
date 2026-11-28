@@ -319,11 +319,6 @@ def _suffix(name: str) -> str:
     return suffix or f".{cleaned}"
 
 
-def allowed_use_of(license_text: str) -> str:
-    """The allowed use a licence statement grants, as the corpus records it."""
-    return classify_license(license_text)
-
-
 def supplement_entries(media_urls: Sequence[Any], *, license: str) -> list[dict[str, Any]]:
     """Describe the supplements named by a metadata object, without fetching them."""
     entries: list[dict[str, Any]] = []

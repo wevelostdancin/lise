@@ -419,8 +419,6 @@ class LiseStore(Protocol):
 
     def set_fact(self, session_id: str, kind: str, payload: Mapping[str, Any]) -> None: ...
 
-    def get_fact(self, session_id: str, kind: str) -> dict[str, Any] | None: ...
-
     def corpus(self) -> CorpusStore: ...
 
     def put_artifact(self, sha256: str, *, uri: str, chars: int, size: int) -> None: ...
@@ -440,8 +438,6 @@ class LiseStore(Protocol):
     ) -> None: ...
 
     def get_run(self, run_id: str) -> dict[str, Any] | None: ...
-
-    def record_run_spend(self, run_id: str, delta_usd: float) -> float: ...
 
 
 class SqliteKernel:
@@ -613,19 +609,6 @@ class SqliteKernel:
                 (session_id, kind, session_id, kind, text, _now()),
             )
 
-    def get_fact(self, session_id: str, kind: str) -> dict[str, Any] | None:
-        """Return the latest revision of one fact, or None when never written."""
-        with self.locked() as conn:
-            row = conn.execute(
-                "SELECT payload FROM session_facts WHERE session_id = ? AND kind = ?"
-                " ORDER BY revision DESC LIMIT 1",
-                (session_id, kind),
-            ).fetchone()
-        payload: dict[str, Any] | None = None
-        if row is not None:
-            payload = json.loads(row["payload"])
-        return payload
-
     def put_artifact(self, sha256: str, *, uri: str, chars: int, size: int) -> None:
         """Record one content-addressed artifact; the first registration wins.
 
@@ -709,21 +692,6 @@ class SqliteKernel:
             "spend_usd": float(row["spend_usd"]),
             "payload": json.loads(row["payload"]),
         }
-
-    def record_run_spend(self, run_id: str, delta_usd: float) -> float:
-        """Add to a run's spend and return the new total.
-
-        The manifest stays immutable except for money: a run cannot know its
-        cost in advance, but it must not be able to rewrite its own provenance.
-        """
-        with self.write_transaction() as conn:
-            row = conn.execute(
-                "UPDATE corpus_runs SET spend_usd = spend_usd + ? WHERE id = ? RETURNING spend_usd",
-                (_amount(delta_usd), run_id),
-            ).fetchone()
-        if row is None:
-            raise KeyError(f"unknown run {run_id!r}")
-        return float(row["spend_usd"])
 
     def close(self) -> None:
         """Close the shared connection."""
