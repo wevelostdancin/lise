@@ -446,7 +446,12 @@ def scenario_core_writes(tmp: Path, quick: bool) -> list[Result]:
             hypothesis = create_hypothesis(store, f"Hypothesis {index}", session_id="bench")
             for _ in range(evidence_per_hypothesis):
                 add_evidence(
-                    store, hypothesis, claims[cursor], relation="supports", session_id="bench"
+                    store,
+                    hypothesis,
+                    claims[cursor],
+                    relation="supports",
+                    justification="benchmark fixture",
+                    session_id="bench",
                 )
                 cursor += 1
             update_hypothesis(store, hypothesis, status="supported", session_id="bench")
@@ -498,7 +503,14 @@ def scenario_read_paths(tmp: Path, quick: bool) -> list[Result]:
             for index in range(50)
         ]
         for claim in claims:
-            add_evidence(store, hypothesis, claim, relation="supports", session_id="bench")
+            add_evidence(
+                store,
+                hypothesis,
+                claim,
+                relation="supports",
+                justification="benchmark fixture",
+                session_id="bench",
+            )
 
         results.append(
             measure("read", "page(50, offset 0)", lambda: corpus.page(limit=50, offset=0))
@@ -1474,7 +1486,14 @@ def scenario_prototypes(tmp: Path, quick: bool) -> list[Result]:
             )
         hypothesis = create_hypothesis(store, "Citecheck prototype", session_id="bench")
         for claim_id in claim_ids:
-            add_evidence(store, hypothesis, claim_id, relation="supports", session_id="bench")
+            add_evidence(
+                store,
+                hypothesis,
+                claim_id,
+                relation="supports",
+                justification="benchmark fixture",
+                session_id="bench",
+            )
 
         results.append(
             measure(
