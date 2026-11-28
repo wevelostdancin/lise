@@ -13,6 +13,7 @@ from lise.ingest.errors import TransportError
 from lise.ingest.http import HostPolicy, HttpClient, RawResponse
 from lise.ingest.license import LicensePolicy
 from lise.ingest.supplements import (
+    SKIPPED_KIND,
     SupplementFetcher,
     filename_of,
     media_type_of,
@@ -205,7 +206,7 @@ def test_fetcher_admits_non_commercial_with_opt_in(kernel: SqliteKernel, tmp_pat
         FileArtifactStore(tmp_path / "a"),
         client,
         policy=LicensePolicy(allow_non_commercial=True),
-    ).fetch(kernel.corpus().pending_supplements(), run_id="r1")
+    ).fetch(kernel.corpus().pending_supplements(), run_id="r1", include_figures=True)
 
     assert report.counts() == {"requested": 1, "fetched": 1}
     assert supplements_of(kernel, paper_id)[0]["status"] == "fetched"
@@ -293,7 +294,7 @@ def test_fetcher_refuses_an_oversized_supplement(kernel: SqliteKernel, tmp_path:
 
     report = SupplementFetcher(
         kernel, FileArtifactStore(tmp_path / "a"), client, max_bytes=10
-    ).fetch(kernel.corpus().pending_supplements(), run_id="r1")
+    ).fetch(kernel.corpus().pending_supplements(), run_id="r1", include_figures=True)
 
     assert report.counts() == {"requested": 1, "error": 1}
     assert "over the 10 limit" in report.items[0].problem
@@ -370,6 +371,100 @@ def test_fetcher_filters_by_kind(kernel: SqliteKernel, tmp_path: Path) -> None:
     assert report.counts() == {"requested": 1, "fetched": 1}
     assert len(calls) == 1
     assert calls[0].endswith("b.xlsx")
+
+
+def test_default_fetch_skips_figures_and_takes_tables(kernel: SqliteKernel, tmp_path: Path) -> None:
+    """Only the table is requested; the figure is reported and left pending."""
+    paper_id = _paper(kernel)
+    discover_supplements(
+        kernel,
+        paper_id,
+        [
+            {
+                "filename": "fig1.jpg",
+                "source_url": "s3://pmc-oa-opendata/PMC1.1/fig1.jpg",
+                "license": "CC BY",
+                "allowed_use": "open",
+            },
+            {
+                "filename": "data.zip",
+                "source_url": "s3://pmc-oa-opendata/PMC1.1/data.zip",
+                "license": "CC BY",
+                "allowed_use": "open",
+            },
+        ],
+        session_id="s1",
+    )
+    client, calls = _client(b"zip-bytes")
+
+    report = SupplementFetcher(kernel, FileArtifactStore(tmp_path / "a"), client).fetch(
+        kernel.corpus().pending_supplements(), run_id="r1"
+    )
+
+    assert report.counts() == {"requested": 2, SKIPPED_KIND: 1, "fetched": 1}
+    items = {item.filename: item for item in report.items}
+    assert items["fig1.jpg"].status == SKIPPED_KIND
+    assert "jpg" in items["fig1.jpg"].problem
+    assert items["data.zip"].status == "fetched"
+    assert calls == ["https://pmc-oa-opendata.s3.amazonaws.com/PMC1.1/data.zip"]
+    # skipped_kind is only a report status; the promise stays discovered so an
+    # opt-in can fetch the figure later (the schema cannot store that status).
+    rows = {row["filename"]: row for row in supplements_of(kernel, paper_id)}
+    assert rows["fig1.jpg"]["status"] == "discovered"
+    assert rows["data.zip"]["status"] == "fetched"
+
+
+def test_include_figures_fetches_a_jpeg(kernel: SqliteKernel, tmp_path: Path) -> None:
+    """An explicit opt-in downloads a figure the default rule left alone."""
+    paper_id = _paper(kernel)
+    discover_supplements(
+        kernel,
+        paper_id,
+        [
+            {
+                "filename": "fig1.jpg",
+                "source_url": "s3://pmc-oa-opendata/PMC1.1/fig1.jpg",
+                "license": "CC BY",
+                "allowed_use": "open",
+            }
+        ],
+        session_id="s1",
+    )
+    client, calls = _client(b"jpeg-bytes")
+
+    report = SupplementFetcher(kernel, FileArtifactStore(tmp_path / "a"), client).fetch(
+        kernel.corpus().pending_supplements(), run_id="r1", include_figures=True
+    )
+
+    assert report.counts() == {"requested": 1, "fetched": 1}
+    assert calls == ["https://pmc-oa-opendata.s3.amazonaws.com/PMC1.1/fig1.jpg"]
+    assert supplements_of(kernel, paper_id)[0]["status"] == "fetched"
+
+
+def test_explicit_kind_filter_wins_over_the_default(kernel: SqliteKernel, tmp_path: Path) -> None:
+    """Naming .jpg is a decision, not a default, so it is still fetched."""
+    paper_id = _paper(kernel)
+    discover_supplements(
+        kernel,
+        paper_id,
+        [
+            {
+                "filename": "fig1.jpg",
+                "source_url": "s3://pmc-oa-opendata/PMC1.1/fig1.jpg",
+                "license": "CC BY",
+                "allowed_use": "open",
+            }
+        ],
+        session_id="s1",
+    )
+    client, calls = _client(b"jpeg-bytes")
+
+    report = SupplementFetcher(kernel, FileArtifactStore(tmp_path / "a"), client).fetch(
+        kernel.corpus().pending_supplements(), run_id="r1", kinds=[".jpg"]
+    )
+
+    assert report.counts() == {"requested": 1, "fetched": 1}
+    assert calls == ["https://pmc-oa-opendata.s3.amazonaws.com/PMC1.1/fig1.jpg"]
 
 
 def test_parallel_fetch_gives_the_same_report(kernel: SqliteKernel, tmp_path: Path) -> None:

@@ -970,7 +970,13 @@ def _cmd_fetch_supplements(args: argparse.Namespace) -> int:
                 max_bytes=max_bytes,
             )
             run_id = f"supp-{datetime.now(UTC).strftime('%Y%m%dT%H%M%S')}"
-            report = fetcher.fetch(rows, run_id=run_id, kinds=args.kind, workers=max(1, workers))
+            report = fetcher.fetch(
+                rows,
+                run_id=run_id,
+                kinds=args.kind,
+                include_figures=args.include_figures,
+                workers=max(1, workers),
+            )
     except (OSError, ValueError, IngestError, sqlite3.Error) as exc:
         print(f"fetch-supplements: {exc}", file=sys.stderr)
         return 1
@@ -1566,6 +1572,12 @@ def build_parser() -> argparse.ArgumentParser:
     fetch_supplements.add_argument("--profile", choices=PROFILE_NAMES, help="machine budget")
     fetch_supplements.add_argument(
         "--kind", action="append", help="only these extensions, e.g. --kind xlsx"
+    )
+    fetch_supplements.add_argument(
+        "--include-figures",
+        action="store_true",
+        dest="include_figures",
+        help="also fetch figures and video",
     )
     fetch_supplements.add_argument("--cache", type=Path)
     fetch_supplements.add_argument("--artifacts", type=Path)
