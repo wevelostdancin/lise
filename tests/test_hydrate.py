@@ -861,6 +861,41 @@ def test_sidecar_keeps_the_version_a_run_was_planned_with(tmp_path: Path) -> Non
         sidecar.close()
 
 
+def test_a_recorded_run_keeps_the_identifiers_it_was_planned_with(tmp_path: Path) -> None:
+    """The sidecar stores every identifier; the report must not drop them."""
+    from lise.ingest.hydration_queue import HydrationQueue
+
+    planned = (
+        HydrationCandidate(
+            "W1",
+            "A",
+            2024,
+            doi="10.1/x",
+            pmid="9",
+            pmcid="PMC1",
+            identifier="pmcid:PMC1",
+            identifiers={"doi": "10.1/x", "pmid": "9", "pmcid": "PMC1"},
+        ),
+    )
+    sidecar = HydrationQueue(tmp_path / "run.db")
+    try:
+        fake = _FakeIngestor(
+            (IngestItem(source="europepmc", key="pmcid:PMC1", status="attached", paper_id="p-1"),)
+        )
+        report = hydrate(
+            planned,
+            ingestor=fake,  # type: ignore[arg-type]
+            session_id="s1",
+            queue=sidecar,
+            run_id="r1",
+        )
+
+        candidate = report.candidates[0]
+        assert (candidate.doi, candidate.pmid, candidate.pmcid) == ("10.1/x", "9", "PMC1")
+    finally:
+        sidecar.close()
+
+
 def test_hydrate_sends_one_request_per_identifier(tmp_path: Path) -> None:
     """Two rows sharing a DOI ask the source once, even through a sidecar."""
     from lise.ingest.hydration_queue import HydrationQueue

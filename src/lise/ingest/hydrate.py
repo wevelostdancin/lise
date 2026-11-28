@@ -482,16 +482,20 @@ def hydrate(
 
 def candidate_of(item: QueuedItem) -> HydrationCandidate:
     """A recorded row as a report candidate."""
+    identifiers = dict(item.identifiers)
     return HydrationCandidate(
         openalex_id=item.openalex_id,
         title=item.title,
         year=item.year,
+        doi=identifiers.get("doi"),
+        pmid=identifiers.get("pmid"),
+        pmcid=identifiers.get("pmcid"),
         quartile=item.quartile,
         pmc_version=item.pmc_version,
         status=item.status,
         identifier=item.identifier,
         paper_id=item.paper_id,
-        identifiers=dict(item.identifiers),
+        identifiers=identifiers,
     )
 
 
