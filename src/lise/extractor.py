@@ -14,7 +14,8 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from lise.artifacts import ArtifactStore
-from lise.extract import ExtractBatch
+from lise.extract import ExtractBatch, RejectedClaim
+from lise.ingest.offsets import Block, OffsetMap
 from lise.kernel import LiseStore
 from lise.models import (
     EFFECT_DIRECTIONS,
@@ -115,6 +116,21 @@ class ExtractionPrompt:
     messages: tuple[Mapping[str, str], ...]
     response_format: Mapping[str, Any]
     truncated: bool = False
+    #: Where each excerpt slice came from in the artifact: (excerpt_start,
+    #: source_start, length). Empty means the excerpt is a verbatim prefix.
+    segments: tuple[tuple[int, int, int], ...] = ()
+    #: Locators of blocks the budget left out, so a loss is never silent.
+    omitted: tuple[str, ...] = ()
+
+    def source_offsets(self, start: int, end: int) -> tuple[int, int]:
+        """Translate excerpt offsets to artifact offsets, refusing a gap."""
+        if not self.segments:
+            return start, end
+        for excerpt_start, source_start, length in self.segments:
+            if excerpt_start <= start and end <= excerpt_start + length:
+                delta = source_start - excerpt_start
+                return start + delta, end + delta
+        raise ValidationError("quote crosses a gap in the excerpt")
 
 
 @dataclass(frozen=True)
@@ -166,11 +182,18 @@ def build_extraction_prompt(
     sha = str(paper.payload["artifact_sha256"])
 
     truncated = len(text) > max_chars
-    excerpt = text[:max_chars]
+    segments: tuple[tuple[int, int, int], ...] = ()
+    omitted: tuple[str, ...] = ()
+    excerpt = text
     if truncated:
-        boundary = excerpt.rfind("\n")
-        if boundary >= int(max_chars * 0.8):
-            excerpt = excerpt[:boundary]
+        selected = _select_excerpt(paper, text, artifact_store, max_chars)
+        if selected is None:
+            excerpt = text[:max_chars]
+            boundary = excerpt.rfind("\n")
+            if boundary >= int(max_chars * 0.8):
+                excerpt = excerpt[:boundary]
+        else:
+            excerpt, segments, omitted = selected
 
     title = str(paper.payload.get("title") or "")
     year = str(paper.payload.get("year") or "")
@@ -190,7 +213,82 @@ def build_extraction_prompt(
         ),
         response_format=dict(RESPONSE_FORMAT),
         truncated=truncated,
+        segments=segments,
+        omitted=omitted,
     )
+
+
+#: Sections whose loss damages the answer most: a paper without its results
+#: is not a partial reading, it is a wrong one.
+_RESULT_SLUGS = frozenset(
+    {"results", "result", "discussion", "conclusion", "conclusions", "findings"}
+)
+_PRIORITY_KINDS = frozenset({"title", "abstract", "table-row", "table-caption", "fig-caption"})
+
+
+def _block_rank(block: Block) -> int:
+    """Order blocks by how much their loss would damage the answer."""
+    if block.kind in ("title", "abstract"):
+        return 0
+    for part in block.locator.split("/"):
+        if part.startswith("sec:") and part[4:].split("-")[0] in _RESULT_SLUGS:
+            return 1
+    if block.kind in _PRIORITY_KINDS:
+        return 1
+    return 2
+
+
+def _select_excerpt(
+    paper: Any,
+    text: str,
+    artifact_store: ArtifactStore | None,
+    max_chars: int,
+) -> tuple[str, tuple[tuple[int, int, int], ...], tuple[str, ...]] | None:
+    """Choose whole blocks that fit the budget, keeping offsets translatable.
+
+    A prefix cut loses whatever sits after it; this keeps the title, abstract,
+    results and discussion, and records every dropped locator so the loss is
+    reported instead of guessed. Returns None when no map is available, and the
+    caller falls back to the historical prefix cut.
+    """
+    map_sha = paper.payload.get("artifact_map_sha256")
+    if not map_sha or artifact_store is None:
+        return None
+    try:
+        offset_map = OffsetMap.from_json(artifact_store.get(str(map_sha)))
+    except (LookupError, ValueError):
+        return None
+    blocks = [
+        block
+        for block in offset_map.blocks
+        if block.end > block.start and text[block.start : block.end].strip()
+    ]
+    if not blocks:
+        return None
+
+    chosen: list[Block] = []
+    used = 0
+    for block in sorted(blocks, key=lambda item: (_block_rank(item), item.start)):
+        cost = block.end - block.start + 1
+        if used + cost > max_chars:
+            continue
+        chosen.append(block)
+        used += cost
+    if not chosen:
+        return None
+
+    chosen.sort(key=lambda item: item.start)
+    parts: list[str] = []
+    segments: list[tuple[int, int, int]] = []
+    cursor = 0
+    for block in chosen:
+        piece = text[block.start : block.end]
+        segments.append((cursor, block.start, len(piece)))
+        parts.append(piece)
+        cursor += len(piece) + 1
+    kept = {id(block) for block in chosen}
+    omitted = tuple(block.locator for block in blocks if id(block) not in kept)
+    return "\n".join(parts), tuple(segments), omitted
 
 
 def resolve_quote_offsets(text: str, quote: str) -> tuple[int, int]:
@@ -226,6 +324,7 @@ def _compile_claim(item: object, prompt: ExtractionPrompt) -> dict[str, Any]:
     raw_quote = _required(item.get("quote"), "quote")
     locator = _required(item.get("locator"), "locator")
     start, end = resolve_quote_offsets(prompt.text, raw_quote)
+    start, end = prompt.source_offsets(start, end)
     quote = raw_quote.strip()
     body = {
         "text": text,
@@ -246,11 +345,14 @@ def compile_extract_batch(
     topic_id: str | None = None,
     run_id: str | None = None,
     lineage: Lineage | None = None,
+    salvage: bool = False,
 ) -> ExtractBatch:
-    """Turn one model response into a validated batch, or refuse it wholesale.
+    """Turn one model response into a validated batch.
 
-    Offsets are computed here, never trusted from the model. Every refusal
-    names the claim index so a bad response can be repaired or audited.
+    Offsets are computed here, never trusted from the model. By default a bad
+    claim refuses the whole batch; with `salvage=True` the valid claims are
+    kept and every refusal is recorded in `ExtractBatch.rejected` with its
+    original index, so one bad quote cannot erase a paper's verified claims.
     """
     try:
         data = json.loads(raw.raw_json)
@@ -266,11 +368,14 @@ def compile_extract_batch(
     if not isinstance(raw_claims, (list, tuple)):
         raise ValidationError("claims must be a list")
     claims: list[dict[str, Any]] = []
+    rejected: list[RejectedClaim] = []
     for index, item in enumerate(raw_claims):
         try:
             claims.append(_compile_claim(item, prompt))
         except ValidationError as exc:
-            raise ValidationError(f"claim[{index}]: {exc}") from exc
+            if not salvage:
+                raise ValidationError(f"claim[{index}]: {exc}") from exc
+            rejected.append(RejectedClaim(index=index, reason=str(exc)))
 
     return ExtractBatch(
         session_id=session_id,
@@ -280,4 +385,5 @@ def compile_extract_batch(
         topic_id=topic_id,
         run_id=run_id,
         lineage=lineage,
+        rejected=tuple(rejected),
     )

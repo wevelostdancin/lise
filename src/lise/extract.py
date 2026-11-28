@@ -43,6 +43,7 @@ __all__ = [
     "MentionReport",
     "MentionRequest",
     "MentionScope",
+    "RejectedClaim",
     "apply_extract_batch",
     "extract_mentions",
     "load_extract_batch",
@@ -336,6 +337,14 @@ class MentionRequest:
 
 
 @dataclass(frozen=True)
+class RejectedClaim:
+    """One claim a salvage run refused, with the reason and its original index."""
+
+    index: int
+    reason: str
+
+
+@dataclass(frozen=True)
 class ExtractBatch:
     """A validated claims + entities + mentions package."""
 
@@ -346,6 +355,9 @@ class ExtractBatch:
     topic_id: str | None = None
     run_id: str | None = None
     lineage: Lineage | None = None
+    #: Only a salvage run fills this; a strict run either keeps every claim or
+    #: raises, so an empty tuple is the honest default.
+    rejected: tuple[RejectedClaim, ...] = ()
 
     def as_dict(self) -> dict[str, Any]:
         """The version-1 wire shape, accepted unchanged by parse_extract_batch."""

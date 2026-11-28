@@ -20,6 +20,7 @@ from lise.extractor import (
     compile_extract_batch,
     resolve_quote_offsets,
 )
+from lise.ingest.offsets import NORMALIZER, SCHEMA, Block, OffsetMap
 from lise.kernel import SqliteKernel
 from lise.models import (
     EFFECT_DIRECTIONS,
@@ -405,3 +406,187 @@ def test_compile_is_deterministic(kernel: SqliteKernel, artifacts: InMemoryArtif
     second = compile_extract_batch(prompt, raw, session_id="s1")
     assert first == second
     assert first.claims[0]["quote_offsets"] == second.claims[0]["quote_offsets"]
+
+
+def _attach_with_map(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore, text: str, blocks: tuple[Block, ...]
+) -> str:
+    normalized = normalize_text(text)
+    offset_map = OffsetMap(
+        schema=SCHEMA,
+        normalizer=NORMALIZER,
+        unicode_version="15.0.0",
+        raw_sha256=sha256_of(normalized),
+        text_sha256=sha256_of(normalized),
+        chars=len(normalized),
+        runs=(),
+        blocks=blocks,
+    )
+    return attach_paper(
+        kernel,
+        _paper(),
+        session_id="s1",
+        artifact_store=artifacts,
+        artifact_text=normalized,
+        artifact_map=json.loads(offset_map.to_json()),
+    )
+
+
+def test_prompt_keeps_results_and_reports_the_dropped_section(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    title = "ROCK and phagocytosis\n"
+    abstract = "We studied ROCK in RPE cells.\n"
+    intro = "Introduction paragraph that is long enough to be dropped. " * 8
+    results = "ROCK inhibition raised phagocytosis in RPE cells.\n"
+    discussion = "Discussion: the effect was dose dependent.\n"
+    text = title + abstract + intro + results + discussion
+
+    def span(prefix: str, piece: str) -> tuple[int, int]:
+        start = len(prefix)
+        return start, start + len(piece)
+
+    i_start, i_end = span(title + abstract, intro)
+    r_start, r_end = span(title + abstract + intro, results)
+    d_start, d_end = span(title + abstract + intro + results, discussion)
+    blocks = (
+        Block("title", "title", 0, len(title), 0, len(title)),
+        Block("abstract", "abstract", len(title), len(title) + len(abstract), 0, 1),
+        Block("sec:intro/p:1", "p", i_start, i_end, 0, 1),
+        Block("sec:results/p:1", "p", r_start, r_end, 0, 1),
+        Block("sec:discussion/p:1", "p", d_start, d_end, 0, 1),
+    )
+    paper_id = _attach_with_map(kernel, artifacts, text, blocks)
+
+    prompt = build_extraction_prompt(
+        kernel,
+        paper_id,
+        artifact_store=artifacts,
+        max_chars=len(title) + len(abstract) + len(results) + len(discussion) + 4,
+    )
+
+    assert prompt.truncated is True
+    assert "ROCK inhibition raised phagocytosis" in prompt.text
+    assert "Introduction paragraph" not in prompt.text
+    assert prompt.omitted == ("sec:intro/p:1",)
+
+    raw = _raw([{"text": "ROCK raises phagocytosis", "quote": QUOTE, "locator": "sec:results/p:1"}])
+    batch = compile_extract_batch(prompt, raw, session_id="s1")
+    start, end = batch.claims[0]["quote_offsets"]
+    assert (start, end) == (r_start, r_start + len(QUOTE))
+    assert check_quote(text, (start, end), QUOTE) is None
+
+
+def test_prompt_refuses_a_quote_that_crosses_a_gap_between_blocks(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    title = "Title.\n"
+    intro = "Intro text that is long enough to be dropped here. " * 4
+    results = "ROCK inhibition raised phagocytosis in RPE cells.\n"
+    discussion = "Discussion follows.\n"
+    text = title + intro + results + discussion
+    r_start = len(title + intro)
+    r_end = r_start + len(results)
+    d_start = r_end
+    d_end = d_start + len(discussion)
+    blocks = (
+        Block("title", "title", 0, len(title), 0, len(title)),
+        Block("sec:intro/p:1", "p", len(title), len(title) + len(intro), 0, 1),
+        Block("sec:results/p:1", "p", r_start, r_end, 0, 1),
+        Block("sec:discussion/p:1", "p", d_start, d_end, 0, 1),
+    )
+    paper_id = _attach_with_map(kernel, artifacts, text, blocks)
+    prompt = build_extraction_prompt(kernel, paper_id, artifact_store=artifacts, max_chars=80)
+
+    crossing = results.rstrip("\n") + "\n\n" + "Discussion"
+    raw = _raw([{"text": "crossing", "quote": crossing, "locator": "p:1"}])
+
+    with pytest.raises(ValidationError, match="crosses a gap"):
+        compile_extract_batch(prompt, raw, session_id="s1")
+
+
+def test_salvage_keeps_valid_claims_and_reports_the_bad_index(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    prompt = _prompt(kernel, artifacts)
+    raw = _raw(
+        [
+            {"text": CLAIM_TEXT, "quote": QUOTE, "locator": "p.1", "facets": FACETS},
+            {"text": "invented", "quote": "NOT IN THE TEXT", "locator": "p.2"},
+            {"text": "no toxicity", "quote": QUOTE_TWO, "locator": "p.3"},
+        ]
+    )
+
+    batch = compile_extract_batch(prompt, raw, session_id="s1", salvage=True)
+
+    assert len(batch.claims) == 2
+    assert [item.index for item in batch.rejected] == [1]
+    assert "not found" in batch.rejected[0].reason
+    assert batch.claims[0]["quote_offsets"] != batch.claims[1]["quote_offsets"]
+
+
+def test_salvage_rejects_a_bad_facet_without_losing_the_other_claims(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    prompt = _prompt(kernel, artifacts)
+    raw = _raw(
+        [
+            {"text": CLAIM_TEXT, "quote": QUOTE, "locator": "p.1", "facets": FACETS},
+            {
+                "text": "bad facet",
+                "quote": QUOTE_TWO,
+                "locator": "p.2",
+                "facets": {"sample_size": 12},
+            },
+        ]
+    )
+
+    batch = compile_extract_batch(prompt, raw, session_id="s1", salvage=True)
+
+    assert len(batch.claims) == 1
+    assert [item.index for item in batch.rejected] == [1]
+    assert "facet" in batch.rejected[0].reason
+
+
+def test_salvage_that_rejects_every_claim_is_an_empty_batch(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    prompt = _prompt(kernel, artifacts)
+    raw = _raw([{"text": "t", "quote": "ABSENT FROM THE PAPER", "locator": "p.1"}])
+
+    batch = compile_extract_batch(prompt, raw, session_id="s1", salvage=True)
+
+    assert batch.claims == ()
+    assert [item.index for item in batch.rejected] == [0]
+
+
+def test_strict_compile_still_refuses_the_whole_batch_by_default(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    prompt = _prompt(kernel, artifacts)
+    raw = _raw(
+        [
+            {"text": CLAIM_TEXT, "quote": QUOTE, "locator": "p.1"},
+            {"text": "invented", "quote": "NOT IN THE TEXT", "locator": "p.2"},
+        ]
+    )
+
+    with pytest.raises(ValidationError, match=r"claim\[1\]"):
+        compile_extract_batch(prompt, raw, session_id="s1")
+
+
+def test_salvaged_batch_is_applied_and_writes_only_valid_claims(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    prompt = _prompt(kernel, artifacts)
+    raw = _raw(
+        [
+            {"text": CLAIM_TEXT, "quote": QUOTE, "locator": "p.1", "facets": FACETS},
+            {"text": "invented", "quote": "NOT IN THE TEXT", "locator": "p.2"},
+        ]
+    )
+
+    batch = compile_extract_batch(prompt, raw, session_id="s1", salvage=True)
+    report = apply_extract_batch(kernel, batch, artifact_store=artifacts)
+
+    assert len(report.claims) == 1

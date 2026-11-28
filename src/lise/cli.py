@@ -337,6 +337,7 @@ def _cmd_extract_claims(args: argparse.Namespace) -> int:
                 topic_id=args.topic,
                 run_id=run_id,
                 lineage=Lineage(model=model, prompt_version=prompt.prompt_version, run_id=run_id),
+                salvage=args.salvage,
             )
             kernel.add_run(
                 run_id,
@@ -373,6 +374,7 @@ def _cmd_extract_claims(args: argparse.Namespace) -> int:
         "claims": list(report.claims),
         "mentions_written": report.mentions_written,
         "mentions_existing": report.mentions_existing,
+        "rejected": [{"index": item.index, "reason": item.reason} for item in batch.rejected],
     }
     print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
     return 0
@@ -723,6 +725,11 @@ def build_parser() -> argparse.ArgumentParser:
     extract_claims.add_argument("--run-id")
     extract_claims.add_argument("--artifacts", type=Path)
     extract_claims.add_argument("--out", type=Path)
+    extract_claims.add_argument(
+        "--salvage",
+        action="store_true",
+        help="keep the claims that validate and report the rejected ones by index",
+    )
     extract_claims.add_argument("--cache", type=Path)
     extract_claims.add_argument("--model")
     extract_claims.add_argument("--base-url")
