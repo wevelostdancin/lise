@@ -270,6 +270,9 @@ def test_import_batch_reports_the_manifest_and_binds_the_topic(
     assert manifest["payload"]["bookmark_run_id"] == "hyd-1"
     entity = kernel.corpus().get(items[0].paper_id)
     assert entity is not None and entity.topic_id == "topic-1"
+    # The provenance names the door that actually admitted the paper, not the
+    # bulk importer it shares its admission code with.
+    assert entity.payload["lineage"]["tool"] == "hydrate-pmc"
 
 
 def test_import_batch_records_a_request_that_admission_refused(

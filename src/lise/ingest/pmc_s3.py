@@ -187,9 +187,9 @@ def _year(meta: Mapping[str, Any], published_at: str) -> int:
     raise ValidationError("the record has no usable publication year")
 
 
-def _lineage(version: str, run_id: str) -> Lineage:
-    """Who brought this body in: the bulk importer, for this run and version."""
-    return Lineage(agent="lise", tool="ingest-pmc", query=version, run_id=run_id)
+def _lineage(version: str, run_id: str, tool: str = "ingest-pmc") -> Lineage:
+    """Who brought this body in: the named door, for this run and version."""
+    return Lineage(agent="lise", tool=tool, query=version, run_id=run_id)
 
 
 def _identifiers(meta: Mapping[str, Any], version: str) -> dict[str, str]:
@@ -387,6 +387,7 @@ class PmcOaImporter:
         run_id: str,
         moment: datetime,
         topic_id: str | None = None,
+        tool: str = "ingest-pmc",
     ) -> PmcImportItem:
         """Write one prepared version into the corpus: the only writer's half."""
         if prepared.status != "prepared" or prepared.parsed is None:
@@ -414,6 +415,7 @@ class PmcOaImporter:
                 license_code=license_code,
                 allowed_use=allowed_use,
                 topic_id=topic_id,
+                tool=tool,
             )
             # The metadata is already in hand, so a paper imported before
             # supplements were recorded still learns what it ships.
@@ -444,7 +446,7 @@ class PmcOaImporter:
             artifact_store=self._artifacts,
             artifact_text=parsed.text,
             artifact_map=parsed.offset_map,
-            lineage=_lineage(version, run_id),
+            lineage=_lineage(version, run_id, tool),
             run_id=run_id,
             topic_id=topic_id,
         )
@@ -491,6 +493,7 @@ class PmcOaImporter:
         license_code: str,
         allowed_use: str,
         topic_id: str | None = None,
+        tool: str = "ingest-pmc",
     ) -> tuple[str, str, bool]:
         """Give a known paper without text the body of this version.
 
@@ -543,7 +546,7 @@ class PmcOaImporter:
             artifact_store=self._artifacts,
             artifact_text=parsed.text,
             artifact_map=parsed.offset_map,
-            lineage=_lineage(version, run_id),
+            lineage=_lineage(version, run_id, tool),
             run_id=run_id,
             topic_id=topic_id,
         )
@@ -722,6 +725,8 @@ class PmcOaImporter:
         The bookmark is consulted before the network and written after the
         corpus, in that order: a crash leaves rows behind the truth, and the
         corpus is asked again on the next attempt rather than trusted blindly.
+        `tool` names the door on the manifest and on every paper's lineage; the
+        bulk importer and the hydration bridge share every other rule.
         """
         skipped = 0
         # One version, one request within a batch: a duplicated key in an
@@ -765,6 +770,7 @@ class PmcOaImporter:
                 run_id=corpus_run,
                 moment=moment,
                 topic_id=topic_id,
+                tool=tool,
             )
             for one in prepared
         ]
@@ -821,6 +827,7 @@ class PmcOaImporter:
         run_id: str,
         moment: datetime,
         topic_id: str | None = None,
+        tool: str = "ingest-pmc",
     ) -> PmcImportItem:
         """Admit one prepared version, turning a refusal into a reportable item."""
         try:
@@ -830,6 +837,7 @@ class PmcOaImporter:
                 run_id=run_id,
                 moment=moment,
                 topic_id=topic_id,
+                tool=tool,
             )
         except ValidationError as exc:
             return PmcImportItem(
