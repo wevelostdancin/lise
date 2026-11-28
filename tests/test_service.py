@@ -1268,6 +1268,21 @@ def test_citation_outcome_missing_artifact() -> None:
     )
 
 
+def test_citation_outcome_corrupted_artifact_fails_closed(tmp_path: Path) -> None:
+    """A file damaged on disk is not a verified citation and must not crash."""
+    store = FileArtifactStore(tmp_path / "artifacts")
+    reference = store.put(_QUOTE)
+    path = store.root / reference.sha256[:2] / f"{reference.sha256}.txt.gz"
+    packed = path.read_bytes()
+    path.write_bytes(packed[:10] + b"\xff" * 20 + packed[-8:])
+    claim, paper = _verdict_pair(artifact_sha256=reference.sha256)
+
+    assert citation_outcome(claim, paper, artifact_store=store) == (
+        "artifact_missing",
+        (f"claim c1 artifact {reference.sha256} is missing",),
+    )
+
+
 def test_citation_outcome_digest_mismatch(tmp_path: Path) -> None:
     store = FileArtifactStore(tmp_path / "artifacts")
     reference = store.put(_QUOTE + " and more")

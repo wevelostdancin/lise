@@ -12,6 +12,7 @@ import gzip
 import hashlib
 import os
 import unicodedata
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
@@ -285,7 +286,9 @@ class FileArtifactStore:
                     return _read_capped(packed, sha256)
             with os.fdopen(descriptor, "r", encoding="utf-8") as handle:
                 return _read_capped(handle, sha256)
-        except (OSError, EOFError, UnicodeDecodeError) as exc:
+        except (OSError, EOFError, UnicodeDecodeError, zlib.error) as exc:
+            # zlib.error is not an OSError: a damaged deflate stream used to
+            # escape as a crash instead of a fail-closed "unreadable artifact".
             raise LookupError(f"artifact {sha256} is unreadable: {exc}") from None
 
     def get_bytes(self, sha256: str) -> bytes:

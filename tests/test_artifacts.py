@@ -200,6 +200,20 @@ def test_get_bytes_detects_a_swapped_binary(tmp_path: Path) -> None:
         store.get_bytes(reference.sha256)
 
 
+def test_a_corrupted_text_artifact_is_a_lookup_error(tmp_path: Path) -> None:
+    """A disk error or a flipped byte must not escape as a decompression crash."""
+    store = FileArtifactStore(tmp_path / "artifacts")
+    reference = store.put("The text the quotes were checked against.")
+    path = next((tmp_path / "artifacts").rglob(reference.sha256 + ".txt.gz"))
+    packed = path.read_bytes()
+    # Keep the gzip header and trailer, break the deflate stream: that raises
+    # zlib.error, which is not an OSError and used to escape the store.
+    path.write_bytes(packed[:10] + b"\xff" * 20 + packed[-8:])
+
+    with pytest.raises(LookupError, match="unreadable"):
+        store.get(reference.sha256)
+
+
 def test_compresslevel_must_be_an_integer(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="integer"):
         FileArtifactStore(tmp_path, compresslevel=2.5)  # type: ignore[arg-type]
