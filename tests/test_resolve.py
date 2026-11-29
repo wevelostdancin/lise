@@ -141,7 +141,8 @@ def test_opposite_directions_under_same_facets_are_a_contradiction(
     (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
 
     assert (pair["a"], pair["b"]) == tuple(sorted([first, second]))
-    assert set(pair) == {"a", "b", "verdict", "differs", "reason"}
+    assert set(pair) == {"a", "b", "verdict", "differs", "reason", "basis"}
+    assert pair["basis"] == "outcome_class"
     assert pair["verdict"] == "contradiction"
     assert pair["differs"] == []
     assert "increase" in pair["reason"] and "decrease" in pair["reason"]
@@ -648,6 +649,215 @@ def test_a_different_comparator_is_a_scope_difference(kernel: SqliteKernel) -> N
 
     assert pair["verdict"] == "scope_difference"
     assert pair["differs"] == ["intervention"]
+
+
+def test_one_outcome_class_in_two_wordings_is_comparable(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(
+        kernel, "A ketogenic diet slows tumour growth", session_id="s1"
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="One",
+        facets={
+            **_BASE_FACETS,
+            "outcome": "tumor volume",
+            "outcome_class": "tumor_burden",
+        },
+        relation="supports",
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={
+            **_BASE_FACETS,
+            "outcome": "tumour growth",
+            "outcome_class": "tumor_burden",
+            "direction": "decrease",
+        },
+        relation="refutes",
+    )
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    # The free text differs; the class both claims name does not.
+    assert pair["verdict"] == "contradiction"
+    assert pair["basis"] == "outcome_class"
+    assert pair["differs"] == []
+
+
+def test_different_outcome_classes_are_a_scope_difference(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(
+        kernel, "A ketogenic diet slows tumour growth", session_id="s1"
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="One",
+        facets={
+            **_BASE_FACETS,
+            "outcome": "tumor volume",
+            "outcome_class": "tumor_burden",
+        },
+        relation="supports",
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={
+            **_BASE_FACETS,
+            "outcome": "survival",
+            "outcome_class": "survival",
+            "direction": "decrease",
+        },
+        relation="refutes",
+    )
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "scope_difference"
+    assert pair["basis"] == "outcome_class"
+    assert pair["differs"] == ["outcome"]
+    assert "tumor_burden" in pair["reason"] and "survival" in pair["reason"]
+
+
+def test_a_declared_class_and_a_classified_class_are_comparable(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(
+        kernel, "A ketogenic diet slows tumour growth", session_id="s1"
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="One",
+        facets={
+            **_BASE_FACETS,
+            "outcome": "tumor volume",
+            "outcome_class": "tumor_burden",
+        },
+        relation="supports",
+    )
+    legacy = {key: value for key, value in _BASE_FACETS.items() if key != "outcome_class"}
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={**legacy, "outcome": "tumour growth", "direction": "decrease"},
+        relation="refutes",
+    )
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    # The legacy wording names exactly one class, so the classifier fills it.
+    assert pair["verdict"] == "contradiction"
+    assert pair["basis"] == "outcome_class"
+    assert pair["differs"] == []
+
+
+def test_an_unclassifiable_outcome_falls_back_to_free_text(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(
+        kernel, "A ketogenic diet slows tumour growth", session_id="s1"
+    )
+    legacy = {key: value for key, value in _BASE_FACETS.items() if key != "outcome_class"}
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="One",
+        facets={
+            **_BASE_FACETS,
+            "outcome": "tumor volume",
+            "outcome_class": "tumor_burden",
+        },
+        relation="supports",
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={**legacy, "outcome": "some composite index", "direction": "decrease"},
+        relation="refutes",
+    )
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "scope_difference"
+    assert pair["basis"] == "outcome"
+    assert pair["differs"] == ["outcome"]
+
+
+def test_a_declared_other_class_is_never_merged(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(
+        kernel, "A ketogenic diet slows tumour growth", session_id="s1"
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="One",
+        facets={
+            **_BASE_FACETS,
+            "outcome": "biomarker alpha",
+            "outcome_class": "other",
+        },
+        relation="supports",
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={
+            **_BASE_FACETS,
+            "outcome": "biomarker beta",
+            "outcome_class": "other",
+            "direction": "decrease",
+        },
+        relation="refutes",
+    )
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    # "other" is an escape hatch, not a shared class.
+    assert pair["verdict"] == "scope_difference"
+    assert pair["basis"] == "outcome"
+    assert pair["differs"] == ["outcome"]
+
+
+def test_a_differing_facet_is_still_a_scope_difference_under_one_class(
+    kernel: SqliteKernel,
+) -> None:
+    hypothesis_id = create_hypothesis(
+        kernel, "A ketogenic diet slows tumour growth", session_id="s1"
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="One",
+        facets={
+            **_BASE_FACETS,
+            "outcome": "tumor volume",
+            "outcome_class": "tumor_burden",
+        },
+        relation="supports",
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={
+            **_BASE_FACETS,
+            "outcome": "tumour growth",
+            "outcome_class": "tumor_burden",
+            "study_type": "in_vitro",
+            "direction": "decrease",
+        },
+        relation="refutes",
+    )
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "scope_difference"
+    assert pair["basis"] == "outcome_class"
+    assert pair["differs"] == ["study_type"]
 
 
 def test_an_arm_without_a_comparator_is_not_the_arm_with_one(kernel: SqliteKernel) -> None:

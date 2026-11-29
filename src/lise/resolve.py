@@ -5,6 +5,10 @@ directions, because it was gathered under different conditions, or because one
 edge was closed before the other was asserted. Another pair simply cannot be
 judged: a missing facet is reported, never filled in with a default. This
 module names those cases; it does not write a verdict back to the corpus.
+
+An outcome is compared by its closed class when both claims name one (or the
+free text names exactly one to a conservative classifier), and by free text
+otherwise; each pair records which of the two decided it as "basis".
 """
 
 from __future__ import annotations
@@ -39,6 +43,9 @@ _COMPARABLE_FACETS = frozenset({"system", "intervention", "outcome", "study_type
 #: requires the same set, so the two cannot drift.
 _REQUIRED_FACETS = REQUIRED_FACETS
 _NEUTRAL = "neutral"
+#: The class that says "a quantity none of the named classes covers". Two claims
+#: that both say it have not named the same endpoint, so they stay on free text.
+_OTHER_CLASS = "other"
 #: The edge that says a claim is about an entity; it turns a facet value from a
 #: string into a canonical subject.
 _REL_MENTION = "mentions"
@@ -280,6 +287,22 @@ def classify_outcome(text: str) -> str | None:
     return next(iter(hits)) if len(hits) == 1 else None
 
 
+def _outcome_class(facets: Mapping[str, Any]) -> str | None:
+    """The outcome class a claim names, declared or classified.
+
+    A claim written before the class existed still has a free-text outcome; the
+    same conservative classifier the novelty cluster uses fills the gap, so the
+    matrix and the cluster cannot disagree about what a claim is about. A
+    declared class is never re-asked, and "other" is an escape hatch rather than
+    a class two claims can share: both fall back to the free text.
+    """
+    declared = str(facets.get("outcome_class") or "").strip()
+    if declared:
+        return declared if declared in OUTCOME_CLASSES and declared != _OTHER_CLASS else None
+    derived = classify_outcome(str(facets.get("outcome") or ""))
+    return derived if derived and derived != _OTHER_CLASS else None
+
+
 def split_condition(value: str) -> tuple[str, str | None]:
     """Split "arm versus comparator" into its two named conditions.
 
@@ -360,6 +383,12 @@ def _classify(
     verdict = ""
     differs: list[str] = []
     reason = ""
+    a_class = _outcome_class(a["facets"])
+    b_class = _outcome_class(b["facets"])
+    # Which key decides the outcome comparison. A class is the coarser key, so it
+    # is used only when both claims name one; otherwise the free text is the only
+    # evidence there is, exactly as before the class existed.
+    basis = "outcome_class" if a_class is not None and b_class is not None else "outcome"
 
     if a["relation"] == b["relation"] or _NEUTRAL in (a["relation"], b["relation"]):
         verdict = "agree"
@@ -380,18 +409,22 @@ def _classify(
 
     if not verdict:
         a_facets, b_facets = a["facets"], b["facets"]
-        differs = sorted(
-            key
-            for key in _COMPARABLE_FACETS
-            if key in a_facets
-            and key in b_facets
-            and not _same_value(index, a_mentions, a_facets[key], b_mentions, b_facets[key])
-        )
+        for key in sorted(_COMPARABLE_FACETS):
+            if key not in a_facets or key not in b_facets:
+                continue
+            if key == "outcome" and basis == "outcome_class":
+                if a_class != b_class:
+                    differs.append(key)
+                continue
+            if not _same_value(index, a_mentions, a_facets[key], b_mentions, b_facets[key]):
+                differs.append(key)
         if differs:
             verdict = "scope_difference"
             if len(differs) == 1:
                 key = differs[0]
-                if normalize_entity_name(a_facets[key]) == normalize_entity_name(b_facets[key]):
+                if key == "outcome" and basis == "outcome_class":
+                    reason = f"outcome class differs: {a_class} vs {b_class}"
+                elif normalize_entity_name(a_facets[key]) == normalize_entity_name(b_facets[key]):
                     reason = f"{key} {a_facets[key]!r} names different entities on each side"
                 else:
                     reason = f"{key} differs: {a_facets[key]} vs {b_facets[key]}"
@@ -421,6 +454,7 @@ def _classify(
         "a": a["claim_id"],
         "b": b["claim_id"],
         "verdict": verdict,
+        "basis": basis,
         "differs": differs,
         "reason": reason,
     }

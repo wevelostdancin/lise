@@ -846,7 +846,8 @@ def classify_outcome(text: str) -> str | None: ...
          "mentions": list[str]},  # id сущностей, на которые ссылается claim
     ],
     "pairs": [  # сортируются по (a, b), по одной записи на неупорядоченную пару
-        {"a": str, "b": str, "verdict": str, "differs": list[str], "reason": str},
+        {"a": str, "b": str, "verdict": str, "basis": str,
+         "differs": list[str], "reason": str},
     ],
     "summary": {"contradiction": int, "scope_difference": int, "supersession": int,
                 "insufficient_scope": int, "agree": int},  # все пять ключей всегда
@@ -861,6 +862,15 @@ def classify_outcome(text: str) -> str | None: ...
    утверждение замещено, а не опровергнуто;
 3. `scope_difference` — сравнимый фасет есть в обоих claim'ах и различается:
    `system`, `intervention`, `outcome`, `study_type`; `differs` — эти ключи.
+   `outcome` сравнивается **по классу**, когда оба claim'а его называют:
+   объявленный `outcome_class` или класс, достроенный `classify_outcome` по
+   свободному тексту. Один класс в разных словах («tumor volume» и «tumour
+   growth») — это тот же исход; разные классы — `scope_difference` с
+   `differs: ["outcome"]` и причиной `outcome class differs: …`. Объявленный
+   `other` и текст, из которого классификатор не выводит ровно один класс,
+   остаются на свободном сравнении: `other` — не класс, который два claim'а
+   могут разделить. Поле `basis` пары называет, чем сравнивался `outcome`:
+   `outcome_class` (оба называют класс) или `outcome` (свободное написание).
    Значение, называющее сравнение («KD versus Western diet», «compared with»),
    делится на **плечо и компаратор** (`split_condition`), и равенство требует
    совпадения обоих: названный компаратор против отсутствующего и два разных
