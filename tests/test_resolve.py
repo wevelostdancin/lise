@@ -862,7 +862,9 @@ def test_a_differing_facet_is_still_a_scope_difference_under_one_class(
     assert pair["differs"] == ["study_type"]
 
 
-def test_an_arm_without_a_comparator_is_not_the_arm_with_one(kernel: SqliteKernel) -> None:
+def test_an_arm_without_a_comparator_matches_one_with_a_comparator(
+    kernel: SqliteKernel,
+) -> None:
     hypothesis_id = create_hypothesis(
         kernel, "A ketogenic diet slows tumour growth", session_id="s1"
     )
@@ -888,5 +890,140 @@ def test_an_arm_without_a_comparator_is_not_the_arm_with_one(kernel: SqliteKerne
 
     (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
 
+    # An unrecorded comparator is missing detail, not a changed experiment.
+    assert pair["verdict"] == "contradiction"
+    assert pair["differs"] == []
+
+
+# --- I2a: facet values name sets of entities --------------------------------
+
+
+def _intervention_pair(
+    kernel: SqliteKernel, hypothesis: str, a: str, b: str, *, tag: str = ""
+) -> tuple[str, str, str]:
+    """Two opposed claims that differ only in their intervention wording."""
+    hypothesis_id = create_hypothesis(kernel, hypothesis, session_id="s1")
+    _, first = _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title=f"{tag}One",
+        facets={**_BASE_FACETS, "intervention": a},
+        relation="supports",
+    )
+    _, second = _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title=f"{tag}Two",
+        facets={**_BASE_FACETS, "intervention": b, "direction": "decrease"},
+        relation="refutes",
+    )
+    return hypothesis_id, first, second
+
+
+def test_a_comparator_spelled_out_only_on_one_side_is_not_a_scope_difference(
+    kernel: SqliteKernel,
+) -> None:
+    diet = _entity(kernel, label="ketogenic diet")
+    control = _entity(kernel, label="standard diet")
+    hypothesis_id, first, second = _intervention_pair(
+        kernel,
+        "A ketogenic diet slows tumour growth",
+        "ketogenic diet",
+        "ketogenic diet versus standard diet",
+    )
+    _mention(kernel, first, diet)
+    _mention(kernel, second, diet)
+    _mention(kernel, second, control)
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "contradiction"
+    assert pair["differs"] == []
+
+
+def test_an_extra_named_entity_in_the_arm_is_a_scope_difference(
+    kernel: SqliteKernel,
+) -> None:
+    diet = _entity(kernel, label="ketogenic diet", aliases=("KD",))
+    drug = _entity(kernel, label="rapamycin")
+    hypothesis_id, first, second = _intervention_pair(
+        kernel, "KD changes the outcome", "KD + rapamycin", "KD"
+    )
+    _mention(kernel, first, diet)
+    _mention(kernel, first, drug)
+    _mention(kernel, second, diet)
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
     assert pair["verdict"] == "scope_difference"
     assert pair["differs"] == ["intervention"]
+
+
+def test_a_named_comparator_against_an_unrecorded_one_is_not_a_difference(
+    kernel: SqliteKernel,
+) -> None:
+    drug = _entity(kernel, label="rapamycin")
+    hypothesis_id, first, second = _intervention_pair(
+        kernel, "Rapamycin helps", "rapamycin", "rapamycin versus placebo"
+    )
+    _mention(kernel, first, drug)
+    _mention(kernel, second, drug)
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "contradiction"
+    assert pair["differs"] == []
+
+
+def test_two_named_comparators_are_a_scope_difference(kernel: SqliteKernel) -> None:
+    diet = _entity(kernel, label="ketogenic diet", aliases=("KD",))
+    standard = _entity(kernel, label="standard diet")
+    high_fat = _entity(kernel, label="high-fat diet")
+    hypothesis_id, first, second = _intervention_pair(
+        kernel,
+        "A ketogenic diet slows tumour growth",
+        "KD versus standard diet",
+        "KD versus high-fat diet",
+    )
+    _mention(kernel, first, diet)
+    _mention(kernel, first, standard)
+    _mention(kernel, second, diet)
+    _mention(kernel, second, high_fat)
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "scope_difference"
+    assert pair["differs"] == ["intervention"]
+
+
+def test_an_ambiguous_name_without_mentions_does_not_merge(
+    kernel: SqliteKernel,
+) -> None:
+    _entity(kernel, label="ketogenic diet", aliases=("KD",))
+    _entity(kernel, type_="disease", label="kidney disease", aliases=("KD",))
+    _entity(kernel, label="standard diet")
+    hypothesis_id, _, _ = _intervention_pair(
+        kernel,
+        "KD changes the outcome",
+        "ketogenic diet versus standard diet",
+        "ketogenic diet versus KD",
+    )
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "scope_difference"
+    assert pair["differs"] == ["intervention"]
+
+
+def test_values_without_entities_keep_the_text_comparison(kernel: SqliteKernel) -> None:
+    same, _, _ = _intervention_pair(kernel, "Cold exposure helps", "cold exposure", "cold exposure")
+    (same_pair,) = contradiction_matrix(kernel, same)["pairs"]
+    assert same_pair["verdict"] == "contradiction"
+    assert same_pair["differs"] == []
+
+    different, _, _ = _intervention_pair(
+        kernel, "Heat exposure helps", "cold exposure", "heat exposure", tag="Second"
+    )
+    (different_pair,) = contradiction_matrix(kernel, different)["pairs"]
+    assert different_pair["verdict"] == "scope_difference"
+    assert different_pair["differs"] == ["intervention"]

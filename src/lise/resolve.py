@@ -114,6 +114,33 @@ def _canonical_node(
     return next(iter(touched)) if len(touched) == 1 else None
 
 
+def _entity_set(
+    index: Mapping[str, frozenset[str]],
+    mentions: Mapping[str, frozenset[str]],
+    value: str,
+) -> frozenset[str]:
+    """The entities a facet value names, by whole-word matches on their names.
+
+    A name shared by several nodes names none of them unless the claim's
+    mentions single one out; guessing here would equate different subjects.
+    """
+    text = " ".join(str(value or "").split())
+    if not text:
+        return frozenset()
+    text = normalize_entity_name(text)
+    found: set[str] = set()
+    for name, owners in index.items():
+        if not re.search(r"(?<![a-z0-9])" + re.escape(name) + r"(?![a-z0-9])", text):
+            continue
+        if len(owners) == 1:
+            found.update(owners)
+            continue
+        touched = owners & set(mentions)
+        if len(touched) == 1:
+            found.update(touched)
+    return frozenset(found)
+
+
 #: How a facet value names a comparison: "arm versus comparator". The arm is the
 #: condition under test, the comparator is what it was tested against; the two
 #: are compared apart, because "KD vs Western diet" and "KD vs chow" are
@@ -325,6 +352,31 @@ def split_condition(value: str) -> tuple[str, str | None]:
     return text, None
 
 
+def _same_entities(
+    a_value: str,
+    b_value: str,
+    index: Mapping[str, frozenset[str]],
+    a_mentions: Mapping[str, frozenset[str]],
+    b_mentions: Mapping[str, frozenset[str]],
+) -> bool:
+    """Whether two values name the same entities.
+
+    Both sides naming entities compare as sets: one value may spell out several
+    entities while the other names only one of them. When either set is empty,
+    the old whole-value resolution is the fallback — a resolved node against an
+    unresolved one is not equal, and two unresolved values compare as text.
+    """
+    a_entities = _entity_set(index, a_mentions, a_value)
+    b_entities = _entity_set(index, b_mentions, b_value)
+    if a_entities and b_entities:
+        return a_entities == b_entities
+    a_node = _canonical_node(index, a_mentions, a_value)
+    b_node = _canonical_node(index, b_mentions, b_value)
+    if a_node is None and b_node is None:
+        return normalize_entity_name(a_value) == normalize_entity_name(b_value)
+    return a_node is not None and a_node == b_node
+
+
 def _same_side(
     index: Mapping[str, frozenset[str]],
     a_mentions: Mapping[str, frozenset[str]],
@@ -332,21 +384,8 @@ def _same_side(
     b_mentions: Mapping[str, frozenset[str]],
     b_value: str,
 ) -> bool:
-    """Whether two named conditions name the same thing.
-
-    Two resolved nodes agree only when they are the same node: two spellings of
-    one entity are equal, the same spelling on two entities is not. When neither
-    resolves, normalized text is the only evidence there is. A resolved side
-    against an unresolved one is *not* equal: the unresolved value could name
-    anything, and a false contradiction is worse than a missed one.
-    """
-    a_node = _canonical_node(index, a_mentions, a_value)
-    b_node = _canonical_node(index, b_mentions, b_value)
-    if a_node is None and b_node is None:
-        return normalize_entity_name(a_value) == normalize_entity_name(b_value)
-    if a_node is None or b_node is None:
-        return False
-    return a_node == b_node
+    """Whether two named conditions name the same entities."""
+    return _same_entities(a_value, b_value, index, a_mentions, b_mentions)
 
 
 def _same_value(
@@ -359,16 +398,16 @@ def _same_value(
     """Whether two facet values describe the same condition.
 
     A value is an arm, optionally followed by the comparator it was tested
-    against. Both sides must agree on the arm and on the comparator: a named
-    comparator against none, or two different comparators, is a scope
-    difference — the experiment changed, not only the spelling.
+    against. The arms must name the same entities. Two named comparators must
+    agree too; a comparator named on only one side is missing detail, not a
+    different experiment.
     """
     a_arm, a_comparator = split_condition(a_value)
     b_arm, b_comparator = split_condition(b_value)
     if not _same_side(index, a_mentions, a_arm, b_mentions, b_arm):
         return False
     if a_comparator is None or b_comparator is None:
-        return a_comparator is None and b_comparator is None
+        return True
     return _same_side(index, a_mentions, a_comparator, b_mentions, b_comparator)
 
 
