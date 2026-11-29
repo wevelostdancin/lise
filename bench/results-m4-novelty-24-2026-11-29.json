@@ -1,0 +1,1422 @@
+{
+  "db": "/tmp/lise-real/m6.db",
+  "models": [
+    "tencent/hy4-flash",
+    "xiaomi/mimo-v2.6-pro"
+  ],
+  "note": "combined novelty is corroboration, not truth",
+  "rows": [
+    {
+      "claim_direction": "no_effect",
+      "claim_id": "2ee9b209f4df4b979871fc61d8c5deca",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "novel": 2
+        },
+        "models": [
+          {
+            "justification": "No earlier claim reports KD's effect on pulmonary metastatic nodules in MMTV-PyMT mice; the prior null findings concern tumor growth or volume in other models.",
+            "model": "tencent/hy4-flash",
+            "prior": [],
+            "status": "novel"
+          },
+          {
+            "justification": "None of the earlier claims report on pulmonary metastatic nodule counts in the MMTV-PyMT breast cancer model, and their primary tumor growth findings in glioma/xenograft models do not address this outcome.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [],
+            "status": "novel"
+          }
+        ],
+        "status": "novel"
+      },
+      "errors": {},
+      "false_novel": true,
+      "models": [
+        {
+          "justification": "No earlier claim reports KD's effect on pulmonary metastatic nodules in MMTV-PyMT mice; the prior null findings concern tumor growth or volume in other models.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        },
+        {
+          "justification": "None of the earlier claims report on pulmonary metastatic nodule counts in the MMTV-PyMT breast cancer model, and their primary tumor growth findings in glioma/xenograft models do not address this outcome.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [],
+          "status": "novel"
+        }
+      ],
+      "priors_with_same_direction": [
+        "3d77d62d4b494dcdb58dd32fb0a77b43",
+        "e54f137e5b95451ab133d3b2f2f7b751"
+      ]
+    },
+    {
+      "claim_direction": "no_effect",
+      "claim_id": "f0e93e94b59b4e688383c2b4157634f7",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [
+          "3d77d62d4b494dcdb58dd32fb0a77b43",
+          "e54f137e5b95451ab133d3b2f2f7b751"
+        ],
+        "counts": {
+          "known": 2
+        },
+        "models": [
+          {
+            "justification": "Earlier claims reported no significant endpoint tumor-volume difference with KD and no significant effect of KD alone on tumor growth, matching the slight nonsignificant reduction.",
+            "model": "tencent/hy4-flash",
+            "prior": [
+              "3d77d62d4b494dcdb58dd32fb0a77b43",
+              "e54f137e5b95451ab133d3b2f2f7b751"
+            ],
+            "status": "known"
+          },
+          {
+            "justification": "Earlier claims [2] and [19] report that ketogenic diet produced no significant difference in final tumor volume/growth versus control, matching the claim's finding of only a slight, non-significant reduction in endpoint tumor volume.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "3d77d62d4b494dcdb58dd32fb0a77b43",
+              "e54f137e5b95451ab133d3b2f2f7b751"
+            ],
+            "status": "known"
+          }
+        ],
+        "status": "known"
+      },
+      "errors": {},
+      "false_novel": false,
+      "models": [
+        {
+          "justification": "Earlier claims reported no significant endpoint tumor-volume difference with KD and no significant effect of KD alone on tumor growth, matching the slight nonsignificant reduction.",
+          "model": "tencent/hy4-flash",
+          "prior": [
+            "3d77d62d4b494dcdb58dd32fb0a77b43",
+            "e54f137e5b95451ab133d3b2f2f7b751"
+          ],
+          "status": "known"
+        },
+        {
+          "justification": "Earlier claims [2] and [19] report that ketogenic diet produced no significant difference in final tumor volume/growth versus control, matching the claim's finding of only a slight, non-significant reduction in endpoint tumor volume.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "3d77d62d4b494dcdb58dd32fb0a77b43",
+            "e54f137e5b95451ab133d3b2f2f7b751"
+          ],
+          "status": "known"
+        }
+      ],
+      "priors_with_same_direction": [
+        "3d77d62d4b494dcdb58dd32fb0a77b43",
+        "e54f137e5b95451ab133d3b2f2f7b751"
+      ]
+    },
+    {
+      "claim_direction": "no_effect",
+      "claim_id": "20b2df1b7d2a4d35a9a2e757f31437d1",
+      "combined": {
+        "agreement": 0.5,
+        "corroborated_prior": [],
+        "counts": {
+          "contested": 1,
+          "known": 1
+        },
+        "models": [
+          {
+            "justification": "Earlier ketogenic-diet tumor-growth studies include null effects alongside reports of slowed or delayed tumor growth, so the finding is contested.",
+            "model": "tencent/hy4-flash",
+            "prior": [
+              "3d77d62d4b494dcdb58dd32fb0a77b43",
+              "71012b98d7084aa49bd7c0136b4c2170",
+              "29ca0af311664f1b91dd0dc7b1b63f72",
+              "e54f137e5b95451ab133d3b2f2f7b751"
+            ],
+            "status": "contested"
+          },
+          {
+            "justification": "Earlier claims report that ketogenic diet alone produced no significant difference in tumor volume/weight or growth versus standard diet in comparable mouse tumor models, matching the null effect reported for MMTV-PyMT primary tumors.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "3d77d62d4b494dcdb58dd32fb0a77b43",
+              "e54f137e5b95451ab133d3b2f2f7b751"
+            ],
+            "status": "known"
+          }
+        ],
+        "status": "unstable"
+      },
+      "errors": {},
+      "false_novel": false,
+      "models": [
+        {
+          "justification": "Earlier ketogenic-diet tumor-growth studies include null effects alongside reports of slowed or delayed tumor growth, so the finding is contested.",
+          "model": "tencent/hy4-flash",
+          "prior": [
+            "3d77d62d4b494dcdb58dd32fb0a77b43",
+            "71012b98d7084aa49bd7c0136b4c2170",
+            "29ca0af311664f1b91dd0dc7b1b63f72",
+            "e54f137e5b95451ab133d3b2f2f7b751"
+          ],
+          "status": "contested"
+        },
+        {
+          "justification": "Earlier claims report that ketogenic diet alone produced no significant difference in tumor volume/weight or growth versus standard diet in comparable mouse tumor models, matching the null effect reported for MMTV-PyMT primary tumors.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "3d77d62d4b494dcdb58dd32fb0a77b43",
+            "e54f137e5b95451ab133d3b2f2f7b751"
+          ],
+          "status": "known"
+        }
+      ],
+      "priors_with_same_direction": [
+        "3d77d62d4b494dcdb58dd32fb0a77b43",
+        "e54f137e5b95451ab133d3b2f2f7b751"
+      ]
+    },
+    {
+      "claim_direction": "no_effect",
+      "claim_id": "f20916b273274980936d537a769b7072",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "novel": 2
+        },
+        "models": [
+          {
+            "justification": "No earlier claim reports KD alone failing to alter 4T1 lung metastasis number in an experimental metastasis assay.",
+            "model": "tencent/hy4-flash",
+            "prior": [],
+            "status": "novel"
+          },
+          {
+            "justification": "None of the earlier claims address 4T1 lung metastasis counts or report a null effect of KD on metastasis number in a comparable model.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [],
+            "status": "novel"
+          }
+        ],
+        "status": "novel"
+      },
+      "errors": {},
+      "false_novel": true,
+      "models": [
+        {
+          "justification": "No earlier claim reports KD alone failing to alter 4T1 lung metastasis number in an experimental metastasis assay.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        },
+        {
+          "justification": "None of the earlier claims address 4T1 lung metastasis counts or report a null effect of KD on metastasis number in a comparable model.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [],
+          "status": "novel"
+        }
+      ],
+      "priors_with_same_direction": [
+        "3d77d62d4b494dcdb58dd32fb0a77b43",
+        "e54f137e5b95451ab133d3b2f2f7b751"
+      ]
+    },
+    {
+      "claim_direction": "mixed",
+      "claim_id": "2696d33da5a94c049095d7f40925a523",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [
+          "2fbe2d48bab145d191af2f713c3aaaf7",
+          "3d77d62d4b494dcdb58dd32fb0a77b43"
+        ],
+        "counts": {
+          "known": 2
+        },
+        "models": [
+          {
+            "justification": "Earlier ketogenic-diet tumor-growth studies reported an early reduction/delay followed by catch-up growth and no significant endpoint difference.",
+            "model": "tencent/hy4-flash",
+            "prior": [
+              "2fbe2d48bab145d191af2f713c3aaaf7",
+              "3d77d62d4b494dcdb58dd32fb0a77b43",
+              "bd04ab94ed314ab78be855b14059ffa7"
+            ],
+            "status": "known"
+          },
+          {
+            "justification": "Claims 1-3 report the same temporal pattern in a comparable mouse tumor model (early significant slowing of growth under ketogenic diet with no significant volume/weight difference at the endpoint), matching the claimed early-but-not-late suppression of primary tumor growth.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "2fbe2d48bab145d191af2f713c3aaaf7",
+              "3d77d62d4b494dcdb58dd32fb0a77b43",
+              "71012b98d7084aa49bd7c0136b4c2170"
+            ],
+            "status": "known"
+          }
+        ],
+        "status": "known"
+      },
+      "errors": {},
+      "false_novel": false,
+      "models": [
+        {
+          "justification": "Earlier ketogenic-diet tumor-growth studies reported an early reduction/delay followed by catch-up growth and no significant endpoint difference.",
+          "model": "tencent/hy4-flash",
+          "prior": [
+            "2fbe2d48bab145d191af2f713c3aaaf7",
+            "3d77d62d4b494dcdb58dd32fb0a77b43",
+            "bd04ab94ed314ab78be855b14059ffa7"
+          ],
+          "status": "known"
+        },
+        {
+          "justification": "Claims 1-3 report the same temporal pattern in a comparable mouse tumor model (early significant slowing of growth under ketogenic diet with no significant volume/weight difference at the endpoint), matching the claimed early-but-not-late suppression of primary tumor growth.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "2fbe2d48bab145d191af2f713c3aaaf7",
+            "3d77d62d4b494dcdb58dd32fb0a77b43",
+            "71012b98d7084aa49bd7c0136b4c2170"
+          ],
+          "status": "known"
+        }
+      ],
+      "priors_with_same_direction": []
+    },
+    {
+      "claim_direction": "decrease",
+      "claim_id": "b9d0129ea4264648b0d8ed1ee9e5cac6",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "novel": 2
+        },
+        "models": [
+          {
+            "justification": "No earlier claim reports metformin plus cyclophosphamide or KD/CP/MET triple therapy effects on tumor growth in xenograft models.",
+            "model": "tencent/hy4-flash",
+            "prior": [],
+            "status": "novel"
+          },
+          {
+            "justification": "None of the earlier claims involve metformin or cyclophosphamide, so no prior claim reports the ineffectiveness of MET+CP or the tumor growth reduction from KD+CP+MET triple therapy.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [],
+            "status": "novel"
+          }
+        ],
+        "status": "novel"
+      },
+      "errors": {},
+      "false_novel": true,
+      "models": [
+        {
+          "justification": "No earlier claim reports metformin plus cyclophosphamide or KD/CP/MET triple therapy effects on tumor growth in xenograft models.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        },
+        {
+          "justification": "None of the earlier claims involve metformin or cyclophosphamide, so no prior claim reports the ineffectiveness of MET+CP or the tumor growth reduction from KD+CP+MET triple therapy.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [],
+          "status": "novel"
+        }
+      ],
+      "priors_with_same_direction": [
+        "e6ad591782654a9fbca1e468dfcae54b",
+        "2fbe2d48bab145d191af2f713c3aaaf7",
+        "71012b98d7084aa49bd7c0136b4c2170",
+        "9db68d9820d941ed8fbeb1976a57f6b5",
+        "3af2fb8346af47928d5dd5e5713e10f6",
+        "a73223af2fe74d9783c56f9c5ac9713c",
+        "29ca0af311664f1b91dd0dc7b1b63f72",
+        "0557f7cf49bf44169942cb09f1660be1",
+        "33b4b52f81c1415ab2448221f811cb65",
+        "39efafcf7d884a4bbbf0fa00adc539d1",
+        "3d7ecd595d714019b65f9661c7a6f6ec",
+        "776a0b4f8724415b899546210ecaaccf",
+        "e39ca3253fed4528af49897a97fc604f",
+        "2bed5e58ebbb4d48ae4fc41184b95486",
+        "42065d1ad6f64be59b0ffae2b1461b54"
+      ]
+    },
+    {
+      "claim_direction": "decrease",
+      "claim_id": "33b4b52f81c1415ab2448221f811cb65",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "novel": 2
+        },
+        "models": [
+          {
+            "justification": "No earlier claim reports decreased spleen bioluminescence with KD plus HBO2T; prior claims concern tumor growth or weight in glioma models.",
+            "model": "tencent/hy4-flash",
+            "prior": [],
+            "status": "novel"
+          },
+          {
+            "justification": "None of the earlier claims address spleen bioluminescence or the KD plus HBO2T combination, so no prior claim reports this finding.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [],
+            "status": "novel"
+          }
+        ],
+        "status": "novel"
+      },
+      "errors": {},
+      "false_novel": true,
+      "models": [
+        {
+          "justification": "No earlier claim reports decreased spleen bioluminescence with KD plus HBO2T; prior claims concern tumor growth or weight in glioma models.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        },
+        {
+          "justification": "None of the earlier claims address spleen bioluminescence or the KD plus HBO2T combination, so no prior claim reports this finding.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [],
+          "status": "novel"
+        }
+      ],
+      "priors_with_same_direction": [
+        "e6ad591782654a9fbca1e468dfcae54b",
+        "2fbe2d48bab145d191af2f713c3aaaf7",
+        "71012b98d7084aa49bd7c0136b4c2170",
+        "9db68d9820d941ed8fbeb1976a57f6b5",
+        "3af2fb8346af47928d5dd5e5713e10f6",
+        "a73223af2fe74d9783c56f9c5ac9713c",
+        "29ca0af311664f1b91dd0dc7b1b63f72"
+      ]
+    },
+    {
+      "claim_direction": "decrease",
+      "claim_id": "3d7ecd595d714019b65f9661c7a6f6ec",
+      "combined": {
+        "agreement": null,
+        "status": "incomplete"
+      },
+      "errors": {
+        "xiaomi/mimo-v2.6-pro": "https://polza.ai/api/v1/chat/completions: transport failed after 1 attempt(s): network failure: The read operation timed out"
+      },
+      "false_novel": false,
+      "models": [
+        {
+          "justification": "Earlier claims concern primary tumor growth or weight with ketogenic diet alone or plus 2-DG, not KD plus HBO2T or metastatic organ tumor burden.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        }
+      ],
+      "priors_with_same_direction": [
+        "e6ad591782654a9fbca1e468dfcae54b",
+        "2fbe2d48bab145d191af2f713c3aaaf7",
+        "71012b98d7084aa49bd7c0136b4c2170",
+        "9db68d9820d941ed8fbeb1976a57f6b5",
+        "3af2fb8346af47928d5dd5e5713e10f6",
+        "a73223af2fe74d9783c56f9c5ac9713c",
+        "29ca0af311664f1b91dd0dc7b1b63f72"
+      ]
+    },
+    {
+      "claim_direction": "decrease",
+      "claim_id": "39efafcf7d884a4bbbf0fa00adc539d1",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [
+          "29ca0af311664f1b91dd0dc7b1b63f72"
+        ],
+        "counts": {
+          "known": 2
+        },
+        "models": [
+          {
+            "justification": "A prior study already reported that ketogenic diet slowed tumor growth in the GL261-luc glioma model, matching the reduced tumor bioluminescence direction in a comparable model.",
+            "model": "tencent/hy4-flash",
+            "prior": [
+              "29ca0af311664f1b91dd0dc7b1b63f72"
+            ],
+            "status": "known"
+          },
+          {
+            "justification": "An earlier claim already showed that a ketogenic diet slowed tumor growth in the same GL261-luc glioma bioluminescence model, i.e., the same direction of anti-tumor effect with a KD-containing regimen versus controls.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "29ca0af311664f1b91dd0dc7b1b63f72"
+            ],
+            "status": "known"
+          }
+        ],
+        "status": "known"
+      },
+      "errors": {},
+      "false_novel": false,
+      "models": [
+        {
+          "justification": "A prior study already reported that ketogenic diet slowed tumor growth in the GL261-luc glioma model, matching the reduced tumor bioluminescence direction in a comparable model.",
+          "model": "tencent/hy4-flash",
+          "prior": [
+            "29ca0af311664f1b91dd0dc7b1b63f72"
+          ],
+          "status": "known"
+        },
+        {
+          "justification": "An earlier claim already showed that a ketogenic diet slowed tumor growth in the same GL261-luc glioma bioluminescence model, i.e., the same direction of anti-tumor effect with a KD-containing regimen versus controls.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "29ca0af311664f1b91dd0dc7b1b63f72"
+          ],
+          "status": "known"
+        }
+      ],
+      "priors_with_same_direction": [
+        "e6ad591782654a9fbca1e468dfcae54b",
+        "2fbe2d48bab145d191af2f713c3aaaf7",
+        "71012b98d7084aa49bd7c0136b4c2170",
+        "9db68d9820d941ed8fbeb1976a57f6b5",
+        "3af2fb8346af47928d5dd5e5713e10f6",
+        "a73223af2fe74d9783c56f9c5ac9713c",
+        "29ca0af311664f1b91dd0dc7b1b63f72"
+      ]
+    },
+    {
+      "claim_direction": "decrease",
+      "claim_id": "0557f7cf49bf44169942cb09f1660be1",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [
+          "29ca0af311664f1b91dd0dc7b1b63f72",
+          "71012b98d7084aa49bd7c0136b4c2170",
+          "e6ad591782654a9fbca1e468dfcae54b"
+        ],
+        "counts": {
+          "known": 2
+        },
+        "models": [
+          {
+            "justification": "Earlier ketogenic-diet studies already reported reduced, delayed, or slowed tumor growth in comparable glioma models, matching the slower-growth trend.",
+            "model": "tencent/hy4-flash",
+            "prior": [
+              "e6ad591782654a9fbca1e468dfcae54b",
+              "71012b98d7084aa49bd7c0136b4c2170",
+              "9db68d9820d941ed8fbeb1976a57f6b5",
+              "29ca0af311664f1b91dd0dc7b1b63f72"
+            ],
+            "status": "known"
+          },
+          {
+            "justification": "Multiple earlier claims report that a ketogenic diet slows or reduces tumor growth in comparable glioma models, the same direction as the trend reported in the claim.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "e6ad591782654a9fbca1e468dfcae54b",
+              "71012b98d7084aa49bd7c0136b4c2170",
+              "29ca0af311664f1b91dd0dc7b1b63f72"
+            ],
+            "status": "known"
+          }
+        ],
+        "status": "known"
+      },
+      "errors": {},
+      "false_novel": false,
+      "models": [
+        {
+          "justification": "Earlier ketogenic-diet studies already reported reduced, delayed, or slowed tumor growth in comparable glioma models, matching the slower-growth trend.",
+          "model": "tencent/hy4-flash",
+          "prior": [
+            "e6ad591782654a9fbca1e468dfcae54b",
+            "71012b98d7084aa49bd7c0136b4c2170",
+            "9db68d9820d941ed8fbeb1976a57f6b5",
+            "29ca0af311664f1b91dd0dc7b1b63f72"
+          ],
+          "status": "known"
+        },
+        {
+          "justification": "Multiple earlier claims report that a ketogenic diet slows or reduces tumor growth in comparable glioma models, the same direction as the trend reported in the claim.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "e6ad591782654a9fbca1e468dfcae54b",
+            "71012b98d7084aa49bd7c0136b4c2170",
+            "29ca0af311664f1b91dd0dc7b1b63f72"
+          ],
+          "status": "known"
+        }
+      ],
+      "priors_with_same_direction": [
+        "e6ad591782654a9fbca1e468dfcae54b",
+        "2fbe2d48bab145d191af2f713c3aaaf7",
+        "71012b98d7084aa49bd7c0136b4c2170",
+        "9db68d9820d941ed8fbeb1976a57f6b5",
+        "3af2fb8346af47928d5dd5e5713e10f6",
+        "a73223af2fe74d9783c56f9c5ac9713c",
+        "29ca0af311664f1b91dd0dc7b1b63f72"
+      ]
+    },
+    {
+      "claim_direction": "decrease",
+      "claim_id": "09adc14fc3274a9a89584d9d18aa6861",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [
+          "3d7ecd595d714019b65f9661c7a6f6ec"
+        ],
+        "counts": {
+          "known": 2
+        },
+        "models": [
+          {
+            "justification": "Earlier claim 12 reported a trend toward reduced metastatic tumor burden with a ketogenic-diet plus HBO2T group versus standard diet, matching the non-significant smaller-metastases direction.",
+            "model": "tencent/hy4-flash",
+            "prior": [
+              "3d7ecd595d714019b65f9661c7a6f6ec"
+            ],
+            "status": "known"
+          },
+          {
+            "justification": "Claim [12] already reported a non-significant trend toward reduced metastatic tumor burden in ketogenic-diet (plus HBO2T) mice versus standard-diet mice, matching the claim's non-significant direction of smaller metastases on KD.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "3d7ecd595d714019b65f9661c7a6f6ec"
+            ],
+            "status": "known"
+          }
+        ],
+        "status": "known"
+      },
+      "errors": {},
+      "false_novel": false,
+      "models": [
+        {
+          "justification": "Earlier claim 12 reported a trend toward reduced metastatic tumor burden with a ketogenic-diet plus HBO2T group versus standard diet, matching the non-significant smaller-metastases direction.",
+          "model": "tencent/hy4-flash",
+          "prior": [
+            "3d7ecd595d714019b65f9661c7a6f6ec"
+          ],
+          "status": "known"
+        },
+        {
+          "justification": "Claim [12] already reported a non-significant trend toward reduced metastatic tumor burden in ketogenic-diet (plus HBO2T) mice versus standard-diet mice, matching the claim's non-significant direction of smaller metastases on KD.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "3d7ecd595d714019b65f9661c7a6f6ec"
+          ],
+          "status": "known"
+        }
+      ],
+      "priors_with_same_direction": [
+        "e6ad591782654a9fbca1e468dfcae54b",
+        "2fbe2d48bab145d191af2f713c3aaaf7",
+        "71012b98d7084aa49bd7c0136b4c2170",
+        "9db68d9820d941ed8fbeb1976a57f6b5",
+        "3af2fb8346af47928d5dd5e5713e10f6",
+        "a73223af2fe74d9783c56f9c5ac9713c",
+        "29ca0af311664f1b91dd0dc7b1b63f72",
+        "0557f7cf49bf44169942cb09f1660be1",
+        "33b4b52f81c1415ab2448221f811cb65",
+        "39efafcf7d884a4bbbf0fa00adc539d1",
+        "3d7ecd595d714019b65f9661c7a6f6ec",
+        "776a0b4f8724415b899546210ecaaccf",
+        "e39ca3253fed4528af49897a97fc604f",
+        "2bed5e58ebbb4d48ae4fc41184b95486",
+        "42065d1ad6f64be59b0ffae2b1461b54"
+      ]
+    },
+    {
+      "claim_direction": "decrease",
+      "claim_id": "5a8c72d1073c47238e1e7d144ac755f8",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "novel": 2
+        },
+        "models": [
+          {
+            "justification": "No earlier claim reports high-dose rapamycin plus ketogenic diet reducing lung/body weight ratio versus standard diet plus rapamycin or ketogenic diet alone.",
+            "model": "tencent/hy4-flash",
+            "prior": [],
+            "status": "novel"
+          },
+          {
+            "justification": "None of the earlier claims involve rapamycin or report lung/body weight ratio; they concern ketogenic-diet effects on tumor growth/burden in glioma and other models, so this finding is not reported previously.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [],
+            "status": "novel"
+          }
+        ],
+        "status": "novel"
+      },
+      "errors": {},
+      "false_novel": true,
+      "models": [
+        {
+          "justification": "No earlier claim reports high-dose rapamycin plus ketogenic diet reducing lung/body weight ratio versus standard diet plus rapamycin or ketogenic diet alone.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        },
+        {
+          "justification": "None of the earlier claims involve rapamycin or report lung/body weight ratio; they concern ketogenic-diet effects on tumor growth/burden in glioma and other models, so this finding is not reported previously.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [],
+          "status": "novel"
+        }
+      ],
+      "priors_with_same_direction": [
+        "e6ad591782654a9fbca1e468dfcae54b",
+        "2fbe2d48bab145d191af2f713c3aaaf7",
+        "71012b98d7084aa49bd7c0136b4c2170",
+        "9db68d9820d941ed8fbeb1976a57f6b5",
+        "3af2fb8346af47928d5dd5e5713e10f6",
+        "a73223af2fe74d9783c56f9c5ac9713c",
+        "29ca0af311664f1b91dd0dc7b1b63f72",
+        "0557f7cf49bf44169942cb09f1660be1",
+        "33b4b52f81c1415ab2448221f811cb65",
+        "39efafcf7d884a4bbbf0fa00adc539d1",
+        "3d7ecd595d714019b65f9661c7a6f6ec",
+        "776a0b4f8724415b899546210ecaaccf",
+        "e39ca3253fed4528af49897a97fc604f",
+        "2bed5e58ebbb4d48ae4fc41184b95486",
+        "42065d1ad6f64be59b0ffae2b1461b54"
+      ]
+    },
+    {
+      "claim_direction": "decrease",
+      "claim_id": "d04d15a705634e0b9c0f36c88b5b5ff1",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "novel": 2
+        },
+        "models": [
+          {
+            "justification": "No earlier claim reports low-dose rapamycin plus ketogenic diet lowering lung/body weight ratio; prior claims involve other interventions or different tumor endpoints.",
+            "model": "tencent/hy4-flash",
+            "prior": [],
+            "status": "novel"
+          },
+          {
+            "justification": "None of the earlier claims involve rapamycin or report a lung/body weight ratio comparison between ketogenic and standard diets, so the finding is not previously reported.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [],
+            "status": "novel"
+          }
+        ],
+        "status": "novel"
+      },
+      "errors": {},
+      "false_novel": true,
+      "models": [
+        {
+          "justification": "No earlier claim reports low-dose rapamycin plus ketogenic diet lowering lung/body weight ratio; prior claims involve other interventions or different tumor endpoints.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        },
+        {
+          "justification": "None of the earlier claims involve rapamycin or report a lung/body weight ratio comparison between ketogenic and standard diets, so the finding is not previously reported.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [],
+          "status": "novel"
+        }
+      ],
+      "priors_with_same_direction": [
+        "e6ad591782654a9fbca1e468dfcae54b",
+        "2fbe2d48bab145d191af2f713c3aaaf7",
+        "71012b98d7084aa49bd7c0136b4c2170",
+        "9db68d9820d941ed8fbeb1976a57f6b5",
+        "3af2fb8346af47928d5dd5e5713e10f6",
+        "a73223af2fe74d9783c56f9c5ac9713c",
+        "29ca0af311664f1b91dd0dc7b1b63f72",
+        "0557f7cf49bf44169942cb09f1660be1",
+        "33b4b52f81c1415ab2448221f811cb65",
+        "39efafcf7d884a4bbbf0fa00adc539d1",
+        "3d7ecd595d714019b65f9661c7a6f6ec",
+        "776a0b4f8724415b899546210ecaaccf",
+        "e39ca3253fed4528af49897a97fc604f",
+        "2bed5e58ebbb4d48ae4fc41184b95486",
+        "42065d1ad6f64be59b0ffae2b1461b54"
+      ]
+    },
+    {
+      "claim_direction": "decrease",
+      "claim_id": "ec0505e2b3a2446db78f936ef56b84c6",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "novel": 2
+        },
+        "models": [
+          {
+            "justification": "No earlier claim reports that ketogenic diet alone reduced lung metastasis or lung-to-body weight ratio; the closest prior claim involved KD plus HBO2T and organ bioluminescence.",
+            "model": "tencent/hy4-flash",
+            "prior": [],
+            "status": "novel"
+          },
+          {
+            "justification": "No earlier claim reports the effect of ketogenic diet alone on lung metastasis or lung-to-body weight ratio; the closest prior result ([12]) involves a combination with hyperbaric oxygen and only a trend in overall metastatic burden.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [],
+            "status": "novel"
+          }
+        ],
+        "status": "novel"
+      },
+      "errors": {},
+      "false_novel": true,
+      "models": [
+        {
+          "justification": "No earlier claim reports that ketogenic diet alone reduced lung metastasis or lung-to-body weight ratio; the closest prior claim involved KD plus HBO2T and organ bioluminescence.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        },
+        {
+          "justification": "No earlier claim reports the effect of ketogenic diet alone on lung metastasis or lung-to-body weight ratio; the closest prior result ([12]) involves a combination with hyperbaric oxygen and only a trend in overall metastatic burden.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [],
+          "status": "novel"
+        }
+      ],
+      "priors_with_same_direction": [
+        "e6ad591782654a9fbca1e468dfcae54b",
+        "2fbe2d48bab145d191af2f713c3aaaf7",
+        "71012b98d7084aa49bd7c0136b4c2170",
+        "9db68d9820d941ed8fbeb1976a57f6b5",
+        "3af2fb8346af47928d5dd5e5713e10f6",
+        "a73223af2fe74d9783c56f9c5ac9713c",
+        "29ca0af311664f1b91dd0dc7b1b63f72",
+        "0557f7cf49bf44169942cb09f1660be1",
+        "33b4b52f81c1415ab2448221f811cb65",
+        "39efafcf7d884a4bbbf0fa00adc539d1",
+        "3d7ecd595d714019b65f9661c7a6f6ec",
+        "776a0b4f8724415b899546210ecaaccf",
+        "e39ca3253fed4528af49897a97fc604f",
+        "2bed5e58ebbb4d48ae4fc41184b95486",
+        "42065d1ad6f64be59b0ffae2b1461b54"
+      ]
+    },
+    {
+      "claim_direction": "decrease",
+      "claim_id": "4bc069196c1c4627abf4e04d0af77ca5",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "novel": 2
+        },
+        "models": [
+          {
+            "justification": "No earlier claim reports that adding rapamycin to the ketogenic diet reduces combined tumor volume in a dose-related manner.",
+            "model": "tencent/hy4-flash",
+            "prior": [],
+            "status": "novel"
+          },
+          {
+            "justification": "None of the earlier claims involve rapamycin added to a ketogenic diet or report a dose-related reduction in combined tumor volume; the closest, claim 6, concerns a different drug (2-DG) combined with dietary restriction.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [],
+            "status": "novel"
+          }
+        ],
+        "status": "novel"
+      },
+      "errors": {},
+      "false_novel": true,
+      "models": [
+        {
+          "justification": "No earlier claim reports that adding rapamycin to the ketogenic diet reduces combined tumor volume in a dose-related manner.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        },
+        {
+          "justification": "None of the earlier claims involve rapamycin added to a ketogenic diet or report a dose-related reduction in combined tumor volume; the closest, claim 6, concerns a different drug (2-DG) combined with dietary restriction.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [],
+          "status": "novel"
+        }
+      ],
+      "priors_with_same_direction": [
+        "e6ad591782654a9fbca1e468dfcae54b",
+        "2fbe2d48bab145d191af2f713c3aaaf7",
+        "71012b98d7084aa49bd7c0136b4c2170",
+        "9db68d9820d941ed8fbeb1976a57f6b5",
+        "3af2fb8346af47928d5dd5e5713e10f6",
+        "a73223af2fe74d9783c56f9c5ac9713c",
+        "29ca0af311664f1b91dd0dc7b1b63f72",
+        "0557f7cf49bf44169942cb09f1660be1",
+        "33b4b52f81c1415ab2448221f811cb65",
+        "39efafcf7d884a4bbbf0fa00adc539d1",
+        "3d7ecd595d714019b65f9661c7a6f6ec",
+        "776a0b4f8724415b899546210ecaaccf",
+        "e39ca3253fed4528af49897a97fc604f",
+        "2bed5e58ebbb4d48ae4fc41184b95486",
+        "42065d1ad6f64be59b0ffae2b1461b54"
+      ]
+    },
+    {
+      "claim_direction": "decrease",
+      "claim_id": "de3fe8f578cf4b7899989e7bace633fe",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [
+          "2fbe2d48bab145d191af2f713c3aaaf7"
+        ],
+        "counts": {
+          "known": 2
+        },
+        "models": [
+          {
+            "justification": "Earlier claims in comparable tumor models already reported lower tumor volume or burden with ketogenic/dietary intervention versus standard diet, including reduced SH-SY5Y xenograft volume.",
+            "model": "tencent/hy4-flash",
+            "prior": [
+              "2fbe2d48bab145d191af2f713c3aaaf7",
+              "42065d1ad6f64be59b0ffae2b1461b54"
+            ],
+            "status": "known"
+          },
+          {
+            "justification": "Multiple earlier studies in comparable glioma models report that ketogenic feeding significantly slowed or reduced tumor growth/volume relative to standard diet, matching the claimed direction of effect.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "e6ad591782654a9fbca1e468dfcae54b",
+              "2fbe2d48bab145d191af2f713c3aaaf7",
+              "71012b98d7084aa49bd7c0136b4c2170",
+              "9db68d9820d941ed8fbeb1976a57f6b5",
+              "bd04ab94ed314ab78be855b14059ffa7",
+              "29ca0af311664f1b91dd0dc7b1b63f72"
+            ],
+            "status": "known"
+          }
+        ],
+        "status": "known"
+      },
+      "errors": {},
+      "false_novel": false,
+      "models": [
+        {
+          "justification": "Earlier claims in comparable tumor models already reported lower tumor volume or burden with ketogenic/dietary intervention versus standard diet, including reduced SH-SY5Y xenograft volume.",
+          "model": "tencent/hy4-flash",
+          "prior": [
+            "2fbe2d48bab145d191af2f713c3aaaf7",
+            "42065d1ad6f64be59b0ffae2b1461b54"
+          ],
+          "status": "known"
+        },
+        {
+          "justification": "Multiple earlier studies in comparable glioma models report that ketogenic feeding significantly slowed or reduced tumor growth/volume relative to standard diet, matching the claimed direction of effect.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "e6ad591782654a9fbca1e468dfcae54b",
+            "2fbe2d48bab145d191af2f713c3aaaf7",
+            "71012b98d7084aa49bd7c0136b4c2170",
+            "9db68d9820d941ed8fbeb1976a57f6b5",
+            "bd04ab94ed314ab78be855b14059ffa7",
+            "29ca0af311664f1b91dd0dc7b1b63f72"
+          ],
+          "status": "known"
+        }
+      ],
+      "priors_with_same_direction": [
+        "e6ad591782654a9fbca1e468dfcae54b",
+        "2fbe2d48bab145d191af2f713c3aaaf7",
+        "71012b98d7084aa49bd7c0136b4c2170",
+        "9db68d9820d941ed8fbeb1976a57f6b5",
+        "3af2fb8346af47928d5dd5e5713e10f6",
+        "a73223af2fe74d9783c56f9c5ac9713c",
+        "29ca0af311664f1b91dd0dc7b1b63f72",
+        "0557f7cf49bf44169942cb09f1660be1",
+        "33b4b52f81c1415ab2448221f811cb65",
+        "39efafcf7d884a4bbbf0fa00adc539d1",
+        "3d7ecd595d714019b65f9661c7a6f6ec",
+        "776a0b4f8724415b899546210ecaaccf",
+        "e39ca3253fed4528af49897a97fc604f",
+        "2bed5e58ebbb4d48ae4fc41184b95486",
+        "42065d1ad6f64be59b0ffae2b1461b54"
+      ]
+    },
+    {
+      "claim_direction": "decrease",
+      "claim_id": "92b89cfc19f24290b15feebc809d3ae9",
+      "combined": {
+        "agreement": 0.5,
+        "corroborated_prior": [],
+        "counts": {
+          "contested": 1,
+          "known": 1
+        },
+        "models": [
+          {
+            "justification": "Earlier mouse tumor/xenograft claims report both ketogenic-diet-related reductions in tumor size/growth and null or faster later growth, so the direction is contested.",
+            "model": "tencent/hy4-flash",
+            "prior": [
+              "2fbe2d48bab145d191af2f713c3aaaf7",
+              "3d77d62d4b494dcdb58dd32fb0a77b43",
+              "71012b98d7084aa49bd7c0136b4c2170",
+              "9db68d9820d941ed8fbeb1976a57f6b5",
+              "bd04ab94ed314ab78be855b14059ffa7",
+              "42065d1ad6f64be59b0ffae2b1461b54",
+              "e54f137e5b95451ab133d3b2f2f7b751"
+            ],
+            "status": "contested"
+          },
+          {
+            "justification": "Several earlier claims in mouse tumor models already report that ketogenic diet feeding slows tumor growth rate or reduces tumor weight, the same direction of effect as in the Huh-7/Hep3B xenografts.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "e6ad591782654a9fbca1e468dfcae54b",
+              "71012b98d7084aa49bd7c0136b4c2170",
+              "bd04ab94ed314ab78be855b14059ffa7",
+              "a73223af2fe74d9783c56f9c5ac9713c",
+              "29ca0af311664f1b91dd0dc7b1b63f72"
+            ],
+            "status": "known"
+          }
+        ],
+        "status": "unstable"
+      },
+      "errors": {},
+      "false_novel": false,
+      "models": [
+        {
+          "justification": "Earlier mouse tumor/xenograft claims report both ketogenic-diet-related reductions in tumor size/growth and null or faster later growth, so the direction is contested.",
+          "model": "tencent/hy4-flash",
+          "prior": [
+            "2fbe2d48bab145d191af2f713c3aaaf7",
+            "3d77d62d4b494dcdb58dd32fb0a77b43",
+            "71012b98d7084aa49bd7c0136b4c2170",
+            "9db68d9820d941ed8fbeb1976a57f6b5",
+            "bd04ab94ed314ab78be855b14059ffa7",
+            "42065d1ad6f64be59b0ffae2b1461b54",
+            "e54f137e5b95451ab133d3b2f2f7b751"
+          ],
+          "status": "contested"
+        },
+        {
+          "justification": "Several earlier claims in mouse tumor models already report that ketogenic diet feeding slows tumor growth rate or reduces tumor weight, the same direction of effect as in the Huh-7/Hep3B xenografts.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "e6ad591782654a9fbca1e468dfcae54b",
+            "71012b98d7084aa49bd7c0136b4c2170",
+            "bd04ab94ed314ab78be855b14059ffa7",
+            "a73223af2fe74d9783c56f9c5ac9713c",
+            "29ca0af311664f1b91dd0dc7b1b63f72"
+          ],
+          "status": "known"
+        }
+      ],
+      "priors_with_same_direction": [
+        "e6ad591782654a9fbca1e468dfcae54b",
+        "2fbe2d48bab145d191af2f713c3aaaf7",
+        "71012b98d7084aa49bd7c0136b4c2170",
+        "9db68d9820d941ed8fbeb1976a57f6b5",
+        "3af2fb8346af47928d5dd5e5713e10f6",
+        "a73223af2fe74d9783c56f9c5ac9713c",
+        "29ca0af311664f1b91dd0dc7b1b63f72",
+        "0557f7cf49bf44169942cb09f1660be1",
+        "33b4b52f81c1415ab2448221f811cb65",
+        "39efafcf7d884a4bbbf0fa00adc539d1",
+        "3d7ecd595d714019b65f9661c7a6f6ec",
+        "776a0b4f8724415b899546210ecaaccf",
+        "e39ca3253fed4528af49897a97fc604f",
+        "2bed5e58ebbb4d48ae4fc41184b95486",
+        "42065d1ad6f64be59b0ffae2b1461b54"
+      ]
+    },
+    {
+      "claim_direction": "decrease",
+      "claim_id": "3af2fb8346af47928d5dd5e5713e10f6",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "novel": 2
+        },
+        "models": [
+          {
+            "justification": "No earlier claim reports the combined KD-R plus 2-DG effect or drug-diet synergy; prior claims only address ketogenic diet or dietary restriction alone.",
+            "model": "tencent/hy4-flash",
+            "prior": [],
+            "status": "novel"
+          },
+          {
+            "justification": "None of the earlier claims involve 2-DG or a combined drug-diet intervention; they only address ketogenic diet versus standard diet alone, so the reported synergy is not previously reported.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [],
+            "status": "novel"
+          }
+        ],
+        "status": "novel"
+      },
+      "errors": {},
+      "false_novel": true,
+      "models": [
+        {
+          "justification": "No earlier claim reports the combined KD-R plus 2-DG effect or drug-diet synergy; prior claims only address ketogenic diet or dietary restriction alone.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        },
+        {
+          "justification": "None of the earlier claims involve 2-DG or a combined drug-diet intervention; they only address ketogenic diet versus standard diet alone, so the reported synergy is not previously reported.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [],
+          "status": "novel"
+        }
+      ],
+      "priors_with_same_direction": [
+        "e6ad591782654a9fbca1e468dfcae54b",
+        "2fbe2d48bab145d191af2f713c3aaaf7",
+        "71012b98d7084aa49bd7c0136b4c2170",
+        "9db68d9820d941ed8fbeb1976a57f6b5"
+      ]
+    },
+    {
+      "claim_direction": "decrease",
+      "claim_id": "a73223af2fe74d9783c56f9c5ac9713c",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [
+          "e6ad591782654a9fbca1e468dfcae54b"
+        ],
+        "counts": {
+          "known": 2
+        },
+        "models": [
+          {
+            "justification": "An earlier study already reported that calorically restricted KetoCal reduced CT-2A tumor growth versus unrestricted diet, matching the KD-R reduction direction.",
+            "model": "tencent/hy4-flash",
+            "prior": [
+              "e6ad591782654a9fbca1e468dfcae54b"
+            ],
+            "status": "known"
+          },
+          {
+            "justification": "Claim [0] already reports that calorically restricted ketogenic diet (KetoCal) reduced CT-2A tumor growth versus unrestricted diet, the same direction of effect in the same tumor model, so the KD-R component of the finding is established (only the 2-DG addition is new).",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "e6ad591782654a9fbca1e468dfcae54b"
+            ],
+            "status": "known"
+          }
+        ],
+        "status": "known"
+      },
+      "errors": {},
+      "false_novel": false,
+      "models": [
+        {
+          "justification": "An earlier study already reported that calorically restricted KetoCal reduced CT-2A tumor growth versus unrestricted diet, matching the KD-R reduction direction.",
+          "model": "tencent/hy4-flash",
+          "prior": [
+            "e6ad591782654a9fbca1e468dfcae54b"
+          ],
+          "status": "known"
+        },
+        {
+          "justification": "Claim [0] already reports that calorically restricted ketogenic diet (KetoCal) reduced CT-2A tumor growth versus unrestricted diet, the same direction of effect in the same tumor model, so the KD-R component of the finding is established (only the 2-DG addition is new).",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "e6ad591782654a9fbca1e468dfcae54b"
+          ],
+          "status": "known"
+        }
+      ],
+      "priors_with_same_direction": [
+        "e6ad591782654a9fbca1e468dfcae54b",
+        "2fbe2d48bab145d191af2f713c3aaaf7",
+        "71012b98d7084aa49bd7c0136b4c2170",
+        "9db68d9820d941ed8fbeb1976a57f6b5"
+      ]
+    },
+    {
+      "claim_direction": "mixed",
+      "claim_id": "bd04ab94ed314ab78be855b14059ffa7",
+      "combined": {
+        "agreement": 0.5,
+        "corroborated_prior": [],
+        "counts": {
+          "contested": 1,
+          "known": 1
+        },
+        "models": [
+          {
+            "justification": "Earlier claim [0] reports reduced intracerebral tumour growth with calorically restricted KetoCal, opposite to the current claim that ketogenic-diet tumours grew faster after day 20.",
+            "model": "tencent/hy4-flash",
+            "prior": [
+              "e6ad591782654a9fbca1e468dfcae54b"
+            ],
+            "status": "contested"
+          },
+          {
+            "justification": "The earlier claim already reports that ketogenic diet significantly reduced tumour growth overall in comparable glioma models, matching the claim's finding of a significant mean growth difference despite the late-phase acceleration.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "e6ad591782654a9fbca1e468dfcae54b"
+            ],
+            "status": "known"
+          }
+        ],
+        "status": "unstable"
+      },
+      "errors": {},
+      "false_novel": false,
+      "models": [
+        {
+          "justification": "Earlier claim [0] reports reduced intracerebral tumour growth with calorically restricted KetoCal, opposite to the current claim that ketogenic-diet tumours grew faster after day 20.",
+          "model": "tencent/hy4-flash",
+          "prior": [
+            "e6ad591782654a9fbca1e468dfcae54b"
+          ],
+          "status": "contested"
+        },
+        {
+          "justification": "The earlier claim already reports that ketogenic diet significantly reduced tumour growth overall in comparable glioma models, matching the claim's finding of a significant mean growth difference despite the late-phase acceleration.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "e6ad591782654a9fbca1e468dfcae54b"
+          ],
+          "status": "known"
+        }
+      ],
+      "priors_with_same_direction": []
+    },
+    {
+      "claim_direction": "decrease",
+      "claim_id": "9db68d9820d941ed8fbeb1976a57f6b5",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [
+          "e6ad591782654a9fbca1e468dfcae54b"
+        ],
+        "counts": {
+          "known": 2
+        },
+        "models": [
+          {
+            "justification": "The earlier claim reports that ketogenic diet reduced tumor growth compared with unrestricted/standard diet, matching the current claim's direction that most tumors grew more slowly or not at all.",
+            "model": "tencent/hy4-flash",
+            "prior": [
+              "e6ad591782654a9fbca1e468dfcae54b"
+            ],
+            "status": "known"
+          },
+          {
+            "justification": "The earlier claim already reports that ketogenic-diet feeding markedly reduces intracerebral glioma growth relative to unrestricted standard diet, the same direction of effect as the claim's finding that most tumours in the ketogenic group grew slowly or not at all.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "e6ad591782654a9fbca1e468dfcae54b"
+            ],
+            "status": "known"
+          }
+        ],
+        "status": "known"
+      },
+      "errors": {},
+      "false_novel": false,
+      "models": [
+        {
+          "justification": "The earlier claim reports that ketogenic diet reduced tumor growth compared with unrestricted/standard diet, matching the current claim's direction that most tumors grew more slowly or not at all.",
+          "model": "tencent/hy4-flash",
+          "prior": [
+            "e6ad591782654a9fbca1e468dfcae54b"
+          ],
+          "status": "known"
+        },
+        {
+          "justification": "The earlier claim already reports that ketogenic-diet feeding markedly reduces intracerebral glioma growth relative to unrestricted standard diet, the same direction of effect as the claim's finding that most tumours in the ketogenic group grew slowly or not at all.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "e6ad591782654a9fbca1e468dfcae54b"
+          ],
+          "status": "known"
+        }
+      ],
+      "priors_with_same_direction": [
+        "e6ad591782654a9fbca1e468dfcae54b"
+      ]
+    },
+    {
+      "claim_direction": "no_effect",
+      "claim_id": "3d77d62d4b494dcdb58dd32fb0a77b43",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "contested": 2
+        },
+        "models": [
+          {
+            "justification": "The earlier claim reports that ketogenic KetoCal reduced tumour growth, whereas the current claim reports no significant difference in endpoint tumour volume or weight.",
+            "model": "tencent/hy4-flash",
+            "prior": [
+              "e6ad591782654a9fbca1e468dfcae54b"
+            ],
+            "status": "contested"
+          },
+          {
+            "justification": "The earlier claim reports substantial tumour growth reduction with ketogenic diet, opposite to the null effect reported in the claim.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "e6ad591782654a9fbca1e468dfcae54b"
+            ],
+            "status": "contested"
+          }
+        ],
+        "status": "contested"
+      },
+      "errors": {},
+      "false_novel": false,
+      "models": [
+        {
+          "justification": "The earlier claim reports that ketogenic KetoCal reduced tumour growth, whereas the current claim reports no significant difference in endpoint tumour volume or weight.",
+          "model": "tencent/hy4-flash",
+          "prior": [
+            "e6ad591782654a9fbca1e468dfcae54b"
+          ],
+          "status": "contested"
+        },
+        {
+          "justification": "The earlier claim reports substantial tumour growth reduction with ketogenic diet, opposite to the null effect reported in the claim.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "e6ad591782654a9fbca1e468dfcae54b"
+          ],
+          "status": "contested"
+        }
+      ],
+      "priors_with_same_direction": []
+    },
+    {
+      "claim_direction": "decrease",
+      "claim_id": "2fbe2d48bab145d191af2f713c3aaaf7",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [
+          "e6ad591782654a9fbca1e468dfcae54b"
+        ],
+        "counts": {
+          "known": 2
+        },
+        "models": [
+          {
+            "justification": "Earlier claim 0 reports that ketogenic KetoCal reduced intracerebral tumor growth in mouse glioma models, matching the claim’s direction that ketogenic diet limited tumor size.",
+            "model": "tencent/hy4-flash",
+            "prior": [
+              "e6ad591782654a9fbca1e468dfcae54b"
+            ],
+            "status": "known"
+          },
+          {
+            "justification": "Earlier claim [0] reports that a ketogenic diet (KetoCal, calorically restricted) reduced intracerebral tumour growth in mouse glioma models, the same direction of effect as the claim's finding of smaller tumours in ketogenic-diet mice.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "e6ad591782654a9fbca1e468dfcae54b"
+            ],
+            "status": "known"
+          }
+        ],
+        "status": "known"
+      },
+      "errors": {},
+      "false_novel": false,
+      "models": [
+        {
+          "justification": "Earlier claim 0 reports that ketogenic KetoCal reduced intracerebral tumor growth in mouse glioma models, matching the claim’s direction that ketogenic diet limited tumor size.",
+          "model": "tencent/hy4-flash",
+          "prior": [
+            "e6ad591782654a9fbca1e468dfcae54b"
+          ],
+          "status": "known"
+        },
+        {
+          "justification": "Earlier claim [0] reports that a ketogenic diet (KetoCal, calorically restricted) reduced intracerebral tumour growth in mouse glioma models, the same direction of effect as the claim's finding of smaller tumours in ketogenic-diet mice.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "e6ad591782654a9fbca1e468dfcae54b"
+          ],
+          "status": "known"
+        }
+      ],
+      "priors_with_same_direction": [
+        "e6ad591782654a9fbca1e468dfcae54b"
+      ]
+    },
+    {
+      "claim_direction": "decrease",
+      "claim_id": "71012b98d7084aa49bd7c0136b4c2170",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "contested": 2
+        },
+        "models": [
+          {
+            "justification": "The earlier claim reports rapid growth in both unrestricted diet groups, including the unrestricted ketogenic diet, rather than delayed tumour growth compared with standard diet.",
+            "model": "tencent/hy4-flash",
+            "prior": [
+              "e6ad591782654a9fbca1e468dfcae54b"
+            ],
+            "status": "contested"
+          },
+          {
+            "justification": "Earlier claim [0] reports that growth was rapid in both unrestricted diet groups, i.e., no tumor delay from the unrestricted ketogenic diet, which is the opposite direction of the claimed finding.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "e6ad591782654a9fbca1e468dfcae54b"
+            ],
+            "status": "contested"
+          }
+        ],
+        "status": "contested"
+      },
+      "errors": {},
+      "false_novel": false,
+      "models": [
+        {
+          "justification": "The earlier claim reports rapid growth in both unrestricted diet groups, including the unrestricted ketogenic diet, rather than delayed tumour growth compared with standard diet.",
+          "model": "tencent/hy4-flash",
+          "prior": [
+            "e6ad591782654a9fbca1e468dfcae54b"
+          ],
+          "status": "contested"
+        },
+        {
+          "justification": "Earlier claim [0] reports that growth was rapid in both unrestricted diet groups, i.e., no tumor delay from the unrestricted ketogenic diet, which is the opposite direction of the claimed finding.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "e6ad591782654a9fbca1e468dfcae54b"
+          ],
+          "status": "contested"
+        }
+      ],
+      "priors_with_same_direction": [
+        "e6ad591782654a9fbca1e468dfcae54b"
+      ]
+    }
+  ],
+  "summary": {
+    "claims": 24,
+    "combined": 23,
+    "errors": 1,
+    "false_novel": 9,
+    "false_novel_denominator": 9,
+    "false_novel_rate": 1.0,
+    "mean_agreement": 0.935,
+    "statuses": {
+      "contested": 2,
+      "known": 9,
+      "novel": 9,
+      "unstable": 3
+    }
+  }
+}

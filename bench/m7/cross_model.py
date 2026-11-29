@@ -30,7 +30,7 @@ def _claims(manifest: Path, limit: int) -> list[str]:
     return ids[:limit]
 
 
-def _judge(db: Path, claim_id: str, model: str, timeout: float) -> dict[str, Any]:
+def _judge(db: Path, claim_id: str, model: str, timeout: float, effort: str) -> dict[str, Any]:
     with SqliteKernel(db) as store:
         client = OpenAiCompatibleClient(
             LlmConfig(
@@ -38,6 +38,7 @@ def _judge(db: Path, claim_id: str, model: str, timeout: float) -> dict[str, Any
                 base_url=os.environ.get("LISE_LLM_BASE_URL", ""),
                 api_key=os.environ.get("LISE_LLM_API_KEY", ""),
                 timeout=timeout,
+                reasoning_effort=effort,
             )
         )
         report = judge_novelty(store, claim_id, client, variants=1)
@@ -64,6 +65,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--limit", type=int, default=8)
     parser.add_argument("--timeout", type=float, default=180.0)
+    parser.add_argument("--reasoning-effort", default="max")
     parser.add_argument("--workers", type=int, default=3)
     parser.add_argument("--json", type=Path)
     args = parser.parse_args(argv)
@@ -94,7 +96,7 @@ def main(argv: list[str] | None = None) -> int:
     def run(task: tuple[str, str]) -> None:
         claim_id, model = task
         try:
-            results[task] = _judge(args.db, claim_id, model, args.timeout)
+            results[task] = _judge(args.db, claim_id, model, args.timeout, args.reasoning_effort)
         except (ValidationError, OSError, RuntimeError) as exc:
             errors[task] = str(exc)[:300]
 
@@ -118,6 +120,11 @@ def main(argv: list[str] | None = None) -> int:
         rows.append(row)
 
     usable = [row for row in rows if row["combined"]["status"] != "incomplete"]
+    for row in rows:
+        own, same = _same_direction_priors(args.db, row["claim_id"])
+        row["claim_direction"] = own
+        row["priors_with_same_direction"] = same
+        row["false_novel"] = row["combined"]["status"] == "novel" and bool(same)
     summary = {
         "claims": len(rows),
         "combined": len(usable),
@@ -125,6 +132,13 @@ def main(argv: list[str] | None = None) -> int:
             status: sum(1 for row in usable if row["combined"]["status"] == status)
             for status in ("known", "contested", "novel", "unstable")
         },
+        "false_novel": sum(1 for row in rows if row.get("false_novel")),
+        "false_novel_denominator": sum(1 for row in usable if row["combined"]["status"] == "novel"),
+        "false_novel_rate": round(
+            sum(1 for row in rows if row.get("false_novel"))
+            / max(1, sum(1 for row in usable if row["combined"]["status"] == "novel")),
+            3,
+        ),
         "mean_agreement": round(
             sum(float(row["combined"]["agreement"]) for row in usable) / len(usable), 3
         )
@@ -159,6 +173,29 @@ def main(argv: list[str] | None = None) -> int:
             encoding="utf-8",
         )
     return 0 if not errors else 1
+
+
+def _same_direction_priors(db: Path, claim_id: str) -> tuple[str, list[str]]:
+    """The claim's direction and the priors that reported the same one.
+
+    A "novel" verdict on a claim whose cluster already has an earlier claim in
+    the same direction is a false-novel: the finding was in front of the judge.
+    """
+    with SqliteKernel(db) as store:
+        call = prepare_novelty(store, claim_id, variants=1)[0]
+        node = store.corpus().get(claim_id)
+        own = str(((node.payload.get("facets") or {}) if node else {}).get("direction") or "")
+        if own not in {"increase", "decrease", "no_effect"}:
+            return own, []
+        ids = [prior.claim_id for prior in call.priors]
+        nodes = store.corpus().get_many(ids)
+        same = [
+            claim_id
+            for claim_id in ids
+            if claim_id in nodes
+            and str((nodes[claim_id].payload.get("facets") or {}).get("direction") or "") == own
+        ]
+        return own, same
 
 
 def _has_priors(store: SqliteKernel, claim_id: str) -> bool:
