@@ -89,13 +89,14 @@ EXTRACTION_FACETS: frozenset[str]    # REQUIRED_FACETS + outcome_class — the s
 EFFECT_DIRECTIONS: frozenset[str]    # increase, decrease, no_effect, mixed, unclear
 STUDY_TYPES: frozenset[str]          # rct, in_vivo, in_vitro, ex_vivo, observational,
                                      # case_report, meta_analysis, review, modeling
-OUTCOME_CLASSES: frozenset[str]      # tumor_burden, survival, body_weight, glucose,
-                                     # ketones, tumor_metabolism, lipids,
-                                     # insulin_sensitivity, immune_response,
-                                     # gene_expression, protein_activity, histology,
-                                     # microbiome, cognition, clinical_outcome,
-                                     # adverse_event, coagulation, drug_level,
-                                     # imaging_quality, meta_summary, other
+OUTCOME_CLASSES: frozenset[str]      # tumor_burden, tumor_initiation, cell_growth,
+                                     # survival, body_weight, glucose, ketones,
+                                     # tumor_metabolism, lipids, insulin_homeostasis,
+                                     # immune_response, gene_expression,
+                                     # protein_activity, histology, microbiome,
+                                     # cognition, clinical_outcome, adverse_event,
+                                     # coagulation, drug_level, imaging_quality,
+                                     # meta_summary, other
 MAX_FACET_CHARS = 200
 ENTITY_TYPES: frozenset[str]         # gene, protein, chemical, disease, phenotype,
                                      # pathway, cell_type, anatomy, organism, dataset, concept
