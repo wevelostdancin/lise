@@ -29,3 +29,13 @@ uv run python bench/m3/run.py --db /tmp/lise-real/relevance.db \
 `ambiguous` — 0 противоречий; корпус — 133 claim'а, 22 сущности, 77 mentions.
 Скрипт идемпотентен: повторный прогон не плодит сущности, меншены и версии
 рёбер.
+
+Два read-only замера рядом:
+
+- `facet_gap.py` — полнота фасетов и пары, которые мог бы изменить
+  заполненный фасет ([отчёт](../../docs/reports/2026-11-29-lise-facet-gate.md));
+- `prior_art.py` — субстрат temporal novelty: ключи, пересекающие статьи и
+  даты ([отчёт](../../docs/reports/2026-11-29-lise-m4-substrate.md)).
+
+`probe/` — две руки живого опыта с промптом (общий `system` против
+названной модели), см. [probe/README.md](probe/README.md).
