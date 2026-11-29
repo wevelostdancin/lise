@@ -150,8 +150,8 @@ def test_resume_heals_a_missing_artifact_when_the_store_returns(
     kernel: SqliteKernel, tmp_path: Path
 ) -> None:
     """A lost artifact is retryable; once it is back the row settles without work."""
-    from lise.ingest.hydrate import resume_hydration
-    from lise.ingest.hydration_queue import HydrationQueue
+    from lise.ingest.bookmark import KIND_HYDRATION, BookmarkQueue
+    from lise.ingest.hydrate import _planned, resume_hydration
     from lise.models import Paper
     from lise.service import attach_paper
 
@@ -164,9 +164,11 @@ def test_resume_heals_a_missing_artifact_when_the_store_returns(
         artifact_text="The body the quotes were checked against.",
     )
     planned = plan_hydration(Pool(_pool(tmp_path)), None, HydrationQuery())
-    sidecar = HydrationQueue(tmp_path / "run.db")
+    sidecar = BookmarkQueue(tmp_path / "run.db")
     try:
-        sidecar.create_run("r1", session_id="s1", topic_id=None, candidates=planned)
+        sidecar.create_run(
+            "r1", kind=KIND_HYDRATION, session_id="s1", topic_id=None, planned=_planned(planned)
+        )
         gone = FileArtifactStore(tmp_path / "empty")
         client, calls = _client(_responder)
 

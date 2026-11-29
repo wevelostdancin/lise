@@ -19,7 +19,7 @@ from lise.artifacts import FileArtifactStore, check_quote, normalize_text, sha25
 from lise.ingest.cache import HttpCache
 from lise.ingest.errors import SourceError
 from lise.ingest.http import HostPolicy, HttpClient, RawResponse
-from lise.ingest.hydration_queue import HydrationQueue
+from lise.ingest.bookmark import KIND_HYDRATION, BookmarkQueue, bookmark_path
 from lise.ingest.jats import MAX_JATS_BYTES, parse_jats
 from lise.ingest.pipeline import IngestPolicy, Ingestor, parse_jats_full_text
 from lise.ingest.sources.europepmc import EuropePmcSource
@@ -79,7 +79,6 @@ def test_B12_second_hydration_makes_zero_requests(tmp_path, expect):
     expect("resume: 0 ingestor/importer calls, artifact digests and 13 supplements unchanged")
     db = copy_corpus("hyd2", tmp_path)
     from lise.ingest.hydrate import resume_hydration
-    from lise.ingest.hydration_queue import queue_path
     before = _digests(db)
     con = sqlite3.connect(db)
     supplements = con.execute("SELECT count(*) FROM paper_supplements").fetchone()[0]
@@ -90,7 +89,7 @@ def test_B12_second_hydration_makes_zero_requests(tmp_path, expect):
     class BoomPmc:
         def import_batch(self, *a, **k):
             raise AssertionError("PMC importer called on completed run")
-    queue = HydrationQueue(queue_path(db))
+    queue = BookmarkQueue(bookmark_path(db))
     with SqliteKernel(db) as kernel:
         report = resume_hydration(queue, "43de5195bfbd4fd48c46e26a1df71d46",
                                   ingestor=Boom(), corpus=kernel.corpus(), artifacts=file_store(db),
@@ -273,10 +272,10 @@ def test_B18_source_errors_are_per_item_and_run_continues(tmp_path, expect):
 
 
 def test_B19_hydration_bookmark_versions(tmp_path, expect):
-    """Future/garbage schema refused; v1 rows survive the migration to v3."""
-    expect("99 and 'latest' -> ValueError; v1 -> opens as v3 with all rows preserved, pmc_version and runs.options added")
+    """Future/garbage schema refused; a v2/v3 bookmark migrates to v4 intact."""
+    expect("99 and 'latest' -> ValueError; v2/v3 -> opens as v4 with rows, payload and options preserved")
     import shutil
-    src = Path(str(copy_corpus("hyd2", tmp_path, "h2")) + ".hydrate.db")
+    src = Path(str(copy_corpus("hyd2", tmp_path, "h2")) + ".bookmark.db")
     for value in ("99", "latest"):
         path = tmp_path / f"q{value}.db"
         shutil.copy2(src, path)
@@ -284,22 +283,49 @@ def test_B19_hydration_bookmark_versions(tmp_path, expect):
         con.execute("UPDATE meta SET value=? WHERE key='schema_version'", (value,))
         con.commit(); con.close()
         with pytest.raises(ValueError):
-            HydrationQueue(path)
-    path = tmp_path / "v1.db"
-    shutil.copy2(src, path)
+            BookmarkQueue(path)
+    # The pre-4 hydration sidecar is keyed by OpenAlex id and has no payload
+    # column; its catalogue row and licence policy must survive the rewrite.
+    path = tmp_path / "v3.db"
     con = sqlite3.connect(path)
-    before = con.execute("SELECT count(*) FROM items").fetchone()[0]
-    con.execute("ALTER TABLE items DROP COLUMN pmc_version")
-    con.execute("UPDATE meta SET value='1' WHERE key='schema_version'")
+    con.executescript(
+        "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);"
+        "CREATE TABLE runs (run_id TEXT PRIMARY KEY, created_at TEXT NOT NULL,"
+        " updated_at TEXT NOT NULL, session_id TEXT NOT NULL, topic_id TEXT, options TEXT);"
+        "CREATE TABLE items (run_id TEXT NOT NULL, openalex_id TEXT NOT NULL,"
+        " identifier TEXT NOT NULL DEFAULT '', identifiers TEXT NOT NULL DEFAULT '{}',"
+        " title TEXT NOT NULL DEFAULT '', year INTEGER NOT NULL DEFAULT 0, quartile TEXT,"
+        " pmc_version TEXT, status TEXT NOT NULL, paper_id TEXT,"
+        " attempts INTEGER NOT NULL DEFAULT 0, last_error TEXT NOT NULL DEFAULT '',"
+        " corpus_run_id TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL,"
+        " PRIMARY KEY (run_id, openalex_id));"
+    )
+    con.execute("INSERT INTO meta(key, value) VALUES ('schema_version', '3')")
+    con.execute(
+        "INSERT INTO runs(run_id, created_at, updated_at, session_id, topic_id, options)"
+        " VALUES ('r1','now','now','s1',NULL,?)",
+        ('{"full_text": true, "allow_unknown_license": false}',),
+    )
+    con.execute(
+        "INSERT INTO items(run_id, openalex_id, identifier, status, updated_at)"
+        " VALUES ('r1','W1','pmcid:PMC1','attached','now')"
+    )
     con.commit(); con.close()
-    queue = HydrationQueue(path)
+    queue = BookmarkQueue(path)
     con = sqlite3.connect(path)
-    assert con.execute("SELECT count(*) FROM items").fetchone()[0] == before
-    assert con.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()[0] == "3"
-    assert "pmc_version" in [r[1] for r in con.execute("PRAGMA table_info(items)")]
-    # v3 also records the licence policy the run was planned under.
-    assert "options" in [r[1] for r in con.execute("PRAGMA table_info(runs)")]
-    con.close(); queue.close()
+    assert con.execute("SELECT count(*) FROM items").fetchone()[0] == 1
+    assert con.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()[0] == "4"
+    cols = [r[1] for r in con.execute("PRAGMA table_info(items)")]
+    assert "work_key" in cols and "payload" in cols and "openalex_id" not in cols
+    assert "kind" in [r[1] for r in con.execute("PRAGMA table_info(runs)")]
+    con.close()
+    header = queue.get_run("r1")
+    assert header["kind"] == KIND_HYDRATION
+    assert header["options"] == {"full_text": True, "allow_unknown_license": False}
+    item = queue.items("r1")[0]
+    assert item.work_key == "W1" and item.status == "attached"
+    assert item.payload["identifier"] == "pmcid:PMC1"
+    queue.close()
 
 
 def test_B20_extract_claims_without_model_or_cache_fails_cleanly(tmp_path, expect):

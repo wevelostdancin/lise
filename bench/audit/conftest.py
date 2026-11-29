@@ -84,7 +84,7 @@ def copy_corpus(name: str, tmp_path: Path, label: str | None = None) -> Path:
         src = REAL / f"{origin}.db{suffix}"
         if src.exists():
             shutil.copytree(src, db.parent / f"{db.name}{suffix}")
-    for suffix, ext in ((".http-cache.db", ".db"), (".hydrate.db", ".db")):
+    for suffix, ext in ((".http-cache.db", ".db"), (".bookmark.db", ".db")):
         src = REAL / f"{origin}.db{suffix}"
         if src.exists():
             _backup(src, Path(str(db) + suffix))

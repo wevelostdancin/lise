@@ -12,10 +12,18 @@ import pytest
 
 from lise.artifacts import FileArtifactStore
 from lise.cli import main
+from lise.ingest.bookmark import (
+    BOOKMARK_SCHEMA_VERSION,
+    KIND_HYDRATION,
+    BookmarkQueue,
+    bookmark_path,
+)
 from lise.ingest.http import HostPolicy, HttpClient, RawResponse
 from lise.ingest.hydrate import (
     HydrationCandidate,
     HydrationQuery,
+    _planned,
+    candidate_of,
     hydrate,
     plan_hydration,
     resume_hydration,
@@ -386,16 +394,17 @@ def test_cli_hydrate_dry_run_marks_a_known_paper(
 
 def test_queue_records_a_run_and_only_retries_open_items(tmp_path: Path) -> None:
     """The sidecar keeps the plan, the outcomes and what a retry would pick up."""
-    from lise.ingest.hydration_queue import HydrationQueue
 
-    sidecar = HydrationQueue(tmp_path / "run.db")
+    sidecar = BookmarkQueue(tmp_path / "run.db")
     try:
         planned = (
             HydrationCandidate("W1", "A", 2024, identifier="pmcid:PMC1"),
             HydrationCandidate("W2", "B", 2024, identifier="pmcid:PMC2"),
             HydrationCandidate("W3", "C", 2024, status="skipped_retracted"),
         )
-        sidecar.create_run("r1", session_id="s1", topic_id=None, candidates=planned)
+        sidecar.create_run(
+            "r1", kind=KIND_HYDRATION, session_id="s1", topic_id=None, planned=_planned(planned)
+        )
         sidecar.record_many(
             "r1",
             [
@@ -404,7 +413,7 @@ def test_queue_records_a_run_and_only_retries_open_items(tmp_path: Path) -> None
             ],
         )
 
-        assert [item.identifier for item in sidecar.retryable("r1")] == ["pmcid:PMC2"]
+        assert [item.payload["identifier"] for item in sidecar.retryable("r1")] == ["pmcid:PMC2"]
         assert sidecar.counts("r1") == {
             "planned": 3,
             "attached": 1,
@@ -419,13 +428,12 @@ def test_queue_records_a_run_and_only_retries_open_items(tmp_path: Path) -> None
 
 def test_hydrate_with_a_queue_does_not_request_settled_items_again(tmp_path: Path) -> None:
     """A second run over the same id continues instead of refetching everything."""
-    from lise.ingest.hydration_queue import HydrationQueue
 
     planned = (
         HydrationCandidate("W1", "A", 2024, identifier="pmcid:PMC1"),
         HydrationCandidate("W2", "B", 2024, identifier="pmcid:PMC2"),
     )
-    sidecar = HydrationQueue(tmp_path / "run.db")
+    sidecar = BookmarkQueue(tmp_path / "run.db")
     try:
         first = _FakeIngestor(
             (
@@ -462,12 +470,11 @@ def test_hydrate_with_a_queue_does_not_request_settled_items_again(tmp_path: Pat
 
 def test_hydrate_flushes_the_queue_per_chunk(tmp_path: Path) -> None:
     """A killed process loses one batch, not the whole run."""
-    from lise.ingest.hydration_queue import HydrationQueue
 
     planned = tuple(
         HydrationCandidate(f"W{i}", "A", 2024, identifier=f"pmcid:PMC{i}") for i in range(5)
     )
-    sidecar = HydrationQueue(tmp_path / "run.db")
+    sidecar = BookmarkQueue(tmp_path / "run.db")
     try:
         fake = _FakeIngestor(())
         hydrate(
@@ -487,7 +494,6 @@ def test_hydrate_flushes_the_queue_per_chunk(tmp_path: Path) -> None:
 
 def test_resume_settles_work_the_corpus_already_holds(kernel: SqliteKernel, tmp_path: Path) -> None:
     """A crash after attaching but before recording is repaired by the corpus."""
-    from lise.ingest.hydration_queue import HydrationQueue
 
     artifacts = FileArtifactStore(tmp_path / "artifacts")
     attach_paper(
@@ -498,9 +504,11 @@ def test_resume_settles_work_the_corpus_already_holds(kernel: SqliteKernel, tmp_
         artifact_text="The full text of a paper that was already hydrated.",
     )
     planned = (HydrationCandidate("W1", "Already", 2024, pmcid="PMC1", identifier="pmcid:PMC1"),)
-    sidecar = HydrationQueue(tmp_path / "run.db")
+    sidecar = BookmarkQueue(tmp_path / "run.db")
     try:
-        sidecar.create_run("r1", session_id="s1", topic_id=None, candidates=planned)
+        sidecar.create_run(
+            "r1", kind=KIND_HYDRATION, session_id="s1", topic_id=None, planned=_planned(planned)
+        )
         fake = _FakeIngestor(())
 
         report = resume_hydration(
@@ -518,7 +526,6 @@ def test_resume_settles_work_the_corpus_already_holds(kernel: SqliteKernel, tmp_
 
 def test_resume_retries_a_paper_that_has_no_text(kernel: SqliteKernel, tmp_path: Path) -> None:
     """A paper without an artifact is asked for again, with enrichment allowed."""
-    from lise.ingest.hydration_queue import HydrationQueue
 
     attach_paper(
         kernel,
@@ -526,9 +533,11 @@ def test_resume_retries_a_paper_that_has_no_text(kernel: SqliteKernel, tmp_path:
         session_id="s1",
     )
     planned = (HydrationCandidate("W2", "Bare", 2024, pmcid="PMC2", identifier="pmcid:PMC2"),)
-    sidecar = HydrationQueue(tmp_path / "run.db")
+    sidecar = BookmarkQueue(tmp_path / "run.db")
     try:
-        sidecar.create_run("r1", session_id="s1", topic_id=None, candidates=planned)
+        sidecar.create_run(
+            "r1", kind=KIND_HYDRATION, session_id="s1", topic_id=None, planned=_planned(planned)
+        )
         sidecar.record_many("r1", [("W2", "known", "p-2", "", "run-a")])
         fake = _FakeIngestor(
             (IngestItem(source="europepmc", key="pmcid:PMC2", status="attached", paper_id="p-2"),)
@@ -550,9 +559,8 @@ def test_resume_retries_a_paper_that_has_no_text(kernel: SqliteKernel, tmp_path:
 
 def test_resume_of_an_unknown_run_is_refused(kernel: SqliteKernel, tmp_path: Path) -> None:
     """Resuming a run the sidecar never recorded is an error, not an empty run."""
-    from lise.ingest.hydration_queue import HydrationQueue
 
-    sidecar = HydrationQueue(tmp_path / "run.db")
+    sidecar = BookmarkQueue(tmp_path / "run.db")
     try:
         with pytest.raises(ValueError, match="unknown hydration run"):
             resume_hydration(
@@ -586,7 +594,6 @@ def test_resume_does_not_refetch_a_paper_known_under_another_identifier(
     kernel: SqliteKernel, tmp_path: Path
 ) -> None:
     """A paper the corpus holds by DOI is settled, not duplicated by its PMCID."""
-    from lise.ingest.hydration_queue import HydrationQueue
 
     artifacts = FileArtifactStore(tmp_path / "artifacts")
     attach_paper(
@@ -607,9 +614,11 @@ def test_resume_does_not_refetch_a_paper_known_under_another_identifier(
             identifiers={"doi": "10.1234/x", "pmcid": "PMC1"},
         ),
     )
-    sidecar = HydrationQueue(tmp_path / "run.db")
+    sidecar = BookmarkQueue(tmp_path / "run.db")
     try:
-        sidecar.create_run("r1", session_id="s1", topic_id=None, candidates=planned)
+        sidecar.create_run(
+            "r1", kind=KIND_HYDRATION, session_id="s1", topic_id=None, planned=_planned(planned)
+        )
         fake = _FakeIngestor(())
 
         report = resume_hydration(
@@ -629,7 +638,6 @@ def test_resume_revisits_an_enriched_paper_that_lost_its_text(
     kernel: SqliteKernel, tmp_path: Path
 ) -> None:
     """A settled status does not hide a paper whose artifact is gone."""
-    from lise.ingest.hydration_queue import HydrationQueue
 
     attach_paper(
         kernel,
@@ -637,9 +645,11 @@ def test_resume_revisits_an_enriched_paper_that_lost_its_text(
         session_id="s1",
     )
     planned = (HydrationCandidate("W3", "Enriched", 2024, pmcid="PMC3", identifier="pmcid:PMC3"),)
-    sidecar = HydrationQueue(tmp_path / "run.db")
+    sidecar = BookmarkQueue(tmp_path / "run.db")
     try:
-        sidecar.create_run("r1", session_id="s1", topic_id=None, candidates=planned)
+        sidecar.create_run(
+            "r1", kind=KIND_HYDRATION, session_id="s1", topic_id=None, planned=_planned(planned)
+        )
         sidecar.record_many("r1", [("W3", "enriched", "p-3", "", "run-a")])
         fake = _FakeIngestor(
             (IngestItem(source="europepmc", key="pmcid:PMC3", status="attached", paper_id="p-3"),)
@@ -662,18 +672,18 @@ def test_cli_resume_dry_run_makes_no_request(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """--resume --dry-run prints what a resume would look at and stops there."""
-    from lise.ingest.hydration_queue import HydrationQueue
 
     _pool_with(tmp_path, [_work()], {"1111-1111": "Q1"})
     db = tmp_path / "cli.db"
-    sidecar = HydrationQueue(tmp_path / "run.db")
+    sidecar = BookmarkQueue(tmp_path / "run.db")
     try:
         sidecar.create_run(
             "r1",
+            kind=KIND_HYDRATION,
             session_id="s1",
             topic_id=None,
-            candidates=(
-                HydrationCandidate("W1", "A", 2024, pmcid="PMC1", identifier="pmcid:PMC1"),
+            planned=_planned(
+                (HydrationCandidate("W1", "A", 2024, pmcid="PMC1", identifier="pmcid:PMC1"),)
             ),
         )
     finally:
@@ -769,13 +779,14 @@ def test_cli_reports_an_unusable_sidecar_path(
 
 def test_plan_stores_the_known_paper_id_in_the_sidecar(tmp_path: Path) -> None:
     """A row the corpus already holds reports its paper id without a request."""
-    from lise.ingest.hydration_queue import HydrationQueue
 
     planned = (HydrationCandidate("W1", "A", 2024, status="known", paper_id="p-1"),)
-    sidecar = HydrationQueue(tmp_path / "run.db")
+    sidecar = BookmarkQueue(tmp_path / "run.db")
     try:
-        sidecar.create_run("r1", session_id="s1", topic_id=None, candidates=planned)
-        assert sidecar.items("r1")[0].paper_id == "p-1"
+        sidecar.create_run(
+            "r1", kind=KIND_HYDRATION, session_id="s1", topic_id=None, planned=_planned(planned)
+        )
+        assert candidate_of(sidecar.items("r1")[0]).paper_id == "p-1"
     finally:
         sidecar.close()
 
@@ -817,53 +828,51 @@ def _write_v1_sidecar(path: Path, *, version: int = 1) -> None:
 
 def test_sidecar_migrates_a_run_recorded_before_versions(tmp_path: Path) -> None:
     """An old bookmark keeps its rows; the new column arrives empty, not invented."""
-    from lise.ingest.hydration_queue import QUEUE_SCHEMA_VERSION, HydrationQueue
 
     path = tmp_path / "run.db"
     _write_v1_sidecar(path)
 
-    sidecar = HydrationQueue(path)
+    sidecar = BookmarkQueue(path)
     try:
-        assert [item.identifier for item in sidecar.retryable("r1")] == ["pmcid:PMC1"]
-        assert sidecar.retryable("r1")[0].pmc_version is None
+        assert [item.payload["identifier"] for item in sidecar.retryable("r1")] == ["pmcid:PMC1"]
+        assert sidecar.retryable("r1")[0].payload["pmc_version"] is None
         with sqlite3.connect(path) as connection:
             stored = connection.execute(
                 "SELECT value FROM meta WHERE key = 'schema_version'"
             ).fetchone()[0]
-        assert int(stored) == QUEUE_SCHEMA_VERSION
+        assert int(stored) == BOOKMARK_SCHEMA_VERSION
     finally:
         sidecar.close()
 
 
 def test_sidecar_refuses_a_schema_this_build_cannot_read(tmp_path: Path) -> None:
     """Silently rewriting a newer bookmark would lose what it recorded."""
-    from lise.ingest.hydration_queue import HydrationQueue
 
     path = tmp_path / "run.db"
     _write_v1_sidecar(path, version=99)
 
     with pytest.raises(ValueError, match="schema 99"):
-        HydrationQueue(path)
+        BookmarkQueue(path)
 
 
 def test_sidecar_keeps_the_version_a_run_was_planned_with(tmp_path: Path) -> None:
     """A resumed run must still know which bucket object to ask for."""
-    from lise.ingest.hydration_queue import HydrationQueue
 
     path = tmp_path / "run.db"
-    sidecar = HydrationQueue(path)
+    sidecar = BookmarkQueue(path)
     try:
         planned = (HydrationCandidate("W1", "A", 2024, pmcid="PMC1", pmc_version="PMC1.2"),)
-        sidecar.create_run("r1", session_id="s1", topic_id=None, candidates=planned)
+        sidecar.create_run(
+            "r1", kind=KIND_HYDRATION, session_id="s1", topic_id=None, planned=_planned(planned)
+        )
         item = sidecar.retryable("r1")[0]
-        assert item.pmc_version == "PMC1.2"
+        assert item.payload["pmc_version"] == "PMC1.2"
     finally:
         sidecar.close()
 
 
 def test_a_recorded_run_keeps_the_identifiers_it_was_planned_with(tmp_path: Path) -> None:
     """The sidecar stores every identifier; the report must not drop them."""
-    from lise.ingest.hydration_queue import HydrationQueue
 
     planned = (
         HydrationCandidate(
@@ -877,7 +886,7 @@ def test_a_recorded_run_keeps_the_identifiers_it_was_planned_with(tmp_path: Path
             identifiers={"doi": "10.1/x", "pmid": "9", "pmcid": "PMC1"},
         ),
     )
-    sidecar = HydrationQueue(tmp_path / "run.db")
+    sidecar = BookmarkQueue(tmp_path / "run.db")
     try:
         fake = _FakeIngestor(
             (IngestItem(source="europepmc", key="pmcid:PMC1", status="attached", paper_id="p-1"),)
@@ -898,7 +907,6 @@ def test_a_recorded_run_keeps_the_identifiers_it_was_planned_with(tmp_path: Path
 
 def test_hydrate_sends_one_request_per_identifier(tmp_path: Path) -> None:
     """Two rows sharing a DOI ask the source once, even through a sidecar."""
-    from lise.ingest.hydration_queue import HydrationQueue
 
     planned = (
         HydrationCandidate("W1", "A", 2024, doi="10.1/x", identifier="doi:10.1/x"),
@@ -907,7 +915,7 @@ def test_hydrate_sends_one_request_per_identifier(tmp_path: Path) -> None:
     fake = _FakeIngestor(
         (IngestItem(source="openalex", key="doi:10.1/x", status="attached", paper_id="p-1"),)
     )
-    sidecar = HydrationQueue(tmp_path / "run.db")
+    sidecar = BookmarkQueue(tmp_path / "run.db")
     try:
         report = hydrate(
             planned,
@@ -1063,7 +1071,6 @@ def test_hydrate_maps_bucket_refusals_onto_pipeline_statuses() -> None:
 
 def test_hydrate_keeps_a_bucket_error_retryable(tmp_path: Path) -> None:
     """A lost artifact is local state, so a resume must pick the row up again."""
-    from lise.ingest.hydration_queue import HydrationQueue
 
     planned = (
         HydrationCandidate(
@@ -1073,7 +1080,7 @@ def test_hydrate_keeps_a_bucket_error_retryable(tmp_path: Path) -> None:
     fake_pmc = _FakePmc(
         {"PMC1.1": _pmc_item("PMC1.1", "error", paper_id="p-1", problem="store lost it")}
     )
-    sidecar = HydrationQueue(tmp_path / "run.db")
+    sidecar = BookmarkQueue(tmp_path / "run.db")
     try:
         report = hydrate(
             planned,
@@ -1085,7 +1092,7 @@ def test_hydrate_keeps_a_bucket_error_retryable(tmp_path: Path) -> None:
         )
 
         assert report.counts() == {"planned": 1, "error": 1}
-        assert [item.openalex_id for item in sidecar.retryable("r1")] == ["W1"]
+        assert [item.work_key for item in sidecar.retryable("r1")] == ["W1"]
         assert sidecar.items("r1")[0].last_error == "store lost it"
     finally:
         sidecar.close()
@@ -1141,7 +1148,6 @@ def test_hydrate_asks_once_for_two_rows_sharing_a_version() -> None:
 
 def test_hydrate_records_the_bucket_outcome_in_the_sidecar(tmp_path: Path) -> None:
     """A recorded run keeps the version, the corpus run and the mapped status."""
-    from lise.ingest.hydration_queue import HydrationQueue
 
     planned = (
         HydrationCandidate(
@@ -1157,7 +1163,7 @@ def test_hydrate_records_the_bucket_outcome_in_the_sidecar(tmp_path: Path) -> No
             "PMC2.1": _pmc_item("PMC2.1", "skipped_license", problem="no"),
         }
     )
-    sidecar = HydrationQueue(tmp_path / "run.db")
+    sidecar = BookmarkQueue(tmp_path / "run.db")
     try:
         report = hydrate(
             planned,
@@ -1171,10 +1177,10 @@ def test_hydrate_records_the_bucket_outcome_in_the_sidecar(tmp_path: Path) -> No
 
         assert report.counts() == {"planned": 2, "attached": 1, "skipped": 1}
         assert fake_pmc.topics == ["topic-1"]
-        rows = {item.openalex_id: item for item in sidecar.items("r1")}
+        rows = {item.work_key: item for item in sidecar.items("r1")}
         assert rows["W1"].status == "attached"
         assert rows["W1"].corpus_run_id == "corpus-1"
-        assert rows["W1"].pmc_version == "PMC1.2"
+        assert rows["W1"].payload["pmc_version"] == "PMC1.2"
         assert rows["W2"].status == "skipped"
         assert rows["W2"].last_error == "no"
         assert sidecar.retryable("r1") == []
@@ -1186,16 +1192,17 @@ def test_resume_ignores_a_version_that_names_no_object(
     kernel: SqliteKernel, tmp_path: Path
 ) -> None:
     """A bookmark can be hand-edited; "latest" is not a bucket object."""
-    from lise.ingest.hydration_queue import HydrationQueue
 
     planned = (
         HydrationCandidate(
             "W1", "A", 2024, pmcid="PMC1", pmc_version="latest", identifier="pmcid:PMC1"
         ),
     )
-    sidecar = HydrationQueue(tmp_path / "run.db")
+    sidecar = BookmarkQueue(tmp_path / "run.db")
     try:
-        sidecar.create_run("r1", session_id="s1", topic_id=None, candidates=planned)
+        sidecar.create_run(
+            "r1", kind=KIND_HYDRATION, session_id="s1", topic_id=None, planned=_planned(planned)
+        )
         fake_pmc = _FakePmc({"latest": _pmc_item("latest", "attached", paper_id="p-9")})
         fake_ingest = _FakeIngestor(
             (IngestItem(source="europepmc", key="pmcid:PMC1", status="attached", paper_id="p-1"),)
@@ -1220,16 +1227,17 @@ def test_resume_sends_a_recorded_version_back_to_the_bucket(
     kernel: SqliteKernel, tmp_path: Path
 ) -> None:
     """The sidecar's version survives a restart, so the retry keeps its door."""
-    from lise.ingest.hydration_queue import HydrationQueue
 
     planned = (
         HydrationCandidate(
             "W1", "A", 2024, pmcid="PMC1", pmc_version="PMC1.2", identifier="pmcid:PMC1"
         ),
     )
-    sidecar = HydrationQueue(tmp_path / "run.db")
+    sidecar = BookmarkQueue(tmp_path / "run.db")
     try:
-        sidecar.create_run("r1", session_id="s1", topic_id=None, candidates=planned)
+        sidecar.create_run(
+            "r1", kind=KIND_HYDRATION, session_id="s1", topic_id=None, planned=_planned(planned)
+        )
         fake_pmc = _FakePmc({"PMC1.2": _pmc_item("PMC1.2", "attached", paper_id="p-1")})
         fake_ingest = _FakeIngestor(())
 
@@ -1263,13 +1271,12 @@ def test_cli_resume_honours_the_unknown_license_flag(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A resumed hydrate run rebuilds its gates with the caller's flag."""
-    from lise.ingest.hydration_queue import HydrationQueue
 
     db = tmp_path / "cli.db"
     with SqliteKernel(db):
         pass
-    sidecar = HydrationQueue(tmp_path / "run.db")
-    sidecar.create_run("r1", session_id="s1", topic_id=None, candidates=())
+    sidecar = BookmarkQueue(tmp_path / "run.db")
+    sidecar.create_run("r1", kind=KIND_HYDRATION, session_id="s1", topic_id=None, planned=())
     sidecar.close()
 
     captured: dict[str, Any] = {}
@@ -1338,49 +1345,51 @@ def _v2_bookmark(path: Path) -> None:
         connection.commit()
 
 
-def test_a_v2_bookmark_opens_as_v3_and_keeps_its_rows(tmp_path: Path) -> None:
+def test_a_v2_bookmark_migrates_to_v4_and_keeps_its_rows(tmp_path: Path) -> None:
     """An old sidecar is migrated in place: rows stay, the policy is simply empty."""
-    from lise.ingest.hydration_queue import QUEUE_SCHEMA_VERSION, HydrationQueue
 
     path = tmp_path / "run.db"
     _v2_bookmark(path)
 
-    sidecar = HydrationQueue(path)
+    sidecar = BookmarkQueue(path)
     try:
         header = sidecar.get_run("r1")
         assert header is not None
         assert header["options"] == {}
-        assert [item.openalex_id for item in sidecar.items("r1")] == ["W1"]
+        assert [item.work_key for item in sidecar.items("r1")] == ["W1"]
+        assert sidecar.items("r1")[0].payload["identifier"] == "pmcid:PMC1"
         with sqlite3.connect(path) as connection:
             stored = connection.execute(
                 "SELECT value FROM meta WHERE key = 'schema_version'"
             ).fetchone()[0]
-        assert int(stored) == QUEUE_SCHEMA_VERSION == 3
+        assert int(stored) == BOOKMARK_SCHEMA_VERSION == 4
     finally:
         sidecar.close()
 
 
 def test_a_run_records_the_policy_it_was_planned_under(tmp_path: Path) -> None:
     """The bookmark keeps the first policy; a repeated create_run cannot rewrite it."""
-    from lise.ingest.hydration_queue import HydrationQueue
 
     planned = (HydrationCandidate("W1", "A", 2024, identifier="pmcid:PMC1"),)
-    sidecar = HydrationQueue(tmp_path / "run.db")
+    sidecar = BookmarkQueue(tmp_path / "run.db")
     try:
         sidecar.create_run(
             "r1",
+            kind=KIND_HYDRATION,
             session_id="s1",
             topic_id=None,
-            candidates=planned,
+            planned=_planned(planned),
             options={"allow_unknown_license": False, "full_text": True},
         )
-        sidecar.create_run(
-            "r1",
-            session_id="s1",
-            topic_id=None,
-            candidates=planned,
-            options={"allow_unknown_license": True, "full_text": False},
-        )
+        with pytest.raises(ValueError, match="another session, source or policy"):
+            sidecar.create_run(
+                "r1",
+                kind=KIND_HYDRATION,
+                session_id="s1",
+                topic_id=None,
+                planned=_planned(planned),
+                options={"allow_unknown_license": True, "full_text": False},
+            )
 
         header = sidecar.get_run("r1")
         assert header is not None
@@ -1391,16 +1400,16 @@ def test_a_run_records_the_policy_it_was_planned_under(tmp_path: Path) -> None:
 
 def test_resume_refuses_a_changed_licence_policy(kernel: SqliteKernel, tmp_path: Path) -> None:
     """A resume must not widen or narrow the gate the run was planned under."""
-    from lise.ingest.hydration_queue import HydrationQueue
 
     planned = (HydrationCandidate("W1", "A", 2024, identifier="pmcid:PMC1"),)
-    sidecar = HydrationQueue(tmp_path / "run.db")
+    sidecar = BookmarkQueue(tmp_path / "run.db")
     try:
         sidecar.create_run(
             "r1",
+            kind=KIND_HYDRATION,
             session_id="s1",
             topic_id=None,
-            candidates=planned,
+            planned=_planned(planned),
             options={
                 "allow_non_commercial": False,
                 "allow_unknown_license": False,
@@ -1433,19 +1442,19 @@ def test_cli_resume_refuses_a_changed_licence_policy(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """The refused resume is a usage error: exit 2, the reason on stderr."""
-    from lise.ingest.hydration_queue import HydrationQueue, queue_path
 
     db = tmp_path / "cli.db"
     with SqliteKernel(db):
         pass
     planned = (HydrationCandidate("W1", "A", 2024, identifier="pmcid:PMC1"),)
-    sidecar = HydrationQueue(queue_path(db))
+    sidecar = BookmarkQueue(bookmark_path(db))
     try:
         sidecar.create_run(
             "r1",
+            kind=KIND_HYDRATION,
             session_id="s1",
             topic_id=None,
-            candidates=planned,
+            planned=_planned(planned),
             options={
                 "allow_non_commercial": False,
                 "allow_unknown_license": False,

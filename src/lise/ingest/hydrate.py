@@ -20,7 +20,7 @@ from typing import Any, Protocol
 from uuid import uuid4
 
 from lise.artifacts import ArtifactStore
-from lise.ingest.hydration_queue import HydrationQueue, QueuedItem
+from lise.ingest.bookmark import KIND_HYDRATION, BookmarkItem, BookmarkQueue
 from lise.ingest.pipeline import Ingestor, IngestPolicy, IngestReport
 from lise.ingest.pmc_s3 import PmcImportItem, article_version
 from lise.models import normalize_identifier
@@ -240,9 +240,7 @@ def _chunks(items: Sequence[Any], size: int) -> Iterator[Sequence[Any]]:
         yield items[start : start + size]
 
 
-def _by_identifier(
-    candidates: Sequence[HydrationCandidate] | Sequence[QueuedItem],
-) -> dict[str, list[str]]:
+def _by_identifier(candidates: Sequence[HydrationCandidate]) -> dict[str, list[str]]:
     """Group catalogue rows by the identifier a fetch would use.
 
     Two catalogue rows can share a DOI; requesting it twice would learn nothing
@@ -304,9 +302,7 @@ def _split_routes(
     return api, bucket
 
 
-def _by_version(
-    candidates: Sequence[HydrationCandidate] | Sequence[QueuedItem],
-) -> dict[str, list[str]]:
+def _by_version(candidates: Sequence[HydrationCandidate]) -> dict[str, list[str]]:
     """Group catalogue rows by the bucket object a fetch would use."""
     groups: dict[str, list[str]] = {}
     for candidate in candidates:
@@ -388,7 +384,7 @@ def hydrate(
     session_id: str,
     topic_id: str | None = None,
     policy: IngestPolicy | None = None,
-    queue: HydrationQueue | None = None,
+    queue: BookmarkQueue | None = None,
     run_id: str | None = None,
     chunk: int = 50,
     pmc: PmcImporter | None = None,
@@ -450,12 +446,15 @@ def hydrate(
     run = run_id or uuid4().hex
     queue.create_run(
         run,
+        kind=KIND_HYDRATION,
         session_id=session_id,
         topic_id=topic_id,
-        candidates=planned,
         options=_policy_options(chosen),
+        planned=_planned(planned),
     )
-    api, bucket = _split_routes(queue.retryable(run), pmc=pmc, policy=chosen)
+    api, bucket = _split_routes(
+        [candidate_of(item) for item in queue.retryable(run)], pmc=pmc, policy=chosen
+    )
     full_texts = 0
     # One request per identifier: two rows can share a DOI.
     groups = _by_identifier(api)
@@ -468,7 +467,7 @@ def hydrate(
             topic_id=topic_id,
             policy=policy,
         )
-        queue.record_many(run, _outcomes(report, groups))
+        _record(queue, run, _outcomes(report, groups))
         full_texts += report.full_texts
     versions = _by_version(bucket)
     for batch in _chunks(list(versions), max(1, chunk)):
@@ -481,48 +480,94 @@ def hydrate(
             topic_id=topic_id,
             run_id=run,
         )
-        queue.record_many(run, batch_rows)
+        _record(queue, run, batch_rows)
         full_texts += texts
     return _report(queue, run, full_texts)
 
 
-def candidate_of(item: QueuedItem) -> HydrationCandidate:
-    """A recorded row as a report candidate."""
-    identifiers = dict(item.identifiers)
+def _payload_of(candidate: HydrationCandidate) -> dict[str, Any]:
+    """The catalogue row a hydration bookmark keeps in its payload."""
+    return {
+        "identifier": candidate.identifier,
+        "identifiers": dict(candidate.identifiers),
+        "title": candidate.title,
+        "year": candidate.year,
+        "quartile": candidate.quartile,
+        "pmc_version": candidate.pmc_version,
+        "paper_id": candidate.paper_id,
+    }
+
+
+#: Pipeline reasons with no separate bookmark status are recorded as "skipped";
+#: the in-memory report keeps the precise reason. "not_found" belongs to the
+#: import kind, and a row without a route offers nothing a resume could request.
+_BOOKMARK_STATUS = {"not_found": "skipped", "no_route": "skipped"}
+
+
+def _planned(candidates: Sequence[HydrationCandidate]) -> list[tuple[str, dict[str, Any], str]]:
+    """The plan as bookmark rows: the OpenAlex id is the unit of work."""
+    return [
+        (item.openalex_id, _payload_of(item), _BOOKMARK_STATUS.get(item.status, item.status))
+        for item in candidates
+    ]
+
+
+def candidate_of(item: BookmarkItem) -> HydrationCandidate:
+    """A recorded bookmark row as a report candidate."""
+    payload = item.payload
+    identifiers = dict(payload.get("identifiers") or {})
     return HydrationCandidate(
-        openalex_id=item.openalex_id,
-        title=item.title,
-        year=item.year,
+        openalex_id=item.work_key,
+        title=str(payload.get("title") or ""),
+        year=int(payload.get("year") or 0),
         doi=identifiers.get("doi"),
         pmid=identifiers.get("pmid"),
         pmcid=identifiers.get("pmcid"),
-        quartile=item.quartile,
-        pmc_version=item.pmc_version,
+        quartile=payload.get("quartile"),
+        pmc_version=payload.get("pmc_version"),
         status=item.status,
-        identifier=item.identifier,
-        paper_id=item.paper_id,
+        identifier=str(payload.get("identifier") or ""),
+        paper_id=item.paper_id or payload.get("paper_id"),
         identifiers=identifiers,
     )
 
 
-def _report(queue: HydrationQueue, run_id: str, full_texts: int = 0) -> HydrationReport:
-    """Rebuild a report from what the sidecar recorded for a run."""
+def _report(queue: BookmarkQueue, run_id: str, full_texts: int = 0) -> HydrationReport:
+    """Rebuild a report from what the bookmark recorded for a run."""
     candidates = tuple(candidate_of(item) for item in queue.items(run_id))
     return HydrationReport(run_id=run_id, candidates=candidates, full_texts=full_texts)
 
 
-def _identifiers_of(item: QueuedItem) -> dict[str, str]:
-    """Every identifier a queue row knows: the stored set, or the fetched one.
+def _identifiers_of(candidate: HydrationCandidate) -> dict[str, str]:
+    """Every identifier a recorded row knows: the stored set, or the fetched one.
 
-    A sidecar written before identifiers were stored still names the identifier
+    A bookmark written before identifiers were stored still names the identifier
     the fetch used, and that is better than asking the corpus about nothing.
     """
-    if item.identifiers:
-        return dict(item.identifiers)
-    scheme, separator, value = item.identifier.partition(":")
+    if candidate.identifiers:
+        return dict(candidate.identifiers)
+    scheme, separator, value = candidate.identifier.partition(":")
     if separator and scheme and value:
         return {scheme: value}
     return {}
+
+
+def _record(
+    queue: BookmarkQueue,
+    run_id: str,
+    rows: Sequence[tuple[str, str, str | None, str, str]],
+    *,
+    attempt: bool = True,
+) -> None:
+    """Write outcomes using the bookmark's per-kind status vocabulary."""
+    queue.record_many(
+        run_id,
+        [
+            (key, _BOOKMARK_STATUS.get(status, status), paper_id, error, corpus_run)
+            for key, status, paper_id, error, corpus_run in rows
+        ],
+        attempt=attempt,
+    )
 
 
 def _in_corpus(corpus: CorpusStore, identifiers: Mapping[str, str]) -> str | None:
@@ -586,7 +631,7 @@ def _refuse_a_changed_policy(
 
 
 def resume_hydration(
-    queue: HydrationQueue,
+    queue: BookmarkQueue,
     run_id: str,
     *,
     ingestor: Ingestor,
@@ -608,20 +653,21 @@ def resume_hydration(
         raise ValueError(f"unknown hydration run {run_id!r}")
     chosen = policy or IngestPolicy()
     _refuse_a_changed_policy(run_id, header.get("options") or {}, chosen)
-    retry: list[QueuedItem] = []
+    retry: list[HydrationCandidate] = []
     settled: list[tuple[str, str, str | None, str, str]] = []
     for item in queue.open_items(run_id):
-        paper_id = _in_corpus(corpus, _identifiers_of(item))
+        candidate = candidate_of(item)
+        paper_id = _in_corpus(corpus, _identifiers_of(candidate))
         if paper_id is None:
-            retry.append(item)
+            retry.append(candidate)
             continue
         if _has_text(corpus, paper_id, artifacts) or not chosen.full_text:
-            status = item.status if item.status == "attached" else "known"
-            settled.append((item.openalex_id, status, paper_id, "", item.corpus_run_id))
+            status = candidate.status if candidate.status == "attached" else "known"
+            settled.append((candidate.openalex_id, status, paper_id, "", item.corpus_run_id))
             continue
         # Present without text: request again with enrichment allowed.
-        retry.append(item)
-    queue.record_many(run_id, settled, attempt=False)
+        retry.append(candidate)
+    _record(queue, run_id, settled, attempt=False)
     # Enrichment is what makes a second attempt useful for a paper whose first
     # attach stored no text; without it the pipeline answers "known" and does
     # nothing, forever.
@@ -639,7 +685,7 @@ def resume_hydration(
             topic_id=header["topic_id"],
             policy=enriching,
         )
-        queue.record_many(run_id, _outcomes(report, groups))
+        _record(queue, run_id, _outcomes(report, groups))
         full_texts += report.full_texts
     versions = _by_version(bucket)
     for batch in _chunks(list(versions), max(1, chunk)):
@@ -652,6 +698,6 @@ def resume_hydration(
             topic_id=header["topic_id"],
             run_id=run_id,
         )
-        queue.record_many(run_id, batch_rows)
+        _record(queue, run_id, batch_rows)
         full_texts += texts
     return _report(queue, run_id, full_texts)

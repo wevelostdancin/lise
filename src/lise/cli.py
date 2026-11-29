@@ -803,8 +803,8 @@ def _hydration_resume_preview(args: argparse.Namespace, sidecar: Any) -> Any:
 
 def _cmd_hydrate(args: argparse.Namespace) -> int:
     """Attach catalogue rows to the corpus, skipping what it already holds."""
+    from lise.ingest.bookmark import BookmarkQueue, bookmark_path
     from lise.ingest.hydrate import HydrationReport
-    from lise.ingest.hydration_queue import HydrationQueue, queue_path
     from lise.pool import Pool
 
     if args.chunk < 1:
@@ -822,17 +822,21 @@ def _cmd_hydrate(args: argparse.Namespace) -> int:
     if args.resume is not None and not args.db.exists():
         print(f"hydrate: corpus not found: {args.db}", file=sys.stderr)
         return 2
-    sidecar_path = args.queue or queue_path(args.db)
+    sidecar_path = args.queue or bookmark_path(args.db)
+    if args.queue is None and not args.dry_run:
+        _adopt_legacy_hydration_bookmark(args.db, sidecar_path)
     try:
         if args.resume is not None:
             if args.dry_run:
-                sidecar = HydrationQueue(sidecar_path)
+                if not sidecar_path.exists():
+                    raise ValueError(f"unknown hydration run {args.resume!r}")
+                sidecar = BookmarkQueue(sidecar_path, writable=False)
                 try:
                     report = _hydration_resume_preview(args, sidecar)
                 finally:
                     sidecar.close()
                 return _print_hydration(report, args)
-            return _run_resume(args, HydrationQueue(sidecar_path))
+            return _run_resume(args, BookmarkQueue(sidecar_path))
         if args.dry_run and not args.db.exists():
             # A preview over a corpus that does not exist yet must not create it
             # and must not create it just to plan either.
@@ -856,7 +860,7 @@ def _cmd_hydrate(args: argparse.Namespace) -> int:
             with SqliteKernel(args.db) as kernel:
                 report = _hydration_plan(args, kernel)
             return _print_hydration(report, args)
-        return _run_hydration(args, HydrationQueue(sidecar_path))
+        return _run_hydration(args, BookmarkQueue(sidecar_path))
     except (OSError, ValueError, IngestError, sqlite3.Error) as exc:
         print(f"hydrate: {exc}", file=sys.stderr)
         return 1
@@ -1041,6 +1045,25 @@ def _adopt_legacy_bookmark(db: Path, path: Path) -> None:
     from lise.ingest.bookmark import BookmarkQueue
 
     legacy = Path(f"{db}.ingest-pmc.db")
+    if legacy == path or not legacy.exists():
+        return
+    opener = BookmarkQueue(path)
+    try:
+        opener.absorb(legacy)
+    finally:
+        opener.close()
+
+
+def _adopt_legacy_hydration_bookmark(db: Path, path: Path) -> None:
+    """Copy the pre-4 hydration sidecar into the one bookmark file on first use.
+
+    The old file is the only record of a killed run, so it is read and never
+    rewritten; the copy is idempotent, and a second run finds the rows already
+    there.
+    """
+    from lise.ingest.bookmark import BookmarkQueue
+
+    legacy = Path(f"{db}.hydrate.db")
     if legacy == path or not legacy.exists():
         return
     opener = BookmarkQueue(path)
@@ -1584,7 +1607,7 @@ def build_parser() -> argparse.ArgumentParser:
     hydrate.add_argument("--resume", metavar="RUN_ID", help="continue a recorded run")
     hydrate.add_argument("--run-id", dest="run_id", help="the id this run is recorded under")
     hydrate.add_argument("--chunk", type=int, default=50, help="candidates per recorded batch")
-    hydrate.add_argument("--queue", type=Path, help="the sidecar file (default: <db>.hydrate.db)")
+    hydrate.add_argument("--queue", type=Path, help="the bookmark file (default: <db>.bookmark.db)")
     hydrate.add_argument("--cache", type=Path)
     hydrate.add_argument("--artifacts", type=Path)
     hydrate.add_argument("--profile", choices=PROFILE_NAMES, help="machine budget")
