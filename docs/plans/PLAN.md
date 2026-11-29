@@ -129,7 +129,10 @@ UV_CACHE_DIR="$PWD/.uv-cache" uv run python bench/golden/real/verify.py --db /tm
 
 - `CONTRACT.md`: два раздела (`lise.ingest.bookmark` и остатки `hydrate`)
   свести в один; убрать упоминания `.hydrate.db`/`.ingest-pmc.db` как путей
-  по умолчанию;
+  по умолчанию. Сейчас контракт **описывает несуществующий `queue_path`**
+  (~строка 2507) и старые пути — то есть публичный документ расходится с кодом;
+  привести к `bookmark_path`/`<db>.bookmark.db` и проверить, что ни один
+  документированный символ не удалён;
 - убрать дубли `_now`, `queue_path`, `counts`/`record_many` (вторые копии);
 - `bench/audit/conftest.py`: фикстура должна сама мигрировать старые sidecar'ы
   в `<db>.bookmark.db` при копировании корпуса — сейчас B19 читает
