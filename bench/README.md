@@ -23,6 +23,13 @@ because it needs scratch corpora under `/tmp/lise-real/`:
 
     uv run python -m pytest bench/audit -q      # 30 passed
 
+## Token accounting
+
+Extraction cost is reported in tokens per matched claim, never in money: a
+provider returns usage, not a price, and an invented unit cost cannot be checked.
+`bench/golden/real/tokens.py` reads the run ids from a batch directory, sums the
+manifests through `lise.eval.token_usage`, and divides by matched claims.
+
 ## What is measured
 
 | scenario | what it answers |

@@ -1,0 +1,261 @@
+{
+  "configs": {
+    "budget": {
+      "batches": 8,
+      "cached": 0,
+      "cases": [
+        {
+          "cached": false,
+          "case": "pmc11547919",
+          "completion_tokens": 5150,
+          "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+          "prompt_tokens": 9380,
+          "run_id": "v4a-pmc11547919",
+          "total_tokens": 14530
+        },
+        {
+          "cached": false,
+          "case": "pmc13656753",
+          "completion_tokens": 8176,
+          "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+          "prompt_tokens": 8892,
+          "run_id": "v4a-pmc13656753",
+          "total_tokens": 17068
+        },
+        {
+          "cached": false,
+          "case": "pmc13661952",
+          "completion_tokens": 9204,
+          "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+          "prompt_tokens": 8844,
+          "run_id": "v4a-pmc13661952",
+          "total_tokens": 18048
+        },
+        {
+          "cached": false,
+          "case": "pmc13716009",
+          "completion_tokens": 8164,
+          "paper_id": "52963b83cf16425b94363dc91d78bf66",
+          "prompt_tokens": 9319,
+          "run_id": "v4a-pmc13716009",
+          "total_tokens": 17483
+        },
+        {
+          "cached": false,
+          "case": "pmc13724396",
+          "completion_tokens": 2965,
+          "paper_id": "843d14be5c074610918e2ee17d6e918c",
+          "prompt_tokens": 8986,
+          "run_id": "v4a-pmc13724396",
+          "total_tokens": 11951
+        },
+        {
+          "cached": false,
+          "case": "pmc13773271",
+          "completion_tokens": 6114,
+          "paper_id": "060e663abbf0407093b9152899c25cbe",
+          "prompt_tokens": 8845,
+          "run_id": "v4a-pmc13773271",
+          "total_tokens": 14959
+        },
+        {
+          "cached": false,
+          "case": "pmc13774026",
+          "completion_tokens": 5347,
+          "paper_id": "8c6ce7da102049d08b55f9597447969f",
+          "prompt_tokens": 8435,
+          "run_id": "v4a-pmc13774026",
+          "total_tokens": 13782
+        },
+        {
+          "cached": false,
+          "case": "pmc13791180",
+          "completion_tokens": 6894,
+          "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+          "prompt_tokens": 8798,
+          "run_id": "v4a-pmc13791180",
+          "total_tokens": 15692
+        }
+      ],
+      "completion_tokens": 52014,
+      "matched": 25,
+      "prompt_tokens": 71499,
+      "runs_dir": "bench/golden/real/runs/deepseek-2026-11-29-budget",
+      "tokens_per_matched": 4940.5,
+      "total_tokens": 123513
+    },
+    "v7": {
+      "batches": 8,
+      "cached": 0,
+      "cases": [
+        {
+          "cached": false,
+          "case": "pmc11547919",
+          "completion_tokens": 2587,
+          "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+          "prompt_tokens": 9453,
+          "run_id": "v7d-11547919",
+          "total_tokens": 12040
+        },
+        {
+          "cached": false,
+          "case": "pmc13656753",
+          "completion_tokens": 5674,
+          "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+          "prompt_tokens": 8965,
+          "run_id": "v7d-13656753",
+          "total_tokens": 14639
+        },
+        {
+          "cached": false,
+          "case": "pmc13661952",
+          "completion_tokens": 3687,
+          "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+          "prompt_tokens": 8917,
+          "run_id": "v7d-13661952",
+          "total_tokens": 12604
+        },
+        {
+          "cached": false,
+          "case": "pmc13716009",
+          "completion_tokens": 5993,
+          "paper_id": "52963b83cf16425b94363dc91d78bf66",
+          "prompt_tokens": 9392,
+          "run_id": "v7d-13716009",
+          "total_tokens": 15385
+        },
+        {
+          "cached": false,
+          "case": "pmc13724396",
+          "completion_tokens": 6217,
+          "paper_id": "843d14be5c074610918e2ee17d6e918c",
+          "prompt_tokens": 9059,
+          "run_id": "v7d-13724396",
+          "total_tokens": 15276
+        },
+        {
+          "cached": false,
+          "case": "pmc13773271",
+          "completion_tokens": 9547,
+          "paper_id": "060e663abbf0407093b9152899c25cbe",
+          "prompt_tokens": 8918,
+          "run_id": "v7d-13773271",
+          "total_tokens": 18465
+        },
+        {
+          "cached": false,
+          "case": "pmc13774026",
+          "completion_tokens": 5449,
+          "paper_id": "8c6ce7da102049d08b55f9597447969f",
+          "prompt_tokens": 8508,
+          "run_id": "v7d-13774026",
+          "total_tokens": 13957
+        },
+        {
+          "cached": false,
+          "case": "pmc13791180",
+          "completion_tokens": 7682,
+          "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+          "prompt_tokens": 8871,
+          "run_id": "v7d-13791180",
+          "total_tokens": 16553
+        }
+      ],
+      "completion_tokens": 46836,
+      "matched": 25,
+      "prompt_tokens": 72083,
+      "runs_dir": "bench/golden/real/runs/deepseek-2026-11-29-v7",
+      "tokens_per_matched": 4756.8,
+      "total_tokens": 118919
+    },
+    "v7b": {
+      "batches": 8,
+      "cached": 0,
+      "cases": [
+        {
+          "cached": false,
+          "case": "pmc11547919",
+          "completion_tokens": 6631,
+          "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+          "prompt_tokens": 9453,
+          "run_id": "v7b-11547919",
+          "total_tokens": 16084
+        },
+        {
+          "cached": false,
+          "case": "pmc13656753",
+          "completion_tokens": 8050,
+          "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+          "prompt_tokens": 8965,
+          "run_id": "v7b-13656753",
+          "total_tokens": 17015
+        },
+        {
+          "cached": false,
+          "case": "pmc13661952",
+          "completion_tokens": 7845,
+          "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+          "prompt_tokens": 8917,
+          "run_id": "v7b-13661952",
+          "total_tokens": 16762
+        },
+        {
+          "cached": false,
+          "case": "pmc13716009",
+          "completion_tokens": 5400,
+          "paper_id": "52963b83cf16425b94363dc91d78bf66",
+          "prompt_tokens": 9392,
+          "run_id": "v7b-13716009",
+          "total_tokens": 14792
+        },
+        {
+          "cached": false,
+          "case": "pmc13724396",
+          "completion_tokens": 6821,
+          "paper_id": "843d14be5c074610918e2ee17d6e918c",
+          "prompt_tokens": 9059,
+          "run_id": "v7b-13724396",
+          "total_tokens": 15880
+        },
+        {
+          "cached": false,
+          "case": "pmc13773271",
+          "completion_tokens": 5706,
+          "paper_id": "060e663abbf0407093b9152899c25cbe",
+          "prompt_tokens": 8918,
+          "run_id": "v7b-13773271",
+          "total_tokens": 14624
+        },
+        {
+          "cached": false,
+          "case": "pmc13774026",
+          "completion_tokens": 5581,
+          "paper_id": "8c6ce7da102049d08b55f9597447969f",
+          "prompt_tokens": 8508,
+          "run_id": "v7b-13774026",
+          "total_tokens": 14089
+        },
+        {
+          "cached": false,
+          "case": "pmc13791180",
+          "completion_tokens": 5001,
+          "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+          "prompt_tokens": 8871,
+          "run_id": "v7b-13791180",
+          "total_tokens": 13872
+        }
+      ],
+      "completion_tokens": 51035,
+      "matched": 18,
+      "prompt_tokens": 72083,
+      "runs_dir": "bench/golden/real/runs/deepseek-2026-11-29-v7b",
+      "tokens_per_matched": 6839.9,
+      "total_tokens": 123118
+    }
+  },
+  "date": "2026-11-29",
+  "db": "/tmp/lise-real/real2.db",
+  "match": "contains --no-extra",
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "note": "tokens per matched claim; money is not computed"
+}
