@@ -1,0 +1,99 @@
+{
+  "claims": {
+    "expected": 35,
+    "extra": 93,
+    "matched": 25,
+    "missed": 10,
+    "shared": 0
+  },
+  "facets": {
+    "direction": 0.6296,
+    "intervention": 0.0,
+    "outcome": 0.1667,
+    "sample_size": 0.2286,
+    "study_type": 0.8,
+    "system": 0.1
+  },
+  "micro": 0.3312,
+  "model": "hy4-flash (harness subagent, reasoning max)",
+  "per_case": {
+    "pmc11547919": {
+      "expected": 4,
+      "extra": 8,
+      "matched": 1,
+      "missed": 3,
+      "shared": 0
+    },
+    "pmc13656753": {
+      "expected": 5,
+      "extra": 14,
+      "matched": 5,
+      "missed": 0,
+      "shared": 0
+    },
+    "pmc13661952": {
+      "expected": 4,
+      "extra": 5,
+      "matched": 3,
+      "missed": 1,
+      "shared": 0
+    },
+    "pmc13716009": {
+      "expected": 4,
+      "extra": 10,
+      "matched": 4,
+      "missed": 0,
+      "shared": 0
+    },
+    "pmc13724396": {
+      "expected": 4,
+      "extra": 8,
+      "matched": 2,
+      "missed": 2,
+      "shared": 0
+    },
+    "pmc13773271": {
+      "expected": 5,
+      "extra": 14,
+      "matched": 5,
+      "missed": 0,
+      "shared": 0
+    },
+    "pmc13774026": {
+      "expected": 5,
+      "extra": 16,
+      "matched": 3,
+      "missed": 2,
+      "shared": 0
+    },
+    "pmc13791180": {
+      "expected": 4,
+      "extra": 18,
+      "matched": 2,
+      "missed": 2,
+      "shared": 0
+    }
+  },
+  "prompt_versions": [
+    "c37be648f30f"
+  ],
+  "rejected_by_the_gate": {
+    "pmc11547919": 0,
+    "pmc13656753": 0,
+    "pmc13661952": 0,
+    "pmc13716009": 0,
+    "pmc13724396": 0,
+    "pmc13773271": 0,
+    "pmc13774026": 0,
+    "pmc13791180": 0
+  },
+  "rejected_total": 0,
+  "token_f1": {
+    "direction": 0.0,
+    "intervention": 0.5415,
+    "outcome": 0.5158,
+    "sample_size": 0.5793,
+    "study_type": 0.0,
+    "system": 0.4939
+  }
+}

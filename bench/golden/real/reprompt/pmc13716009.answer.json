@@ -1,0 +1,176 @@
+{
+  "claims": [
+    {
+      "text": "Mathematical model 1's line of best fit had a 2D cross-correlation of 0.933 with the measured data points (p < 0.0001).",
+      "quote": "2D cross correlation between the line of best fit and the data points in model 1 was 0.933 (p [formula] 0.0001).",
+      "locator": "Results > Lithophane generation",
+      "facets": {
+        "system": "3D-printed Fe-PLA x-ray lithophanes",
+        "intervention": "mathematical model 1 line of best fit",
+        "outcome": "2D cross correlation between the line of best fit and the data points",
+        "direction": "unclear",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "Mathematical model 2's linear fit had a correlation coefficient of 0.953 (p < 0.0001).",
+      "quote": "The linear correlation coefficients for the points recorded in this graph was 0.953 (p [formula] 0.0001).",
+      "locator": "Results > Lithophane generation",
+      "facets": {
+        "system": "3D-printed Fe-PLA x-ray lithophanes",
+        "intervention": "mathematical model 2 linear fit to background intensities",
+        "outcome": "linear correlation coefficient",
+        "direction": "unclear",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "The lithophane test-plate reliably recreated the TAVI scene across x-ray systems, with joint-histogram correlation coefficients above 0.9 and global structural similarity above 0.8.",
+      "quote": "The test‐plate was able to reliably recreate the TAVI scene in different x‐ray systems, with joint‐histogram correlation coefficients above 0.9, and global structural similarity above 0.8.",
+      "locator": "Abstract > Results",
+      "facets": {
+        "system": "3D-printed Fe-PLA x-ray lithophanes",
+        "intervention": "the test-plate imaged in different x-ray systems",
+        "outcome": "joint-histogram correlation coefficients and global structural similarity",
+        "direction": "unclear",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "TAVIPILOT identified and marked all landmarks correctly in lithophane images from Simulations 1 and 2.",
+      "quote": "In the lithophane images, all landmarks were identified and marked correctly both on the lithophane in Simulation 1 and during valve alignment/deployment in Simulation 2.",
+      "locator": "Results > AI-based evaluation",
+      "facets": {
+        "system": "3D-printed Fe-PLA x-ray lithophanes",
+        "intervention": "FDA-cleared TAVIPILOT software applied to lithophane images from Simulations 1 and 2",
+        "outcome": "landmark identification and marking",
+        "direction": "unclear",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "In Simulation 3 the Caranx Medical robot, autonomously driven by TAVIPILOT, successfully aligned the stent phantom.",
+      "quote": "Simulation 3 resulted in a successful alignment of the stent phantom using the Caranx Medical robot autonomously driven by TAVIPILOT.",
+      "locator": "Results > AI-based evaluation",
+      "facets": {
+        "system": "3D-printed Fe-PLA x-ray lithophanes",
+        "intervention": "Caranx Medical robot autonomously driven by TAVIPILOT in Simulation 3",
+        "outcome": "alignment of the stent phantom",
+        "direction": "unclear",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "TAVIPILOT responded to lithophane-backed simulators as if they were real anatomical images, both as a standalone test plate and as a backing to dynamic simulators.",
+      "quote": "The lithophanes were imaged as a standalone test plate and as a backing to dynamic TAVI interventional simulators; in both cases, TAVIPILOT AI responded to the simulator as if it was operating on a real anatomical image.",
+      "locator": "Abstract > Results",
+      "facets": {
+        "system": "3D-printed Fe-PLA x-ray lithophanes",
+        "intervention": "lithophanes imaged as a standalone test plate and as a backing to dynamic TAVI interventional simulators",
+        "outcome": "TAVIPILOT AI response to the simulator",
+        "direction": "unclear",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "Expert volunteers correctly identified the fake images 36.00% ± 12.94% of the time.",
+      "quote": "In the first part of the survey, the participants were able to spot the fakes and answer correctly 36.00% [formula] 12.94% of the times.",
+      "locator": "Results > Survey-based evaluation",
+      "facets": {
+        "system": "3D-printed Fe-PLA x-ray lithophanes",
+        "intervention": "5 expert volunteers distinguishing lithophane images from real fluoroscopy images in a structured survey",
+        "outcome": "accuracy in spotting the fakes",
+        "direction": "unclear",
+        "sample_size": "5 expert volunteers",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "Participants' accuracy did not differ significantly from random selection at 25% (p = 0.1302).",
+      "quote": "In a two tailed t‐test at 5% significance there was no statistically significant difference between the scores and random selection at 1/4 (25%) (p = 0.1302).",
+      "locator": "Results > Survey-based evaluation",
+      "facets": {
+        "system": "3D-printed Fe-PLA x-ray lithophanes",
+        "intervention": "comparison of participant scores against random selection at 1/4 (25%)",
+        "outcome": "difference between scores and random selection",
+        "direction": "no_effect",
+        "sample_size": "5 expert volunteers",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "Accuracy-weighted Likert scores did not differ significantly from the unweighted average Likert scores.",
+      "quote": "There is no statistically significant difference between the average Likert scores and the average Likert scores weighted by participant accuracy (Table 1).",
+      "locator": "Results > Survey-based evaluation",
+      "facets": {
+        "system": "3D-printed Fe-PLA x-ray lithophanes",
+        "intervention": "weighting Likert scores by participant accuracy",
+        "outcome": "difference between average Likert scores and accuracy-weighted average Likert scores",
+        "direction": "no_effect",
+        "sample_size": "5 expert volunteers",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "Lithophanes scored \"Adequate\" or \"Good\" (3.24–3.56) on all fields of clinical appearance.",
+      "quote": "Answers to the second part of the survey showed that the lithophane not only maintain resemblance of their original image, as proven in Simulation 1, but also score “Adequate” or “Good” (3.24–3.56) on all fields of clinical appearance.",
+      "locator": "Discussion > Survey-based evaluation",
+      "facets": {
+        "system": "3D-printed Fe-PLA x-ray lithophanes",
+        "intervention": "lithophane rated on clinical appearance in the second part of the survey",
+        "outcome": "scores on all fields of clinical appearance",
+        "direction": "unclear",
+        "sample_size": "5 expert volunteers",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "The Fe-PLA method replicated adult patients using only up to 3 cm of plastic, versus 7.5 cm needed for pediatric patients in earlier work.",
+      "quote": "Unlike in N. Irnstorfer et al., 26 which used 7.5 cm of plastic to simulate pediatric patients, this method was able to replicate adult patients using only up to 3 cm of plastic.",
+      "locator": "Discussion",
+      "facets": {
+        "system": "3D-printed Fe-PLA x-ray lithophanes",
+        "intervention": "Fe-PLA lithophanes with up to 3 cm of plastic",
+        "outcome": "thickness of plastic required to replicate adult patients",
+        "direction": "decrease",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "Consumer-grade 3D printing produced ready-to-use lithophanes with no visible manufacturing defects and no post-processing.",
+      "quote": "This manufacturing modality was able to produce ready‐to‐use lithophane with no visible manufacturing defects, and requiring no post processing procedures.",
+      "locator": "Discussion",
+      "facets": {
+        "system": "3D-printed Fe-PLA x-ray lithophanes",
+        "intervention": "consumer-grade 3D printer with a standard 0.4 mm hardened steel nozzle",
+        "outcome": "visible manufacturing defects and need for post processing",
+        "direction": "unclear",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "Protocol 2 improved joint-histogram linearity, image sharpness, NRMSE and pixel difference, but worsened global SSI.",
+      "quote": "Using Protocol 2 (74.6 pkV) improved the joint histograms (r = 0.933), image sharpness (VoL = 21), NRMSE (0.0393), and the pixel difference (‐1 [formula] 10); however the global SSI value was worsened (0.827).",
+      "locator": "Discussion > Mathematical evaluation",
+      "facets": {
+        "system": "3D-printed Fe-PLA x-ray lithophanes",
+        "intervention": "Protocol 2 (74.6 pkV) imaging on the Artis Q x-ray system",
+        "outcome": "joint histogram, image sharpness, NRMSE, pixel difference, and global SSI",
+        "direction": "mixed",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "Across the survey, mathematical evaluation and TAVIPILOT outputs, lithophanes reliably recreated patient images and enhanced the radiographic appearance of interventional phantoms for AI testing.",
+      "quote": "The survey responses, mathematical evaluation, and outputs from TAVIPILOT all show that lithophanes can reliably recreate patient images and enhance the radiographic appearance of interventional phantoms, providing highly‐realistic uniplanar simulation environment to test AI systems such as TAVIPILOT.",
+      "locator": "Discussion",
+      "facets": {
+        "system": "3D-printed Fe-PLA x-ray lithophanes",
+        "intervention": "survey responses, mathematical evaluation, and TAVIPILOT outputs of lithophanes",
+        "outcome": "recreation of patient images and radiographic appearance of interventional phantoms",
+        "direction": "increase",
+        "study_type": "modeling"
+      }
+    }
+  ]
+}

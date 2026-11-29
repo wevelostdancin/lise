@@ -1,0 +1,66 @@
+[
+ {
+  "name": "pmc13656753",
+  "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+  "prompt_version": "c37be648f30f",
+  "truncated": false,
+  "text_chars": 36442,
+  "expected_claims": 5
+ },
+ {
+  "name": "pmc13774026",
+  "paper_id": "8c6ce7da102049d08b55f9597447969f",
+  "prompt_version": "c37be648f30f",
+  "truncated": false,
+  "text_chars": 36426,
+  "expected_claims": 5
+ },
+ {
+  "name": "pmc11547919",
+  "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+  "prompt_version": "c37be648f30f",
+  "truncated": false,
+  "text_chars": 37630,
+  "expected_claims": 4
+ },
+ {
+  "name": "pmc13773271",
+  "paper_id": "060e663abbf0407093b9152899c25cbe",
+  "prompt_version": "c37be648f30f",
+  "truncated": false,
+  "text_chars": 37020,
+  "expected_claims": 5
+ },
+ {
+  "name": "pmc13661952",
+  "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+  "prompt_version": "c37be648f30f",
+  "truncated": false,
+  "text_chars": 35405,
+  "expected_claims": 4
+ },
+ {
+  "name": "pmc13724396",
+  "paper_id": "843d14be5c074610918e2ee17d6e918c",
+  "prompt_version": "c37be648f30f",
+  "truncated": true,
+  "text_chars": 39998,
+  "expected_claims": 4
+ },
+ {
+  "name": "pmc13716009",
+  "paper_id": "52963b83cf16425b94363dc91d78bf66",
+  "prompt_version": "c37be648f30f",
+  "truncated": true,
+  "text_chars": 39989,
+  "expected_claims": 4
+ },
+ {
+  "name": "pmc13791180",
+  "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+  "prompt_version": "c37be648f30f",
+  "truncated": true,
+  "text_chars": 39998,
+  "expected_claims": 4
+ }
+]

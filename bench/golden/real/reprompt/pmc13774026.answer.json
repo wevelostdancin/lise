@@ -1,0 +1,236 @@
+{
+  "claims": [
+    {
+      "text": "Most cross-sectional studies evaluated PSP exclusively, followed by mixed PSP and CBS samples, with CBS alone least frequent.",
+      "quote": "Among cross‐sectional studies (n = 124), most evaluated PSP exclusively (87 studies, 70.2%), followed by articles including mixed PSP and CBS samples (29 studies, 23.4%), and a smaller proportion focusing on CBS alone (8 studies, 6.45%).",
+      "locator": "RESULTS / Results of the systematic review",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "PSP exclusively versus mixed PSP and CBS samples versus CBS alone",
+        "outcome": "proportion of cross-sectional studies by diagnostic group composition",
+        "sample_size": "124 cross-sectional studies",
+        "study_type": "meta_analysis",
+        "system": "human participants diagnosed with progressive supranuclear palsy (PSP) and/or corticobasal syndrome (CBS)"
+      }
+    },
+    {
+      "text": "Screening-based assessments predominated over full cognitive assessments in cross-sectional studies.",
+      "quote": "The majority of cross‐sectional studies used screening‐based cognitive or behavioral assessments (96 studies, 77.4%), whereas fewer implemented full cognitive assessments (28 studies, 22.6%).",
+      "locator": "RESULTS / Results of the systematic review",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "screening-based cognitive or behavioral assessments versus full cognitive assessments",
+        "outcome": "proportion of studies using screening-based versus full cognitive assessments",
+        "sample_size": "124 cross-sectional studies",
+        "study_type": "meta_analysis",
+        "system": "human participants diagnosed with progressive supranuclear palsy (PSP) and/or corticobasal syndrome (CBS)"
+      }
+    },
+    {
+      "text": "The MMSE was the most frequently employed global cognitive screening instrument in cross-sectional studies.",
+      "quote": "Global cognitive screening was predominantly assessed using the Mini‐Mental State Examination (MMSE), making it the most frequently employed screening instrument in cross‐sectional studies.",
+      "locator": "RESULTS / Results of the systematic review",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "Mini-Mental State Examination (MMSE) versus MoCA, ACE-R, and ACE",
+        "outcome": "frequency of use of each cognitive screening instrument",
+        "study_type": "meta_analysis",
+        "system": "human participants diagnosed with progressive supranuclear palsy (PSP) and/or corticobasal syndrome (CBS)"
+      }
+    },
+    {
+      "text": "Language was the most frequently assessed cognitive domain in cross-sectional studies, followed by verbal fluency and attention.",
+      "quote": "Regarding specific cognitive domains, in cross‐sectional studies, language was the most frequently assessed domain (29 studies, 23.4%), followed by verbal fluency and attention (25 studies each, 20.2%), executive functions (20 studies, 16.1%), memory (18 studies, 14.5%), and visuospatial abilities (16 studies, 12.9%).",
+      "locator": "RESULTS / Results of the systematic review",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "language versus verbal fluency, attention, executive functions, memory, and visuospatial abilities assessment",
+        "outcome": "frequency of assessment of each cognitive domain",
+        "study_type": "meta_analysis",
+        "system": "human participants diagnosed with progressive supranuclear palsy (PSP) and/or corticobasal syndrome (CBS)"
+      }
+    },
+    {
+      "text": "Mean disease duration was slightly longer in PSP than in CBS.",
+      "quote": "Disease duration was slightly longer in PSP (4.48 ± 2.55 years; 89 studies, 4761 patients) than in CBS (3.95 ± 2.85 years; 26 studies, 725 patients).",
+      "locator": "RESULTS / Results of meta-analysis",
+      "facets": {
+        "direction": "increase",
+        "intervention": "PSP versus CBS (disease duration)",
+        "outcome": "mean disease duration in years",
+        "sample_size": "89 studies (4761 patients) for PSP and 26 studies (725 patients) for CBS",
+        "study_type": "meta_analysis",
+        "system": "human participants diagnosed with progressive supranuclear palsy (PSP) and/or corticobasal syndrome (CBS)"
+      }
+    },
+    {
+      "text": "CBS showed better pooled performance than PSP on the MMSE, MoCA, and ACE.",
+      "quote": "Across global cognitive screening instruments, CBS showed better performance than PSP on the MMSE, the MoCA and on the ACE.",
+      "locator": "RESULTS / Results of meta-analysis",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "PSP versus CBS on the MMSE, MoCA, and ACE",
+        "outcome": "global cognitive screening performance on the MMSE, MoCA, and ACE",
+        "study_type": "meta_analysis",
+        "system": "human participants diagnosed with progressive supranuclear palsy (PSP) and/or corticobasal syndrome (CBS)"
+      }
+    },
+    {
+      "text": "CDR scores were higher in PSP than in CBS.",
+      "quote": "CDR scores in PSP were higher than in CBS.",
+      "locator": "RESULTS / Results of meta-analysis",
+      "facets": {
+        "direction": "increase",
+        "intervention": "PSP versus CBS on the Clinical Dementia Rating Scale (CDR)",
+        "outcome": "CDR scores",
+        "study_type": "meta_analysis",
+        "system": "human participants diagnosed with progressive supranuclear palsy (PSP) and/or corticobasal syndrome (CBS)"
+      }
+    },
+    {
+      "text": "Digit Span backward performance was higher in CBS than PSP while Digit Span forward was similar across groups.",
+      "quote": "Working memory performance assessed by Digit Span backward was higher in CBS than in PSP, whereas Digit Span forward scores were similar across groups, with only a difference favoring CBS (Table 1).",
+      "locator": "RESULTS / Results of meta-analysis",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "PSP versus CBS on Digit Span backward and forward",
+        "outcome": "Digit Span backward and forward scores",
+        "study_type": "meta_analysis",
+        "system": "human participants diagnosed with progressive supranuclear palsy (PSP) and/or corticobasal syndrome (CBS)"
+      }
+    },
+    {
+      "text": "Phonemic verbal fluency was similar across PSP and CBS while semantic verbal fluency was higher in CBS.",
+      "quote": "Phonemic verbal fluency showed similar pooled estimates across PSP and CBS, whereas semantic verbal fluency was higher in CBS, with greater error around the pooled estimate relative to CBS (Table 1).",
+      "locator": "RESULTS / Results of meta-analysis",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "PSP versus CBS on phonemic and semantic verbal fluency",
+        "outcome": "phonemic and semantic verbal fluency scores",
+        "study_type": "meta_analysis",
+        "system": "human participants diagnosed with progressive supranuclear palsy (PSP) and/or corticobasal syndrome (CBS)"
+      }
+    },
+    {
+      "text": "PSP showed higher behavioral symptom burden on the CBI than CBS.",
+      "quote": "PSP showed higher symptom burden in the CBI than the CBS group.",
+      "locator": "RESULTS / Results of meta-analysis",
+      "facets": {
+        "direction": "increase",
+        "intervention": "PSP versus CBS on the Cambridge Behavioral Inventory (CBI)",
+        "outcome": "Cambridge Behavioral Inventory (CBI) symptom burden score",
+        "study_type": "meta_analysis",
+        "system": "human participants diagnosed with progressive supranuclear palsy (PSP) and/or corticobasal syndrome (CBS)"
+      }
+    },
+    {
+      "text": "CBS patients demonstrated better FAB performance than PSP patients.",
+      "quote": "In the FAB, CBS patients demonstrated better performance than PSP patients.",
+      "locator": "RESULTS / Results of meta-analysis",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "PSP versus CBS on the Frontal Assessment Battery (FAB)",
+        "outcome": "Frontal Assessment Battery (FAB) performance",
+        "study_type": "meta_analysis",
+        "system": "human participants diagnosed with progressive supranuclear palsy (PSP) and/or corticobasal syndrome (CBS)"
+      }
+    },
+    {
+      "text": "Meta-analytic estimates showed consistently greater clinical and motor disease burden in PSP than CBS.",
+      "quote": "On clinical and motor severity scales, meta‐analytic estimates showed consistently greater disease burden in PSP.",
+      "locator": "RESULTS / Results of meta-analysis",
+      "facets": {
+        "direction": "increase",
+        "intervention": "PSP versus CBS on clinical and motor severity scales",
+        "outcome": "H&Y staging, PSPRS, UPDRS, and NMSS scores",
+        "study_type": "meta_analysis",
+        "system": "human participants diagnosed with progressive supranuclear palsy (PSP) and/or corticobasal syndrome (CBS)"
+      }
+    },
+    {
+      "text": "Within-study comparisons indicated more severe global cognitive impairment in PSP than CBS, particularly on ACE and MoCA.",
+      "quote": "These results indicate that global cognitive impairment is more severe in PSP than in CBS, particularly for ACE and MoCA.",
+      "locator": "RESULTS / Comparative meta-analyses",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "within-study comparison of PSP versus CBS on global cognitive measures",
+        "outcome": "global cognitive performance (MMSE, ACE, MoCA)",
+        "study_type": "meta_analysis",
+        "system": "human participants diagnosed with progressive supranuclear palsy (PSP) and/or corticobasal syndrome (CBS)"
+      }
+    },
+    {
+      "text": "Phonological verbal fluency was poorer in CBS than PSP, while semantic verbal fluency, FAB, CBI, PSPRS, CDR, and UPDRS were similar between groups.",
+      "quote": "Among them, phonological verbal fluency showed a significant between‐group difference, with poorer performance in CBS relative to PSP whereas semantic verbal fluency, FAB and CBI, and PSPRS, CDR, UPDRS were similar between PSP and CBS in studies of moderate‐to‐high heterogeneity or with limited consistency (see Supplementary Material).",
+      "locator": "RESULTS / Comparative meta-analyses",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "within-study comparison of PSP versus CBS on phonological verbal fluency, semantic verbal fluency, FAB, CBI, PSPRS, CDR, and UPDRS",
+        "outcome": "phonological verbal fluency and other cognitive, behavioral, and clinical measures",
+        "study_type": "meta_analysis",
+        "system": "human participants diagnosed with progressive supranuclear palsy (PSP) and/or corticobasal syndrome (CBS)"
+      }
+    },
+    {
+      "text": "Longer mean disease duration was associated with larger PSP–CBS differences in MMSE performance.",
+      "quote": "For global cognition, longer mean disease duration was associated with larger PSP–CBS differences in MMSE performance (β = 0.31, k = 15, p = 0.004), indicating that studies including samples with greater disease chronicity tended to report greater between‐group separation.",
+      "locator": "RESULTS / Meta-regression analyses of between-study heterogeneity",
+      "facets": {
+        "direction": "increase",
+        "intervention": "longer mean disease duration as a study-level moderator of PSP–CBS MMSE differences",
+        "outcome": "PSP–CBS difference in MMSE performance (beta)",
+        "sample_size": "15 studies (k = 15)",
+        "study_type": "meta_analysis",
+        "system": "human participants diagnosed with progressive supranuclear palsy (PSP) and/or corticobasal syndrome (CBS)"
+      }
+    },
+    {
+      "text": "Mean age and educational level were not significantly associated with variability in PSP–CBS differences on global cognitive measures.",
+      "quote": "In contrast, mean age and educational level were not significantly associated with variability in PSP–CBS differences across global cognitive measures, including MMSE and ACE.",
+      "locator": "RESULTS / Meta-regression analyses of between-study heterogeneity",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "mean age and educational level as study-level moderators of PSP–CBS differences",
+        "outcome": "variability in PSP–CBS differences across global cognitive measures",
+        "study_type": "meta_analysis",
+        "system": "human participants diagnosed with progressive supranuclear palsy (PSP) and/or corticobasal syndrome (CBS)"
+      }
+    },
+    {
+      "text": "Methodological characteristics explained only a limited proportion of the between-study heterogeneity.",
+      "quote": "The remaining 29 subgroup analyses showed no significant subgroup effects, indicating that these methodological characteristics explained only a limited proportion of the observed between‐study heterogeneity.",
+      "locator": "RESULTS / Meta-regression analyses of between-study heterogeneity",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "study design, diagnostic criteria version, and disease duration bands as subgroup moderators",
+        "outcome": "between-study heterogeneity in pooled estimates",
+        "study_type": "meta_analysis",
+        "system": "human participants diagnosed with progressive supranuclear palsy (PSP) and/or corticobasal syndrome (CBS)"
+      }
+    },
+    {
+      "text": "Disease-duration bands significantly moderated H&Y staging in PSP, with progressively higher pooled scores in longer-duration strata.",
+      "quote": "As expected, disease‐duration bands significantly moderated H&Y staging in PSP (QM = 15.10, p < 0.001), with progressively higher pooled scores across longer disease‐duration strata (< 3 years: 2.95; 3– < 5 years: 3.28; ≥5 years: 3.91).",
+      "locator": "RESULTS / Meta-regression analyses of between-study heterogeneity",
+      "facets": {
+        "direction": "increase",
+        "intervention": "disease-duration bands (< 3, 3–< 5, ≥5 years) as moderator of H&Y staging in PSP",
+        "outcome": "pooled H&Y staging scores in PSP",
+        "study_type": "meta_analysis",
+        "system": "human participants diagnosed with progressive supranuclear palsy (PSP) and/or corticobasal syndrome (CBS)"
+      }
+    },
+    {
+      "text": "Egger's test showed asymmetry mostly in PSP samples, while no publication bias was detected for most outcomes in CBS samples.",
+      "quote": "Assessment of small‐study effects using Egger's test revealed asymmetry for several outcomes, mostly in PSP samples, including global cognitive screening measures and selected executive, language, and motor outcomes. In contrast, no evidence of publication bias was detected for most outcomes in CBS samples (Table S4, and Supplementary Material for the funnel plots).",
+      "locator": "RESULTS / Meta-regression analyses of between-study heterogeneity",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "Egger's test for small-study effects in PSP versus CBS samples",
+        "outcome": "funnel plot asymmetry / publication bias",
+        "study_type": "meta_analysis",
+        "system": "human participants diagnosed with progressive supranuclear palsy (PSP) and/or corticobasal syndrome (CBS)"
+      }
+    }
+  ]
+}
