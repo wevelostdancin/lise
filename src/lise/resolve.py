@@ -523,23 +523,6 @@ def _classify(
                         "decrease",
                         "no_effect",
                     }
-                if (
-                    "timepoint" in a_facets
-                    and "timepoint" in b_facets
-                    and normalize_entity_name(a_facets["timepoint"])
-                    != normalize_entity_name(b_facets["timepoint"])
-                ):
-                    axes.append("timepoint")
-                if "analysis_scope" in a_facets and "analysis_scope" in b_facets:
-                    a_scope = a_facets["analysis_scope"]
-                    b_scope = b_facets["analysis_scope"]
-                    if a_scope != "unspecified" and b_scope != "unspecified" and a_scope != b_scope:
-                        axes.append("analysis_scope")
-                a_arm, _ = split_condition(str(a_facets.get("intervention") or ""))
-                b_arm, _ = split_condition(str(b_facets.get("intervention") or ""))
-                if _names_co_intervention(a_arm) != _names_co_intervention(b_arm):
-                    axes.append("co_intervention")
-                axes.sort()
                 if opposite is None:
                     verdict = "insufficient_scope"
                     reason = f"unknown direction: {a_direction} vs {b_direction}"
@@ -547,6 +530,28 @@ def _classify(
                     verdict = "agree"
                     reason = "same conditions, compatible effects"
                 else:
+                    # Axes explain a disagreement; an agreement needs no excuse.
+                    if (
+                        "timepoint" in a_facets
+                        and "timepoint" in b_facets
+                        and normalize_entity_name(a_facets["timepoint"])
+                        != normalize_entity_name(b_facets["timepoint"])
+                    ):
+                        axes.append("timepoint")
+                    if "analysis_scope" in a_facets and "analysis_scope" in b_facets:
+                        a_scope = a_facets["analysis_scope"]
+                        b_scope = b_facets["analysis_scope"]
+                        if (
+                            a_scope != "unspecified"
+                            and b_scope != "unspecified"
+                            and a_scope != b_scope
+                        ):
+                            axes.append("analysis_scope")
+                    a_arm, _ = split_condition(str(a_facets.get("intervention") or ""))
+                    b_arm, _ = split_condition(str(b_facets.get("intervention") or ""))
+                    if _names_co_intervention(a_arm) != _names_co_intervention(b_arm):
+                        axes.append("co_intervention")
+                    axes.sort()
                     if a_facets[_DIRECTION] == b_facets[_DIRECTION]:
                         reason = f"same conditions, opposite effects: {ea} vs {eb}"
                     else:

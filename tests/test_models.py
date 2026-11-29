@@ -537,3 +537,10 @@ def test_local_slug_pattern_is_shared_and_named() -> None:
                 "artifact_sha256": "a" * 64,
             },
         )
+
+
+def test_effect_of_knows_the_insulin_split() -> None:
+    assert effect_of({"direction": "increase", "outcome_class": "insulin_sensitivity"}) == "better"
+    assert effect_of({"direction": "decrease", "outcome_class": "insulin_sensitivity"}) == "worse"
+    assert effect_of({"direction": "increase", "outcome_class": "insulin_resistance"}) == "worse"
+    assert effect_of({"direction": "increase", "outcome_class": "insulin_level"}) == "worse"

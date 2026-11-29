@@ -1314,3 +1314,49 @@ def test_the_bare_contradiction_stays_the_positive_control(kernel: SqliteKernel)
 
     assert pair["verdict"] == "contradiction"
     assert pair["axes"] == []
+
+
+def test_an_unclear_direction_against_a_clear_one_is_insufficient(
+    kernel: SqliteKernel,
+) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Lipids move", session_id="s1")
+    facets = {**_BASE_FACETS, "outcome_class": "lipids", "outcome": "HDL-cholesterol"}
+    _attach_evidence(kernel, hypothesis_id, title="One", facets={**facets, "direction": "unclear"})
+    _attach_evidence(kernel, hypothesis_id, title="Two", facets={**facets, "direction": "decrease"})
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "insufficient_scope"
+
+
+def test_two_unclear_directions_agree(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Lipids move", session_id="s1")
+    facets = {**_BASE_FACETS, "outcome_class": "lipids", "outcome": "HDL-cholesterol"}
+    _attach_evidence(kernel, hypothesis_id, title="One", facets={**facets, "direction": "unclear"})
+    _attach_evidence(kernel, hypothesis_id, title="Two", facets={**facets, "direction": "unclear"})
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "agree"
+
+
+def test_an_agreement_carries_no_axes(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Lipids move", session_id="s1")
+    facets = {**_BASE_FACETS, "outcome_class": "lipids", "outcome": "HDL-cholesterol"}
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="One",
+        facets={**facets, "direction": "increase", "timepoint": "day 20"},
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={**facets, "direction": "increase", "timepoint": "week 12"},
+    )
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "agree"
+    assert pair["axes"] == []
