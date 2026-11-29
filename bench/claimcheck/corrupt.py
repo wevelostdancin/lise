@@ -19,9 +19,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from lise.llm import LlmCache, LlmConfig, OpenAiCompatibleClient
 from lise.claimcheck import build_claim_check_prompt, parse_claim_check
 from lise.kernel import SqliteKernel
+from lise.llm import LlmCache, LlmConfig, OpenAiCompatibleClient
 
 
 def _entry(claim: Any) -> dict[str, Any]:

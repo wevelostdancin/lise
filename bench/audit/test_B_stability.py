@@ -1,39 +1,53 @@
 """B — stability and reproducibility on the real corpora."""
+
 from __future__ import annotations
 
 import gzip
-import hashlib
 import json
 import os
 import re
 import sqlite3
 import unicodedata
-from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from conftest import (
+    copy_corpus,
+    fake_client,
+    file_store,
+    golden,
+    run_cli,
+)
 
-from conftest import (AUDIT, GOLDEN, JATS_FIXTURE, REAL, S3_HOST, copy_corpus, fake_client,
-                      file_store, golden, metadata, run_cli)
-from lise.artifacts import FileArtifactStore, check_quote, normalize_text, sha256_of
+from lise.artifacts import FileArtifactStore, check_quote, normalize_text
+from lise.ingest.bookmark import KIND_HYDRATION, BookmarkQueue, bookmark_path
 from lise.ingest.cache import HttpCache
 from lise.ingest.errors import SourceError
 from lise.ingest.http import HostPolicy, HttpClient, RawResponse
-from lise.ingest.bookmark import KIND_HYDRATION, BookmarkQueue, bookmark_path
 from lise.ingest.jats import MAX_JATS_BYTES, parse_jats
-from lise.ingest.pipeline import IngestPolicy, Ingestor, parse_jats_full_text
-from lise.ingest.sources.europepmc import EuropePmcSource
+from lise.ingest.pipeline import Ingestor, IngestPolicy
 from lise.ingest.records import SourceId
+from lise.ingest.sources.europepmc import EuropePmcSource
 from lise.kernel import SqliteKernel
 
-PMCIDS = ["PMC11547919", "PMC13656753", "PMC13661952", "PMC13716009",
-          "PMC13724396", "PMC13773271", "PMC13774026", "PMC13791180"]
+PMCIDS = [
+    "PMC11547919",
+    "PMC13656753",
+    "PMC13661952",
+    "PMC13716009",
+    "PMC13724396",
+    "PMC13773271",
+    "PMC13774026",
+    "PMC13791180",
+]
 CACHE = Path("/Users/vitalypesnev/Projects/lise/bench/golden/real/cache")
 
 
 def _digests(db: Path) -> dict[str, str]:
     con = sqlite3.connect(db)
-    rows = con.execute("SELECT e.id, e.payload FROM corpus_entities e WHERE e.kind='paper'").fetchall()
+    rows = con.execute(
+        "SELECT e.id, e.payload FROM corpus_entities e WHERE e.kind='paper'"
+    ).fetchall()
     con.close()
     out = {}
     for pid, payload in rows:
@@ -46,6 +60,7 @@ def _digests(db: Path) -> dict[str, str]:
 class _NoNetwork:
     def __init__(self):
         self.calls = 0
+
     def __call__(self, request):
         self.calls += 1
         raise AssertionError(f"network used: {request.url}")
@@ -61,13 +76,20 @@ def test_B11_offline_reingest_from_cache_reproduces_digests(tmp_path, expect):
     block = _NoNetwork()
     client = HttpClient(
         policies=[HostPolicy("www.ebi.ac.uk", min_interval=0.0, retries=0)],
-        transport=block, clock=lambda: 0.0, sleep=lambda _: None)
+        transport=block,
+        clock=lambda: 0.0,
+        sleep=lambda _: None,
+    )
     with SqliteKernel(fresh) as kernel:
-        ingestor = Ingestor(kernel, FileArtifactStore(tmp_path / "arts"),
-                            client=client, cache=HttpCache(cache_copy))
+        ingestor = Ingestor(
+            kernel, FileArtifactStore(tmp_path / "arts"), client=client, cache=HttpCache(cache_copy)
+        )
         report = ingestor.ingest(
-            [f"pmcid:{p}" for p in PMCIDS], session_id="offline", source="europepmc",
-            policy=IngestPolicy(retraction_check=False))
+            [f"pmcid:{p}" for p in PMCIDS],
+            session_id="offline",
+            source="europepmc",
+            policy=IngestPolicy(retraction_check=False),
+        )
     got = _digests(fresh)
     assert len(got) == 8, (len(got), report.as_dict())
     assert set(got.values()) == set(known.values()), (sorted(got.values()), sorted(known.values()))
@@ -79,23 +101,34 @@ def test_B12_second_hydration_makes_zero_requests(tmp_path, expect):
     expect("resume: 0 ingestor/importer calls, artifact digests and 13 supplements unchanged")
     db = copy_corpus("hyd2", tmp_path)
     from lise.ingest.hydrate import resume_hydration
+
     before = _digests(db)
     con = sqlite3.connect(db)
     supplements = con.execute("SELECT count(*) FROM paper_supplements").fetchone()[0]
     con.close()
+
     class Boom:
         def ingest(self, *a, **k):
             raise AssertionError("ingestor called on completed run")
+
     class BoomPmc:
         def import_batch(self, *a, **k):
             raise AssertionError("PMC importer called on completed run")
+
     queue = BookmarkQueue(bookmark_path(db))
     with SqliteKernel(db) as kernel:
-        report = resume_hydration(queue, "43de5195bfbd4fd48c46e26a1df71d46",
-                                  ingestor=Boom(), corpus=kernel.corpus(), artifacts=file_store(db),
-                                  pmc=BoomPmc())
+        report = resume_hydration(
+            queue,
+            "43de5195bfbd4fd48c46e26a1df71d46",
+            ingestor=Boom(),
+            corpus=kernel.corpus(),
+            artifacts=file_store(db),
+            pmc=BoomPmc(),
+        )
     queue.close()
-    assert report.counts().get("attached", 0) + report.counts().get("known", 0) == 3, report.as_dict()
+    assert report.counts().get("attached", 0) + report.counts().get("known", 0) == 3, (
+        report.as_dict()
+    )
     assert _digests(db) == before
     con = sqlite3.connect(db)
     assert con.execute("SELECT count(*) FROM paper_supplements").fetchone()[0] == supplements
@@ -104,22 +137,31 @@ def test_B12_second_hydration_makes_zero_requests(tmp_path, expect):
 
 def test_B13_s3_and_efetch_texts_match_for_three_real_articles(tmp_path, expect):
     """Bucket route and API route produced the same canonical text and digest for 3 real papers."""
-    expect("3/3 overlapping papers: identical artifact_sha256 and identical text across real.db and hyd2.db")
+    expect(
+        "3/3 overlapping papers: identical artifact_sha256 and identical text across real.db and hyd2.db"
+    )
     api = copy_corpus("real", tmp_path, "api")
     s3 = copy_corpus("hyd2", tmp_path, "s3")
+
     def by_pmcid(db):
         con = sqlite3.connect(db)
         rows = con.execute(
             "SELECT p.value, e.payload FROM paper_identifiers p JOIN corpus_entities e"
-            " ON e.id=p.paper_id WHERE p.scheme='pmcid' AND e.kind='paper'").fetchall()
+            " ON e.id=p.paper_id WHERE p.scheme='pmcid' AND e.kind='paper'"
+        ).fetchall()
         con.close()
         return {pmcid: json.loads(payload) for pmcid, payload in rows}
+
     api_rows, s3_rows = by_pmcid(api), by_pmcid(s3)
     common = sorted(set(api_rows) & set(s3_rows))
     assert len(common) == 3, common
     for pmcid in common:
         a, b = api_rows[pmcid], s3_rows[pmcid]
-        assert a["artifact_sha256"] == b["artifact_sha256"], (pmcid, a["artifact_sha256"], b["artifact_sha256"])
+        assert a["artifact_sha256"] == b["artifact_sha256"], (
+            pmcid,
+            a["artifact_sha256"],
+            b["artifact_sha256"],
+        )
         ta = file_store(api).get(a["artifact_sha256"])
         tb = file_store(s3).get(b["artifact_sha256"])
         assert normalize_text(ta) == normalize_text(tb), pmcid
@@ -134,17 +176,30 @@ def test_B14_jats_excluded_sections_are_route_independent(tmp_path, expect):
     statement stored in `<back>` is not evidence today; it is an open product
     gap, not a route dependence.
     """
-    expect("ack/keyword/contrib excluded on both routes; back matter dropped whole, so data-availability is not in the text")
-    head = (b"<article><front><article-meta><title-group><article-title>T</article-title>"
-            b"</title-group><pub-date><year>2024</year></pub-date></article-meta></front>")
+    expect(
+        "ack/keyword/contrib excluded on both routes; back matter dropped whole, so data-availability is not in the text"
+    )
+    head = (
+        b"<article><front><article-meta><title-group><article-title>T</article-title>"
+        b"</title-group><pub-date><year>2024</year></pub-date></article-meta></front>"
+    )
     result = b'<sec sec-type="results"><p>Result text.</p></sec>'
-    services = (b'<sec sec-type="acknowledgements"><p>Ack text.</p></sec>'
-                b'<sec sec-type="kwd-group"><p>Keyword text.</p></sec>'
-                b'<sec sec-type="contrib-info"><p>Contrib text.</p></sec>')
-    tail = (b"<back><sec><title>Data availability</title><p>Data are available at X.</p></sec></back></article>")
+    services = (
+        b'<sec sec-type="acknowledgements"><p>Ack text.</p></sec>'
+        b'<sec sec-type="kwd-group"><p>Keyword text.</p></sec>'
+        b'<sec sec-type="contrib-info"><p>Contrib text.</p></sec>'
+    )
+    tail = b"<back><sec><title>Data availability</title><p>Data are available at X.</p></sec></back></article>"
     body_route = head + b"<body>" + result + services + b"</body>" + tail
-    back_route = head + b"<body>" + result + b"</body>" + \
-        b"<back>" + services + b"<sec><title>Data availability</title><p>Data are available at X.</p></sec></back></article>"
+    back_route = (
+        head
+        + b"<body>"
+        + result
+        + b"</body>"
+        + b"<back>"
+        + services
+        + b"<sec><title>Data availability</title><p>Data are available at X.</p></sec></back></article>"
+    )
     a = parse_jats(body_route).text
     b = parse_jats(back_route).text
     assert a == b, (a[:300], b[:300])
@@ -167,7 +222,9 @@ def test_B15_malformed_xml_bom_crlf_and_dtd(tmp_path, expect):
     external identifier; expat never resolves it. Refusing every DOCTYPE would
     make the parser reject the corpus it is built for.
     """
-    expect("truncation/entity/internal DTD/non-UTF8 declaration -> SourceError; external SYSTEM DOCTYPE tolerated; BOM+CRLF clean")
+    expect(
+        "truncation/entity/internal DTD/non-UTF8 declaration -> SourceError; external SYSTEM DOCTYPE tolerated; BOM+CRLF clean"
+    )
     valid = b'<article><body><sec sec-type="results"><p>Hello</p></sec></body></article>'
     bads = [
         b"<article><body><p>unclosed",
@@ -197,7 +254,9 @@ def test_B16_jats_above_8mib_is_refused(tmp_path, expect):
 
 def test_B17_unicode_quotes_normalize_without_breaking_offsets(tmp_path, expect):
     """Real golden quotes with thin/NBSP spaces verify at normalized offsets."""
-    expect("golden quotes verify at normalized JATS offsets; normalize_text is NFC+newlines only, NFKC not applied")
+    expect(
+        "golden quotes verify at normalized JATS offsets; normalize_text is NFC+newlines only, NFKC not applied"
+    )
     db = copy_corpus("real", tmp_path)
     store = file_store(db)
     cases = golden()["cases"]
@@ -208,7 +267,9 @@ def test_B17_unicode_quotes_normalize_without_breaking_offsets(tmp_path, expect)
         con = sqlite3.connect(db)
         row = con.execute(
             "SELECT e.payload FROM corpus_entities e JOIN paper_identifiers p ON p.paper_id=e.id"
-            " WHERE p.scheme='pmcid' AND p.value=?", (pmcid,)).fetchone()
+            " WHERE p.scheme='pmcid' AND p.value=?",
+            (pmcid,),
+        ).fetchone()
         con.close()
         if row is None:
             continue
@@ -239,15 +300,29 @@ def test_B17_unicode_quotes_normalize_without_breaking_offsets(tmp_path, expect)
 
 def test_B18_source_errors_are_per_item_and_run_continues(tmp_path, expect):
     """404/500/empty/HTML responses become terminal per-item outcomes; the run keeps going."""
-    expect("404 -> not_found; empty body, 500 and HTML -> per-item error; a valid record still yields ok")
+    expect(
+        "404 -> not_found; empty body, 500 and HTML -> per-item error; a valid record still yields ok"
+    )
     host = "www.ebi.ac.uk"
 
     def respond(request):
         url = request.url
         if "good" in url:
-            body = {"resultList": {"result": [{"title": "T", "authorString": "A B",
-                    "journalTitle": "J", "pubYear": "2024", "doi": "10.1000/good",
-                    "id": "OK1", "source": "MED"}]}}
+            body = {
+                "resultList": {
+                    "result": [
+                        {
+                            "title": "T",
+                            "authorString": "A B",
+                            "journalTitle": "J",
+                            "pubYear": "2024",
+                            "doi": "10.1000/good",
+                            "id": "OK1",
+                            "source": "MED",
+                        }
+                    ]
+                }
+            }
             return RawResponse(200, {}, json.dumps(body).encode(), url)
         if "absent" in url:
             return RawResponse(404, {}, b"", url)
@@ -260,7 +335,13 @@ def test_B18_source_errors_are_per_item_and_run_continues(tmp_path, expect):
     client, calls = fake_client(respond, host=host, retries=0)
     adapter = EuropePmcSource(client)
     statuses = {}
-    for key in ("10.1000/good", "10.1000/absent", "10.1000/fails", "10.1000/htmlpage", "10.1000/blank"):
+    for key in (
+        "10.1000/good",
+        "10.1000/absent",
+        "10.1000/fails",
+        "10.1000/htmlpage",
+        "10.1000/blank",
+    ):
         outcome = adapter.fetch([SourceId("doi", key)])[0]
         statuses[key] = outcome.status
     assert statuses["10.1000/good"] == "ok", statuses
@@ -273,15 +354,19 @@ def test_B18_source_errors_are_per_item_and_run_continues(tmp_path, expect):
 
 def test_B19_hydration_bookmark_versions(tmp_path, expect):
     """Future/garbage schema refused; a v2/v3 bookmark migrates to v4 intact."""
-    expect("99 and 'latest' -> ValueError; v2/v3 -> opens as v4 with rows, payload and options preserved")
+    expect(
+        "99 and 'latest' -> ValueError; v2/v3 -> opens as v4 with rows, payload and options preserved"
+    )
     import shutil
+
     src = Path(str(copy_corpus("hyd2", tmp_path, "h2")) + ".bookmark.db")
     for value in ("99", "latest"):
         path = tmp_path / f"q{value}.db"
         shutil.copy2(src, path)
         con = sqlite3.connect(path)
         con.execute("UPDATE meta SET value=? WHERE key='schema_version'", (value,))
-        con.commit(); con.close()
+        con.commit()
+        con.close()
         with pytest.raises(ValueError):
             BookmarkQueue(path)
     # The pre-4 hydration sidecar is keyed by OpenAlex id and has no payload
@@ -310,7 +395,8 @@ def test_B19_hydration_bookmark_versions(tmp_path, expect):
         "INSERT INTO items(run_id, openalex_id, identifier, status, updated_at)"
         " VALUES ('r1','W1','pmcid:PMC1','attached','now')"
     )
-    con.commit(); con.close()
+    con.commit()
+    con.close()
     queue = BookmarkQueue(path)
     con = sqlite3.connect(path)
     assert con.execute("SELECT count(*) FROM items").fetchone()[0] == 1
@@ -384,12 +470,27 @@ def test_B20_extract_claims_without_model_or_cache_fails_cleanly(tmp_path, expec
     before = con.execute("SELECT count(*) FROM corpus_entities").fetchone()[0]
     con.close()
     env = {k: v for k, v in os.environ.items() if not k.startswith("LISE_LLM")}
-    r1 = run_cli(["extract-claims", "--db", db, "--paper", pid, "--session", "s", "--offline"],
-                 env=env)
+    r1 = run_cli(
+        ["extract-claims", "--db", db, "--paper", pid, "--session", "s", "--offline"], env=env
+    )
     assert r1.returncode == 1 and "model is required" in r1.stderr, (r1.returncode, r1.stderr[:300])
-    r2 = run_cli(["extract-claims", "--db", db, "--paper", pid, "--session", "s",
-                  "--model", "test-model", "--offline", "--cache", tmp_path / "missing-llm.db"],
-                 env=env)
+    r2 = run_cli(
+        [
+            "extract-claims",
+            "--db",
+            db,
+            "--paper",
+            pid,
+            "--session",
+            "s",
+            "--model",
+            "test-model",
+            "--offline",
+            "--cache",
+            tmp_path / "missing-llm.db",
+        ],
+        env=env,
+    )
     assert r2.returncode == 1 and "not cached" in r2.stderr, (r2.returncode, r2.stderr[:300])
     con = sqlite3.connect(db)
     assert con.execute("SELECT count(*) FROM corpus_entities").fetchone()[0] == before

@@ -1,8 +1,8 @@
 """Adversarial audit harness: read-only copies of the real corpora."""
+
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import sqlite3
 import subprocess
@@ -14,9 +14,9 @@ from typing import Any
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
-from lise.artifacts import FileArtifactStore  # noqa: E402
-from lise.ingest.bookmark import BookmarkQueue  # noqa: E402
-from lise.ingest.http import HostPolicy, HttpClient, RawResponse  # noqa: E402
+from lise.artifacts import FileArtifactStore
+from lise.ingest.bookmark import BookmarkQueue
+from lise.ingest.http import HostPolicy, HttpClient, RawResponse
 
 REAL = Path("/tmp/lise-real")
 #: A corpus name in a case means "the current one" when the fixture on disk was
@@ -41,6 +41,7 @@ _OUTCOME: dict[str, dict[str, Any]] = {}
 def expect(request: pytest.FixtureRequest):
     def record(text: str) -> None:
         _EXPECT[request.node.name] = text
+
     return record
 
 
@@ -57,7 +58,9 @@ def pytest_runtest_logreport(report: pytest.TestReport) -> None:
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
     lines = []
     for name, rec in _OUTCOME.items():
-        lines.append(json.dumps({"case": name, "expected": _EXPECT.get(name, ""), **rec}, ensure_ascii=False))
+        lines.append(
+            json.dumps({"case": name, "expected": _EXPECT.get(name, ""), **rec}, ensure_ascii=False)
+        )
     RESULTS.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"\n[AUDIT] results -> {RESULTS} ({len(lines)} cases)")
 
@@ -68,7 +71,8 @@ def _backup(src: Path, dst: Path) -> None:
     try:
         source.backup(target)
     finally:
-        target.close(); source.close()
+        target.close()
+        source.close()
     con = sqlite3.connect(dst)
     con.execute("PRAGMA journal_mode=DELETE")
     con.close()
@@ -85,7 +89,7 @@ def copy_corpus(name: str, tmp_path: Path, label: str | None = None) -> Path:
         src = REAL / f"{origin}.db{suffix}"
         if src.exists():
             shutil.copytree(src, db.parent / f"{db.name}{suffix}")
-    for suffix, ext in ((".http-cache.db", ".db"), (".bookmark.db", ".db")):
+    for suffix, _ext in ((".http-cache.db", ".db"), (".bookmark.db", ".db")):
         src = REAL / f"{origin}.db{suffix}"
         if src.exists():
             _backup(src, Path(str(db) + suffix))
@@ -103,7 +107,9 @@ def copy_corpus(name: str, tmp_path: Path, label: str | None = None) -> Path:
         BookmarkQueue(bookmark).close()
     con = sqlite3.connect(db)
     try:
-        has_arts = con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='corpus_artifacts'").fetchone()
+        has_arts = con.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='corpus_artifacts'"
+        ).fetchone()
         if not has_arts:
             con.close()
             return db
@@ -122,8 +128,14 @@ def file_store(db: Path) -> FileArtifactStore:
     return FileArtifactStore(Path(str(db) + ".artifacts"))
 
 
-def fake_client(respond: Any, *, host: str = S3_HOST, retries: int = 0,
-                statuses: tuple[int, ...] = (200,), **kw: Any):
+def fake_client(
+    respond: Any,
+    *,
+    host: str = S3_HOST,
+    retries: int = 0,
+    statuses: tuple[int, ...] = (200,),
+    **kw: Any,
+):
     """A client whose transport answers from a function; every call is counted."""
     calls: list[Any] = []
 
@@ -170,19 +182,30 @@ def metadata(version: str = "PMC1.1", **changes: Any) -> bytes:
 
 def write_inventory(path: Path, versions: list[str]) -> None:
     import gzip
+
     with gzip.open(path, "wt", encoding="utf-8", newline="") as handle:
         for version in versions:
-            handle.write(f'"pmc-oa-opendata","metadata/{version}.json","2026-01-08T11:47:59.000Z","f25d"\n')
+            handle.write(
+                f'"pmc-oa-opendata","metadata/{version}.json","2026-01-08T11:47:59.000Z","f25d"\n'
+            )
 
 
 def golden() -> dict[str, Any]:
     return json.loads(GOLDEN.read_text(encoding="utf-8"))
 
 
-def run_cli(argv: list[str], *, timeout: int = 120, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+def run_cli(
+    argv: list[str], *, timeout: int = 120, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [str(REPO / ".venv/bin/python"), "-c",
+        [
+            str(REPO / ".venv/bin/python"),
+            "-c",
             "import sys; from lise.cli import main; raise SystemExit(main(sys.argv[1:]))",
-            *map(str, argv)],
-        cwd=AUDIT, capture_output=True, text=True, timeout=timeout,
+            *map(str, argv),
+        ],
+        cwd=AUDIT,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
     )

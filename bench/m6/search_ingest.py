@@ -69,9 +69,7 @@ def main(argv: list[str] | None = None) -> int:
     totals: dict[str, int] = {}
     full_text = 0
     with SqliteKernel(args.db) as store, HttpCache(f"{args.db}.http-cache.db") as cache:
-        ingestor = Ingestor(
-            store, artifacts, client=HttpClient(contact=args.mailto), cache=cache
-        )
+        ingestor = Ingestor(store, artifacts, client=HttpClient(contact=args.mailto), cache=cache)
         for start in range(0, len(identifiers), args.batch):
             report = ingestor.ingest(
                 identifiers[start : start + args.batch],
