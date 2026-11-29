@@ -117,15 +117,24 @@ def check(before_keto: dict, before_hdl: dict, after_keto: dict, after_hdl: dict
     for pair in TIME_PAIRS:
         new = after_keto[pair]
         if new["verdict"] != "conditional_divergence" or new["axes"] != ["timepoint"]:
-            failures.append(f"{sorted(pair)}: expected divergence/timepoint, got {new}")
+            failures.append(
+                f"{sorted(pair)}: expected divergence/timepoint,"
+                f" got {new.get('verdict')}/{(new.get('axes'))}"
+            )
     for pair in SCOPE_PAIRS:
         new = after_hdl[pair]
         if new["verdict"] != "conditional_divergence" or new["axes"] != ["analysis_scope"]:
-            failures.append(f"{sorted(pair)}: expected divergence/analysis_scope, got {new}")
+            failures.append(
+                f"{sorted(pair)}: expected divergence/analysis_scope,"
+                f" got {new.get('verdict')}/{(new.get('axes'))}"
+            )
     for label, matrix in (("before", before_keto), ("after", after_keto)):
         co = matrix[CO_PAIR]
         if co["verdict"] != "conditional_divergence" or co["axes"] != ["co_intervention"]:
-            failures.append(f"co-intervention {label} {sorted(CO_PAIR)}: got {co}")
+            failures.append(
+                f"co-intervention {label} {sorted(CO_PAIR)}:"
+                f" got {co.get('verdict')}/{(co.get('axes'))}"
+            )
     insulin = after_hdl[INSULIN]
     if (
         insulin["verdict"] != "scope_difference"
@@ -140,7 +149,8 @@ def check(before_keto: dict, before_hdl: dict, after_keto: dict, after_hdl: dict
     subgroup = after_hdl[SAME_SUBGROUP]
     if subgroup["verdict"] != "contradiction":
         failures.append(
-            f"same-scope subgroup {sorted(SAME_SUBGROUP)}: expected a known contradiction, got {subgroup}"
+            f"same-scope subgroup {sorted(SAME_SUBGROUP)}: expected a known contradiction,"
+            f" got {subgroup.get('verdict')}"
         )
     return failures
 

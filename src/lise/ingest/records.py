@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import asdict, dataclass
+from urllib.parse import urlsplit
 
 from lise.models import (
     LOCAL_ID_PATTERN,
@@ -86,6 +87,28 @@ class SourceId:
         return self.key
 
 
+#: Hosts that own a DOI link. A substring test would accept
+#: "https://evil.example/?next=doi.org/10.1/x" as a DOI, so the host is parsed.
+_DOI_HOSTS = frozenset({"doi.org", "dx.doi.org", "www.doi.org"})
+
+
+def _doi_path_from_url(text: str) -> str | None:
+    """The DOI path of a link on a DOI host, with or without a scheme.
+
+    Returns None for any other host, so "https://evil.example/?next=doi.org/..."
+    is not read as a DOI.
+    """
+    candidate = text if "://" in text else f"https://{text}"
+    try:
+        parts = urlsplit(candidate)
+    except ValueError:
+        return None
+    if (parts.hostname or "").lower() not in _DOI_HOSTS:
+        return None
+    path = parts.path.strip("/")
+    return path or None
+
+
 def parse_source_id(text: str) -> SourceId:
     """Parse a user-facing identifier such as doi:10.1/x, PMID:42 or 2101.00001.
 
@@ -100,8 +123,11 @@ def parse_source_id(text: str) -> SourceId:
     if separator and prefix.lower() in SOURCE_ID_SCHEMES and rest.strip():
         return SourceId(prefix.lower(), rest)
     lowered = cleaned.lower()
-    if lowered.startswith("10.") or "doi.org/" in lowered:
+    if lowered.startswith("10."):
         return SourceId("doi", cleaned)
+    doi_path = _doi_path_from_url(cleaned)
+    if doi_path is not None:
+        return SourceId("doi", doi_path)
     if cleaned.upper().startswith("PMC") and cleaned[3:].isdigit():
         return SourceId("pmcid", cleaned)
     if cleaned.isdigit():

@@ -374,3 +374,13 @@ def test_local_slug_pattern_is_the_same_object_in_both_modules() -> None:
     from lise.models import LOCAL_ID_PATTERN
 
     assert _VALUE_PATTERNS["local"] is LOCAL_ID_PATTERN
+
+
+def test_a_doi_link_is_a_doi_only_on_a_doi_host() -> None:
+    assert parse_source_id("https://doi.org/10.1000/x").scheme == "doi"
+    assert parse_source_id("doi.org/10.1000/x").scheme == "doi"
+    assert parse_source_id("https://dx.doi.org/10.1000/x").scheme == "doi"
+    with pytest.raises(ValueError, match="cannot tell"):
+        parse_source_id("https://evil.example/?next=doi.org/10.1000/x")
+    with pytest.raises(ValueError, match="cannot tell"):
+        parse_source_id("https://doi.org.evil.example/10.1000/x")
