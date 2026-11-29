@@ -1,0 +1,278 @@
+{
+  "claims": [
+    {
+      "citation_token": "c6b518275f501",
+      "facets": {
+        "outcome": "clinical appearance",
+        "sample_size": "5 expert volunteers"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "Answers to the second part of the survey showed that the lithophane not only maintain resemblance of their original image, as proven in Simulation 1, but also score “Adequate” or “Good” (3.24–3.56) on all fields of clinical appearance.",
+      "quote_offsets": [
+        43668,
+        43903
+      ],
+      "text": "Survey respondents rated lithophane appearance as Adequate or Good across all clinical appearance fields (scores 3.24–3.56)."
+    },
+    {
+      "citation_token": "c3770a5b86da1",
+      "facets": {
+        "outcome": "TAVI scene"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The test‐plate was able to reliably recreate the TAVI scene in different x‐ray systems, with joint‐histogram correlation coefficients above 0.9, and global structural similarity above 0.8.",
+      "quote_offsets": [
+        1803,
+        1991
+      ],
+      "text": "The test plate reliably recreated the TAVI scene across different x-ray systems with joint-histogram correlation coefficients above 0.9 and global structural similarity above 0.8."
+    },
+    {
+      "citation_token": "c7d24194a5310",
+      "facets": null,
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The lithophanes were imaged as a standalone test plate and as a backing to dynamic TAVI interventional simulators; in both cases, TAVIPILOT AI responded to the simulator as if it was operating on a real anatomical image.",
+      "quote_offsets": [
+        1992,
+        2212
+      ],
+      "text": "TAVIPILOT AI responded to lithophanes as if operating on a real anatomical image both as a standalone test plate and as a backing to dynamic TAVI simulators."
+    },
+    {
+      "citation_token": "c2914b3c3c9da",
+      "facets": {
+        "outcome": "line of best fit"
+      },
+      "lineage": null,
+      "locator": "Results – Lithophane generation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "In the range of thicknesses analyzed, mathematical model 1 (shown in Figure 7 on the left) follows an exponential decay where the scalar values a, b, c, d were estimated to be 117.2, 0.1016 [formula] , 1 mm, and 30.75 respectively. The line of best fit closely follows all data points on the graph. 2D cross correlation between the line of best fit and the data points in model 1 was 0.933 (p [formula] 0.0001).",
+      "quote_offsets": [
+        26171,
+        26582
+      ],
+      "text": "Mathematical model 1 fit thickness-to-intensity data with an exponential decay and a high correlation (0.933, p<0.0001)."
+    },
+    {
+      "citation_token": "c306b3f4dbb7b",
+      "facets": {
+        "outcome": "linear correlation coefficients"
+      },
+      "lineage": null,
+      "locator": "Results – Lithophane generation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "Mathematical model 2 (shown in Figure 7 on the right) was linear, with coefficients a and b equating to 2.4303 [formula] and 152.0522 respectively. The linear correlation coefficients for the points recorded in this graph was 0.953 (p [formula] 0.0001).",
+      "quote_offsets": [
+        26789,
+        27042
+      ],
+      "text": "Mathematical model 2 was linear and strongly correlated with the recorded points (0.953, p<0.0001)."
+    },
+    {
+      "citation_token": "cd2dfedb29ab1",
+      "facets": {
+        "direction": "mixed",
+        "outcome": "VoL"
+      },
+      "lineage": null,
+      "locator": "Results – Mathematical evaluation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The VoL reveals that the original patient image (VoL = 37) was sharper than the images achieved Protocols 1 and 2 (VoL = 2 and VoL = 21 respectively), but not as sharp as Protocol 3 (VoL = 354).",
+      "quote_offsets": [
+        29630,
+        29824
+      ],
+      "text": "The original patient image was sharper than Protocol 1 and Protocol 2 lithophane images but not as sharp as Protocol 3."
+    },
+    {
+      "citation_token": "cc3a2e13fcd9b",
+      "facets": {
+        "direction": "decrease",
+        "outcome": "NRMSE"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "This protocol produced the lowest NRMSE ( [formula] 0.05), indicating that this image may arguably be the closest match the original patient's.",
+      "quote_offsets": [
+        37737,
+        37880
+      ],
+      "text": "Protocol 2 produced the lowest NRMSE (<0.05), making it arguably the closest match to the original patient image."
+    },
+    {
+      "citation_token": "c16e3a6740c55",
+      "facets": {
+        "direction": "increase",
+        "outcome": "linearity"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The joint histogram between the Cios‐Spin x‐ray system's image and the original show a highest level of linearity ( [formula] ) and maintains a relatively low NRMSE (0.0599), indicating that these x‐ray settings and intensity range may more closely resemble those of the original image.",
+      "quote_offsets": [
+        39011,
+        39297
+      ],
+      "text": "Cios Spin images showed the highest joint-histogram linearity and a relatively low NRMSE (0.0599), suggesting settings and intensity range closer to the original image."
+    },
+    {
+      "citation_token": "cd835066de037",
+      "facets": {
+        "outcome": "landmarks"
+      },
+      "lineage": null,
+      "locator": "Results – AI-based evaluation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "In the lithophane images, all landmarks were identified and marked correctly both on the lithophane in Simulation 1 and during valve alignment/deployment in Simulation 2.",
+      "quote_offsets": [
+        30253,
+        30423
+      ],
+      "text": "In lithophane images, all landmarks were identified and marked correctly in Simulation 1 and during valve alignment/deployment in Simulation 2."
+    },
+    {
+      "citation_token": "c9abe98fbdaa7",
+      "facets": {
+        "outcome": "landmarks"
+      },
+      "lineage": null,
+      "locator": "Results – AI-based evaluation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "Like in patients, the AI effectively tracked all landmarks during alignment and focused on the implant during deployment, as shown in the second and third rows of Figure 9.",
+      "quote_offsets": [
+        30817,
+        30989
+      ],
+      "text": "The AI effectively tracked all landmarks during alignment and focused on the implant during deployment."
+    },
+    {
+      "citation_token": "c6516c6305990",
+      "facets": {
+        "outcome": "alignment of the stent phantom"
+      },
+      "lineage": null,
+      "locator": "Results – AI-based evaluation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "Simulation 3 resulted in a successful alignment of the stent phantom using the Caranx Medical robot autonomously driven by TAVIPILOT. The software was able to detect and track all points of the valve, pigtail catheter and non‐coronary cusp as they were moved in the beating heart and contrast agent was injected. The software treated the phantom as a patient, maintained landmark detection throughout the procedure, and autonomously guided the implant to its desired location.",
+      "quote_offsets": [
+        31491,
+        31967
+      ],
+      "text": "In Simulation 3, TAVIPILOT autonomously guided the stent phantom to successful alignment while tracking valve, catheter, and cusp landmarks during beating-heart motion and contrast injection."
+    },
+    {
+      "citation_token": "c59c6b45053fe",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "ability to spot the fakes",
+        "sample_size": "5 expert volunteers"
+      },
+      "lineage": null,
+      "locator": "Results – Survey-based evaluation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "In the first part of the survey, the participants were able to spot the fakes and answer correctly 36.00% [formula] 12.94% of the times. In a two tailed t‐test at 5% significance there was no statistically significant difference between the scores and random selection at 1/4 (25%) (p = 0.1302).",
+      "quote_offsets": [
+        32069,
+        32364
+      ],
+      "text": "Survey participants correctly identified fakes 36.00% ± 12.94% of the time, not significantly different from random selection at 25% (p=0.1302)."
+    },
+    {
+      "citation_token": "cf8d007b99877",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "average Likert scores",
+        "sample_size": "5 expert volunteers"
+      },
+      "lineage": null,
+      "locator": "Results – Survey-based evaluation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "There is no statistically significant difference between the average Likert scores and the average Likert scores weighted by participant accuracy (Table 1).",
+      "quote_offsets": [
+        32535,
+        32691
+      ],
+      "text": "Weighting Likert scores by participant accuracy did not significantly change the average ratings."
+    },
+    {
+      "citation_token": "cd6826efb4eae",
+      "facets": {
+        "outcome": "8‐bit minimum intensities"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "Images with 8‐bit minimum intensities between 37 and 152 can be replicated with lithophanes with thickness 1–30 mm.",
+      "quote_offsets": [
+        35528,
+        35643
+      ],
+      "text": "8-bit minimum intensities between 37 and 152 can be replicated with lithophanes 1–30 mm thick."
+    },
+    {
+      "citation_token": "cce39c5873c45",
+      "facets": {
+        "outcome": "patient images"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "Despite limitations in image alignment, surface texture, and optical effects, Simulation 1 proved x‐ray lithophanes can realistically replicate patient images.",
+      "quote_offsets": [
+        40330,
+        40489
+      ],
+      "text": "Simulation 1 demonstrated that x-ray lithophanes can realistically replicate patient images despite alignment, surface texture, and optical limitations."
+    },
+    {
+      "citation_token": "c63c220191473",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "adding the water tank in Simulation 3",
+        "outcome": "contrast"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "Though still effective, Figure 9 shows that adding the water tank in Simulation 3 can affect the visibility of the lithophane by making the lithophane appear more homogeneously grey in color, thus reducing contrast.",
+      "quote_offsets": [
+        42334,
+        42549
+      ],
+      "text": "Adding the water tank in Simulation 3 reduced lithophane contrast by making it appear more homogeneously grey."
+    },
+    {
+      "citation_token": "c87fda62cb1aa",
+      "facets": {
+        "outcome": "minimum pixel intensity"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The model 1 function will plateau towards minimum pixel intensity [formula] 31, as thickness tends to infinity.",
+      "quote_offsets": [
+        35644,
+        35755
+      ],
+      "text": "Model 1 plateaus toward a minimum pixel intensity of about 31 as thickness tends to infinity."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "b16534a10428",
+    "run_id": "b20b-13716009"
+  },
+  "mentions": [],
+  "run_id": "b20b-13716009",
+  "session_id": "b20b",
+  "topic_id": null,
+  "version": 1
+}

@@ -1,0 +1,171 @@
+{
+  "claims": [
+    {
+      "citation_token": "cc0de476f63d6",
+      "facets": {
+        "outcome": "incident all-cause depression",
+        "sample_size": "265,311 included individuals",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Results, Association between greenspace and incident depression",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "During a mean follow-up period, a total of 10,766 (4.06%) participants experienced incident all-cause depression among 265,311 included individuals.",
+      "quote_offsets": [
+        20233,
+        20381
+      ],
+      "text": "Incident all-cause depression occurred in 10,766 of 265,311 participants (4.06%) during follow-up."
+    },
+    {
+      "citation_token": "c1e6e8099c338",
+      "facets": {
+        "intervention": "residential greenspace percentage",
+        "sample_size": "265,311 participants",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "The mean greenspace percentage was 36.2% (range: 0%−100%) in the 300 m buffer and 46.0% (range: 0%−100%) in the 1,000 m buffer.",
+      "quote_offsets": [
+        975,
+        1102
+      ],
+      "text": "Mean residential greenspace percentage was 36.2% in the 300 m buffer and 46.0% in the 1,000 m buffer."
+    },
+    {
+      "citation_token": "c462bf4600ddd",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "residential greenspace percentage",
+        "outcome": "all-cause depression",
+        "sample_size": "265,311 participants",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "In a fully adjusted multivariable model (Model 6), the adjusted hazard ratio for per 10% increment in greenspace percentage was 0.988 (95% CI, 0.979–0.996) for the 300 m buffer and 0.983 (95% CI, 0.974–0.992) for the 1,000 m buffer, corresponding to a 1.2% and 1.7% reduction in depression risk, respectively.",
+      "quote_offsets": [
+        1103,
+        1412
+      ],
+      "text": "In the fully adjusted model, each 10% increment in greenspace was associated with lower depression risk for both buffers, corresponding to 1.2% and 1.7% reductions."
+    },
+    {
+      "citation_token": "c773e44defbde",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "greenspace levels",
+        "outcome": "depression risk",
+        "sample_size": "265,311 participants",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "Trend test indicated a statistically significant decreasing trend with increasing greenspace levels (P < 0.0001).",
+      "quote_offsets": [
+        1413,
+        1526
+      ],
+      "text": "Trend tests showed a statistically significant decreasing trend with increasing greenspace levels."
+    },
+    {
+      "citation_token": "c01235cf11fe1",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "greenspace percentage",
+        "outcome": "depression",
+        "sample_size": "265,311 included individuals",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Results, Association between greenspace and incident depression",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "The incidence rates of depression progressively decreased across increasing levels of greenspace percentage in both the 300 m and 1,000 m buffers.",
+      "quote_offsets": [
+        20382,
+        20528
+      ],
+      "text": "Depression incidence rates progressively decreased across increasing greenspace levels in both buffers."
+    },
+    {
+      "citation_token": "c2c703a9971eb",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "residential greenspace exposure",
+        "outcome": "depression risk",
+        "sample_size": "265,311 participants",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Results, Association between greenspace and incident depression",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "Taken together, the spline analyses suggest that higher greenspace exposure was associated with lower depression risk, although the association was non-linear rather than strictly linear.",
+      "quote_offsets": [
+        22104,
+        22291
+      ],
+      "text": "Restricted cubic spline analyses showed that higher greenspace exposure was associated with lower depression risk in a non-linear rather than strictly linear pattern."
+    },
+    {
+      "citation_token": "c3e26749dc8b5",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "residential greenspace exposure",
+        "outcome": "depression risk",
+        "sample_size": "265,311 participants",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Results, Subgroup analyses",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "Overall, the subgroup results were broadly consistent with the main analyses, supporting the robustness of the observed association between higher residential greenspace exposure and lower depression risk.",
+      "quote_offsets": [
+        22681,
+        22886
+      ],
+      "text": "Subgroup analyses broadly supported the robustness of the inverse association between higher residential greenspace exposure and lower depression risk."
+    },
+    {
+      "citation_token": "c7f82d93bbcc9",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "residential greenspace",
+        "outcome": "incident depression",
+        "sample_size": "265,311 participants",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Results, Mediation analysis",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "Collectively, these findings confirmed that sleep duration partially and significantly mediated the protective effect of residential greenspace against incident depression across both immediate (300 m) and broader (1,000 m) neighborhood buffers, while nighttime sound level only exerted a significant mediating role in the 300 m immediate residential environment, and the relatively small overall mediated proportions indicated that additional unmeasured biological, psychosocial or environmental pathways may also contribute to the observed inverse association between greenspace exposure and depression risk.",
+      "quote_offsets": [
+        24340,
+        24950
+      ],
+      "text": "Sleep duration significantly and partially mediated the protective association of residential greenspace with incident depression at both buffers, whereas nighttime sound level was a significant mediator only in the 300 m buffer; mediated proportions were small."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "b16534a10428",
+    "run_id": "b20b-13661952"
+  },
+  "mentions": [],
+  "run_id": "b20b-13661952",
+  "session_id": "b20b",
+  "topic_id": null,
+  "version": 1
+}
