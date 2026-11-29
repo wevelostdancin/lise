@@ -117,24 +117,15 @@ def check(before_keto: dict, before_hdl: dict, after_keto: dict, after_hdl: dict
     for pair in TIME_PAIRS:
         new = after_keto[pair]
         if new["verdict"] != "conditional_divergence" or new["axes"] != ["timepoint"]:
-            failures.append(
-                f"{sorted(pair)}: expected divergence/timepoint,"
-                f" got {new.get('verdict')}/{(new.get('axes'))}"
-            )
+            failures.append(f"{sorted(pair)}: expected divergence/timepoint")
     for pair in SCOPE_PAIRS:
         new = after_hdl[pair]
         if new["verdict"] != "conditional_divergence" or new["axes"] != ["analysis_scope"]:
-            failures.append(
-                f"{sorted(pair)}: expected divergence/analysis_scope,"
-                f" got {new.get('verdict')}/{(new.get('axes'))}"
-            )
+            failures.append(f"{sorted(pair)}: expected divergence/analysis_scope")
     for label, matrix in (("before", before_keto), ("after", after_keto)):
         co = matrix[CO_PAIR]
         if co["verdict"] != "conditional_divergence" or co["axes"] != ["co_intervention"]:
-            failures.append(
-                f"co-intervention {label} {sorted(CO_PAIR)}:"
-                f" got {co.get('verdict')}/{(co.get('axes'))}"
-            )
+            failures.append(f"co-intervention {label} {sorted(CO_PAIR)}")
     insulin = after_hdl[INSULIN]
     if (
         insulin["verdict"] != "scope_difference"
@@ -144,13 +135,12 @@ def check(before_keto: dict, before_hdl: dict, after_keto: dict, after_hdl: dict
         or "insulin_level" not in insulin["reason"]
     ):
         failures.append(
-            f"insulin pair {sorted(INSULIN)}: classes are not driving the verdict: {insulin}"
+            f"insulin pair {sorted(INSULIN)}: the declared classes do not drive the verdict"
         )
     subgroup = after_hdl[SAME_SUBGROUP]
     if subgroup["verdict"] != "contradiction":
         failures.append(
-            f"same-scope subgroup {sorted(SAME_SUBGROUP)}: expected a known contradiction,"
-            f" got {subgroup.get('verdict')}"
+            f"same-scope subgroup {sorted(SAME_SUBGROUP)}: expected a known contradiction"
         )
     return failures
 
