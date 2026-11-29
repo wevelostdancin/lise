@@ -129,7 +129,7 @@ Abstract, 2 — Introduction, **0 — Methods**; остальные — имен
    вопросы к каждому claim'у — это разметка, не код).
 2. **Канонизация сущностей для M3** (`"KD"` = `"ketogenic diet"`), иначе
    `contradiction_matrix` не сработает.
-3. **WS2-инкремент 4** — план [2026-11-29-ws2-bookmark-queue.md](../plans/2026-11-29-ws2-bookmark-queue.md).
+3. **WS2-инкремент 4** — план [PLAN.md](../plans/PLAN.md).
 
 ---
 

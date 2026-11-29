@@ -228,6 +228,6 @@ lise check --db /tmp/lise-real/claims.db --artifacts /tmp/lise-real/claims.db.ar
 - [bench/golden/real/restamp.py](bench/golden/real/restamp.py) — ворота набора.
 - [bench/audit/README.md](bench/audit/README.md) — внешний аудит: 30 кейсов,
   какие корпуса ему нужны и как их пересобрать.
-- [docs/plans/2026-11-28-ws1-provenance-hardening.md](docs/plans/2026-11-28-ws1-provenance-hardening.md)
+- [docs/plans/PLAN.md](../plans/PLAN.md)
   — план, по которому шла работа.
 - [src/lise/service.py](src/lise/service.py) — `evidence_tier` и строгие дефолты.
