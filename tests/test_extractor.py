@@ -475,7 +475,7 @@ def test_round_trip_to_contradiction_matrix(
                     "text": "No toxicity was observed",
                     "quote": QUOTE_TWO,
                     "locator": "p.4",
-                    "facets": FACETS,
+                    "facets": {**FACETS, "direction": "decrease"},
                 },
             ]
         ),

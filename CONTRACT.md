@@ -857,20 +857,22 @@ def classify_outcome(text: str) -> str | None: ...
     ],
     "pairs": [  # сортируются по (a, b), по одной записи на неупорядоченную пару
         {"a": str, "b": str, "verdict": str, "basis": str,
-         "differs": list[str], "reason": str},
+         "differs": list[str], "axes": list[str], "reason": str},
     ],
-    "summary": {"contradiction": int, "scope_difference": int, "supersession": int,
-                "insufficient_scope": int, "agree": int},  # все пять ключей всегда
+    "summary": {"contradiction": int, "conditional_divergence": int,
+                "scope_difference": int, "supersession": int,
+                "insufficient_scope": int, "agree": int},  # все шесть ключей всегда
 }
 ```
 
-Вердикты применяются по порядку, побеждает первое правило:
+Вердикты применяются по порядку, побеждает первое правило. `relation` остаётся
+в паре как провенанс, но вердикт от него не зависит: спорят фасеты, а не ярлыки
+рёбер; не противоположные доказательства при совпавших условиях дают `agree`.
 
-1. `agree` — одинаковое relation или хотя бы одно из рёбер `neutral`;
-2. `supersession` — ровно одно ребро закрыто (`valid_to` не NULL), у обоих
+1. `supersession` — ровно одно ребро закрыто (`valid_to` не NULL), у обоих
    известен `valid_from`, и у закрытого он раньше, чем у открытого: старое
    утверждение замещено, а не опровергнуто;
-3. `scope_difference` — сравнимый фасет есть в обоих claim'ах и различается:
+2. `scope_difference` — сравнимый фасет есть в обоих claim'ах и различается:
    `system`, `intervention`, `outcome`, `study_type`; `differs` — эти ключи.
    `outcome` сравнивается **по классу**, когда оба claim'а его называют:
    объявленный `outcome_class` или класс, достроенный `classify_outcome` по
@@ -894,13 +896,29 @@ def classify_outcome(text: str) -> str | None: ...
    сторона не разрешилась в сущность, сравнивается нормализованное написание
    (NFKC, свернутые пробелы, casefold) — матрица не угадывает сущность по
    строке; неоднозначное имя (два узла владеют написанием) тоже остаётся
-   строкой;
-4. `insufficient_scope` — в любом claim'е нет `system`, `intervention`, `outcome`,
+   строкой.
+   Для классов с полярностью `axis` (`lipids`, `clinical_outcome`,
+   `cell_growth` и др.) один класс слишком груб: пока `_same_entities` не
+   подтвердил тот же `outcome`, сырой `direction` не сравнивается — разный
+   исход даёт `differs: ["outcome"]`; совпавший исход через сущность спор не
+   прячет;
+3. `insufficient_scope` — в любом claim'е нет `system`, `intervention`, `outcome`,
    `direction` или `study_type` (тот же `REQUIRED_FACETS`, который требует шов
    извлечения); `sample_size` сообщается в `missing_facets`, но никогда не служит
    причиной отказа судить;
-5. `contradiction` — те же условия, противоположные доказательства; `reason`
-   называет оба значения `direction`, а при одинаковом `direction` — оба relation.
+4. `contradiction` — те же условия, противоположные доказательства без
+   объясняющей оси; `reason` называет оба значения `direction`, а при
+   одинаковом `direction` — оба значения эффекта;
+5. `conditional_divergence` — те же условия, противоположные доказательства,
+   но с осью, которая это объясняет. Поле `axes` есть у каждой пары (пустой
+   список, если осей нет) и отсортировано; оси: `timepoint` — фасет есть у
+   обоих и нормализованные значения различаются; `analysis_scope` — фасет
+   есть у обоих, ни один не `unspecified`, значения различаются.
+   Противоположность считается по `effect_of(facets)`: `better`/`worse`/`none`
+   против `better`/`worse`/`none`; если хотя бы один эффект неизвестен
+   (`axis`/`mixed`/`unclear`), используется сырой `direction` —
+   противоположны `increase` и `decrease`. Без осей те же доказательства —
+   `contradiction`, а не противоположные — `agree`.
 
 Функция только читает корпус: не пишет сущности, рёбра, версии и аудит, не меняет
 схему. Вердикт — read model, сохранять его — отдельное решение. Пустая матрица не

@@ -27,14 +27,18 @@ def _paper(pmid: str = "pmid-1") -> Paper:
     return Paper(title="Paper", authors=("Doe J",), year=2026, pmid=pmid)
 
 
-def _claim(paper_id: str, text: str = "ROCK inhibition raises phagocytosis") -> Claim:
+def _claim(
+    paper_id: str,
+    text: str = "ROCK inhibition raises phagocytosis",
+    facets: dict[str, str] | None = None,
+) -> Claim:
     return Claim(
         text=text,
         paper_id=paper_id,
         locator="p.3:fig2",
         quote=_QUOTE,
         quote_offsets=(0, len(_QUOTE)),
-        facets=dict(_FACETS),
+        facets=dict(facets if facets is not None else _FACETS),
     )
 
 
@@ -43,7 +47,11 @@ def _corpus(kernel: SqliteKernel) -> tuple[str, str, str]:
     supports = attach_claim(kernel, _claim(paper_id), session_id="s1", require_artifact=False)
     refutes = attach_claim(
         kernel,
-        _claim(paper_id, text="ROCK inhibition does not raise phagocytosis"),
+        _claim(
+            paper_id,
+            text="ROCK inhibition does not raise phagocytosis",
+            facets={**_FACETS, "direction": "decrease"},
+        ),
         session_id="s1",
         require_artifact=False,
     )

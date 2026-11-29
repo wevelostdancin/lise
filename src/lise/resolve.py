@@ -23,10 +23,12 @@ from lise.models import (
     EVIDENCE_RELATIONS,
     FACET_KEYS,
     OUTCOME_CLASSES,
+    OUTCOME_POLARITY,
     REQUIRED_FACETS,
     CorpusEntity,
     ValidationError,
     canonical_entity_names,
+    effect_of,
     normalize_entity_name,
 )
 from lise.store import Link
@@ -42,7 +44,6 @@ _COMPARABLE_FACETS = frozenset({"system", "intervention", "outcome", "study_type
 #: one is "insufficient_scope" rather than a contradiction. The extraction seam
 #: requires the same set, so the two cannot drift.
 _REQUIRED_FACETS = REQUIRED_FACETS
-_NEUTRAL = "neutral"
 #: The class that says "a quantity none of the named classes covers". Two claims
 #: that both say it have not named the same endpoint, so they stay on free text.
 _OTHER_CLASS = "other"
@@ -51,6 +52,7 @@ _OTHER_CLASS = "other"
 _REL_MENTION = "mentions"
 _VERDICTS = (
     "contradiction",
+    "conditional_divergence",
     "scope_difference",
     "supersession",
     "insufficient_scope",
@@ -421,6 +423,7 @@ def _classify(
     """Classify one unordered pair, stopping at the first rule that applies."""
     verdict = ""
     differs: list[str] = []
+    axes: list[str] = []
     reason = ""
     a_class = _outcome_class(a["facets"])
     b_class = _outcome_class(b["facets"])
@@ -429,14 +432,7 @@ def _classify(
     # evidence there is, exactly as before the class existed.
     basis = "outcome_class" if a_class is not None and b_class is not None else "outcome"
 
-    if a["relation"] == b["relation"] or _NEUTRAL in (a["relation"], b["relation"]):
-        verdict = "agree"
-        reason = (
-            f"both edges are {a['relation']}"
-            if a["relation"] == b["relation"]
-            else "neutral evidence does not oppose a claim"
-        )
-    elif (a["valid_to"] is None) != (b["valid_to"] is None):
+    if (a["valid_to"] is None) != (b["valid_to"] is None):
         closed, open_edge = (a, b) if a["valid_to"] is not None else (b, a)
         closed_from, open_from = closed["valid_from"], open_edge["valid_from"]
         if closed_from is not None and open_from is not None and closed_from < open_from:
@@ -452,7 +448,12 @@ def _classify(
             if key not in a_facets or key not in b_facets:
                 continue
             if key == "outcome" and basis == "outcome_class":
-                if a_class != b_class:
+                if a_class != b_class or (
+                    OUTCOME_POLARITY.get(a_class or "") == "axis"
+                    and not _same_entities(
+                        a_facets[key], b_facets[key], index, a_mentions, b_mentions
+                    )
+                ):
                     differs.append(key)
                 continue
             if not _same_value(index, a_mentions, a_facets[key], b_mentions, b_facets[key]):
@@ -462,7 +463,10 @@ def _classify(
             if len(differs) == 1:
                 key = differs[0]
                 if key == "outcome" and basis == "outcome_class":
-                    reason = f"outcome class differs: {a_class} vs {b_class}"
+                    if a_class != b_class:
+                        reason = f"outcome class differs: {a_class} vs {b_class}"
+                    else:
+                        reason = f"outcome differs: {a_facets[key]} vs {b_facets[key]}"
                 elif normalize_entity_name(a_facets[key]) == normalize_entity_name(b_facets[key]):
                     reason = f"{key} {a_facets[key]!r} names different entities on each side"
                 else:
@@ -478,16 +482,43 @@ def _classify(
                 verdict = "insufficient_scope"
                 reason = f"missing facets: {', '.join(missing)}"
             else:
-                verdict = "contradiction"
-                if a_facets[_DIRECTION] == b_facets[_DIRECTION]:
-                    reason = (
-                        f"same conditions, opposite evidence: {a['relation']} vs {b['relation']}"
-                    )
+                ea = effect_of(a_facets)
+                eb = effect_of(b_facets)
+                if ea in ("better", "worse", "none") and eb in ("better", "worse", "none"):
+                    opposite = {ea, eb} == {"better", "worse"} or (ea == "none") != (eb == "none")
                 else:
-                    reason = (
-                        "same conditions, direction"
-                        f" {a_facets[_DIRECTION]} vs {b_facets[_DIRECTION]}"
-                    )
+                    a_direction = a_facets.get(_DIRECTION)
+                    b_direction = b_facets.get(_DIRECTION)
+                    opposite = {a_direction, b_direction} == {"increase", "decrease"}
+                if (
+                    "timepoint" in a_facets
+                    and "timepoint" in b_facets
+                    and normalize_entity_name(a_facets["timepoint"])
+                    != normalize_entity_name(b_facets["timepoint"])
+                ):
+                    axes.append("timepoint")
+                if "analysis_scope" in a_facets and "analysis_scope" in b_facets:
+                    a_scope = a_facets["analysis_scope"]
+                    b_scope = b_facets["analysis_scope"]
+                    if a_scope != "unspecified" and b_scope != "unspecified" and a_scope != b_scope:
+                        axes.append("analysis_scope")
+                axes.sort()
+                if not opposite:
+                    verdict = "agree"
+                    reason = "same conditions, compatible effects"
+                else:
+                    if a_facets[_DIRECTION] == b_facets[_DIRECTION]:
+                        reason = f"same conditions, opposite effects: {ea} vs {eb}"
+                    else:
+                        reason = (
+                            "same conditions, direction"
+                            f" {a_facets[_DIRECTION]} vs {b_facets[_DIRECTION]}"
+                        )
+                    if axes:
+                        verdict = "conditional_divergence"
+                        reason = f"{reason}; explained by {', '.join(axes)}"
+                    else:
+                        verdict = "contradiction"
 
     return {
         "a": a["claim_id"],
@@ -495,6 +526,7 @@ def _classify(
         "verdict": verdict,
         "basis": basis,
         "differs": differs,
+        "axes": axes,
         "reason": reason,
     }
 

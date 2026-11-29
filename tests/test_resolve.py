@@ -118,6 +118,7 @@ def test_matrix_shape_is_sorted_and_summary_counts_every_verdict(kernel: SqliteK
     assert by_id[second]["facets"]["direction"] == "decrease"
     assert matrix["summary"] == {
         "contradiction": 1,
+        "conditional_divergence": 0,
         "scope_difference": 0,
         "supersession": 0,
         "insufficient_scope": 0,
@@ -143,7 +144,8 @@ def test_opposite_directions_under_same_facets_are_a_contradiction(
     (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
 
     assert (pair["a"], pair["b"]) == tuple(sorted([first, second]))
-    assert set(pair) == {"a", "b", "verdict", "differs", "reason", "basis"}
+    assert set(pair) == {"a", "b", "verdict", "differs", "axes", "reason", "basis"}
+    assert pair["axes"] == []
     assert pair["basis"] == "outcome_class"
     assert pair["verdict"] == "contradiction"
     assert pair["differs"] == []
@@ -260,7 +262,7 @@ def test_sample_size_alone_does_not_block_a_verdict(kernel: SqliteKernel) -> Non
     assert pair["differs"] == []
 
 
-def test_equal_directions_name_the_relations(kernel: SqliteKernel) -> None:
+def test_equal_directions_agree_regardless_of_relation(kernel: SqliteKernel) -> None:
     hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
     _attach_evidence(
         kernel, hypothesis_id, title="One", facets=dict(_BASE_FACETS), relation="supports"
@@ -271,8 +273,8 @@ def test_equal_directions_name_the_relations(kernel: SqliteKernel) -> None:
 
     (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
 
-    assert pair["verdict"] == "contradiction"
-    assert "supports" in pair["reason"] and "refutes" in pair["reason"]
+    assert pair["verdict"] == "agree"
+    assert pair["reason"]
 
 
 def test_two_differing_facets_are_listed_sorted(kernel: SqliteKernel) -> None:
@@ -323,7 +325,7 @@ def test_a_closed_later_edge_does_not_supersede_an_open_earlier_one(
     assert "2025-06-01" not in pair["reason"]
 
 
-def test_same_relation_agrees_even_when_facets_differ(kernel: SqliteKernel) -> None:
+def test_facets_differ_even_with_the_same_relation(kernel: SqliteKernel) -> None:
     hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
     _attach_evidence(
         kernel, hypothesis_id, title="One", facets=dict(_BASE_FACETS), relation="supports"
@@ -338,11 +340,11 @@ def test_same_relation_agrees_even_when_facets_differ(kernel: SqliteKernel) -> N
 
     (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
 
-    assert pair["verdict"] == "agree"
-    assert pair["reason"]
+    assert pair["verdict"] == "scope_difference"
+    assert pair["differs"] == ["study_type"]
 
 
-def test_neutral_evidence_never_contradicts(kernel: SqliteKernel) -> None:
+def test_neutral_relation_does_not_mask_opposite_direction(kernel: SqliteKernel) -> None:
     hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
     _attach_evidence(
         kernel, hypothesis_id, title="One", facets=dict(_BASE_FACETS), relation="neutral"
@@ -357,7 +359,7 @@ def test_neutral_evidence_never_contradicts(kernel: SqliteKernel) -> None:
 
     (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
 
-    assert pair["verdict"] == "agree"
+    assert pair["verdict"] == "contradiction"
     assert pair["reason"]
 
 
@@ -1027,3 +1029,155 @@ def test_values_without_entities_keep_the_text_comparison(kernel: SqliteKernel) 
     (different_pair,) = contradiction_matrix(kernel, different)["pairs"]
     assert different_pair["verdict"] == "scope_difference"
     assert different_pair["differs"] == ["intervention"]
+
+
+# --- I2b: an explained disagreement is a conditional divergence -------------
+
+
+def _pair_verdicts(
+    kernel: SqliteKernel,
+    *,
+    facets_a: dict[str, str],
+    facets_b: dict[str, str],
+    relation_a: str = "supports",
+    relation_b: str = "refutes",
+) -> list[dict]:
+    hypothesis_id = create_hypothesis(kernel, "Divergence", session_id="s1")
+    _attach_evidence(kernel, hypothesis_id, title="One", facets=facets_a, relation=relation_a)
+    _attach_evidence(kernel, hypothesis_id, title="Two", facets=facets_b, relation=relation_b)
+    return contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+
+def test_same_conditions_with_opposite_direction_is_a_bare_contradiction(
+    kernel: SqliteKernel,
+) -> None:
+    (pair,) = _pair_verdicts(
+        kernel,
+        facets_a=dict(_BASE_FACETS),
+        facets_b={**_BASE_FACETS, "direction": "decrease"},
+    )
+    assert pair["verdict"] == "contradiction"
+    assert pair["axes"] == []
+
+
+def test_a_different_timepoint_explains_the_disagreement(kernel: SqliteKernel) -> None:
+    (pair,) = _pair_verdicts(
+        kernel,
+        facets_a=dict(_BASE_FACETS),
+        facets_b={**_BASE_FACETS, "direction": "decrease", "timepoint": "endpoint"},
+    )
+    assert pair["verdict"] == "conditional_divergence"
+    assert pair["axes"] == ["timepoint"]
+
+
+def test_a_different_analysis_scope_explains_the_disagreement(
+    kernel: SqliteKernel,
+) -> None:
+    (pair,) = _pair_verdicts(
+        kernel,
+        facets_a=dict(_BASE_FACETS),
+        facets_b={**_BASE_FACETS, "direction": "decrease", "analysis_scope": "subgroup"},
+    )
+    assert pair["verdict"] == "conditional_divergence"
+    assert pair["axes"] == ["analysis_scope"]
+
+
+def test_an_unspecified_analysis_scope_is_not_an_axis(kernel: SqliteKernel) -> None:
+    (pair,) = _pair_verdicts(
+        kernel,
+        facets_a=dict(_BASE_FACETS),
+        facets_b={
+            **_BASE_FACETS,
+            "direction": "decrease",
+            "analysis_scope": "unspecified",
+        },
+    )
+    assert pair["verdict"] == "contradiction"
+    assert pair["axes"] == []
+
+
+def test_same_relation_with_opposite_direction_contradicts(kernel: SqliteKernel) -> None:
+    (pair,) = _pair_verdicts(
+        kernel,
+        facets_a=dict(_BASE_FACETS),
+        facets_b={**_BASE_FACETS, "direction": "decrease"},
+        relation_a="supports",
+        relation_b="supports",
+    )
+    assert pair["verdict"] == "contradiction"
+    assert pair["axes"] == []
+
+
+def test_neutral_relation_does_not_add_an_axis(kernel: SqliteKernel) -> None:
+    (pair,) = _pair_verdicts(
+        kernel,
+        facets_a=dict(_BASE_FACETS),
+        facets_b={**_BASE_FACETS, "direction": "decrease"},
+        relation_a="neutral",
+        relation_b="refutes",
+    )
+    assert pair["verdict"] == "contradiction"
+    assert pair["axes"] == []
+
+
+def test_a_timepoint_axis_does_not_depend_on_relation(kernel: SqliteKernel) -> None:
+    (pair,) = _pair_verdicts(
+        kernel,
+        facets_a=dict(_BASE_FACETS),
+        facets_b={**_BASE_FACETS, "direction": "decrease", "timepoint": "endpoint"},
+        relation_a="neutral",
+    )
+    assert pair["verdict"] == "conditional_divergence"
+    assert pair["axes"] == ["timepoint"]
+
+
+def test_known_opposite_effects_without_axes_is_a_contradiction(
+    kernel: SqliteKernel,
+) -> None:
+    known = {**_BASE_FACETS, "outcome_class": "tumor_burden"}
+    (pair,) = _pair_verdicts(
+        kernel,
+        facets_a=dict(known),
+        facets_b={**known, "direction": "decrease"},
+    )
+    assert pair["verdict"] == "contradiction"
+    assert pair["axes"] == []
+
+
+def test_an_axis_class_needs_the_same_outcome_before_direction(
+    kernel: SqliteKernel,
+) -> None:
+    facets_a = {
+        **_BASE_FACETS,
+        "outcome_class": "clinical_outcome",
+        "outcome": "depressive symptoms",
+    }
+    (pair,) = _pair_verdicts(
+        kernel,
+        facets_a=facets_a,
+        facets_b={**facets_a, "outcome": "mood improvement", "direction": "decrease"},
+    )
+    assert pair["verdict"] == "scope_difference"
+    assert pair["differs"] == ["outcome"]
+
+
+def test_axis_class_outcomes_sharing_an_entity_stay_comparable(
+    kernel: SqliteKernel,
+) -> None:
+    hdl = _entity(kernel, label="HDL-cholesterol", aliases=("HDL-cholesterol levels",))
+    hypothesis_id = create_hypothesis(kernel, "Lipids", session_id="s1")
+    facets_a = {**_BASE_FACETS, "outcome_class": "lipids", "outcome": "HDL-cholesterol"}
+    _, first = _attach_evidence(kernel, hypothesis_id, title="One", facets=facets_a)
+    _, second = _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={**facets_a, "outcome": "HDL-cholesterol levels", "direction": "decrease"},
+    )
+    _mention(kernel, first, hdl)
+    _mention(kernel, second, hdl)
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["differs"] == []
+    assert pair["verdict"] == "contradiction"
