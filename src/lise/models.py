@@ -147,10 +147,18 @@ OUTCOME_CLASSES = frozenset(
         "tumor_metabolism",
         #: Lipids and lipoproteins in blood.
         "lipids",
-        #: Insulin in the blood, and the body's response to it: levels,
-        #: resistance, sensitivity. A level is not a sensitivity, so the class
-        #: names the axis rather than one of its ends.
+        #: Legacy axis for claims written before the split: levels, resistance
+        #: and sensitivity in one class. New claims use the three classes below,
+        #: because a level and a sensitivity are different endpoints and the
+        #: axis class made an increase in one look opposite to an increase in
+        #: the other.
         "insulin_homeostasis",
+        #: How well insulin lowers glucose: sensitivity up is better.
+        "insulin_sensitivity",
+        #: Resistance to insulin: higher is worse.
+        "insulin_resistance",
+        #: Insulin concentration in blood: higher is worse (hyperinsulinaemia).
+        "insulin_level",
         #: Cells, populations, cytokines and markers of the immune response.
         "immune_response",
         #: Expression of a gene or a pathway programme (mRNA, protein level).
@@ -189,6 +197,9 @@ OUTCOME_POLARITY: dict[str, str] = {
     **dict.fromkeys(
         {"tumor_burden", "tumor_initiation", "adverse_event", "glucose"}, "higher_worse"
     ),
+    "insulin_sensitivity": "higher_better",
+    "insulin_resistance": "higher_worse",
+    "insulin_level": "higher_worse",
 }
 
 #: What the extraction seam requires of a new claim: the matrix's five facets

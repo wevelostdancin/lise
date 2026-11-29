@@ -1181,3 +1181,136 @@ def test_axis_class_outcomes_sharing_an_entity_stay_comparable(
 
     assert pair["differs"] == []
     assert pair["verdict"] == "contradiction"
+
+
+# --- I2c: insulin classes, unknown directions and co-intervention -------------
+
+
+def test_insulin_outcomes_are_classified_apart() -> None:
+    assert classify_outcome("insulin sensitivity") == "insulin_sensitivity"
+    assert classify_outcome("HOMA-IR") == "insulin_resistance"
+    assert classify_outcome("fasting insulin levels") == "insulin_level"
+    assert classify_outcome("insulin resistance") == "insulin_resistance"
+    assert classify_outcome("insulin") is None
+
+
+def test_a_sensitivity_and_a_level_are_different_outcomes(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Myricetin and insulin", session_id="s1")
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="One",
+        facets={
+            **_BASE_FACETS,
+            "outcome_class": "insulin_sensitivity",
+            "outcome": "insulin sensitivity",
+            "direction": "increase",
+        },
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={
+            **_BASE_FACETS,
+            "outcome_class": "insulin_level",
+            "outcome": "insulin levels",
+            "direction": "decrease",
+        },
+    )
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "scope_difference"
+    assert pair["differs"] == ["outcome"]
+
+
+def test_no_effect_opposes_an_axis_class_direction(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Lipids move", session_id="s1")
+    facets = {**_BASE_FACETS, "outcome_class": "lipids", "outcome": "HDL-cholesterol"}
+    _attach_evidence(
+        kernel, hypothesis_id, title="One", facets={**facets, "direction": "no_effect"}
+    )
+    _attach_evidence(kernel, hypothesis_id, title="Two", facets={**facets, "direction": "increase"})
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "contradiction"
+    assert pair["axes"] == []
+
+
+def test_a_mixed_direction_against_a_clear_one_is_not_agreement(
+    kernel: SqliteKernel,
+) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Lipids move", session_id="s1")
+    facets = {**_BASE_FACETS, "outcome_class": "lipids", "outcome": "HDL-cholesterol"}
+    _attach_evidence(kernel, hypothesis_id, title="One", facets={**facets, "direction": "mixed"})
+    _attach_evidence(kernel, hypothesis_id, title="Two", facets={**facets, "direction": "increase"})
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "insufficient_scope"
+
+
+def test_two_mixed_directions_agree(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Lipids move", session_id="s1")
+    facets = {**_BASE_FACETS, "outcome_class": "lipids", "outcome": "HDL-cholesterol"}
+    _attach_evidence(kernel, hypothesis_id, title="One", facets={**facets, "direction": "mixed"})
+    _attach_evidence(kernel, hypothesis_id, title="Two", facets={**facets, "direction": "mixed"})
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "agree"
+
+
+def test_a_combination_arm_is_a_co_intervention_axis(kernel: SqliteKernel) -> None:
+    rapamycin = _entity(kernel, label="rapamycin")
+    hypothesis_id = create_hypothesis(kernel, "Rapamycin slows growth", session_id="s1")
+    _, first = _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="One",
+        facets={
+            **_BASE_FACETS,
+            "intervention": "rapamycin",
+            "outcome_class": "tumor_burden",
+            "outcome": "tumour growth",
+            "direction": "decrease",
+        },
+    )
+    _, second = _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={
+            **_BASE_FACETS,
+            "intervention": "rapamycin plus metformin",
+            "outcome_class": "tumor_burden",
+            "outcome": "tumour growth",
+            "direction": "increase",
+        },
+    )
+    _mention(kernel, first, rapamycin)
+    _mention(kernel, second, rapamycin)
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "conditional_divergence"
+    assert pair["axes"] == ["co_intervention"]
+
+
+def test_the_bare_contradiction_stays_the_positive_control(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Rapamycin slows growth", session_id="s1")
+    facets = {
+        **_BASE_FACETS,
+        "intervention": "rapamycin",
+        "outcome_class": "tumor_burden",
+        "outcome": "tumour growth",
+    }
+    _attach_evidence(kernel, hypothesis_id, title="One", facets={**facets, "direction": "decrease"})
+    _attach_evidence(kernel, hypothesis_id, title="Two", facets={**facets, "direction": "increase"})
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "contradiction"
+    assert pair["axes"] == []

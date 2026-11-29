@@ -233,7 +233,18 @@ _OUTCOME_KEYWORDS: dict[str, tuple[str, ...]] = {
         "lipids",
         "fatty acid",
     ),
-    "insulin_homeostasis": ("insulin", "homa-ir", "glucose tolerance", "insulin resistance"),
+    #: The legacy class is declared only, never derived: a claim written before
+    #: the split keeps its class instead of being refiled by a guess.
+    "insulin_homeostasis": (),
+    "insulin_sensitivity": ("insulin sensitivity",),
+    "insulin_resistance": ("insulin resistance", "homa-ir"),
+    "insulin_level": (
+        "insulin level",
+        "insulin levels",
+        "fasting insulin",
+        "plasma insulin",
+        "serum insulin",
+    ),
     "immune_response": (
         "immune",
         "cd8",
@@ -390,6 +401,17 @@ def _same_side(
     return _same_entities(a_value, b_value, index, a_mentions, b_mentions)
 
 
+#: Words that name a second intervention next to the arm under test. When one
+#: side of a pair carries one and the other does not, the arm entities can still
+#: match while the experiment does not: monotherapy against a combination.
+_CO_MARKER = re.compile(r"\+|\bplus\b|\bcombined with\b|\bsupplemented with\b", re.IGNORECASE)
+
+
+def _names_co_intervention(value: str) -> bool:
+    """Whether an arm string names a second intervention beside its main one."""
+    return bool(_CO_MARKER.search(value))
+
+
 def _same_value(
     index: Mapping[str, frozenset[str]],
     a_mentions: Mapping[str, frozenset[str]],
@@ -482,14 +504,25 @@ def _classify(
                 verdict = "insufficient_scope"
                 reason = f"missing facets: {', '.join(missing)}"
             else:
-                ea = effect_of(a_facets)
-                eb = effect_of(b_facets)
+                # The class may be derived from the free text rather than declared, so
+                # the effect must see the resolved class, not the raw facets.
+                ea = effect_of({**a_facets, "outcome_class": a_class} if a_class else a_facets)
+                eb = effect_of({**b_facets, "outcome_class": b_class} if b_class else b_facets)
+                a_direction = a_facets.get(_DIRECTION)
+                b_direction = b_facets.get(_DIRECTION)
+                unknown = {"mixed", "unclear"} & {a_direction, b_direction}
                 if ea in ("better", "worse", "none") and eb in ("better", "worse", "none"):
-                    opposite = {ea, eb} == {"better", "worse"} or (ea == "none") != (eb == "none")
+                    opposite: bool | None = {ea, eb} == {"better", "worse"} or (ea == "none") != (
+                        eb == "none"
+                    )
+                elif unknown and a_direction != b_direction:
+                    opposite = None
                 else:
-                    a_direction = a_facets.get(_DIRECTION)
-                    b_direction = b_facets.get(_DIRECTION)
-                    opposite = {a_direction, b_direction} == {"increase", "decrease"}
+                    opposite = a_direction != b_direction and {a_direction, b_direction} <= {
+                        "increase",
+                        "decrease",
+                        "no_effect",
+                    }
                 if (
                     "timepoint" in a_facets
                     and "timepoint" in b_facets
@@ -502,8 +535,15 @@ def _classify(
                     b_scope = b_facets["analysis_scope"]
                     if a_scope != "unspecified" and b_scope != "unspecified" and a_scope != b_scope:
                         axes.append("analysis_scope")
+                a_arm, _ = split_condition(str(a_facets.get("intervention") or ""))
+                b_arm, _ = split_condition(str(b_facets.get("intervention") or ""))
+                if _names_co_intervention(a_arm) != _names_co_intervention(b_arm):
+                    axes.append("co_intervention")
                 axes.sort()
-                if not opposite:
+                if opposite is None:
+                    verdict = "insufficient_scope"
+                    reason = f"unknown direction: {a_direction} vs {b_direction}"
+                elif not opposite:
                     verdict = "agree"
                     reason = "same conditions, compatible effects"
                 else:

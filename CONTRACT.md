@@ -96,7 +96,9 @@ STUDY_TYPES: frozenset[str]          # rct, in_vivo, in_vitro, ex_vivo, observat
                                      # case_report, meta_analysis, review, modeling
 OUTCOME_CLASSES: frozenset[str]      # tumor_burden, tumor_initiation, cell_growth,
                                      # survival, body_weight, glucose, ketones,
-                                     # tumor_metabolism, lipids, insulin_homeostasis,
+                                     # tumor_metabolism, lipids,
+                                     # insulin_sensitivity, insulin_resistance,
+                                     # insulin_level, insulin_homeostasis (legacy),
                                      # immune_response, gene_expression,
                                      # protein_activity, histology, microbiome,
                                      # cognition, clinical_outcome, adverse_event,
@@ -255,6 +257,10 @@ def canonical_entity_names(payload: Mapping[str, Any]) -> tuple[str, ...]: ...
   рядом сохраняет формулировку авторов. Матрица противоречий сравнивает свободный
   `outcome`, а не класс: «tumor incidence» и «tumor growth» — не одно и то же
   условие, и склейка дала бы ложное противоречие;
+- `outcome_class` `insulin_homeostasis` — legacy-ось, только объявляется:
+  новые claim'ы используют `insulin_sensitivity` (`higher_better`),
+  `insulin_resistance` и `insulin_level` (`higher_worse`), потому что уровень
+  инсулина и чувствительность к нему — разные исходы;
 - `analysis_scope` — закрытый словарь `ANALYSIS_SCOPES` (`primary`, `subgroup`,
   `sensitivity`, `secondary`, `unspecified`), нижний регистр; `timepoint` —
   свободная строка до `MAX_FACET_CHARS` с сохранением регистра. Оба необязательны
@@ -913,12 +919,16 @@ def classify_outcome(text: str) -> str | None: ...
    но с осью, которая это объясняет. Поле `axes` есть у каждой пары (пустой
    список, если осей нет) и отсортировано; оси: `timepoint` — фасет есть у
    обоих и нормализованные значения различаются; `analysis_scope` — фасет
-   есть у обоих, ни один не `unspecified`, значения различаются.
-   Противоположность считается по `effect_of(facets)`: `better`/`worse`/`none`
-   против `better`/`worse`/`none`; если хотя бы один эффект неизвестен
-   (`axis`/`mixed`/`unclear`), используется сырой `direction` —
-   противоположны `increase` и `decrease`. Без осей те же доказательства —
-   `contradiction`, а не противоположные — `agree`.
+   есть у обоих, ни один не `unspecified`, значения различаются;
+   `co_intervention` — одно плечо называет вторую интервенцию (`+`, `plus`,
+   `combined with`, `supplemented with`), а другое нет.
+   Противоположность считается по `effect_of(facets)` с разрешённым классом
+   исхода: `better`/`worse`/`none` против `better`/`worse`/`none`; если хотя
+   бы один эффект неизвестен (`axis`-класс), используется сырой `direction`:
+   противоположны `increase`/`decrease` и `no_effect` против любого из них.
+   `mixed` и `unclear` против ясного направления дают `insufficient_scope`, а не
+   `agree`. Без осей те же доказательства — `contradiction`, а не
+   противоположные — `agree`.
 
 Функция только читает корпус: не пишет сущности, рёбра, версии и аудит, не меняет
 схему. Вердикт — read model, сохранять его — отдельное решение. Пустая матрица не
