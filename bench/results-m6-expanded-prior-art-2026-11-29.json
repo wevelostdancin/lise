@@ -1,0 +1,36 @@
+{
+  "canonical_pair": {
+    "keys": 11,
+    "keys_spanning_dates": 0,
+    "keys_spanning_papers": 0
+  },
+  "corpus": {
+    "claims": 276,
+    "papers": 16
+  },
+  "date": "2026-11-29",
+  "tiers": {
+    "exact": {
+      "claims_in_those_keys": 25,
+      "keys": 257,
+      "keys_spanning_dates": 0,
+      "keys_spanning_papers": 0,
+      "keys_with_several_claims": 10
+    },
+    "finding": {
+      "claims_in_those_keys": 37,
+      "keys": 249,
+      "keys_spanning_dates": 0,
+      "keys_spanning_papers": 0,
+      "keys_with_several_claims": 14
+    },
+    "pair": {
+      "claims_in_those_keys": 35,
+      "keys": 240,
+      "keys_spanning_dates": 0,
+      "keys_spanning_papers": 0,
+      "keys_with_several_claims": 13
+    }
+  },
+  "verdict": "no prior-art substrate"
+}

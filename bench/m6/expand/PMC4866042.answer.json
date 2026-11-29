@@ -1,0 +1,112 @@
+{
+  "claims": [
+    {
+      "text": "Ketogenic diet increases median survival in tumor-bearing animals compared with standard diet.",
+      "quote": "Tumor bearing animals maintained on the ketogenic diet (KD) had a greater median survival when compared to animals fed a standard diet (SD) (Fig. 1a).",
+      "locator": "Results, 'KD enhanced survival is mediated by CD8+ T cells', Fig. 1a",
+      "facets": {"system": "GL261-Luc2 intracranial mouse model of glioma in albino C57BL/6 mice", "intervention": "ketogenic diet (KD) when compared to standard diet (SD)", "outcome": "median survival", "direction": "increase", "study_type": "in_vivo", "sample_size": "N = 12 for immune competent mice"}
+    },
+    {
+      "text": "Depleting CD8+ T cells before tumor inoculation decreases survival relative to wild-type mice on standard diet.",
+      "quote": "There was a significant decrease in survival of mice depleted of CD8+ T cells prior to tumor cell inoculation in comparison to wild type mice maintained on SD (Fig. 1b).",
+      "locator": "Results, 'KD enhanced survival is mediated by CD8+ T cells', Fig. 1b",
+      "facets": {"system": "GL261-Luc2 intracranial mouse model of glioma in albino C57BL/6 mice", "intervention": "CD8+ T cell depletion prior to tumor cell inoculation in comparison to wild type mice maintained on SD", "outcome": "survival", "direction": "decrease", "study_type": "in_vivo", "sample_size": "N = 5 for CD8 depleted mice"}
+    },
+    {
+      "text": "The ketogenic diet's survival improvement is lost when CD8+ T cells are depleted.",
+      "quote": "Although the KD significantly improved survival in immune intact mice when compared to those maintained on SD, that difference in survival is lost when CD8+ T cells are depleted and mice are treated with the KD in comparison to immune intact mice fed SD (Fig. 1c).",
+      "locator": "Results, 'KD enhanced survival is mediated by CD8+ T cells', Fig. 1c",
+      "facets": {"system": "GL261-Luc2 intracranial mouse model of glioma in albino C57BL/6 mice", "intervention": "ketogenic diet (KD) with CD8+ T cell depletion in comparison to immune intact mice fed SD", "outcome": "survival difference", "direction": "no_effect", "study_type": "in_vivo", "sample_size": "N = 5 for CD8 depleted mice"}
+    },
+    {
+      "text": "Ketogenic diet increases survival in immune intact mice compared with CD8-depleted mice fed the ketogenic diet.",
+      "quote": "Furthermore, the KD significantly increased survival in immune intact mice when compared to CD8 depleted mice fed KD (Fig. 1d).",
+      "locator": "Results, 'KD enhanced survival is mediated by CD8+ T cells', Fig. 1d",
+      "facets": {"system": "GL261-Luc2 intracranial mouse model of glioma in albino C57BL/6 mice", "intervention": "ketogenic diet (KD) in immune intact mice when compared to CD8 depleted mice fed KD", "outcome": "survival", "direction": "increase", "study_type": "in_vivo", "sample_size": "N = 12 for immune competent mice; N = 5 for CD8 depleted mice"}
+    },
+    {
+      "text": "Ketogenic diet slows tumor growth compared with standard diet in both immune competent and CD8-depleted mice.",
+      "quote": "Analysis of bioluminescence data also shows slower tumor growth in animals treated with KD when compared to SD in both immune competent and CD8 depleted mice (Fig. 1e).",
+      "locator": "Results, 'KD enhanced survival is mediated by CD8+ T cells', Fig. 1e",
+      "facets": {"system": "GL261-Luc2 intracranial mouse model of glioma in albino C57BL/6 mice", "intervention": "ketogenic diet (KD) when compared to standard diet (SD)", "outcome": "tumor growth", "direction": "decrease", "study_type": "in_vivo", "sample_size": "N = 12 for immune competent mice; N = 5 for CD8 depleted mice"}
+    },
+    {
+      "text": "Ketogenic diet does not change the percentage of tumor-infiltrating CD8+ T cells.",
+      "quote": "There was no significant difference in the percentage of tumor-infiltrating CD8+ T cells between mice fed the KD and the SD (Fig. 2a).",
+      "locator": "Results, 'The KD enhances immune cell infiltration, and increases the ratio of tumor-reactive CD4+ T cells to Treg ratio', Fig. 2a",
+      "facets": {"system": "GL261-Luc2 intracranial mouse model of glioma in albino C57BL/6 mice", "intervention": "ketogenic diet (KD) when compared to standard diet (SD)", "outcome": "percentage of tumor-infiltrating CD8+ T cells", "direction": "no_effect", "study_type": "in_vivo", "sample_size": "N = 5"}
+    },
+    {
+      "text": "Ketogenic diet increases the percentage of CD4+ T cells infiltrating the tumor.",
+      "quote": "However, mice fed the KD had a significant increase in the percentage of CD4+ T cells infiltrating the tumor in comparison to SD (Fig. 2b).",
+      "locator": "Results, 'The KD enhances immune cell infiltration, and increases the ratio of tumor-reactive CD4+ T cells to Treg ratio', Fig. 2b",
+      "facets": {"system": "GL261-Luc2 intracranial mouse model of glioma in albino C57BL/6 mice", "intervention": "ketogenic diet (KD) when compared to standard diet (SD)", "outcome": "percentage of CD4+ T cells infiltrating the tumor", "direction": "increase", "study_type": "in_vivo", "sample_size": "N = 5"}
+    },
+    {
+      "text": "Ketogenic diet increases the ratio of CD4+ T cells to Treg cells in tumors.",
+      "quote": "This increase in the percentage of CD4+ T cells was not due to an increase in the percentage of FoxP3 + CD4+ T regulatory (Treg) cells (Fig. 2c), and therefore the ratio of CD4+ T cells to Treg cells is significantly increased in tumors from mice fed a KD (Fig. 2e).",
+      "locator": "Results, 'The KD enhances immune cell infiltration, and increases the ratio of tumor-reactive CD4+ T cells to Treg ratio', Fig. 2e",
+      "facets": {"system": "GL261-Luc2 intracranial mouse model of glioma in albino C57BL/6 mice", "intervention": "ketogenic diet (KD) when compared to standard diet (SD)", "outcome": "ratio of CD4+ T cells to Treg cells", "direction": "increase", "study_type": "in_vivo", "sample_size": "N = 5"}
+    },
+    {
+      "text": "Ketogenic diet leaves the CD8+ T cell to Treg cell ratio unchanged.",
+      "quote": "In comparison, the CD8+ T cell to Treg cell ratio remained unchanged when comparing the two treatment groups (Fig. 2d).",
+      "locator": "Results, 'The KD enhances immune cell infiltration, and increases the ratio of tumor-reactive CD4+ T cells to Treg ratio', Fig. 2d",
+      "facets": {"system": "GL261-Luc2 intracranial mouse model of glioma in albino C57BL/6 mice", "intervention": "ketogenic diet (KD) when compared to standard diet (SD)", "outcome": "CD8+ T cell to Treg cell ratio", "direction": "no_effect", "study_type": "in_vivo", "sample_size": "N = 5"}
+    },
+    {
+      "text": "Ketogenic diet does not change the percentage of tumor-infiltrating NK cells.",
+      "quote": "Lastly, there was no difference in the percentage of tumor-infiltrating NK cells in tumors from mice fed a KD compared to SD (Fig. 2f).",
+      "locator": "Results, 'The KD enhances immune cell infiltration, and increases the ratio of tumor-reactive CD4+ T cells to Treg ratio', Fig. 2f",
+      "facets": {"system": "GL261-Luc2 intracranial mouse model of glioma in albino C57BL/6 mice", "intervention": "ketogenic diet (KD) when compared to standard diet (SD)", "outcome": "percentage of tumor-infiltrating NK cells", "direction": "no_effect", "study_type": "in_vivo", "sample_size": "N = 5"}
+    },
+    {
+      "text": "Ketogenic diet reduces expression of the inhibitory ligands PD-1 and CTLA-4 on CD8+ tumor-infiltrating lymphocytes.",
+      "quote": "Mice fed the KD had significantly reduced expression of two inhibitory ligands, PD-1 (Fig. 3a) and CTLA-4 on CD8+ TILs (Fig. 3b).",
+      "locator": "Results, 'The KD influences expression of immune inhibitory receptors on tumor-infiltrating lymphocytes, and immune inhibitory ligands on glioma cells', Fig. 3a-b",
+      "facets": {"system": "GL261-Luc2 intracranial mouse model of glioma in albino C57BL/6 mice", "intervention": "ketogenic diet (KD) when compared to standard diet (SD)", "outcome": "expression of PD-1 and CTLA-4 on CD8+ tumor-infiltrating lymphocytes (TILs)", "direction": "decrease", "study_type": "in_vivo", "sample_size": "N = 5"}
+    },
+    {
+      "text": "Ketogenic diet reduces expression of CD86 and PD-L1 on the tumor cells.",
+      "quote": "Additionally, mice fed the KD had reduced expression of CD86 (Fig. 3c) and PD-L1 (Fig. 3d) on the tumor cells.",
+      "locator": "Results, 'The KD influences expression of immune inhibitory receptors on tumor-infiltrating lymphocytes, and immune inhibitory ligands on glioma cells', Fig. 3c-d",
+      "facets": {"system": "GL261-Luc2 intracranial mouse model of glioma in albino C57BL/6 mice", "intervention": "ketogenic diet (KD) when compared to standard diet (SD)", "outcome": "expression of CD86 and PD-L1 on the tumor cells", "direction": "decrease", "study_type": "in_vivo", "sample_size": "N = 5"}
+    },
+    {
+      "text": "Ketogenic diet increases IFNγ, TNF and IL-2 production by tumor-reactive CD8+ T cells stimulated with GL261-Luc2 cells.",
+      "quote": "Intracellular cytokine staining following stimulation with tumor cells showed that when compared to SD, the KD significantly increases the ability of tumor-reactive CD8+ T cells to produce interferon gamma (IFNγ), tumor necrosis factor (TNF), and interleukin 2 (IL-2) when stimulated with GL261-Luc2 cells (Fig. 4a).",
+      "locator": "Results, 'The KD enhances innate and adaptive tumor specific immune function against glioma cells', Fig. 4a",
+      "facets": {"system": "GL261-Luc2 intracranial mouse model of glioma in albino C57BL/6 mice", "intervention": "ketogenic diet (KD) when compared to standard diet (SD)", "outcome": "ability of tumor-reactive CD8+ T cells to produce interferon gamma (IFNγ), tumor necrosis factor (TNF), and interleukin 2 (IL-2)", "direction": "increase", "study_type": "in_vivo", "sample_size": "N = 5"}
+    },
+    {
+      "text": "Ketogenic diet increases cytotoxic capabilities of tumor-reactive T cells.",
+      "quote": "Additionally, the KD significantly increased cytotoxic capabilities of tumor-reactive T cells from mice when compared to SD (Fig. 4b).",
+      "locator": "Results, 'The KD enhances innate and adaptive tumor specific immune function against glioma cells', Fig. 4b",
+      "facets": {"system": "GL261-Luc2 intracranial mouse model of glioma in albino C57BL/6 mice", "intervention": "ketogenic diet (KD) when compared to standard diet (SD)", "outcome": "cytotoxic capabilities of tumor-reactive T cells", "direction": "increase", "study_type": "in_vivo", "sample_size": "N = 5"}
+    },
+    {
+      "text": "Tumor-infiltrating Tregs from ketogenic-diet-fed animals produce less IL-10 in response to GL261-Luc2 cells.",
+      "quote": "Although we did not find a difference in the number of tumor-infiltrating Tregs, those found in the tumors from animals fed the KD produced significantly less IL-10 in response to GL261-Luc2 cells when compared to animals maintained on SD (Fig. 4c).",
+      "locator": "Results, 'The KD enhances innate and adaptive tumor specific immune function against glioma cells', Fig. 4c",
+      "facets": {"system": "GL261-Luc2 intracranial mouse model of glioma in albino C57BL/6 mice", "intervention": "ketogenic diet (KD) when compared to standard diet (SD)", "outcome": "IL-10 production by tumor-infiltrating T regulatory cells", "direction": "decrease", "study_type": "in_vivo", "sample_size": "N = 5"}
+    },
+    {
+      "text": "Tumor-infiltrating NK cells from ketogenic-diet-fed mice produce more IFNγ and TNF in response to GL261-Luc2 cells.",
+      "quote": "Lastly, we studied natural killer (NK) cell function and found that tumor-infiltrating NK cells from mice fed the KD produce significantly more IFNγ and TNF in response to GL261-Luc2 cells than the cells isolated from SD fed animals (Fig. 4d).",
+      "locator": "Results, 'The KD enhances innate and adaptive tumor specific immune function against glioma cells', Fig. 4d",
+      "facets": {"system": "GL261-Luc2 intracranial mouse model of glioma in albino C57BL/6 mice", "intervention": "ketogenic diet (KD) when compared to standard diet (SD)", "outcome": "IFNγ and TNF production by tumor-infiltrating NK cells", "direction": "increase", "study_type": "in_vivo", "sample_size": "N = 5"}
+    },
+    {
+      "text": "Ketogenic diet does not alter cytokine production by CD8+ T cells responding to LCMV dominant epitopes GP33 or NP396.",
+      "quote": "There was no significant difference in cytokine production by CD8+ T cells responding to either LCMV dominant epitopes, GP33 or NP396 (Fig. 5a) at either time point or with either infection regardless of diet.",
+      "locator": "Results, 'The KD enhances innate and adaptive tumor-reactive immune responses indirectly via alleviation of immune suppression', Fig. 5a",
+      "facets": {"system": "non-tumor bearing C57BL/6 mice infected with either LCMV Armstrong or Clone 13", "intervention": "ketogenic diet (KD) when compared to standard diet (SD) regardless of diet", "outcome": "cytokine production by CD8+ T cells responding to LCMV dominant epitopes GP33 or NP396", "direction": "no_effect", "study_type": "in_vivo", "sample_size": "N = 5 in each group"}
+    },
+    {
+      "text": "Ketogenic diet does not change the percentage of PD-1 + CD8+ T cells in LCMV-infected mice.",
+      "quote": "Additionally, there was no significant difference in the percentage of PD-1 + CD8+ T cells between KD and SD fed mice (Fig. 5b).",
+      "locator": "Results, 'The KD enhances innate and adaptive tumor-reactive immune responses indirectly via alleviation of immune suppression', Fig. 5b",
+      "facets": {"system": "non-tumor bearing C57BL/6 mice infected with either LCMV Armstrong or Clone 13", "intervention": "ketogenic diet (KD) when compared to standard diet (SD)", "outcome": "percentage of PD-1 + CD8+ T cells", "direction": "no_effect", "study_type": "in_vivo", "sample_size": "N = 5 in each group"}
+    }
+  ]
+}

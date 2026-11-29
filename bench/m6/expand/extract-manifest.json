@@ -1,0 +1,50 @@
+[
+ {
+  "pmcid": "PMC7533860",
+  "paper_id": "c34da65f9fe14cf4bae67859f94a18f1",
+  "title": "Ketone production by ketogenic diet and by intermittent fasting has different effects on the gut microbiota and disease progression in an Alzheimer's disease rat model.",
+  "published_at": "2020-03-20",
+  "prompt_version": "c37be648f30f",
+  "truncated": true
+ },
+ {
+  "pmcid": "PMC5880499",
+  "paper_id": "bf18b7d589864d0787fce76d6c038305",
+  "title": "Low ketolytic enzyme levels in tumors predict ketogenic diet responses in cancer cell lines in vitro and in vivo.",
+  "published_at": "2018-02-05",
+  "prompt_version": "c37be648f30f",
+  "truncated": false
+ },
+ {
+  "pmcid": "PMC5630289",
+  "paper_id": "d79ec5d3ec6c4de482d7e97d4bd1ae7e",
+  "title": "A ketogenic diet supplemented with medium-chain triglycerides enhances the anti-tumor and anti-angiogenic efficacy of chemotherapy on neuroblastoma xenografts in a CD1-nu mouse model.",
+  "published_at": "2017-08-08",
+  "prompt_version": "c37be648f30f",
+  "truncated": false
+ },
+ {
+  "pmcid": "PMC6541653",
+  "paper_id": "94b2479822bd4ae38b43894ef2c425cf",
+  "title": "Therapeutic benefit of combining calorie-restricted ketogenic diet and glutamine targeting in late-stage experimental glioblastoma.",
+  "published_at": "2019-05-29",
+  "prompt_version": "c37be648f30f",
+  "truncated": true
+ },
+ {
+  "pmcid": "PMC4866042",
+  "paper_id": "3c41d5a4dabf43f2a50824ca39e0a821",
+  "title": "Enhanced immunity in a mouse model of malignant glioma is mediated by a therapeutic ketogenic diet.",
+  "published_at": "2016-05-13",
+  "prompt_version": "c37be648f30f",
+  "truncated": false
+ },
+ {
+  "pmcid": "PMC7934884",
+  "paper_id": "edfbaca31c804f558d54080b8f142374",
+  "title": "Ketogenic diet and ketone bodies enhance the anticancer effects of PD-1 blockade.",
+  "published_at": "2021-01-25",
+  "prompt_version": "c37be648f30f",
+  "truncated": true
+ }
+]

@@ -24,3 +24,4 @@ docs/superpowers/
 bench/golden/real/cache/
 # prompts are rebuilt from the corpus; the answers are the evidence
 bench/golden/real/reprompt/*.prompt.md
+bench/m6/expand/*.prompt.md

@@ -1,0 +1,246 @@
+{
+  "claims": [
+    {
+      "text": "Ketogenic diet reduced the growth of orthotopically inoculated RET melanoma in C57BL/6J mice.",
+      "quote": "As compared with ND, KD reduced the growth of transgenic melanoma (RET) inoculated orthotopically into the skin (Figure 1, A and B).",
+      "locator": "Results — KD retards tumor growth in aggressive tumor models (Figure 1, A and B)",
+      "facets": {
+        "system": "C57BL/6J mice bearing transgenic melanoma (RET) inoculated orthotopically into the skin",
+        "intervention": "KD compared with ND",
+        "outcome": "growth of transgenic melanoma (RET)",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Ketogenic diet delayed progression of RENCA implanted into the kidney subcapsular area of BALB/c mice.",
+      "quote": "Moreover, KD delayed the progression of a luciferase-expressing renal cancer (RENCA) implanted into the subcapsular area of kidneys from BALB/c mice, preventing tumor outgrowth in less than half of cases, while the other animals harbored smaller tumors (Figure 1, C and D).",
+      "locator": "Results — KD retards tumor growth in aggressive tumor models (Figure 1, C and D)",
+      "facets": {
+        "system": "BALB/c mice bearing a luciferase-expressing renal cancer (RENCA) implanted into the subcapsular area of kidneys",
+        "intervention": "KD compared with ND",
+        "outcome": "progression of a luciferase-expressing renal cancer (RENCA)",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Ketogenic diet markedly elevated ketone bodies and other metabolites in plasma and tissues of RET melanoma–bearing mice.",
+      "quote": "KB including acetoacetate, 2-hydroxybutyrate (2HB), and 3HB — as well as carnitine derivatives (such as 3-methylglutaryl carnitine and the acetyl carnitine/carnitine ratio), short-chain saturated carboxylic acids (such as behenic acid), and polyamines (in particular, N1-acetyl spermidine and the putrescine/ornithine ratio) — were markedly elevated in the plasma and other tissues from mice fed with KD (Figure 2, D and E; Supplemental Table 1; and Supplemental Figure 1).",
+      "locator": "Results — 3HB is the bioactive metabolite of KD (Figure 2, D and E)",
+      "facets": {
+        "system": "24 RET melanoma–bearing mice receiving either ND or KD",
+        "intervention": "KD compared with ND",
+        "outcome": "KB including acetoacetate, 2-hydroxybutyrate (2HB), and 3HB in the plasma and other tissues",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "24 RET melanoma–bearing mice"
+      }
+    },
+    {
+      "text": "Oral 3HB at 12.6% retarded RET melanoma growth as much as ketogenic diet.",
+      "quote": "At this dose of 12.6%, 3HBpo retarded RET melanoma growth as much as KD retarded this growth, both in terms of kinetics and complete responses (Figure 3, A and B).",
+      "locator": "Results — 3HB is the bioactive metabolite of KD (Figure 3, A and B)",
+      "facets": {
+        "system": "C57BL/6J mice bearing RET melanoma",
+        "intervention": "3HB per os (3HBpo) at 12.6% compared with KD",
+        "outcome": "RET melanoma growth",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Blockade of the 3HB receptor GPR109A abolished control of tumor progression by 3HBpo and ketogenic diet.",
+      "quote": "Of note, blockade of the 3HB receptor, GTP coupled receptor 109A (GPR109A) by means of mepenzolate bromide (C21H26BrNO3) (40) abolished the control of tumor progression by 3HBpo, as well as by KD (Figure 3C).",
+      "locator": "Results — 3HB is the bioactive metabolite of KD (Figure 3C)",
+      "facets": {
+        "system": "C57BL/6J mice bearing RET melanoma",
+        "intervention": "blockade of the 3HB receptor GPR109A by mepenzolate bromide versus 3HBpo or KD",
+        "outcome": "control of tumor progression by 3HBpo and KD",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Sucrose supplementation of KetoCal prevented KB induction and abolished the anticancer effect of ketogenic diet.",
+      "quote": "Similarly, when KetoCal, the usual KD, was supplemented with sucrose (5% in the drinking water), the induction of KB (3HB and acetate) was prevented and the anticancer effect of KD was lost (Figure 3, D–F, and Supplemental Figure 3).",
+      "locator": "Results — 3HB is the bioactive metabolite of KD (Figure 3, D–F)",
+      "facets": {
+        "system": "C57BL/6J mice bearing RET melanoma fed KetoCal",
+        "intervention": "KetoCal supplemented with sucrose (5% in the drinking water) compared with KD",
+        "outcome": "induction of KB (3HB and acetate) and the anticancer effect of KD",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Ketogenic diet shifted gut bacterial taxa, overrepresenting Akkermansia muciniphila and related species while depleting Lactobacillaceae.",
+      "quote": "KD induced an overrepresentation of Akkermansia muciniphila, Ruthenibacterium lactatiformans, and Pseudoflavonifractor capillosus, but a relative loss of more than 10 species belonging to the Lactobacillaceae family (Figure 4, B and C, and Supplemental Figure 4, A and B).",
+      "locator": "Results — Contribution of microbial shifts and T lymphocytes (Figure 4, B and C)",
+      "facets": {
+        "system": "RET tumor bearers fed KD compared with ND",
+        "intervention": "KD compared with ND",
+        "outcome": "overrepresentation of Akkermansia muciniphila, Ruthenibacterium lactatiformans, and Pseudoflavonifractor capillosus and relative loss of more than 10 species belonging to the Lactobacillaceae family",
+        "direction": "mixed",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Broad-spectrum antibiotics did not significantly reduce the protective effect of ketogenic diet and 3HB against RET melanoma outgrowth.",
+      "quote": "ATB tended — albeit not significantly — to reduce the protective effect of both nutritional interventions against RET melanoma outgrowth (Figure 4D).",
+      "locator": "Results — Contribution of microbial shifts and T lymphocytes (Figure 4D)",
+      "facets": {
+        "system": "RET melanoma–bearing mice treated with broad-spectrum antibiotics (ATB)",
+        "intervention": "broad-spectrum antibiotics (ATB) on the anticancer activity of KD and 3HB",
+        "outcome": "protective effect of both nutritional interventions against RET melanoma outgrowth",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Fecal Eisenbergiella massiliensis abundance correlated with plasma acetoacetate and 3HB only in KD-treated mice, not in ND controls.",
+      "quote": "Indeed, its relative abundance in feces correlated with the plasma concentrations of the 2 KB (acetoacetate and 3HB), only in KD-treated mice and not in ND controls (Figure 5, A–C, and Supplemental Figure 4C).",
+      "locator": "Results — Contribution of microbial shifts and T lymphocytes (Figure 5, A–C)",
+      "facets": {
+        "system": "KD-treated RET tumor bearers compared with ND controls",
+        "intervention": "KD compared with ND",
+        "outcome": "relative abundance in feces correlated with plasma concentrations of the 2 KB (acetoacetate and 3HB)",
+        "direction": "unclear",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "In PREDICT-1 humans, E. massiliensis positively correlated with 3HB and acetoacetate while Bifidobacterium adolescentis and Prevotella copri anticorrelated with plasma KB.",
+      "quote": "Again, E. massiliensis positively correlated with 3HB and acetoacetate (P < 0.05) in humans, while Bifidobacterium adolescentis and Prevotella copri anticorrelated with plasma KB levels (Figure 5D).",
+      "locator": "Results — Contribution of microbial shifts and T lymphocytes (Figure 5D)",
+      "facets": {
+        "system": "PREDICT-1 participants (mono and dizygotic healthy twins from the Twins UK cohort, and nontwin healthy individuals)",
+        "intervention": "carbohydrate-low diet interventions",
+        "outcome": "E. massiliensis correlation with 3HB and acetoacetate and Bifidobacterium adolescentis and Prevotella copri anticorrelation with plasma KB levels",
+        "direction": "mixed",
+        "study_type": "observational",
+        "sample_size": "1000 participants"
+      }
+    },
+    {
+      "text": "T cell depletion with antibodies against CD4 and CD8 abolished the anticancer effects of ketogenic diet and 3HBpo.",
+      "quote": "Both nutritional interventions lost their anticancer effects in mice injected with antibodies against CD4 and CD8 (Figure 6A).",
+      "locator": "Results — Contribution of microbial shifts and T lymphocytes (Figure 6A)",
+      "facets": {
+        "system": "C57BL/6J mice bearing RET melanoma injected with antibodies against CD4 and CD8",
+        "intervention": "mice injected with antibodies against CD4 and CD8 compared with isotype controls",
+        "outcome": "anticancer effects of KD and 3HBpo",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Diet-based host conditioning increased the efficacy of combination ICB in the RET melanoma model.",
+      "quote": "In the RET melanoma model, diet-based host conditioning increased the efficacy of combination ICB (cICB; anti–PD-1 plus anti–CTLA-4), with significant differences observed as early as after the first systemic injection of cICB (Figure 6, B and C).",
+      "locator": "Results — Synergistic antitumor effects of ketogenic interventions with ICB (Figure 6, B and C)",
+      "facets": {
+        "system": "C57BL/6J mice bearing RET melanoma",
+        "intervention": "diet-based host conditioning (KD or 3HBpo) plus cICB (anti–PD-1 plus anti–CTLA-4) compared with cICB alone",
+        "outcome": "efficacy of combination ICB (cICB; anti–PD-1 plus anti–CTLA-4)",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "3HBpo boosted the tumor growth–inhibitory activity of cICB and prolonged overall survival of almost 60% of RET tumor bearers.",
+      "quote": "In the context of complete cICB regimen (3 i.p. injections over a 6-day period), 3HBpo boosted the tumor growth–inhibitory activity of cICB, prolonging overall survival of almost 60% of RET tumor bearers (Figure 6D).",
+      "locator": "Results — Synergistic antitumor effects of ketogenic interventions with ICB (Figure 6D)",
+      "facets": {
+        "system": "C57BL/6J mice bearing RET melanoma",
+        "intervention": "3HBpo plus cICB compared with cICB alone",
+        "outcome": "tumor growth–inhibitory activity of cICB and overall survival of RET tumor bearers",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Both 3HBpo and ketogenic diet increased the cICB-induced pool of type 1 CD8+ Tc1 splenocytes, with 3HBpo superior to KD.",
+      "quote": "3HBpo was superior to KD, although both nutritional interventions led to an increase in the cICB-induced pool of type 1 CD8+ T cells (Tc1) (CXCR3+CD8+) splenocytes (Figure 6E).",
+      "locator": "Results — Synergistic antitumor effects of ketogenic interventions with ICB (Figure 6E)",
+      "facets": {
+        "system": "C57BL/6J mice bearing RET melanoma",
+        "intervention": "3HBpo or KD plus cICB compared with cICB alone",
+        "outcome": "cICB-induced pool of type 1 CD8+ T cells (Tc1) (CXCR3+CD8+) splenocytes",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "The combined effect of 3HBpo and cICB tended to be favored by the intermittent schedule.",
+      "quote": "Surprisingly, the combined effect of 3HBpo and cICB tended to be favored by the intermittent schedule (Figure 7B).",
+      "locator": "Results — Synergistic antitumor effects of ketogenic interventions with ICB (Figure 7B)",
+      "facets": {
+        "system": "C57BL/6J mice bearing RET melanoma",
+        "intervention": "intermittent (On/off) 3HBpo compared with continuous 3HBpo, combined with cICB",
+        "outcome": "combined effect of 3HBpo and cICB",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "The combination of cICB and intermittent 3HBpo significantly decreased PD-L1 expression on splenic macrophages while PD-1 remained stable.",
+      "quote": "Conversely, while PD-1 remained stable, the expression of its ligand PD-L1 was significantly decreased on splenic macrophages during the combinatorial therapeutic regimen (Figure 7E).",
+      "locator": "Results — Synergistic antitumor effects of ketogenic interventions with ICB (Figure 7E)",
+      "facets": {
+        "system": "C57BL/6J mice bearing RET melanoma",
+        "intervention": "cICB plus intermittent (On/off) 3HBpo compared with cICB alone",
+        "outcome": "expression of PD-L1 on splenic macrophages",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Micromolar 3HB reduced IFN-γ–induced PD-L1 membrane expression but not MHC II on BM-derived myeloid antigen-presenting cells in vitro.",
+      "quote": "Indeed, low (micromolar) concentrations of 3HB reduced the IFN-γ–induced upregulation of PD-L1 membrane expression but not that of major histocompatibility complex class II molecules (MHC II) (Figure 7, F and G).",
+      "locator": "Results — Synergistic antitumor effects of ketogenic interventions with ICB (Figure 7, F and G)",
+      "facets": {
+        "system": "BM-derived myeloid antigen–presenting cells exposed to 3HB prior to exposure to recombinant IFN-γ (rIFN-γ) in vitro",
+        "intervention": "low (micromolar) concentrations of 3HB prior to exposure to recombinant IFN-γ (rIFN-γ) compared with rIFN-γ alone",
+        "outcome": "IFN-γ–induced upregulation of PD-L1 membrane expression",
+        "direction": "decrease",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "3HB did not modulate IFN-γ–induced PD-L1 membrane expression on tumor cells in vitro.",
+      "quote": "Of note, 3HB did not modulate IFN-γ–induced upregulation of PD-L1 membrane expression on tumor cells (Supplemental Figure 5C).",
+      "locator": "Results — Synergistic antitumor effects of ketogenic interventions with ICB (Supplemental Figure 5C)",
+      "facets": {
+        "system": "tumor cells exposed to recombinant IFN-γ (rIFN-γ) in vitro",
+        "intervention": "3HB compared with recombinant IFN-γ (rIFN-γ) alone on tumor cells",
+        "outcome": "IFN-γ–induced upregulation of PD-L1 membrane expression on tumor cells",
+        "direction": "no_effect",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "Established RENCAs were best controlled by cICB plus KD or 3HB only when the nutritional interventions were applied intermittently.",
+      "quote": "Established RENCAs were best controlled when their BALB/c hosts were treated with cICB plus KD or 3HB, but only when the nutritional interventions were applied intermittently (Figure 8A and Supplemental Figure 6A).",
+      "locator": "Results — Synergistic antitumor effects of ketogenic interventions with ICB (Figure 8A)",
+      "facets": {
+        "system": "BALB/c hosts bearing established RENCAs",
+        "intervention": "cICB plus KD or 3HB applied intermittently compared with continuously",
+        "outcome": "control of established RENCAs",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Intermittent 3HBpo plus anti–PD-1 was the only efficient regimen eradicating established TC-1 lung tumors in over 70% of cases and enabling long-term survival.",
+      "quote": "Importantly, the only efficient regimen that led to the eradication of established tumors (in > 70% of the cases), allowing for long-term survival of most of the C57BL/6J hosts, was the combination of intermittent 3HBpo and anti–PD-1 mAbs (Figure 8, B–D).",
+      "locator": "Results — Synergistic antitumor effects of ketogenic interventions with ICB (Figure 8, B–D)",
+      "facets": {
+        "system": "C57BL/6J hosts bearing established TC-1 lung cancer",
+        "intervention": "intermittent 3HBpo plus anti–PD-1 mAbs compared with anti–PD-1 alone",
+        "outcome": "eradication of established tumors and long-term survival of C57BL/6J hosts",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    }
+  ]
+}

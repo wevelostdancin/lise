@@ -1,0 +1,232 @@
+{
+  "claims": [
+    {
+      "text": "Low-glucose medium significantly decreased PANC-1 and HeLa cell proliferation versus high-glucose medium.",
+      "quote": "Next, we found that the proliferation of PANC-1 and HeLa cells was significantly decreased during culturing in LG medium for 96 h compared with that in control, high glucose (25 mM) medium (P < 0.0001, Fig. 2).",
+      "locator": "Results, Fig. 2",
+      "facets": {
+        "system": "PANC-1 and HeLa cells",
+        "intervention": "low glucose (LG; 3 mM) medium compared with control, high glucose (25 mM) medium",
+        "outcome": "proliferation of PANC-1 and HeLa cells",
+        "direction": "decrease",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "βHB did not affect the reduced proliferation of PANC-1 cells in LG medium.",
+      "quote": "In the presence of 5 mM or 10 mM βHB in LG conditions, a lower rate of proliferation of PANC-1 cells was not affected at any time point (Fig. 2A).",
+      "locator": "Results, Fig. 2A",
+      "facets": {
+        "system": "PANC-1 cells",
+        "intervention": "5 mM or 10 mM βHB in LG conditions compared with LG medium alone",
+        "outcome": "proliferation of PANC-1 cells",
+        "direction": "no_effect",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "βHB-supplemented LG medium significantly increased HeLa cell proliferation at 72 h.",
+      "quote": "In contrast, proliferation of HeLa cells cultured for 72 h in βHB-supplemented LG medium was significantly higher than that of cells cultured in LG medium alone (P < 0.05 and P < 0.0001 for 5 mM and 10 mM βHB, respectively; Fig. 2B).",
+      "locator": "Results, Fig. 2B",
+      "facets": {
+        "system": "HeLa cells",
+        "intervention": "βHB-supplemented LG medium (5 mM or 10 mM βHB) compared with LG medium alone",
+        "outcome": "proliferation of HeLa cells cultured for 72 h",
+        "direction": "increase",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "Adding 10 mM βHB to control high-glucose medium had no significant influence on HeLa proliferation.",
+      "quote": "Meanwhile, we also added 10 mM βHB into the control medium, which had no significant influence on the proliferation of HeLa cells compared with control medium (supplementary Fig. S2).",
+      "locator": "Results, supplementary Fig. S2",
+      "facets": {
+        "system": "HeLa cells",
+        "intervention": "10 mM βHB added into the control medium compared with control medium",
+        "outcome": "proliferation of HeLa cells",
+        "direction": "no_effect",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "βHB in LG medium increased proliferation of siR-BDH1 and siR-OXCT1 HeLa cells.",
+      "quote": "As shown in Fig. 4B and C, proliferation of siR-BDH1 and siR-OXCT1 HeLa cells was increased in the presence of 5 mM or 10 mM βHB in LG medium (P < 0.05).",
+      "locator": "Results, Fig. 4B,C",
+      "facets": {
+        "system": "siR-BDH1 and siR-OXCT1 HeLa cells",
+        "intervention": "5 mM or 10 mM βHB in LG medium compared with LG medium without βHB",
+        "outcome": "proliferation of siR-BDH1 and siR-OXCT1 HeLa cells",
+        "direction": "increase",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "βHB supplementation did not affect proliferation of HeLa cells with both BDH1 and OXCT1 knocked down.",
+      "quote": "Remarkably, however, proliferation of siRNA-BDH1-and-OXCT1 HeLa cells was not affected by βHB supplementation and remained similar to that in LG medium without βHB (Fig. 4D).",
+      "locator": "Results, Fig. 4D",
+      "facets": {
+        "system": "siRNA-BDH1-and-OXCT1 HeLa cells",
+        "intervention": "βHB supplementation in LG medium compared with LG medium without βHB",
+        "outcome": "proliferation of siRNA-BDH1-and-OXCT1 HeLa cells",
+        "direction": "no_effect",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "KD significantly lowered growth and weight of PANC-1 xenograft tumors versus STD.",
+      "quote": "We found that KD was associated with significantly lower growth and weight of PANC-1 xenograft tumors in comparison to the same parameters in the STD group (P < 0.05, Fig. 5A, left and middle panels).",
+      "locator": "Results, Fig. 5A",
+      "facets": {
+        "system": "nude mice with PANC-1 xenograft tumors",
+        "intervention": "ketogenic diet (KD) compared with standard diet (STD)",
+        "outcome": "growth and weight of PANC-1 xenograft tumors",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD significantly prolonged mean survival of mice with PANC-1 xenograft tumors.",
+      "quote": "Moreover, KD significantly prolonged the mean survival of mice with PANC-1 xenograft tumors (P < 0.05, Fig. 5A, right panel).",
+      "locator": "Results, Fig. 5A",
+      "facets": {
+        "system": "mice with PANC-1 xenograft tumors",
+        "intervention": "KD compared with STD",
+        "outcome": "mean survival of mice with PANC-1 xenograft tumors",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD was associated with nominally higher tumor growth rate and weight in HeLa xenograft mice, not statistically significant.",
+      "quote": "In contrast, KD was associated with nominally higher tumor growth rate and tumor weight in mice with HeLa xenograft tumors but the effect did not reach statistical significance (Fig. 5B, left and middle panels).",
+      "locator": "Results, Fig. 5B",
+      "facets": {
+        "system": "mice with HeLa xenograft tumors",
+        "intervention": "KD compared with STD",
+        "outcome": "tumor growth rate and tumor weight in mice with HeLa xenograft tumors",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD significantly lowered mean survival of mice with HeLa xenograft tumors.",
+      "quote": "Furthermore, the mean survival of mice with HeLa xenograft tumors that received a KD was significantly lower than that of mice in STD group (P < 0.05; Fig. 5B, right panel).",
+      "locator": "Results, Fig. 5B",
+      "facets": {
+        "system": "mice with HeLa xenograft tumors",
+        "intervention": "KD compared with STD",
+        "outcome": "mean survival of mice with HeLa xenograft tumors",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD-fed mice had significantly lower mean body weight than STD-fed mice during the first 2 weeks.",
+      "quote": "We found that the mean body weight of KD-fed mice was significantly lower than that of STD-fed mice during the first 2 weeks (P < 0.05; Fig. 5C).",
+      "locator": "Results, Fig. 5C",
+      "facets": {
+        "system": "nude mice with xenograft tumors",
+        "intervention": "KD-fed compared with STD-fed",
+        "outcome": "mean body weight of KD-fed mice during the first 2 weeks",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD significantly lowered blood glucose and elevated blood βHB in xenografted mice.",
+      "quote": "KD also lowered blood glucose and elevated blood βHB significantly (P < 0.05; Fig. 5D).",
+      "locator": "Results, Fig. 5D",
+      "facets": {
+        "system": "PANC-1 and HeLa xenografted mice",
+        "intervention": "KD compared with STD",
+        "outcome": "blood glucose and blood βHB levels",
+        "direction": "mixed",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD did not increase BDH1 and OXCT1 mRNA and protein expression in PANC-1 xenograft tumors.",
+      "quote": "As shown in Fig. 5E and F, there was no increased expression of BDH1 and OXCT1 mRNA and protein in PANC-1 xenograft tumors in the KD group compared with their levels in mice from the STD group.",
+      "locator": "Results, Fig. 5E,F",
+      "facets": {
+        "system": "PANC-1 xenograft tumors in nude mice",
+        "intervention": "KD compared with STD",
+        "outcome": "BDH1 and OXCT1 mRNA and protein expression in PANC-1 xenograft tumors",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD was associated with significantly higher BDH1 and OXCT1 expression in HeLa cell xenograft tumors.",
+      "quote": "However, in mice with HeLa cell xenograft tumors, KD was associated with significantly higher BDH1 and OXCT1 expression levels as demonstrated by qRT-PCR (P < 0.05 and P < 0.01, respectively), and immunohistochemical staining also showed a significant difference in staining intensity for these proteins between the two groups.",
+      "locator": "Results, Fig. 5E,F",
+      "facets": {
+        "system": "mice with HeLa cell xenograft tumors",
+        "intervention": "KD compared with STD",
+        "outcome": "BDH1 and OXCT1 expression levels in HeLa cell xenograft tumors",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD did not inhibit growth of H1299 cell xenograft tumors in nude mice.",
+      "quote": "KD did not inhibit growth of tumors derived from H1299 cell xenografts in nude mice.",
+      "locator": "Results, supplementary Fig. S3",
+      "facets": {
+        "system": "nude mice with H1299 cell xenografts",
+        "intervention": "KD compared with STD",
+        "outcome": "growth of tumors derived from H1299 cell xenografts",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "BDH1 and OXCT1 expression in H1299 xenografts was lower than in HeLa xenografts but higher than in PANC-1 xenografts.",
+      "quote": "The BDH1 and OXCT1 expression levels in H1299 cell xenografts were lower than the ones in HeLa cells (P<0.05), but significantly higher than the ones in PANC-1 xenografts (P<0.01, supplementary Fig. S4).",
+      "locator": "Results, supplementary Fig. S4",
+      "facets": {
+        "system": "H1299, HeLa and PANC-1 cell xenografts in nude mice in the KD group",
+        "intervention": "H1299 cell xenografts compared with HeLa cell xenografts and PANC-1 xenografts in the KD group",
+        "outcome": "BDH1 and OXCT1 expression levels in H1299 cell xenografts",
+        "direction": "mixed",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD suppressed tumor growth in nude mice with xenografts from HeLa cells with downregulated BDH1 and OXCT1.",
+      "quote": "We also observed that KD treatment suppressed tumor growth in nude mice with xenografts derived from HeLa cells with downregulated BDH1 and OXCT1.",
+      "locator": "Results, Fig. 6A",
+      "facets": {
+        "system": "nude mice with xenografts derived from HeLa cells with downregulated BDH1 and OXCT1",
+        "intervention": "KD treatment compared with STD",
+        "outcome": "tumor growth in nude mice with siR-BDH1-and-OXCT1 HeLa cell xenografts",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD did not significantly inhibit growth of siR-NC, siR-BDH or siR-OXCT1 HeLa cell xenografts.",
+      "quote": "However, KD did not significantly inhibit tumor growth rates of xenografts derived from siR-NC, siR-BDH, or siR-OXCT1 HeLa cells (Fig. 6B–D, respectively).",
+      "locator": "Results, Fig. 6B-D",
+      "facets": {
+        "system": "nude mice with xenografts derived from siR-NC, siR-BDH, or siR-OXCT1 HeLa cells",
+        "intervention": "KD compared with STD",
+        "outcome": "tumor growth rates of xenografts derived from siR-NC, siR-BDH, or siR-OXCT1 HeLa cells",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "BDH2 and OXCT2 levels were lower than BDH1 and OXCT1 levels in most cell lines.",
+      "quote": "BDH2 and OXCT2 levels in most cell lines were lower than those of BDH1 and OXCT1 (Fig. 1).",
+      "locator": "Discussion, Fig. 1",
+      "facets": {
+        "system": "most of the 33 cancer cell lines",
+        "intervention": "BDH2 and OXCT2 levels compared with BDH1 and OXCT1 levels",
+        "outcome": "BDH2 and OXCT2 levels",
+        "direction": "decrease",
+        "study_type": "in_vitro"
+      }
+    }
+  ]
+}
