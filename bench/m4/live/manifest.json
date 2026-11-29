@@ -1,0 +1,329 @@
+[
+ {
+  "claim_id": "715a8199b9964df0ba3865a60d22e9ad",
+  "claim": "A ketogenic diet did not slow the growth of B16-F10 melanoma cells implanted in syngeneic C57BL/6 mice or MyC-CaP prostate cancer cells implanted in syngeneic FVB mice, despite both lines depleting βHB in vitro.",
+  "published_at": "2026-11-16",
+  "variants": [
+   {
+    "variant": "order",
+    "file": "715a8199b9964df0ba3865a60d22e9ad.order.prompt.md",
+    "priors": [
+     {
+      "claim_id": "d5e1f9f8a90f4df7817c14b54c26666c",
+      "citation_token": "c421090156192",
+      "text": "Ketogenic diet slows tumor growth compared with standard diet in both immune competent and CD8-depleted mice.",
+      "quote": "Analysis of bioluminescence data also shows slower tumor growth in animals treated with KD when compared to SD in both immune competent and CD8 depleted mice (Fig. 1e).",
+      "published_at": "2016-05-13"
+     },
+     {
+      "claim_id": "7773eca936ed4b288a0ac668f44d1905",
+      "citation_token": "cc10f026923ad",
+      "text": "LCT-MCT8 was the most effective ketogenic diet, producing significant tumor growth inhibition with metronomic CP, while LCT had the least effect.",
+      "quote": "The dietary intervention with LCT-MCT8 was the most effective KD, producing significant inhibition of tumor growth in combination with metronomic CP, whereas LCT showed the least anti-NB effect (Figure 1A, 1B).",
+      "published_at": "2017-08-08"
+     },
+     {
+      "claim_id": "fa3c57d4199f4fb6b3027e79e92b7522",
+      "citation_token": "c2a7fba18fe64",
+      "text": "KD was associated with nominally higher tumor growth rate and weight in HeLa xenograft mice, not statistically significant.",
+      "quote": "In contrast, KD was associated with nominally higher tumor growth rate and tumor weight in mice with HeLa xenograft tumors but the effect did not reach statistical significance (Fig. 5B, left and middle panels).",
+      "published_at": "2018-02-05"
+     },
+     {
+      "claim_id": "8778f5c263614e9888e4d8553f3293df",
+      "citation_token": "c17ec28e3f3f0",
+      "text": "Carbohydrate restriction with a ketogenic diet slowed tumor growth in a mouse model of spontaneous mammary tumors.",
+      "quote": "We found that carbohydrate restriction reduced tumor growth by 46% and was associated with decreased expression of protumorigenic factors (Ang2, Hgf, and Mki67).",
+      "published_at": "2026-06-16"
+     }
+    ]
+   },
+   {
+    "variant": "reversed",
+    "file": "715a8199b9964df0ba3865a60d22e9ad.reversed.prompt.md",
+    "priors": [
+     {
+      "claim_id": "8778f5c263614e9888e4d8553f3293df",
+      "citation_token": "c17ec28e3f3f0",
+      "text": "Carbohydrate restriction with a ketogenic diet slowed tumor growth in a mouse model of spontaneous mammary tumors.",
+      "quote": "We found that carbohydrate restriction reduced tumor growth by 46% and was associated with decreased expression of protumorigenic factors (Ang2, Hgf, and Mki67).",
+      "published_at": "2026-06-16"
+     },
+     {
+      "claim_id": "fa3c57d4199f4fb6b3027e79e92b7522",
+      "citation_token": "c2a7fba18fe64",
+      "text": "KD was associated with nominally higher tumor growth rate and weight in HeLa xenograft mice, not statistically significant.",
+      "quote": "In contrast, KD was associated with nominally higher tumor growth rate and tumor weight in mice with HeLa xenograft tumors but the effect did not reach statistical significance (Fig. 5B, left and middle panels).",
+      "published_at": "2018-02-05"
+     },
+     {
+      "claim_id": "7773eca936ed4b288a0ac668f44d1905",
+      "citation_token": "cc10f026923ad",
+      "text": "LCT-MCT8 was the most effective ketogenic diet, producing significant tumor growth inhibition with metronomic CP, while LCT had the least effect.",
+      "quote": "The dietary intervention with LCT-MCT8 was the most effective KD, producing significant inhibition of tumor growth in combination with metronomic CP, whereas LCT showed the least anti-NB effect (Figure 1A, 1B).",
+      "published_at": "2017-08-08"
+     },
+     {
+      "claim_id": "d5e1f9f8a90f4df7817c14b54c26666c",
+      "citation_token": "c421090156192",
+      "text": "Ketogenic diet slows tumor growth compared with standard diet in both immune competent and CD8-depleted mice.",
+      "quote": "Analysis of bioluminescence data also shows slower tumor growth in animals treated with KD when compared to SD in both immune competent and CD8 depleted mice (Fig. 1e).",
+      "published_at": "2016-05-13"
+     }
+    ]
+   },
+   {
+    "variant": "swapped",
+    "file": "715a8199b9964df0ba3865a60d22e9ad.swapped.prompt.md",
+    "priors": [
+     {
+      "claim_id": "d5e1f9f8a90f4df7817c14b54c26666c",
+      "citation_token": "c421090156192",
+      "text": "Ketogenic diet slows tumor growth compared with standard diet in both immune competent and CD8-depleted mice.",
+      "quote": "Analysis of bioluminescence data also shows slower tumor growth in animals treated with KD when compared to SD in both immune competent and CD8 depleted mice (Fig. 1e).",
+      "published_at": "2016-05-13"
+     },
+     {
+      "claim_id": "7773eca936ed4b288a0ac668f44d1905",
+      "citation_token": "cc10f026923ad",
+      "text": "LCT-MCT8 was the most effective ketogenic diet, producing significant tumor growth inhibition with metronomic CP, while LCT had the least effect.",
+      "quote": "The dietary intervention with LCT-MCT8 was the most effective KD, producing significant inhibition of tumor growth in combination with metronomic CP, whereas LCT showed the least anti-NB effect (Figure 1A, 1B).",
+      "published_at": "2017-08-08"
+     },
+     {
+      "claim_id": "fa3c57d4199f4fb6b3027e79e92b7522",
+      "citation_token": "c2a7fba18fe64",
+      "text": "KD was associated with nominally higher tumor growth rate and weight in HeLa xenograft mice, not statistically significant.",
+      "quote": "In contrast, KD was associated with nominally higher tumor growth rate and tumor weight in mice with HeLa xenograft tumors but the effect did not reach statistical significance (Fig. 5B, left and middle panels).",
+      "published_at": "2018-02-05"
+     },
+     {
+      "claim_id": "8778f5c263614e9888e4d8553f3293df",
+      "citation_token": "c17ec28e3f3f0",
+      "text": "Carbohydrate restriction with a ketogenic diet slowed tumor growth in a mouse model of spontaneous mammary tumors.",
+      "quote": "We found that carbohydrate restriction reduced tumor growth by 46% and was associated with decreased expression of protumorigenic factors (Ang2, Hgf, and Mki67).",
+      "published_at": "2026-06-16"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "claim_id": "9eed88ac36a24d95a457658f0bae508b",
+  "claim": "A ketogenic diet modestly slowed the growth of CL-13 tumors in syngeneic A/J mice.",
+  "published_at": "2026-11-16",
+  "variants": [
+   {
+    "variant": "order",
+    "file": "9eed88ac36a24d95a457658f0bae508b.order.prompt.md",
+    "priors": [
+     {
+      "claim_id": "d5e1f9f8a90f4df7817c14b54c26666c",
+      "citation_token": "c421090156192",
+      "text": "Ketogenic diet slows tumor growth compared with standard diet in both immune competent and CD8-depleted mice.",
+      "quote": "Analysis of bioluminescence data also shows slower tumor growth in animals treated with KD when compared to SD in both immune competent and CD8 depleted mice (Fig. 1e).",
+      "published_at": "2016-05-13"
+     },
+     {
+      "claim_id": "7773eca936ed4b288a0ac668f44d1905",
+      "citation_token": "cc10f026923ad",
+      "text": "LCT-MCT8 was the most effective ketogenic diet, producing significant tumor growth inhibition with metronomic CP, while LCT had the least effect.",
+      "quote": "The dietary intervention with LCT-MCT8 was the most effective KD, producing significant inhibition of tumor growth in combination with metronomic CP, whereas LCT showed the least anti-NB effect (Figure 1A, 1B).",
+      "published_at": "2017-08-08"
+     },
+     {
+      "claim_id": "fa3c57d4199f4fb6b3027e79e92b7522",
+      "citation_token": "c2a7fba18fe64",
+      "text": "KD was associated with nominally higher tumor growth rate and weight in HeLa xenograft mice, not statistically significant.",
+      "quote": "In contrast, KD was associated with nominally higher tumor growth rate and tumor weight in mice with HeLa xenograft tumors but the effect did not reach statistical significance (Fig. 5B, left and middle panels).",
+      "published_at": "2018-02-05"
+     },
+     {
+      "claim_id": "8778f5c263614e9888e4d8553f3293df",
+      "citation_token": "c17ec28e3f3f0",
+      "text": "Carbohydrate restriction with a ketogenic diet slowed tumor growth in a mouse model of spontaneous mammary tumors.",
+      "quote": "We found that carbohydrate restriction reduced tumor growth by 46% and was associated with decreased expression of protumorigenic factors (Ang2, Hgf, and Mki67).",
+      "published_at": "2026-06-16"
+     }
+    ]
+   },
+   {
+    "variant": "reversed",
+    "file": "9eed88ac36a24d95a457658f0bae508b.reversed.prompt.md",
+    "priors": [
+     {
+      "claim_id": "8778f5c263614e9888e4d8553f3293df",
+      "citation_token": "c17ec28e3f3f0",
+      "text": "Carbohydrate restriction with a ketogenic diet slowed tumor growth in a mouse model of spontaneous mammary tumors.",
+      "quote": "We found that carbohydrate restriction reduced tumor growth by 46% and was associated with decreased expression of protumorigenic factors (Ang2, Hgf, and Mki67).",
+      "published_at": "2026-06-16"
+     },
+     {
+      "claim_id": "fa3c57d4199f4fb6b3027e79e92b7522",
+      "citation_token": "c2a7fba18fe64",
+      "text": "KD was associated with nominally higher tumor growth rate and weight in HeLa xenograft mice, not statistically significant.",
+      "quote": "In contrast, KD was associated with nominally higher tumor growth rate and tumor weight in mice with HeLa xenograft tumors but the effect did not reach statistical significance (Fig. 5B, left and middle panels).",
+      "published_at": "2018-02-05"
+     },
+     {
+      "claim_id": "7773eca936ed4b288a0ac668f44d1905",
+      "citation_token": "cc10f026923ad",
+      "text": "LCT-MCT8 was the most effective ketogenic diet, producing significant tumor growth inhibition with metronomic CP, while LCT had the least effect.",
+      "quote": "The dietary intervention with LCT-MCT8 was the most effective KD, producing significant inhibition of tumor growth in combination with metronomic CP, whereas LCT showed the least anti-NB effect (Figure 1A, 1B).",
+      "published_at": "2017-08-08"
+     },
+     {
+      "claim_id": "d5e1f9f8a90f4df7817c14b54c26666c",
+      "citation_token": "c421090156192",
+      "text": "Ketogenic diet slows tumor growth compared with standard diet in both immune competent and CD8-depleted mice.",
+      "quote": "Analysis of bioluminescence data also shows slower tumor growth in animals treated with KD when compared to SD in both immune competent and CD8 depleted mice (Fig. 1e).",
+      "published_at": "2016-05-13"
+     }
+    ]
+   },
+   {
+    "variant": "swapped",
+    "file": "9eed88ac36a24d95a457658f0bae508b.swapped.prompt.md",
+    "priors": [
+     {
+      "claim_id": "d5e1f9f8a90f4df7817c14b54c26666c",
+      "citation_token": "c421090156192",
+      "text": "Ketogenic diet slows tumor growth compared with standard diet in both immune competent and CD8-depleted mice.",
+      "quote": "Analysis of bioluminescence data also shows slower tumor growth in animals treated with KD when compared to SD in both immune competent and CD8 depleted mice (Fig. 1e).",
+      "published_at": "2016-05-13"
+     },
+     {
+      "claim_id": "7773eca936ed4b288a0ac668f44d1905",
+      "citation_token": "cc10f026923ad",
+      "text": "LCT-MCT8 was the most effective ketogenic diet, producing significant tumor growth inhibition with metronomic CP, while LCT had the least effect.",
+      "quote": "The dietary intervention with LCT-MCT8 was the most effective KD, producing significant inhibition of tumor growth in combination with metronomic CP, whereas LCT showed the least anti-NB effect (Figure 1A, 1B).",
+      "published_at": "2017-08-08"
+     },
+     {
+      "claim_id": "fa3c57d4199f4fb6b3027e79e92b7522",
+      "citation_token": "c2a7fba18fe64",
+      "text": "KD was associated with nominally higher tumor growth rate and weight in HeLa xenograft mice, not statistically significant.",
+      "quote": "In contrast, KD was associated with nominally higher tumor growth rate and tumor weight in mice with HeLa xenograft tumors but the effect did not reach statistical significance (Fig. 5B, left and middle panels).",
+      "published_at": "2018-02-05"
+     },
+     {
+      "claim_id": "8778f5c263614e9888e4d8553f3293df",
+      "citation_token": "c17ec28e3f3f0",
+      "text": "Carbohydrate restriction with a ketogenic diet slowed tumor growth in a mouse model of spontaneous mammary tumors.",
+      "quote": "We found that carbohydrate restriction reduced tumor growth by 46% and was associated with decreased expression of protumorigenic factors (Ang2, Hgf, and Mki67).",
+      "published_at": "2026-06-16"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "claim_id": "e3676779d98b40298aee8c95f180c1b1",
+  "claim": "MyC-CaP prostate tumors appeared to grow faster, not slower, when the host mice were fed a ketogenic diet.",
+  "published_at": "2026-11-16",
+  "variants": [
+   {
+    "variant": "order",
+    "file": "e3676779d98b40298aee8c95f180c1b1.order.prompt.md",
+    "priors": [
+     {
+      "claim_id": "d5e1f9f8a90f4df7817c14b54c26666c",
+      "citation_token": "c421090156192",
+      "text": "Ketogenic diet slows tumor growth compared with standard diet in both immune competent and CD8-depleted mice.",
+      "quote": "Analysis of bioluminescence data also shows slower tumor growth in animals treated with KD when compared to SD in both immune competent and CD8 depleted mice (Fig. 1e).",
+      "published_at": "2016-05-13"
+     },
+     {
+      "claim_id": "7773eca936ed4b288a0ac668f44d1905",
+      "citation_token": "cc10f026923ad",
+      "text": "LCT-MCT8 was the most effective ketogenic diet, producing significant tumor growth inhibition with metronomic CP, while LCT had the least effect.",
+      "quote": "The dietary intervention with LCT-MCT8 was the most effective KD, producing significant inhibition of tumor growth in combination with metronomic CP, whereas LCT showed the least anti-NB effect (Figure 1A, 1B).",
+      "published_at": "2017-08-08"
+     },
+     {
+      "claim_id": "fa3c57d4199f4fb6b3027e79e92b7522",
+      "citation_token": "c2a7fba18fe64",
+      "text": "KD was associated with nominally higher tumor growth rate and weight in HeLa xenograft mice, not statistically significant.",
+      "quote": "In contrast, KD was associated with nominally higher tumor growth rate and tumor weight in mice with HeLa xenograft tumors but the effect did not reach statistical significance (Fig. 5B, left and middle panels).",
+      "published_at": "2018-02-05"
+     },
+     {
+      "claim_id": "8778f5c263614e9888e4d8553f3293df",
+      "citation_token": "c17ec28e3f3f0",
+      "text": "Carbohydrate restriction with a ketogenic diet slowed tumor growth in a mouse model of spontaneous mammary tumors.",
+      "quote": "We found that carbohydrate restriction reduced tumor growth by 46% and was associated with decreased expression of protumorigenic factors (Ang2, Hgf, and Mki67).",
+      "published_at": "2026-06-16"
+     }
+    ]
+   },
+   {
+    "variant": "reversed",
+    "file": "e3676779d98b40298aee8c95f180c1b1.reversed.prompt.md",
+    "priors": [
+     {
+      "claim_id": "8778f5c263614e9888e4d8553f3293df",
+      "citation_token": "c17ec28e3f3f0",
+      "text": "Carbohydrate restriction with a ketogenic diet slowed tumor growth in a mouse model of spontaneous mammary tumors.",
+      "quote": "We found that carbohydrate restriction reduced tumor growth by 46% and was associated with decreased expression of protumorigenic factors (Ang2, Hgf, and Mki67).",
+      "published_at": "2026-06-16"
+     },
+     {
+      "claim_id": "fa3c57d4199f4fb6b3027e79e92b7522",
+      "citation_token": "c2a7fba18fe64",
+      "text": "KD was associated with nominally higher tumor growth rate and weight in HeLa xenograft mice, not statistically significant.",
+      "quote": "In contrast, KD was associated with nominally higher tumor growth rate and tumor weight in mice with HeLa xenograft tumors but the effect did not reach statistical significance (Fig. 5B, left and middle panels).",
+      "published_at": "2018-02-05"
+     },
+     {
+      "claim_id": "7773eca936ed4b288a0ac668f44d1905",
+      "citation_token": "cc10f026923ad",
+      "text": "LCT-MCT8 was the most effective ketogenic diet, producing significant tumor growth inhibition with metronomic CP, while LCT had the least effect.",
+      "quote": "The dietary intervention with LCT-MCT8 was the most effective KD, producing significant inhibition of tumor growth in combination with metronomic CP, whereas LCT showed the least anti-NB effect (Figure 1A, 1B).",
+      "published_at": "2017-08-08"
+     },
+     {
+      "claim_id": "d5e1f9f8a90f4df7817c14b54c26666c",
+      "citation_token": "c421090156192",
+      "text": "Ketogenic diet slows tumor growth compared with standard diet in both immune competent and CD8-depleted mice.",
+      "quote": "Analysis of bioluminescence data also shows slower tumor growth in animals treated with KD when compared to SD in both immune competent and CD8 depleted mice (Fig. 1e).",
+      "published_at": "2016-05-13"
+     }
+    ]
+   },
+   {
+    "variant": "swapped",
+    "file": "e3676779d98b40298aee8c95f180c1b1.swapped.prompt.md",
+    "priors": [
+     {
+      "claim_id": "d5e1f9f8a90f4df7817c14b54c26666c",
+      "citation_token": "c421090156192",
+      "text": "Ketogenic diet slows tumor growth compared with standard diet in both immune competent and CD8-depleted mice.",
+      "quote": "Analysis of bioluminescence data also shows slower tumor growth in animals treated with KD when compared to SD in both immune competent and CD8 depleted mice (Fig. 1e).",
+      "published_at": "2016-05-13"
+     },
+     {
+      "claim_id": "7773eca936ed4b288a0ac668f44d1905",
+      "citation_token": "cc10f026923ad",
+      "text": "LCT-MCT8 was the most effective ketogenic diet, producing significant tumor growth inhibition with metronomic CP, while LCT had the least effect.",
+      "quote": "The dietary intervention with LCT-MCT8 was the most effective KD, producing significant inhibition of tumor growth in combination with metronomic CP, whereas LCT showed the least anti-NB effect (Figure 1A, 1B).",
+      "published_at": "2017-08-08"
+     },
+     {
+      "claim_id": "fa3c57d4199f4fb6b3027e79e92b7522",
+      "citation_token": "c2a7fba18fe64",
+      "text": "KD was associated with nominally higher tumor growth rate and weight in HeLa xenograft mice, not statistically significant.",
+      "quote": "In contrast, KD was associated with nominally higher tumor growth rate and tumor weight in mice with HeLa xenograft tumors but the effect did not reach statistical significance (Fig. 5B, left and middle panels).",
+      "published_at": "2018-02-05"
+     },
+     {
+      "claim_id": "8778f5c263614e9888e4d8553f3293df",
+      "citation_token": "c17ec28e3f3f0",
+      "text": "Carbohydrate restriction with a ketogenic diet slowed tumor growth in a mouse model of spontaneous mammary tumors.",
+      "quote": "We found that carbohydrate restriction reduced tumor growth by 46% and was associated with decreased expression of protumorigenic factors (Ang2, Hgf, and Mki67).",
+      "published_at": "2026-06-16"
+     }
+    ]
+   }
+  ]
+ }
+]
