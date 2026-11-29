@@ -20,7 +20,7 @@
 
 | Метрика | Значение | Источник |
 |---|---|---|
-| тесты | 1087 passed | `pytest tests/ -q` |
+| тесты | 1246 passed (29.11) | `pytest tests/ -q` |
 | внешний аудит | 30/30 кейсов | `pytest bench/audit -q` |
 | golden set | 35/35 цитат, 8 статей | `bench/golden/real/verify.py` |
 | S3-маршрут против efetch | 3/3 одинаковых digest'а | `hyd2.db` vs `real2.db` |
@@ -59,7 +59,7 @@
 | иерархический prior art 29.11 | 3 уровня exact/arm_endpoint/broad; 5 тестов; на 24 claim'ах exact-false-novel **10 → 0**, broader-novel **10/10** | `docs/reports/2026-11-29-lise-ranked-priors.md` |
 | A/B ranked 29.11 | 6 claim'ов, hy4 max: **1 novel → known**, 3 novel с broader prior, exact-false 0; 2 таймаута; отдельно ranked 12 (low): known 5 / novel 3 / unstable 2, exact-false 0 | `bench/results-novelty-ab-2026-11-29.json`, `bench/results-m4-novelty-ranked-2026-11-29.json` |
 | stability pilot 29.11 | 4 открытых claim'а × 3 варианта, hy4 max: **1.0**, 0 ниже 1.0, ошибок 0; known 1 / novel 2 / contested 1 | `bench/results-m4-stability-2026-11-29.json` |
-| LOC `src/` | 18 101, 0 runtime-зависимостей | `wc -l` |
+| LOC `src/` | 21 551, 0 runtime-зависимостей | `wc -l` |
 
 ## Лог решений (ADR, 3 строки на решение)
 

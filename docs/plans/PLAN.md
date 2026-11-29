@@ -72,7 +72,7 @@ claim'ами при известной цене, а не совпадение с
 | novelty kill-эксперимент 29.11 | 3 claim'а кластера KD\|tumor growth × 3 варианта (порядок, обратный, другая формулировка): **stability 1.0**; known 1, contested 2; prior art 2016–2026; false-novel не измерим (0 novel, нет меток) | `bench/results-m4-novelty-2026-11-29.json` |
 | novelty на продуктовом шве 29.11 | +6 статей (2015–2024), +89 claim'ов, гейт 0; корпус 22 статьи / 365 claim'ов; кластер KD\|tumor growth +1 (19 claim'ов, 6 статей, 2015–2026); `lise novelty`: 3 claim'а × 3 варианта, **stability 1.0**, known 1 / contested 2 / novel 0 | `bench/results-m4-novelty-2026-11-29.json` |
 | prior art после расширения | **0** ключей, пересекающих статьи и даты, на всех уровнях (257/249/240/11) — фасеты не канонизируются, а сравниваются строками | `bench/results-m6-expanded-prior-art-2026-11-29.json` |
-| LOC `src/` | 18 101, 0 runtime-зависимостей | `wc -l` |
+| LOC `src/` | 21 551, 0 runtime-зависимостей | `wc -l` |
 | корпус для замеров | `/tmp/lise-real/real2.db` (8 статей) | — |
 
 **Вехи:** M1 закрыта (4/4). M2 — критерии «0/8 отказов», `study_type`/`direction`
@@ -367,3 +367,4 @@ UV_CACHE_DIR="$PWD/.uv-cache" uv run python bench/golden/real/verify.py --db /tm
 | 2026-11-29 | stability pilot: 4 открытых claim'а × 3 варианта, hy4 max — **1.0**, ни одного <1; выборка мала, критерий 10 claim'ов не закрыт |
 | 2026-11-29 | стратегический review Gemini 4 Argon: 0 кросс-статейных противоречий на 976 claim'ах; предложены конфликтный мини-корпус + timepoint/population, M4-новизна и M6 — в парковку, батч — read-only. Записано, решение за человеком — [review](../reports/2026-11-29-lise-gemini-project-review.md) |
 | 2026-11-29 | второй review (Gemini 4 Argon + Mimo V2.6 Pro): единица сравнения — контраст, а не claim; из 1 385 `scope_difference` **148** пар различаются только формулировкой `intervention`, **236** опираются на незаполненный обязательный фасет; в приёмку добавлен positive control (золотая пара обязана остаться `contradiction`), M4-stability отклонён, порядок — офлайн-аудит → контраст v8 → конфликтный корпус. Записано, решение за человеком — [review](../reports/2026-11-29-lise-contradiction-unit-review.md) |
+| 2026-11-29 | read-only аудит живых корпусов: novelty покрывает **363/816** claim'ов (44.5 %), 453 без кластера из-за `len(hits) == 1`; в `second.db` 106/160; `clinical_outcome` смешивает «уровень симптома», «доля ответивших» и «odds» — сырое направление даёт ложные противоречия; предложена схема v8 (`analysis_scope`, `timepoint`, полярность, сравнение множеств сущностей, корпусный резолвер) — [spec](2026-11-29-schema-v8-contrast.md) |
