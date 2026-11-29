@@ -1,0 +1,33 @@
+name: Feature request
+description: Propose a capability or a change in behaviour.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Lise is deliberately small: standard library only, no runtime dependencies,
+        provenance first.  Proposals that add a dependency need a strong reason.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What can a researcher not do today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: What should Lise do, and which invariant or contract section does it touch?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Including doing nothing.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: How would we know it works?
+      description: A measurement, a test, or a falsification.

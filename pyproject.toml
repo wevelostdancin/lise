@@ -30,6 +30,12 @@ dev = [
 [project.scripts]
 lise = "lise.cli:main"
 
+[project.urls]
+Homepage = "https://github.com/wevelostdancin/lise"
+Repository = "https://github.com/wevelostdancin/lise"
+Issues = "https://github.com/wevelostdancin/lise/issues"
+Changelog = "https://github.com/wevelostdancin/lise/blob/main/CHANGELOG.md"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

@@ -1,0 +1,46 @@
+name: Bug report
+description: Something behaves differently from what the documentation promises.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before filing: run the four checks from CONTRIBUTING.md and search existing issues.
+        Never paste private manuscripts, API keys or non-public full texts.
+  - type: input
+    id: version
+    attributes:
+      label: Lise version
+      description: Output of `lise --version` and the database schema version.
+      placeholder: "0.18.0, schema v7"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest sequence that shows the problem.
+      placeholder: |
+        1. lise init --db /tmp/repro.db
+        2. lise ingest ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: Include the traceback or the JSON output.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python version, and whether the corpus was built locally.

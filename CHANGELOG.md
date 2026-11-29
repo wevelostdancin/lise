@@ -1,0 +1,54 @@
+# Changelog
+
+All notable changes to this project are documented here.  The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- `analysis_scope` and `timepoint` facets, optional and backward compatible;
+- `conditional_divergence(axes)` verdict: a disagreement explained by
+  `population`, `timepoint`, `analysis_scope` or `co_intervention`;
+- corpus-wide `corpus_conflicts` and the `lise deltas` command, so a conflict
+  no longer needs a hypothesis to be found;
+- `symptom_severity` / `treatment_response` and `insulin_sensitivity` /
+  `insulin_resistance` / `insulin_level` outcome classes, with the old classes
+  kept as legacy axes;
+- novelty clusters keyed by entity sets, and mention extraction that also reads
+  facets;
+- an open conflict corpus with a derived gold set and a checker
+  (`bench/conflict/`).
+
+### Changed
+
+- a verdict no longer depends on the evidence edge's relation: only the claims'
+  facets decide;
+- a different system is the `population` axis, not a scope difference;
+- co-intervention is compared by the residual tokens of the two arms;
+- `lise investigate` renders conditional divergences in its Markdown report.
+
+### Fixed
+
+- effects are computed with the resolved outcome class;
+- `no_effect` opposes a direction on axis classes instead of agreeing with it;
+- `mixed` and `unclear` directions no longer produce agreement;
+- a claim without an intervention no longer joins a phantom novelty cluster;
+- `split_condition` keeps Unicode indices (`Weiß vs chow`).
+
+## [0.18.0] - 2026-11-29
+
+### Added
+
+- FTS5 lexical index over claims and papers, abbreviation lexicon, ontology
+  grounding to CURIEs, canonical-entity contradiction matrix;
+- JATS ingestion with an offset map, licence gate and three-valued retraction;
+- facet extraction seam, deterministic mentions, novelty and falsification;
+- offline evaluation: citation fidelity, retraction-free rate, temporal leakage,
+  facet scoring, A/B arena.
+
+## [0.17.0] and earlier
+
+See the git history: the package grew from the provenance store outwards, one
+increment and one measurement at a time.
