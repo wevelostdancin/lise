@@ -303,3 +303,52 @@ def test_the_investigate_command_returns_one_on_a_failed_check(
     assert code == 1
     payload = json.loads(capsys.readouterr().out)
     assert payload["citations"]["ok"] is False
+
+
+def test_the_report_names_a_divergence_and_its_axis(kernel: SqliteKernel) -> None:
+    paper_id = attach_paper(kernel, _paper(), session_id="s1")
+    facets = {
+        "system": "mice",
+        "intervention": "ketogenic diet",
+        "outcome": "tumour growth",
+        "outcome_class": "tumor_burden",
+        "study_type": "in_vivo",
+    }
+    first = attach_claim(
+        kernel,
+        _claim(
+            paper_id,
+            "KD slowed growth at day 20",
+            {**facets, "direction": "decrease", "timepoint": "day 20"},
+        ),
+        session_id="s1",
+        require_artifact=False,
+    )
+    second = attach_claim(
+        kernel,
+        _claim(
+            paper_id,
+            "KD did not slow growth at the endpoint",
+            {**facets, "direction": "no_effect", "timepoint": "endpoint"},
+        ),
+        session_id="s1",
+        require_artifact=False,
+    )
+    hypothesis_id = create_hypothesis(kernel, "KD slows growth", session_id="s1")
+    for claim_id in (first, second):
+        add_evidence(
+            kernel,
+            hypothesis_id,
+            claim_id,
+            relation="supports",
+            justification="the measured direction",
+            session_id="s1",
+        )
+
+    report = investigate(kernel, hypothesis_id, require_artifact=False)
+
+    (pair,) = report["conditional_divergences"]
+    assert pair["axes"] == ["timepoint"]
+    text = render_markdown(report)
+    assert "## Conditional divergences (1)" in text
+    assert "Explained by: timepoint" in text

@@ -30,16 +30,20 @@ a claim about body weight was given `outcome_class: tumor_burden`.
 | metric | value |
 |---|---|
 | claims scanned | 723 |
-| gold pairs | 51 |
+| gold pairs | 32 |
 | paper pairs reported | 88 |
-| recall | **12/51 = 0.235** |
-| extra (candidates, hand check) | 76 |
-| missing | 39 |
+| recall | **11/32 = 0.344** |
+| extra (candidates, hand check) | 77 |
+| missing | 21 |
 
-Missing pairs are not a matcher bug: the scan groups by the arm's entity set,
-and "ketogenic diet", "KetoCal", "HFKD", "ketogenic diets" still resolve to
-different keys.  Canonicalising those variants is the next step; until then the
-recall ceiling is set by the vocabulary, not by the verifier.
+The gold set keeps only pairs of the same study type: mixing an observational
+cohort with a mouse experiment is a scope difference for a reason, and calling
+that a missed conflict was wrong.  The remaining 21 misses are not the arm: the
+builder only keeps claims whose arm resolves to an entity, so every gold pair
+already shares the same arm node.  They miss on the comparator, where "standard
+diet", "standard diet (SD)", "SD-UR" and "standard rodent chow" are different
+strings with no entity behind them.  One comparator vocabulary is the next step;
+until then the recall ceiling is set by that vocabulary, not by the verifier.
 
 ## Running
 

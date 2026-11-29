@@ -227,6 +227,10 @@ def _cluster_key(
     """
     facets = claim.payload.get("facets") or {}
     arm, _ = split_condition(str(facets.get("intervention") or ""))
+    if not arm.strip():
+        # A claim that names no intervention cannot be prior art for anything:
+        # an empty key would merge every such claim into one phantom cluster.
+        return None
     arm_key = _entity_key("intervention", arm, _entities_in(names, arm))
     outcome_class = str(facets.get("outcome_class") or "").strip()
     if not outcome_class:

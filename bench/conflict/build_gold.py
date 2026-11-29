@@ -39,7 +39,9 @@ OPPOSITE = (
 
 
 def majority(directions: list[str]) -> str | None:
-    counted = collections.Counter(d for d in directions if d in ("increase", "decrease", "no_effect"))
+    counted = collections.Counter(
+        d for d in directions if d in ("increase", "decrease", "no_effect")
+    )
     if not counted:
         return None
     top, count = counted.most_common(1)[0]
@@ -56,7 +58,10 @@ def main() -> int:
     try:
         corpus = store.corpus()
         claims = corpus.page(kind="claim", limit=corpus.count(kind="claim"))
-        papers = {node.id: node.payload for node in corpus.page(kind="paper", limit=corpus.count(kind="paper"))}
+        papers = {
+            node.id: node.payload
+            for node in corpus.page(kind="paper", limit=corpus.count(kind="paper"))
+        }
         index = _name_index(corpus)
         per_paper: dict[str, list[tuple[str, str]]] = collections.defaultdict(list)
         for claim in claims:
@@ -67,7 +72,13 @@ def main() -> int:
             if not _entity_set(index, _mention_names(corpus, claim.id), arm):
                 continue
             paper_id = claim.payload.get("paper_id")
-            per_paper[paper_id].append((str(facets.get("direction") or ""), str(facets.get("system") or "")))
+            per_paper[paper_id].append(
+                (
+                    str(facets.get("direction") or ""),
+                    str(facets.get("system") or ""),
+                    str(facets.get("study_type") or ""),
+                )
+            )
     finally:
         store.close()
 
@@ -84,6 +95,7 @@ def main() -> int:
                 "doi": payload.get("doi"),
                 "title": payload.get("title"),
                 "system": rows[0][1],
+                "study_type": rows[0][2],
                 "direction": direction,
                 "claims": len(rows),
             }
@@ -91,6 +103,8 @@ def main() -> int:
 
     pairs = []
     for first, second in itertools.combinations(studies, 2):
+        if first["study_type"] != second["study_type"]:
+            continue
         if frozenset((first["direction"], second["direction"])) in OPPOSITE:
             pairs.append(
                 {
@@ -111,7 +125,9 @@ def main() -> int:
         "studies": studies,
         "pairs": pairs,
     }
-    Path(args.out).write_text(json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+    Path(args.out).write_text(
+        json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    )
     print(f"studies={len(studies)} pairs={len(pairs)} -> {args.out}")
     return 0
 

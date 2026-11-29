@@ -603,3 +603,16 @@ def test_an_unrecognised_arm_gets_a_text_key(kernel: SqliteKernel) -> None:
         "intervention:unrelated compound",
         "outcome_class:tumor_burden",
     )
+
+
+def test_a_claim_without_an_intervention_has_no_cluster(kernel: SqliteKernel) -> None:
+    paper_id = attach_paper(kernel, _paper("Empty", "2026-01-01"), session_id="s1")
+    facets = {key: value for key, value in _FACETS.items() if key != "intervention"}
+    claim_id = attach_claim(
+        kernel,
+        _claim(paper_id, "Something was measured", facets),
+        session_id="s1",
+        require_artifact=False,
+    )
+
+    assert cluster_key(kernel, claim_id) is None

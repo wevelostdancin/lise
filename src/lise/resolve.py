@@ -583,7 +583,14 @@ def _classify(
                     reason = f"unknown direction: {a_direction} vs {b_direction}"
                 elif not opposite:
                     verdict = "agree"
-                    reason = "same conditions, compatible effects"
+                    reason = (
+                        "compatible effects under different populations"
+                        if not _same_population(
+                            str(a_facets.get("system") or ""),
+                            str(b_facets.get("system") or ""),
+                        )
+                        else "same conditions, compatible effects"
+                    )
                 else:
                     # Axes explain a disagreement; an agreement needs no excuse.
                     if (

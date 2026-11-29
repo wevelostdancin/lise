@@ -149,6 +149,16 @@ def investigate(
         for pair in matrix["pairs"]
         if pair["verdict"] == "contradiction"
     ]
+    divergences = [
+        {
+            "a": _claim_ref(store, pair["a"], by_id[pair["a"]]),
+            "b": _claim_ref(store, pair["b"], by_id[pair["b"]]),
+            "axes": list(pair["axes"]),
+            "reason": pair["reason"],
+        }
+        for pair in matrix["pairs"]
+        if pair["verdict"] == "conditional_divergence"
+    ]
     scope = sorted(
         (pair for pair in matrix["pairs"] if pair["verdict"] == "scope_difference"),
         key=lambda pair: (len(pair["differs"]), pair["reason"]),
@@ -175,6 +185,7 @@ def investigate(
         },
         "matrix": dict(matrix["summary"]),
         "contradictions": contradictions,
+        "conditional_divergences": divergences,
         "scope_differences": {
             "count": len(scope),
             "examples": [
@@ -230,6 +241,20 @@ def render_markdown(report: Mapping[str, Any]) -> str:
             f"{index}. {a['relation']} `{a['citation_token']}` — {a['text']}",
             f"   {b['relation']} `{b['citation_token']}` — {b['text']}",
             f"   {pair['reason']}",
+            "",
+        ]
+    divergences = report.get("conditional_divergences", [])
+    lines += [f"## Conditional divergences ({len(divergences)})", ""]
+    if not divergences:
+        lines.append("None: no pair disagrees and explains the difference by a condition.")
+        lines.append("")
+    for index, pair in enumerate(divergences, start=1):
+        axes = ", ".join(pair["axes"]) or "none"
+        a, b = pair["a"], pair["b"]
+        lines += [
+            f"{index}. {a['relation']} `{a['citation_token']}` — {a['text']}",
+            f"   {b['relation']} `{b['citation_token']}` — {b['text']}",
+            f"   Explained by: {axes}. {pair['reason']}",
             "",
         ]
     scope = report["scope_differences"]
