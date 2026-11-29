@@ -1,0 +1,50 @@
+[
+ {
+  "pmcid": "PMC11580796",
+  "paper_id": "6b105d3bc06849f58ba5e4a7ed90da79",
+  "title": "The combined treatment with ketogenic diet and metformin slows tumor growth in two mouse models of triple negative breast cancer.",
+  "published_at": "2024-06-22",
+  "prompt_version": "c37be648f30f",
+  "truncated": false
+ },
+ {
+  "pmcid": "PMC10301007",
+  "paper_id": "2324b5622466474caf621f29630fd909",
+  "title": "Unrestricted Ketogenic Diet Feeding Enhances Epithelial Ovarian Cancer Growth In Vivo.",
+  "published_at": "2023-06-13",
+  "prompt_version": "c37be648f30f",
+  "truncated": false
+ },
+ {
+  "pmcid": "PMC9648418",
+  "paper_id": "8eedcb7a13c44fe4942fdd0c3bf2ead5",
+  "title": "A ketogenic diet in combination with gemcitabine increases survival in pancreatic cancer KPC mice.",
+  "published_at": "2022-09-08",
+  "prompt_version": "c37be648f30f",
+  "truncated": true
+ },
+ {
+  "pmcid": "PMC6162796",
+  "paper_id": "f02454844b9f4b2dab87d6ade3b72801",
+  "title": "Serial MRI Imaging Reveals Minimal Impact of Ketogenic Diet on Established Liver Tumor Growth.",
+  "published_at": "2018-09-05",
+  "prompt_version": "c37be648f30f",
+  "truncated": false
+ },
+ {
+  "pmcid": "PMC4507880",
+  "paper_id": "fa0b8e70455247b6b9ff92a34018e419",
+  "title": "The Ketogenic Diet Does Not Affect Growth of Hedgehog Pathway Medulloblastoma in Mice.",
+  "published_at": "2015-07-20",
+  "prompt_version": "c37be648f30f",
+  "truncated": false
+ },
+ {
+  "pmcid": "PMC4459995",
+  "paper_id": "8bf5c9698cd643408569d781436f8bef",
+  "title": "Inhibition of Neuroblastoma Tumor Growth by Ketogenic Diet and/or Calorie Restriction in a CD1-Nu Mouse Model.",
+  "published_at": "2015-06-08",
+  "prompt_version": "c37be648f30f",
+  "truncated": false
+ }
+]
