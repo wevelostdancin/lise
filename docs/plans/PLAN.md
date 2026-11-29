@@ -38,7 +38,7 @@ claim'ами при известной цене, а не совпадение с
 
 | метрика | значение | источник |
 |---|---|---|
-| тесты | **1115 passed** | `pytest tests/ -q` |
+| тесты | **1246 passed** | `pytest tests/ -q` |
 | внешний аудит | 30/30 | `bench/audit` |
 | golden set | 8 статей, 35 claim'ов, `verify.py` **35/35**, exit 0 | `bench/golden/real` |
 | извлечение, полное чтение (`b16534a10428`, бюджет 20) | **31/35** и **29/35** (два прогона), 133/129 claim'ов, 0 дублей спанов | `runs/deepseek-2026-11-29-b20{,_b}` |
@@ -366,3 +366,4 @@ UV_CACHE_DIR="$PWD/.uv-cache" uv run python bench/golden/real/verify.py --db /tm
 | 2026-11-29 | A/B ranked: 1 novel → known из 4 сопоставимых, 3 остались novel с broader prior; сдвиг поведенческий, но n=6; отдельный ranked-прогон 12 (low) — known 5 / novel 3 / unstable 2; совет mimo — stability только для novel/спорных, broad не в headline |
 | 2026-11-29 | stability pilot: 4 открытых claim'а × 3 варианта, hy4 max — **1.0**, ни одного <1; выборка мала, критерий 10 claim'ов не закрыт |
 | 2026-11-29 | стратегический review Gemini 4 Argon: 0 кросс-статейных противоречий на 976 claim'ах; предложены конфликтный мини-корпус + timepoint/population, M4-новизна и M6 — в парковку, батч — read-only. Записано, решение за человеком — [review](../reports/2026-11-29-lise-gemini-project-review.md) |
+| 2026-11-29 | второй review (Gemini 4 Argon + Mimo V2.6 Pro): единица сравнения — контраст, а не claim; из 1 385 `scope_difference` **148** пар различаются только формулировкой `intervention`, **236** опираются на незаполненный обязательный фасет; в приёмку добавлен positive control (золотая пара обязана остаться `contradiction`), M4-stability отклонён, порядок — офлайн-аудит → контраст v8 → конфликтный корпус. Записано, решение за человеком — [review](../reports/2026-11-29-lise-contradiction-unit-review.md) |
