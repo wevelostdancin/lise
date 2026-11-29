@@ -1,0 +1,264 @@
+{
+  "claims": [
+    {
+      "text": "Unrestricted KD increased EOC tumor progression 9.1-fold versus 2.0-fold on HF/LC and 3.1-fold on LF/HC.",
+      "quote": "The KD-fed mice exhibited a statistically significant increase in tumor progression in comparison to the HF/LC- and LF/HC-fed groups (9.1 vs. 2.0 vs. 3.1-fold, respectively, p < 0.001).",
+      "locator": "Abstract",
+      "facets": {
+        "system": "Female C57BL/6J (BL/6) mice bearing ID8 luciferase-tagged (ID8 LUC) epithelial ovarian cancer tumors",
+        "intervention": "KD-fed mice compared to HF/LC- and LF/HC-fed mice",
+        "outcome": "tumor progression (9.1 vs. 2.0 vs. 3.1-fold)",
+        "outcome_class": "tumor_burden",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "10 mice per group"
+      }
+    },
+    {
+      "text": "Circulating ketone levels rose within one week on KD, confirming ketosis without significant change in glucose.",
+      "quote": "Within one week, circulating ketone levels were higher in the KD-fed mice compared to the HF/LC- and LF/HC-fed mice, confirming the occurrence of ketosis without significant elevation or decrease in glucose levels (Figure 1A).",
+      "locator": "Results 3.1",
+      "facets": {
+        "system": "Female C57BL/6J (BL/6) mice bearing ID8 luciferase-tagged (ID8 LUC) epithelial ovarian cancer tumors",
+        "intervention": "KD-fed mice compared to HF/LC- and LF/HC-fed mice",
+        "outcome": "circulating ketone levels",
+        "outcome_class": "ketones",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "HF/LC feeding produced higher endpoint glucose levels.",
+      "quote": "Interestingly, the mice fed the HF/LC diet had higher endpoint glucose levels.",
+      "locator": "Results 3.1",
+      "facets": {
+        "system": "Female C57BL/6J (BL/6) mice bearing ID8 luciferase-tagged (ID8 LUC) epithelial ovarian cancer tumors",
+        "intervention": "HF/LC diet compared to KD and LF/HC diets",
+        "outcome": "endpoint glucose levels",
+        "outcome_class": "glucose",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Body weight did not differ significantly between KD and HF/LC groups over the study.",
+      "quote": "Between the KD- and HF/LC-fed groups, mouse body weight did not differ significantly over the course of the study (Figure 1B).",
+      "locator": "Results 3.1",
+      "facets": {
+        "system": "Female C57BL/6J (BL/6) mice bearing ID8 luciferase-tagged (ID8 LUC) epithelial ovarian cancer tumors",
+        "intervention": "KD-fed mice compared to HF/LC-fed mice",
+        "outcome": "mouse body weight",
+        "outcome_class": "body_weight",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "LF/HC-fed mice had significantly lower body weight than KD- and HF/LC-fed mice.",
+      "quote": "However, the LF/HC-fed mice’s body weight remained stable throughout the study and was significantly lower than the KD- and HF/LC-fed mice (p < 0.05 and p < 0.01).",
+      "locator": "Results 3.1",
+      "facets": {
+        "system": "Female C57BL/6J (BL/6) mice bearing ID8 luciferase-tagged (ID8 LUC) epithelial ovarian cancer tumors",
+        "intervention": "LF/HC-fed mice compared to KD- and HF/LC-fed mice",
+        "outcome": "body weight",
+        "outcome_class": "body_weight",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD increased fat mass and decreased lean muscle mass at endpoint versus LF/HC and HF/LC.",
+      "quote": "The mice on the KD demonstrated a significant increase in fat mass and a decrease in lean muscle mass at endpoint when compared to the LF/HC- and HF/LC-treated mice based on the EchoMRI analysis, respectively (Figure 1C,D).",
+      "locator": "Results 3.1",
+      "facets": {
+        "system": "Female C57BL/6J (BL/6) mice bearing ID8 luciferase-tagged (ID8 LUC) epithelial ovarian cancer tumors",
+        "intervention": "KD-fed mice compared to LF/HC- and HF/LC-fed mice",
+        "outcome": "fat mass and lean muscle mass (EchoMRI)",
+        "outcome_class": "body_weight",
+        "direction": "mixed",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Cisplatin decreased overall tumor burden regardless of diet, with no significant difference between diet groups.",
+      "quote": "Regardless of diet, the mice treated with cisplatin exhibited decreased overall tumor burden, but without significant difference from baseline between the diet groups (Figure 2D).",
+      "locator": "Results 3.2",
+      "facets": {
+        "system": "Female C57BL/6J (BL/6) mice bearing ID8 luciferase-tagged (ID8 LUC) epithelial ovarian cancer tumors",
+        "intervention": "cisplatin treatment regardless of diet",
+        "outcome": "overall tumor burden",
+        "outcome_class": "tumor_burden",
+        "direction": "mixed",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Cisplatin significantly decreased tumor growth versus vehicle within each diet group.",
+      "quote": "Interestingly, when comparing cisplatin effect within each diet group, the KD-fed mice had a significant decrease in tumor growth with the cisplatin treatment compared to the vehicle treatment, and a similar effect was seen in the LF/HC- and HF/LC-fed groups (p < 0.0001) (Figure 2E).",
+      "locator": "Results 3.2",
+      "facets": {
+        "system": "Female C57BL/6J (BL/6) mice bearing ID8 luciferase-tagged (ID8 LUC) epithelial ovarian cancer tumors",
+        "intervention": "cisplatin treatment compared to vehicle treatment within each diet group",
+        "outcome": "tumor growth",
+        "outcome_class": "tumor_burden",
+        "direction": "decrease",
+        "study_type": "in_vivo",
+        "sample_size": "10 mice per arm"
+      }
+    },
+    {
+      "text": "PPAR signaling, fatty acid metabolism, insulin signaling and NK-mediated cytotoxicity were enriched in KD tumors versus HF/LC.",
+      "quote": "The pathways associated with PPAR signaling, fatty acid metabolism, insulin signaling, and natural killer (NK)-mediated cytotoxicity were enriched in the tumors of the KD-fed mice compared to the tumors of the mice fed the HF/LC diet (Figure 3A).",
+      "locator": "Results 3.3",
+      "facets": {
+        "system": "Female C57BL/6J (BL/6) mice bearing ID8 luciferase-tagged (ID8 LUC) epithelial ovarian cancer tumors",
+        "intervention": "KD-fed mice compared to HF/LC-fed mice",
+        "outcome": "PPAR signaling, fatty acid metabolism, insulin signaling and NK-mediated cytotoxicity pathway enrichment",
+        "outcome_class": "gene_expression",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "three tumor samples per treatment arm"
+      }
+    },
+    {
+      "text": "KD tumors versus LF/HC showed additional enrichment of adipocytokine, TGF beta, WNT g, T cell receptor and MAPK signaling.",
+      "quote": "The tumors from the KD-fed mice compared to the tumors of the mice fed the LF/HC diet showed a similar expression to the comparison of the KD vs. HF/LC diet, with additional increased levels of adipocytokine, TGF beta, WNT g, T cell receptor, and MAPK signaling.",
+      "locator": "Results 3.3",
+      "facets": {
+        "system": "Female C57BL/6J (BL/6) mice bearing ID8 luciferase-tagged (ID8 LUC) epithelial ovarian cancer tumors",
+        "intervention": "KD-fed mice compared to LF/HC-fed mice",
+        "outcome": "adipocytokine, TGF beta, WNT g, T cell receptor and MAPK signaling",
+        "outcome_class": "gene_expression",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "three tumor samples per treatment arm"
+      }
+    },
+    {
+      "text": "Leptin (Lep), Ffar2 and Fad3 were significantly upregulated in KD-fed versus LF/HC-fed mice.",
+      "quote": "The genes significantly upregulated in the KD-fed mice compared to the LF/HC-fed mice included leptin (Lep), free fatty acid receptor 2 (Ffar2), and fatty acid desaturase 3 (Fad3), which are associated with fatty acid metabolism.",
+      "locator": "Results 3.4",
+      "facets": {
+        "system": "Female C57BL/6J (BL/6) mice bearing ID8 luciferase-tagged (ID8 LUC) epithelial ovarian cancer tumors",
+        "intervention": "KD-fed mice compared to LF/HC-fed mice",
+        "outcome": "leptin (Lep), Ffar2 and Fad3 gene expression",
+        "outcome_class": "gene_expression",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "three tumor samples per treatment arm"
+      }
+    },
+    {
+      "text": "Pck1, IRS2 and GRID1 were upregulated in KD-fed versus LF/HC-fed mice.",
+      "quote": "Other notable metabolic genes upregulated in the KD-fed mice compared to the LF/HC-fed mice were phosphoenolpyruvate kinase 1 (Pck1), a key gluconeogenesis protein, insulin receptor substrate (IRS2), and glutamine receptor delta 1 subunit (GRID1).",
+      "locator": "Results 3.4",
+      "facets": {
+        "system": "Female C57BL/6J (BL/6) mice bearing ID8 luciferase-tagged (ID8 LUC) epithelial ovarian cancer tumors",
+        "intervention": "KD-fed mice compared to LF/HC-fed mice",
+        "outcome": "Pck1, IRS2 and GRID1 gene expression",
+        "outcome_class": "gene_expression",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "three tumor samples per treatment arm"
+      }
+    },
+    {
+      "text": "Lipid synthesis genes FASN, Acat2, Acly, Acaca and PDK1 were upregulated in LF/HC versus KD tumors.",
+      "quote": "In contrast, genes associated with lipid synthesis were significantly upregulated in the LF/HC-treated tumors compared to the KD-treated tumors, including fatty acid synthetase (FASN), acetyl-CoA acetyltransferase (Acat2), ATP citrate lyase (Acly), acetyl-CoA carboxylase (Acaca), and pyruvate dehydrogenase kinase (PDK1) (Figure 4B).",
+      "locator": "Results 3.4",
+      "facets": {
+        "system": "Female C57BL/6J (BL/6) mice bearing ID8 luciferase-tagged (ID8 LUC) epithelial ovarian cancer tumors",
+        "intervention": "LF/HC-treated tumors compared to KD-treated tumors",
+        "outcome": "lipid synthesis gene expression (FASN, Acat2, Acly, Acaca, PDK1)",
+        "outcome_class": "gene_expression",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "three tumor samples per treatment arm"
+      }
+    },
+    {
+      "text": "G6pc2, HNF1a, Gls2 and Ins1 were upregulated in HF/LC versus KD mice, with the remaining genes not significantly upregulated.",
+      "quote": "A comparison of metabolic genes between the KD- and HF/LC-treated mice showed significant upregulation of glucose 6 phosphatase catalytic subunit 2 (G6pc2), HNF1a, glutaminase 2 (Gls2), and insulin 1 (Ins1) in the HF/LC-treated group compared to the KD-treated group, while the remainder of genes were not significantly upregulated in either group (Figure 4B).",
+      "locator": "Results 3.4",
+      "facets": {
+        "system": "Female C57BL/6J (BL/6) mice bearing ID8 luciferase-tagged (ID8 LUC) epithelial ovarian cancer tumors",
+        "intervention": "HF/LC-treated group compared to the KD-treated group",
+        "outcome": "G6pc2, HNF1a, Gls2 and Ins1 gene expression",
+        "outcome_class": "gene_expression",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "three tumor samples per treatment arm"
+      }
+    },
+    {
+      "text": "KD raised plasma glutamate and lowered valine versus HF/LC.",
+      "quote": "The targeted amino acid metabolomics analysis revealed a significant increase in plasma glutamate and a decrease in valine concentrations in the KD-treated mice compared to the HF/LC-treated mice (p = 0.017 and 0.043, respectively).",
+      "locator": "Results 3.5",
+      "facets": {
+        "system": "Female C57BL/6J (BL/6) mice bearing ID8 luciferase-tagged (ID8 LUC) epithelial ovarian cancer tumors",
+        "intervention": "KD-treated mice compared to HF/LC-treated mice",
+        "outcome": "plasma glutamate and valine concentrations",
+        "outcome_class": "other",
+        "direction": "mixed",
+        "study_type": "in_vivo",
+        "sample_size": "7 KD and 4 HF/LC samples"
+      }
+    },
+    {
+      "text": "Tissue glutamine was significantly diminished on KD versus HF/LC.",
+      "quote": "The tissue metabolite levels of glutamine were significantly diminished in the KD-treated mice compared to the HF/LC-treated mice (p = 0.0007) (Figure 5).",
+      "locator": "Results 3.5",
+      "facets": {
+        "system": "Female C57BL/6J (BL/6) mice bearing ID8 luciferase-tagged (ID8 LUC) epithelial ovarian cancer tumors",
+        "intervention": "KD-treated mice compared to HF/LC-treated mice",
+        "outcome": "tissue glutamine levels",
+        "outcome_class": "tumor_metabolism",
+        "direction": "decrease",
+        "study_type": "in_vivo",
+        "sample_size": "7 KD and 4 HF/LC samples"
+      }
+    },
+    {
+      "text": "KD increased plasma free fatty acids 22:0 and 24:0 versus HF/LC.",
+      "quote": "The analysis demonstrated a significant increase in free fatty acids 22:0 and 24:0 (p = 0.046 and 0.024) in the mice fed the KD vs. the mice fed the HF/LC diet.",
+      "locator": "Results 3.5",
+      "facets": {
+        "system": "Female C57BL/6J (BL/6) mice bearing ID8 luciferase-tagged (ID8 LUC) epithelial ovarian cancer tumors",
+        "intervention": "KD-fed mice compared to HF/LC-fed mice",
+        "outcome": "plasma free fatty acids 22:0 and 24:0",
+        "outcome_class": "lipids",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "7 KD and 4 HF/LC samples"
+      }
+    },
+    {
+      "text": "KD elevated tumor fatty acids 14:0 and 16:0 versus HF/LC.",
+      "quote": "Fatty acids 14:0 and 16:0 were significantly elevated in the tumors of the KD-treated mice compared to the tumors of the HF/LC-treated mice.",
+      "locator": "Results 3.5",
+      "facets": {
+        "system": "Female C57BL/6J (BL/6) mice bearing ID8 luciferase-tagged (ID8 LUC) epithelial ovarian cancer tumors",
+        "intervention": "KD-treated mice compared to HF/LC-treated mice",
+        "outcome": "tumor fatty acids 14:0 and 16:0",
+        "outcome_class": "lipids",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "7 KD and 4 HF/LC samples"
+      }
+    },
+    {
+      "text": "Taken together, the authors conclude KD induces metabolic shifts increasing utilization of fatty acids, ketone bodies and glutamine to fuel tumor growth.",
+      "quote": "Taken together, these data suggest that KD induces metabolic shifts, which increase the utilization of fatty acids, ketone bodies, and glutamine to potentially fuel tumor growth.",
+      "locator": "Discussion",
+      "facets": {
+        "system": "Female C57BL/6J (BL/6) mice bearing ID8 luciferase-tagged (ID8 LUC) epithelial ovarian cancer tumors",
+        "intervention": "KD-fed mice compared to HF/LC-fed mice",
+        "outcome": "utilization of fatty acids, ketone bodies and glutamine to fuel tumor growth",
+        "outcome_class": "tumor_metabolism",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "7 KD and 4 HF/LC samples"
+      }
+    }
+  ]
+}

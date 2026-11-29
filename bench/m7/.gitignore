@@ -1,0 +1,2 @@
+# Prompts are rebuilt from the corpus by cluster.py build; the answers are the receipt.
+*.prompt.md

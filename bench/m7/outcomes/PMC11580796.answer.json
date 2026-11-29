@@ -1,0 +1,187 @@
+{
+  "claims": [
+    {
+      "text": "Tumor tissue pO2 was far lower than in normal subcutaneous tissue in the MET-1 breast cancer mouse model.",
+      "quote": "The median partial oxygen pressure in the tumor tissues (pO2) was 0.25 mmHg (n=40, Interquartile range (IQR) 0.10–1.25), while the median pO2 for subcutaneous tissue (control) was 57.0 mmHg (n=13, IQR=25.4–65.8).",
+      "locator": "Results, tumor oxygenation",
+      "facets": {
+        "system": "female FVB mice with orthotopic MET-1 breast tumors",
+        "intervention": "tumor tissue vs subcutaneous tissue (control)",
+        "outcome": "median partial oxygen pressure (pO2) in tumor tissues and subcutaneous tissue",
+        "outcome_class": "other",
+        "direction": "decrease",
+        "study_type": "in_vivo",
+        "sample_size": "n=40 tumor tissue, n=13 subcutaneous tissue"
+      }
+    },
+    {
+      "text": "Metformin-treated animals had serum metformin concentrations of 14.8 to 21.8 μM, approximating a clinically relevant human dose.",
+      "quote": "Animals receiving metformin displayed serum metformin concentrations comparable to previous determinations [48], ranging from 14.8 to 21.8 μM, which approximates human metformin serum concentration at a clinically relevant 1.5g/70kg b.w. dose [49].",
+      "locator": "Results, serum metformin",
+      "facets": {
+        "system": "female PyMT transgenic mice with spontaneous mammary tumors and female FVB mice with orthotopic MET-1 breast tumors",
+        "intervention": "metformin (M and KM groups) vs control",
+        "outcome": "serum metformin concentrations",
+        "outcome_class": "drug_level",
+        "direction": "unclear",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Mean blood glucose decreased significantly only in the ketogenic diet plus metformin group.",
+      "quote": "Mean blood glucose (BG) levels decreased significantly only in the combination ketogenic diet and metformin (KM) group.",
+      "locator": "Results, Fig. 2B",
+      "facets": {
+        "system": "female PyMT transgenic mice with spontaneous mammary tumors and female FVB mice with orthotopic MET-1 breast tumors",
+        "intervention": "ketogenic diet plus metformin (KM) vs control (C), metformin-only (M) and ketogenic diet-only (K)",
+        "outcome": "mean blood glucose (BG) levels",
+        "outcome_class": "glucose",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "The lowest blood glucose reached in the KM group was 67.2 mg/dL without an apparent change in animal behavior.",
+      "quote": "The lowest BG value in the KM group reached 67.2 mg/dL without an apparent change in animal behavior, as scored using the Murine Behavior Ethogram.",
+      "locator": "Results, Fig. 2B",
+      "facets": {
+        "system": "female PyMT transgenic mice with spontaneous mammary tumors and female FVB mice with orthotopic MET-1 breast tumors",
+        "intervention": "ketogenic diet plus metformin (KM)",
+        "outcome": "lowest BG value without an apparent change in animal behavior",
+        "outcome_class": "glucose",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "In PyMT mice, total tumor burden did not differ significantly among control, metformin-only and ketogenic diet-only groups.",
+      "quote": "The total tumor burden (sum of tumor volumes per animal) was not significant between the control (C), metformin-only (M) and ketogenic diet-only (K) groups.",
+      "locator": "Results, PyMT tumor burden",
+      "facets": {
+        "system": "female PyMT transgenic mice (B6.FVB/N-Tg(MMTV-PyMT)634Mul/LellJ) with spontaneous mammary tumors",
+        "intervention": "control (C), metformin-only (M) and ketogenic diet-only (K) groups",
+        "outcome": "total tumor burden (sum of tumor volumes per animal)",
+        "outcome_class": "tumor_burden",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "In PyMT mice, the KM group's mean tumor burden was 33.4±3.4% of that in all other groups throughout the experiment.",
+      "quote": "In contrast, the mean tumor burden in the ketogenic diet plus metformin group (KM) was 33.4±3.4% of the mean tumor burden in all other groups throughout the experiment (30 measurements).",
+      "locator": "Results, PyMT tumor burden",
+      "facets": {
+        "system": "female PyMT transgenic mice (B6.FVB/N-Tg(MMTV-PyMT)634Mul/LellJ) with spontaneous mammary tumors",
+        "intervention": "ketogenic diet plus metformin (KM) vs control (C), metformin-only (M) and ketogenic diet-only (K)",
+        "outcome": "mean tumor burden",
+        "outcome_class": "tumor_burden",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Estimated tumor generation times were longest in the KM group (15.2±0.6 days) compared with C, M and K groups.",
+      "quote": "Then we fit model parameters to the data and estimated tumor generation times (the inverse of growth rate constants): C group, 11.9±0.3 days; M group, 9.4±0.3 days; K group, 11.8±0.3 days and KM group, 15.2±0.6 days.",
+      "locator": "Results, tumor growth model",
+      "facets": {
+        "system": "female PyMT transgenic mice (B6.FVB/N-Tg(MMTV-PyMT)634Mul/LellJ) with spontaneous mammary tumors",
+        "intervention": "ketogenic diet plus metformin (KM) vs control (C), metformin-only (M) and ketogenic diet-only (K)",
+        "outcome": "tumor generation times (the inverse of growth rate constants)",
+        "outcome_class": "tumor_burden",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Median survival in PyMT mice was extended to 195 days in the KM group versus 157, 170 and 161 days in C, M and K groups.",
+      "quote": "Median survival time for each animal from its birthdate to the time it had developed a cumulative tumor mass of 20% of its body weight were: C group - 157 days, M group - 170 days, K group - 161 days and KM group −195 days.",
+      "locator": "Results, Fig. 3",
+      "facets": {
+        "system": "female PyMT transgenic mice (B6.FVB/N-Tg(MMTV-PyMT)634Mul/LellJ) with spontaneous mammary tumors",
+        "intervention": "ketogenic diet plus metformin (KM) vs control (C), metformin-only (M) and ketogenic diet-only (K)",
+        "outcome": "median survival time from birthdate to a cumulative tumor mass of 20% of body weight",
+        "outcome_class": "survival",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "In the orthotopic MET-1 injection model, median tumor latency was significantly longer in the KM group than in other groups.",
+      "quote": "The median tumor latency was significantly longer for the KM group animals than other groups (KM vs. C, p=0.006; KM vs. M, p=0.002; KM vs. K, p=0.04, one-tailed Wilcoxon rank sum test).",
+      "locator": "Results, Fig. 4",
+      "facets": {
+        "system": "female FVB mice with orthotopic MET-1 breast tumors",
+        "intervention": "ketogenic diet plus metformin (KM) vs control (C), metformin-only (M) and ketogenic diet-only (K)",
+        "outcome": "median tumor latency",
+        "outcome_class": "tumor_initiation",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "After 19 h, aerobic MET-1 flasks showed no cell detachment at any glucose concentration, with 100% cell adherence.",
+      "quote": "After 19 h, aerobic flasks with all glucose concentrations showed no indications of cell detachment at all glucose concentrations, as evidenced by medium color and 100% cell adherence.",
+      "locator": "Results, in vitro glucose",
+      "facets": {
+        "system": "MET-1 mouse breast cancer cells in aerobic culture",
+        "intervention": "0, 0.5, 1.0 and 4.5 g/L glucose in aerobic flasks",
+        "outcome": "cell detachment and cell adherence after 19 h",
+        "outcome_class": "cell_growth",
+        "direction": "no_effect",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "The hypoxic flask with 4.5 g/L glucose showed no detached cells, in contrast to lower glucose concentrations.",
+      "quote": "However, the hypoxic flask with 4.5 g/L glucose appeared yellow, indicating partial acidification, with no detached cells.",
+      "locator": "Results, in vitro glucose",
+      "facets": {
+        "system": "MET-1 mouse breast cancer cells in hypoxic culture",
+        "intervention": "4.5 g/L glucose under hypoxia vs 0, 0.5 and 1.0 g/L glucose under hypoxia",
+        "outcome": "cell detachment in hypoxic flasks",
+        "outcome_class": "cell_growth",
+        "direction": "no_effect",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "Under hypoxic conditions, MET-1 cells required abnormally high glucose to survive and lowering glucose led to cell death.",
+      "quote": "These results show that, under hypoxic conditions, MET-1 cells require abnormally high glucose concentrations to survive and that lowering glucose levels in hypoxic conditions leads to cell death.",
+      "locator": "Results, in vitro glucose",
+      "facets": {
+        "system": "MET-1 mouse breast cancer cells in hypoxic culture",
+        "intervention": "lowering glucose levels in hypoxic conditions (0, 0.5 and 1.0 g/L) vs 4.5 g/L glucose",
+        "outcome": "survival of MET-1 cells under hypoxic conditions",
+        "outcome_class": "cell_growth",
+        "direction": "decrease",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "Normoglycemic insulin-containing DMEM did not support hypoxic PyMT cancer cells in vitro.",
+      "quote": "However, our in vitro experiments show that the normoglycemic (1g/L) insulin–containing DMEM growth medium did not support hypoxic PyMT cancer cells.",
+      "locator": "Discussion, insulin alternative",
+      "facets": {
+        "system": "MET-1 mouse breast cancer cells in hypoxic culture",
+        "intervention": "normoglycemic (1g/L) insulin–containing DMEM growth medium vs 4.5 g/L glucose DMEM",
+        "outcome": "support of hypoxic PyMT cancer cells by growth medium",
+        "outcome_class": "cell_growth",
+        "direction": "no_effect",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "The immune response to altered N-glycosylation from lower glucose was ruled out as involved in slower tumor dynamics in MET-1-derived models.",
+      "quote": "With our in vitro experiments, we ruled out that the immune response to a change in N-glycosylation patterns due to lower glucose availability is involved in slower tumor dynamics, at least in MET-1-derived tumor models.",
+      "locator": "Discussion, glycosylation alternative",
+      "facets": {
+        "system": "MET-1-derived tumor models",
+        "intervention": "lower glucose availability and change in N-glycosylation patterns",
+        "outcome": "immune response to a change in N-glycosylation patterns involved in slower tumor dynamics",
+        "outcome_class": "immune_response",
+        "direction": "no_effect",
+        "study_type": "in_vitro"
+      }
+    }
+  ]
+}

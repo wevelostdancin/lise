@@ -1,0 +1,256 @@
+{
+  "claims": [
+    {
+      "text": "Tumor-bearing mice on the KD had greater median survival than mice on the standard diet.",
+      "quote": "Tumor bearing animals maintained on the ketogenic diet (KD) had a greater median survival when compared to animals fed a standard diet (SD) (Fig. 1a).",
+      "locator": "Results, Fig. 1a",
+      "facets": {
+        "system": "B6 (Cg)-Tyrc-23/J (albino C57BL/6) mice implanted intracranially with GL261-Luc2 glioma cells and fed ketogenic diet or standard diet",
+        "intervention": "ketogenic diet (KD) compared with standard diet (SD), median survival",
+        "outcome": "median survival",
+        "outcome_class": "survival",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "12 immune competent mice; 5 CD8 depleted mice"
+      }
+    },
+    {
+      "text": "Depletion of CD8+ T cells before tumor inoculation significantly decreased survival relative to wild type mice on SD.",
+      "quote": "There was a significant decrease in survival of mice depleted of CD8+ T cells prior to tumor cell inoculation in comparison to wild type mice maintained on SD (Fig. 1b).",
+      "locator": "Results, Fig. 1b",
+      "facets": {
+        "system": "B6 (Cg)-Tyrc-23/J (albino C57BL/6) mice implanted intracranially with GL261-Luc2 glioma cells and fed ketogenic diet or standard diet",
+        "intervention": "CD8+ T cell depletion prior to tumor cell inoculation compared with wild type mice maintained on SD",
+        "outcome": "survival",
+        "outcome_class": "survival",
+        "direction": "decrease",
+        "study_type": "in_vivo",
+        "sample_size": "12 immune competent mice; 5 CD8 depleted mice"
+      }
+    },
+    {
+      "text": "The survival benefit of the KD was lost when CD8+ T cells were depleted.",
+      "quote": "Although the KD significantly improved survival in immune intact mice when compared to those maintained on SD, that difference in survival is lost when CD8+ T cells are depleted and mice are treated with the KD in comparison to immune intact mice fed SD (Fig. 1c).",
+      "locator": "Results, Fig. 1c",
+      "facets": {
+        "system": "B6 (Cg)-Tyrc-23/J (albino C57BL/6) mice implanted intracranially with GL261-Luc2 glioma cells and fed ketogenic diet or standard diet",
+        "intervention": "KD with CD8+ T cell depletion compared with immune intact mice fed SD",
+        "outcome": "survival",
+        "outcome_class": "survival",
+        "direction": "mixed",
+        "study_type": "in_vivo",
+        "sample_size": "12 immune competent mice; 5 CD8 depleted mice"
+      }
+    },
+    {
+      "text": "The KD significantly increased survival in immune intact mice compared with CD8-depleted mice fed the KD.",
+      "quote": "Furthermore, the KD significantly increased survival in immune intact mice when compared to CD8 depleted mice fed KD (Fig. 1d).",
+      "locator": "Results, Fig. 1d",
+      "facets": {
+        "system": "B6 (Cg)-Tyrc-23/J (albino C57BL/6) mice implanted intracranially with GL261-Luc2 glioma cells and fed ketogenic diet or standard diet",
+        "intervention": "immune intact mice fed KD compared with CD8 depleted mice fed KD",
+        "outcome": "survival",
+        "outcome_class": "survival",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "12 immune competent mice; 5 CD8 depleted mice"
+      }
+    },
+    {
+      "text": "The KD slowed bioluminescent tumor growth versus SD in both immune competent and CD8-depleted mice.",
+      "quote": "Analysis of bioluminescence data also shows slower tumor growth in animals treated with KD when compared to SD in both immune competent and CD8 depleted mice (Fig. 1e).",
+      "locator": "Results, Fig. 1e",
+      "facets": {
+        "system": "B6 (Cg)-Tyrc-23/J (albino C57BL/6) mice implanted intracranially with GL261-Luc2 glioma cells and fed ketogenic diet or standard diet",
+        "intervention": "KD compared with SD in immune competent and CD8 depleted mice, bioluminescent tumor growth",
+        "outcome": "tumor growth (bioluminescence)",
+        "outcome_class": "tumor_burden",
+        "direction": "decrease",
+        "study_type": "in_vivo",
+        "sample_size": "12 immune competent mice; 5 CD8 depleted mice"
+      }
+    },
+    {
+      "text": "The percentage of tumor-infiltrating CD8+ T cells did not differ between KD- and SD-fed mice.",
+      "quote": "There was no significant difference in the percentage of tumor-infiltrating CD8+ T cells between mice fed the KD and the SD (Fig. 2a).",
+      "locator": "Results, Fig. 2a",
+      "facets": {
+        "system": "B6 (Cg)-Tyrc-23/J (albino C57BL/6) mice implanted intracranially with GL261-Luc2 glioma cells and fed ketogenic diet or standard diet",
+        "intervention": "KD compared with SD, percentage of tumor-infiltrating CD8+ T cells",
+        "outcome": "percentage of tumor-infiltrating CD8+ T cells",
+        "outcome_class": "immune_response",
+        "direction": "no_effect",
+        "study_type": "in_vivo",
+        "sample_size": "5 mice per group"
+      }
+    },
+    {
+      "text": "The KD significantly increased the percentage of CD4+ T cells infiltrating the tumor versus SD.",
+      "quote": "However, mice fed the KD had a significant increase in the percentage of CD4+ T cells infiltrating the tumor in comparison to SD (Fig. 2b).",
+      "locator": "Results, Fig. 2b",
+      "facets": {
+        "system": "B6 (Cg)-Tyrc-23/J (albino C57BL/6) mice implanted intracranially with GL261-Luc2 glioma cells and fed ketogenic diet or standard diet",
+        "intervention": "KD compared with SD, percentage of tumor-infiltrating CD4+ T cells",
+        "outcome": "percentage of CD4+ T cells infiltrating the tumor",
+        "outcome_class": "immune_response",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "5 mice per group"
+      }
+    },
+    {
+      "text": "The CD4+ T cell to Treg ratio was significantly increased in KD tumors, without an increase in FoxP3+ CD4+ Treg cells.",
+      "quote": "This increase in the percentage of CD4+ T cells was not due to an increase in the percentage of FoxP3 + CD4+ T regulatory (Treg) cells (Fig. 2c), and therefore the ratio of CD4+ T cells to Treg cells is significantly increased in tumors from mice fed a KD (Fig. 2e).",
+      "locator": "Results, Fig. 2c,e",
+      "facets": {
+        "system": "B6 (Cg)-Tyrc-23/J (albino C57BL/6) mice implanted intracranially with GL261-Luc2 glioma cells and fed ketogenic diet or standard diet",
+        "intervention": "KD compared with SD, CD4+ T cell to Treg cell ratio",
+        "outcome": "CD4+ T cell to Treg cell ratio and FoxP3 + CD4+ T regulatory cell percentage",
+        "outcome_class": "immune_response",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "5 mice per group"
+      }
+    },
+    {
+      "text": "The CD8+ T cell to Treg cell ratio remained unchanged between KD and SD groups.",
+      "quote": "In comparison, the CD8+ T cell to Treg cell ratio remained unchanged when comparing the two treatment groups (Fig. 2d).",
+      "locator": "Results, Fig. 2d",
+      "facets": {
+        "system": "B6 (Cg)-Tyrc-23/J (albino C57BL/6) mice implanted intracranially with GL261-Luc2 glioma cells and fed ketogenic diet or standard diet",
+        "intervention": "KD compared with SD, CD8+ T cell to Treg cell ratio",
+        "outcome": "CD8+ T cell to Treg cell ratio",
+        "outcome_class": "immune_response",
+        "direction": "no_effect",
+        "study_type": "in_vivo",
+        "sample_size": "5 mice per group"
+      }
+    },
+    {
+      "text": "The percentage of tumor-infiltrating NK cells did not differ between KD- and SD-fed mice.",
+      "quote": "Lastly, there was no difference in the percentage of tumor-infiltrating NK cells in tumors from mice fed a KD compared to SD (Fig. 2f).",
+      "locator": "Results, Fig. 2f",
+      "facets": {
+        "system": "B6 (Cg)-Tyrc-23/J (albino C57BL/6) mice implanted intracranially with GL261-Luc2 glioma cells and fed ketogenic diet or standard diet",
+        "intervention": "KD compared with SD, percentage of tumor-infiltrating NK cells",
+        "outcome": "percentage of tumor-infiltrating NK cells",
+        "outcome_class": "immune_response",
+        "direction": "no_effect",
+        "study_type": "in_vivo",
+        "sample_size": "5 mice per group"
+      }
+    },
+    {
+      "text": "The KD significantly reduced PD-1 and CTLA-4 expression on CD8+ tumor-infiltrating lymphocytes.",
+      "quote": "Mice fed the KD had significantly reduced expression of two inhibitory ligands, PD-1 (Fig. 3a) and CTLA-4 on CD8+ TILs (Fig. 3b).",
+      "locator": "Results, Fig. 3a,b",
+      "facets": {
+        "system": "B6 (Cg)-Tyrc-23/J (albino C57BL/6) mice implanted intracranially with GL261-Luc2 glioma cells and fed ketogenic diet or standard diet",
+        "intervention": "KD compared with SD, PD-1 and CTLA-4 expression on CD8+ tumor-infiltrating lymphocytes",
+        "outcome": "PD-1 and CTLA-4 expression on CD8+ TILs",
+        "outcome_class": "immune_response",
+        "direction": "decrease",
+        "study_type": "in_vivo",
+        "sample_size": "5 mice per group"
+      }
+    },
+    {
+      "text": "The KD reduced expression of CD86 and PD-L1 on glioma cells.",
+      "quote": "Additionally, mice fed the KD had reduced expression of CD86 (Fig. 3c) and PD-L1 (Fig. 3d) on the tumor cells.",
+      "locator": "Results, Fig. 3c,d",
+      "facets": {
+        "system": "B6 (Cg)-Tyrc-23/J (albino C57BL/6) mice implanted intracranially with GL261-Luc2 glioma cells and fed ketogenic diet or standard diet",
+        "intervention": "KD compared with SD, CD86 and PD-L1 expression on tumor cells",
+        "outcome": "CD86 and PD-L1 expression on tumor cells",
+        "outcome_class": "immune_response",
+        "direction": "decrease",
+        "study_type": "in_vivo",
+        "sample_size": "5 mice per group"
+      }
+    },
+    {
+      "text": "The KD significantly increased IFNγ, TNF and IL-2 production by tumor-reactive CD8+ T cells stimulated with GL261-Luc2 cells.",
+      "quote": "Intracellular cytokine staining following stimulation with tumor cells showed that when compared to SD, the KD significantly increases the ability of tumor-reactive CD8+ T cells to produce interferon gamma (IFNγ), tumor necrosis factor (TNF), and interleukin 2 (IL-2) when stimulated with GL261-Luc2 cells (Fig. 4a).",
+      "locator": "Results, Fig. 4a",
+      "facets": {
+        "system": "B6 (Cg)-Tyrc-23/J (albino C57BL/6) mice implanted intracranially with GL261-Luc2 glioma cells and fed ketogenic diet or standard diet",
+        "intervention": "KD compared with SD, cytokine production by tumor-reactive CD8+ T cells stimulated with GL261-Luc2 cells",
+        "outcome": "IFNγ, TNF and IL-2 production by tumor-reactive CD8+ T cells",
+        "outcome_class": "immune_response",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "5 mice per group"
+      }
+    },
+    {
+      "text": "The KD significantly increased cytotoxic capabilities of tumor-reactive T cells versus SD.",
+      "quote": "Additionally, the KD significantly increased cytotoxic capabilities of tumor-reactive T cells from mice when compared to SD (Fig. 4b).",
+      "locator": "Results, Fig. 4b",
+      "facets": {
+        "system": "B6 (Cg)-Tyrc-23/J (albino C57BL/6) mice implanted intracranially with GL261-Luc2 glioma cells and fed ketogenic diet or standard diet",
+        "intervention": "KD compared with SD, cytotoxic capabilities of tumor-reactive T cells",
+        "outcome": "cytotoxic capabilities of tumor-reactive T cells",
+        "outcome_class": "immune_response",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "5 mice per group"
+      }
+    },
+    {
+      "text": "Treg numbers were unchanged but tumor-infiltrating Tregs from KD-fed mice produced significantly less IL-10 in response to GL261-Luc2 cells.",
+      "quote": "Although we did not find a difference in the number of tumor-infiltrating Tregs, those found in the tumors from animals fed the KD produced significantly less IL-10 in response to GL261-Luc2 cells when compared to animals maintained on SD (Fig. 4c).",
+      "locator": "Results, Fig. 4c",
+      "facets": {
+        "system": "B6 (Cg)-Tyrc-23/J (albino C57BL/6) mice implanted intracranially with GL261-Luc2 glioma cells and fed ketogenic diet or standard diet",
+        "intervention": "KD compared with SD, IL-10 production by tumor-infiltrating Tregs in response to GL261-Luc2 cells",
+        "outcome": "number of tumor-infiltrating Tregs and IL-10 production",
+        "outcome_class": "immune_response",
+        "direction": "mixed",
+        "study_type": "in_vivo",
+        "sample_size": "5 mice per group"
+      }
+    },
+    {
+      "text": "Tumor-infiltrating NK cells from KD-fed mice produced significantly more IFNγ and TNF in response to GL261-Luc2 cells than cells from SD-fed mice.",
+      "quote": "Lastly, we studied natural killer (NK) cell function and found that tumor-infiltrating NK cells from mice fed the KD produce significantly more IFNγ and TNF in response to GL261-Luc2 cells than the cells isolated from SD fed animals (Fig. 4d).",
+      "locator": "Results, Fig. 4d",
+      "facets": {
+        "system": "B6 (Cg)-Tyrc-23/J (albino C57BL/6) mice implanted intracranially with GL261-Luc2 glioma cells and fed ketogenic diet or standard diet",
+        "intervention": "KD compared with SD, IFNγ and TNF production by tumor-infiltrating NK cells in response to GL261-Luc2 cells",
+        "outcome": "IFNγ and TNF production by tumor-infiltrating NK cells",
+        "outcome_class": "immune_response",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "5 mice per group"
+      }
+    },
+    {
+      "text": "The KD did not significantly alter cytokine production by CD8+ T cells responding to LCMV GP33 or NP396 at either time point or with either infection.",
+      "quote": "There was no significant difference in cytokine production by CD8+ T cells responding to either LCMV dominant epitopes, GP33 or NP396 (Fig. 5a) at either time point or with either infection regardless of diet.",
+      "locator": "Results, Fig. 5a",
+      "facets": {
+        "system": "non-tumor bearing C57BL/6 mice infected with LCMV Armstrong or Clone 13 and fed ketogenic diet or standard diet",
+        "intervention": "KD compared with SD in LCMV-infected mice, cytokine production by CD8+ T cells responding to GP33 or NP396",
+        "outcome": "cytokine production by CD8+ T cells responding to LCMV dominant epitopes",
+        "outcome_class": "immune_response",
+        "direction": "no_effect",
+        "study_type": "in_vivo",
+        "sample_size": "5 in each group"
+      }
+    },
+    {
+      "text": "The percentage of PD-1+ CD8+ T cells did not differ significantly between KD- and SD-fed LCMV-infected mice.",
+      "quote": "Additionally, there was no significant difference in the percentage of PD-1 + CD8+ T cells between KD and SD fed mice (Fig. 5b).",
+      "locator": "Results, Fig. 5b",
+      "facets": {
+        "system": "non-tumor bearing C57BL/6 mice infected with LCMV Armstrong or Clone 13 and fed ketogenic diet or standard diet",
+        "intervention": "KD compared with SD in LCMV-infected mice, percentage of PD-1 + CD8+ T cells",
+        "outcome": "percentage of PD-1 + CD8+ T cells",
+        "outcome_class": "immune_response",
+        "direction": "no_effect",
+        "study_type": "in_vivo",
+        "sample_size": "5 in each group"
+      }
+    }
+  ]
+}

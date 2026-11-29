@@ -1,0 +1,651 @@
+{
+ "outcomes": [
+  {
+   "outcome": "",
+   "claims": 19,
+   "directions": [
+    "",
+    "no_effect"
+   ],
+   "examples": [
+    "Porcine and human vWF A1 domains are 89.9% identical, with A2, vWF73, and ADAMTS13 DTCS identities of 94.0%, 95.9%, and 89.2%, respectively.",
+    "INR, fibrinogen, or factor assays on mixed porcine–human plasma are not equivalent to bedside measurements because reagents are calibrated against human proteins."
+   ]
+  },
+  {
+   "outcome": "tumor growth",
+   "claims": 14,
+   "directions": [
+    "decrease",
+    "increase",
+    "no_effect"
+   ],
+   "examples": [
+    "Ketogenic diet alone did not significantly alter SK-N-BE(2) xenograft tumor growth",
+    "Cisplatin significantly decreased tumor growth versus vehicle within each diet group"
+   ]
+  },
+  {
+   "outcome": "survival",
+   "claims": 6,
+   "directions": [
+    "decrease",
+    "increase",
+    "no_effect"
+   ],
+   "examples": [
+    "The ketogenic diet did not affect survival of mice with spontaneous medulloblastoma.",
+    "KG increased survival by 26% versus CG"
+   ]
+  },
+  {
+   "outcome": "incident depression",
+   "claims": 5,
+   "directions": [
+    "decrease",
+    "mixed"
+   ],
+   "examples": [
+    "Participants who developed depression had significantly lower baseline greenspace percentages and worse demographic, lifestyle, health, and environmental profiles.",
+    "In the 1,000 m buffer, sleep duration significantly partially mediated the association, whereas nighttime sound level did not."
+   ]
+  },
+  {
+   "outcome": "HDL-cholesterol",
+   "claims": 4,
+   "directions": [
+    "decrease",
+    "increase",
+    "mixed",
+    "no_effect"
+   ],
+   "examples": [
+    "Myricetin supplementation for longer than 10 wk significantly improved HDL-cholesterol, unlike interventions lasting 10 wk or less.",
+    "Myricetin doses below 100 mg/kg significantly reduced HDL-cholesterol."
+   ]
+  },
+  {
+   "outcome": "body weight",
+   "claims": 4,
+   "directions": [
+    "decrease",
+    "increase"
+   ],
+   "examples": [
+    "NOD SCID allograft mice lost 9 to 13% of body weight on the ketogenic diet while standard-diet mice maintained or gained weight.",
+    "In the spontaneous tumor model, mice on the ketogenic diet maintained body weight while standard-diet mice lost about 10%."
+   ]
+  },
+  {
+   "outcome": "Iba-1 expression",
+   "claims": 2,
+   "directions": [
+    "decrease",
+    "no_effect"
+   ],
+   "examples": [
+    "The lower Iba-1 expression in KD-R mice than SD-UR mice was not significant.",
+    "Iba-1 expression in KD-R + DON-treated brain tissue was lower than in untreated SD-UR mice and similar to normal brain."
+   ]
+  },
+  {
+   "outcome": "TAG, TC, and LDL-cholesterol levels",
+   "claims": 2,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Myricetin supplementation improved TAG, TC, and LDL-cholesterol levels regardless of dose or duration, with no significant subgroup differences.",
+    "Myricetin supplementation significantly reduced TAG, TC, and LDL-cholesterol levels."
+   ]
+  },
+  {
+   "outcome": "between-study heterogeneity",
+   "claims": 2,
+   "directions": [
+    "decrease",
+    "no_effect"
+   ],
+   "examples": [
+    "The substantial reduction in heterogeneity under within-study comparisons indicates that much variability in pooled analyses reflects between-study methodological and sample differences rather than purely disease-specific effects.",
+    "The remaining 29 of 34 subgroup analyses showed no significant methodological subgroup effects, explaining only a limited proportion of between-study heterogeneity."
+   ]
+  },
+  {
+   "outcome": "blood glucose",
+   "claims": 2,
+   "directions": [
+    "decrease",
+    "no_effect"
+   ],
+   "examples": [
+    "Ketogenic diet alone did not change blood glucose in mice with NB xenografts",
+    "The ketogenic diet lowered blood glucose in both SW480- and H1299-implanted mice, but SW480-implanted mice had significantly lower blood glucose than H1299-implanted mice on the same diet."
+   ]
+  },
+  {
+   "outcome": "blood glucose level",
+   "claims": 2,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "The ketogenic diet significantly lowered blood glucose by day 7.",
+    "Blood glucose in the KD groups was significantly reduced by about 20% versus CTRL."
+   ]
+  },
+  {
+   "outcome": "depression",
+   "claims": 2,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Depression incidence rates progressively decreased across increasing greenspace levels in both buffers.",
+    "There was a statistically significant decreasing trend in depression with increasing greenspace levels."
+   ]
+  },
+  {
+   "outcome": "gut permeability markers",
+   "claims": 2,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "No changes in gut permeability markers were observed in participants who received placebo followed by probiotics from week 12 to week 24.",
+    "At week 12, gut permeability markers remained similar, with slightly lower zonulin in both groups and no between-group differences."
+   ]
+  },
+  {
+   "outcome": "incident all-cause depression",
+   "claims": 2,
+   "directions": [
+    "",
+    "decrease"
+   ],
+   "examples": [
+    "In the fully adjusted model, each 10% increment in greenspace was associated with lower depression risk in both buffers, with 1.2% and 1.7% reductions.",
+    "Incident all-cause depression occurred in 10,766 of 265,311 participants (4.06%)."
+   ]
+  },
+  {
+   "outcome": "insulin levels",
+   "claims": 2,
+   "directions": [
+    "decrease",
+    "mixed"
+   ],
+   "examples": [
+    "The ketogenic diet lowered insulin levels only in SW480-implanted mice, not in H1299-implanted mice.",
+    "For insulin levels, doses below 100 mg/kg were more effective at reducing insulin than doses of 100–200 mg/kg."
+   ]
+  },
+  {
+   "outcome": "platelet activation",
+   "claims": 2,
+   "directions": [
+    "decrease",
+    "increase"
+   ],
+   "examples": [
+    "Caplacizumab abolished plasma-induced PAC-1 and CD62P expression on human platelets in vitro.",
+    "Plasma after xenograft connection activated human platelets through a caplacizumab-inhibitable pathway, and platelet adhesion to porcine but not human endothelium was antibody- and complement-independent."
+   ]
+  },
+  {
+   "outcome": "platelet loss",
+   "claims": 2,
+   "directions": [
+    "decrease",
+    "no_effect"
+   ],
+   "examples": [
+    "Even with the clinical ex vivo construct's glycan knockouts, human transgenes, and PERV inactivation, 80% to 90% of platelets were lost in less than an hour; none of the human-used edits target vWF or ASGR1.",
+    "Detelich et al. found prompt and profound platelet loss throughout perfusion that was not attenuated by any of the genotypes tested."
+   ]
+  },
+  {
+   "outcome": "splenic angiosarcoma",
+   "claims": 2,
+   "directions": [
+    ""
+   ],
+   "examples": [
+    "Preoperative CT/CTA favored a vascular lesion, whereas PET/CT once suggested possible lymphoma; splenectomy pathology ultimately supported splenic angiosarcoma.",
+    "Splenectomy pathology showed a malignant vascular tumor with anastomosing channels, papillary structures, marked atypia, extensive necrosis, high Ki-67 (~40%), mutant p53, and CD31/FLI-1/ERG positivity, supporting splenic angiosarcoma."
+   ]
+  },
+  {
+   "outcome": "βHB depletion",
+   "claims": 2,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "Among human cancer cell lines, MCF-7, SW480, and COLO-205 significantly depleted βHB, whereas H1299 did not.",
+    "Among seven murine cancer cell lines, B16-F10 and MyC-CaP significantly depleted βHB, whereas CL-13, CT-26, and EO771 did not."
+   ]
+  },
+  {
+   "outcome": "βHB depletion from culture medium",
+   "claims": 2,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "MCF-7, SW480 and COLO-205 human cancer cells significantly depleted βHB from glucose-free medium, whereas H1299 lung cancer cells did not.",
+    "Beta-HB was depleted from glucose-free medium by B16-F10 melanoma and MyC-CaP prostate cancer cells, but not by CL-13, CT-26 or EO771 cells."
+   ]
+  },
+  {
+   "outcome": "ACE and MoCA",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Within-study comparisons for ACE and MoCA consistently favored CBS with negligible heterogeneity, indicating more severe global cognitive impairment in PSP."
+   ]
+  },
+  {
+   "outcome": "AKT, ERK, IGFR and AMPK phosphorylation",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "KG reduced AKT, ERK, IGFR and AMPK phosphorylation in female but not male tumors"
+   ]
+  },
+  {
+   "outcome": "BDH1 and OXCT1 expression levels in H1299 cell xenografts",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "BDH1 and OXCT1 expression in H1299 xenografts was lower than in HeLa xenografts but higher than in PANC-1 xenografts."
+   ]
+  },
+  {
+   "outcome": "BDH1 and OXCT1 expression levels in HeLa cell xenograft tumors",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "KD was associated with significantly higher BDH1 and OXCT1 expression in HeLa cell xenograft tumors."
+   ]
+  },
+  {
+   "outcome": "BDH1 and OXCT1 mRNA and protein expression in PANC-1 xenograft tumors",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "KD did not increase BDH1 and OXCT1 mRNA and protein expression in PANC-1 xenograft tumors."
+   ]
+  },
+  {
+   "outcome": "BDH2 and OXCT2 levels",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "BDH2 and OXCT2 levels were lower than BDH1 and OXCT1 levels in most cell lines."
+   ]
+  },
+  {
+   "outcome": "BG, TAG, TC, and LDL-cholesterol",
+   "claims": 1,
+   "directions": [
+    ""
+   ],
+   "examples": [
+    "Publication bias was identified for BG, TAG, TC, and LDL-cholesterol, suggesting the observed effects may be weaker than reported."
+   ]
+  },
+  {
+   "outcome": "BG, insulin, TAG, and cholesterol levels",
+   "claims": 1,
+   "directions": [
+    ""
+   ],
+   "examples": [
+    "The included studies exhibited high heterogeneity for outcomes including BG, insulin, TAG, and cholesterol levels."
+   ]
+  },
+  {
+   "outcome": "CAIX expression in SK-N-BE(2) tumors",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "CAIX expression did not differ significantly between CTRL and LCT-MCT8 SK-N-BE(2) tumors."
+   ]
+  },
+  {
+   "outcome": "CD8+ T cell to Treg cell ratio",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Ketogenic diet leaves the CD8+ T cell to Treg cell ratio unchanged."
+   ]
+  },
+  {
+   "outcome": "CL-13 tumor growth",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "A ketogenic diet modestly slowed the growth of CL-13 tumors in syngeneic A/J mice."
+   ]
+  },
+  {
+   "outcome": "CT-26 and EO771 tumor growth",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "CT-26 and EO771 tumors grew as well on a ketogenic diet as on a Western diet."
+   ]
+  },
+  {
+   "outcome": "CT-2A tumour cell density, mitotic figures, and hemorrhage",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "CT-2A tumour cell density, mitotic figures, and hemorrhage were less prevalent in KD-R-fed than SD-UR-fed mice."
+   ]
+  },
+  {
+   "outcome": "DAPSA, MDA, swollen joint count and CRP",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Exploratory analyses of DAPSA, MDA, swollen joint count and CRP showed no clear probiotic benefit, consistent with the primary result."
+   ]
+  },
+  {
+   "outcome": "E. massiliensis correlation with 3HB and acetoacetate and Bifidobacterium adolescentis and Prevotella copri anticorrelation with plasma KB levels",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "In PREDICT-1 humans, E. massiliensis positively correlated with 3HB and acetoacetate while Bifidobacterium adolescentis and Prevotella copri anticorrelated with plasma KB."
+   ]
+  },
+  {
+   "outcome": "EOC growth and response to cisplatin",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "Unrestricted KD promoted EOC growth and did not augment cisplatin response versus HF/LC and LF/HC diets"
+   ]
+  },
+  {
+   "outcome": "Firmicutes/Bacteroidetes ratio",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Firmicutes/Bacteroidetes ratio was higher in KG than all other groups"
+   ]
+  },
+  {
+   "outcome": "Foxo3a subcellular localization",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Foxo3a was mainly cytoplasmic and unchanged by the ketogenic diet."
+   ]
+  },
+  {
+   "outcome": "G6pc2, HNF1a, Gls2, and Ins1 gene expression",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "G6pc2, HNF1a, Gls2 and Ins1 were significantly upregulated in HF/LC-treated versus KD-treated mice"
+   ]
+  },
+  {
+   "outcome": "Glucose Ketone Index (GKI) values",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "GKI values were lower in KD-R mice, treated and untreated with DON, than in SD-UR mice."
+   ]
+  },
+  {
+   "outcome": "H&Y staging in PSP",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Disease-duration bands significantly moderated H&Y staging in PSP, with progressively higher scores across longer duration strata."
+   ]
+  },
+  {
+   "outcome": "HDL-cholesterol levels",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Excluding the first arm of the Nallappan et al. (2023) study led to a significant improvement in HDL-cholesterol levels."
+   ]
+  },
+  {
+   "outcome": "HOMA-IR",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "HOMA-IR was highest in AD-IMF."
+   ]
+  },
+  {
+   "outcome": "Hippocampal TNF-α and IL-1β mRNA expression",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Hippocampal TNF-α and IL-1β mRNA expression was higher in AD-CON than Non-AD-CON."
+   ]
+  },
+  {
+   "outcome": "Hippocampal insulin signaling (pAkt→pGSK-3β) and pTau",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "Hippocampal insulin signaling was potentiated and pTau attenuated in AD-IMF and AD-CHO."
+   ]
+  },
+  {
+   "outcome": "IFN-γ–induced upregulation of PD-L1 membrane expression",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Micromolar 3HB reduced IFN-γ–induced PD-L1 membrane expression but not MHC II on BM-derived myeloid antigen-presenting cells in vitro."
+   ]
+  },
+  {
+   "outcome": "IFN-γ–induced upregulation of PD-L1 membrane expression on tumor cells",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "3HB did not modulate IFN-γ–induced PD-L1 membrane expression on tumor cells in vitro."
+   ]
+  },
+  {
+   "outcome": "IFNγ and TNF production by tumor-infiltrating NK cells",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Tumor-infiltrating NK cells from ketogenic-diet-fed mice produce more IFNγ and TNF in response to GL261-Luc2 cells."
+   ]
+  },
+  {
+   "outcome": "IL-10 production by tumor-infiltrating T regulatory cells",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Tumor-infiltrating Tregs from ketogenic-diet-fed animals produce less IL-10 in response to GL261-Luc2 cells."
+   ]
+  },
+  {
+   "outcome": "JAK2 and STAT3 phosphorylation",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Blocking GPR109A with mepenzolate bromide reduced β-hydroxybutyrate-induced JAK2 and STAT3 phosphorylation."
+   ]
+  },
+  {
+   "outcome": "KB including acetoacetate, 2-hydroxybutyrate (2HB), and 3HB in the plasma and other tissues",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Ketogenic diet markedly elevated ketone bodies and other metabolites in plasma and tissues of RET melanoma–bearing mice."
+   ]
+  },
+  {
+   "outcome": "Ki67 staining",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Calorie restriction decreased Ki-67 staining in SK-N-BE(2) xenografts"
+   ]
+  },
+  {
+   "outcome": "MET-1 cell survival under hypoxia",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Under hypoxia MET-1 cells require abnormally high glucose to survive and low glucose causes cell death"
+   ]
+  },
+  {
+   "outcome": "MMSE",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Within-study comparisons showed significantly lower MMSE scores in PSP than CBS, with a small-to-moderate effect and moderate heterogeneity."
+   ]
+  },
+  {
+   "outcome": "MyC-CaP tumor growth",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "MyC-CaP tumors appeared to grow faster when mice were fed a ketogenic diet."
+   ]
+  },
+  {
+   "outcome": "NRMSE",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "In Simulation 1, Protocol 2 produced the lowest NRMSE (<0.05) and was arguably the closest match to the original patient image."
+   ]
+  },
+  {
+   "outcome": "OXCT1 and BDH1 expression and functional ketone utilization",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "OXCT1 and BDH1 expression varies between cancer cell lines and does not always correspond to functional ketone utilization."
+   ]
+  },
+  {
+   "outcome": "OXPHOS complexes I-V and citric acid synthase (CS) activities",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Dietary intervention did not change OXPHOS complex I-V or citrate synthase activities"
+   ]
+  },
+  {
+   "outcome": "PASDAS",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "Placebo showed lower PASDAS scores than probiotic in univariable analysis, but the difference was not statistically significant after covariate adjustment."
+   ]
+  },
+  {
+   "outcome": "PD",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "After two cycles of first-line EIM therapy, hemangioma-like hepatic lesions enlarged and the response was assessed as PD."
+   ]
+  },
+  {
+   "outcome": "PD-L1 mRNA and protein expression",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "β-hydroxybutyrate increased PD-L1 mRNA transcription and protein expression in human and murine bladder cancer cell lines in a concentration-dependent way."
+   ]
+  }
+ ]
+}

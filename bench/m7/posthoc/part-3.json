@@ -1,0 +1,614 @@
+{
+ "outcomes": [
+  {
+   "outcome": "concentrations of individual fatty acids (asclepic, palmitoleic, eicosatrienoic, margaric)",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "KG reduced asclepic, palmitoleic and eicosatrienoic acids but increased margaric acid"
+   ]
+  },
+  {
+   "outcome": "concentrations of total SFA, c-MUFA, n6-PUFA and n3-PUFA",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "KG did not change total SFA, c-MUFA, n6-PUFA and n3-PUFA concentrations"
+   ]
+  },
+  {
+   "outcome": "control of established RENCAs",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Established RENCAs were best controlled by cICB plus KD or 3HB only when the nutritional interventions were applied intermittently."
+   ]
+  },
+  {
+   "outcome": "control of tumor progression by 3HBpo and KD",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Blockade of the 3HB receptor GPR109A abolished control of tumor progression by 3HBpo and ketogenic diet."
+   ]
+  },
+  {
+   "outcome": "correctly spotted fakes vs random selection",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Expert volunteers correctly identified the fake lithophane images 36.00% ± 12.94% of the time, not significantly different from random selection (25%; p = 0.1302)."
+   ]
+  },
+  {
+   "outcome": "correlation between OXCT1 and BDH1 expression profiles and βHB depletion patterns",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "OXCT1 and BDH1 expression profiles showed no clear correlation with βHB depletion patterns."
+   ]
+  },
+  {
+   "outcome": "correlation between ketolytic enzyme expression and βHB utilization",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "OXCT1 and BDH1 protein expression did not correlate with the ability of cell lines to deplete βHB, so enzyme levels are an insufficient predictor of ketone-body use."
+   ]
+  },
+  {
+   "outcome": "cytokine production by CD8+ T cells responding to LCMV dominant epitopes GP33 or NP396",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Ketogenic diet does not alter cytokine production by CD8+ T cells responding to LCMV dominant epitopes GP33 or NP396."
+   ]
+  },
+  {
+   "outcome": "cytotoxic capabilities of tumor-reactive T cells",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Ketogenic diet increases cytotoxic capabilities of tumor-reactive T cells."
+   ]
+  },
+  {
+   "outcome": "definite infiltration by a hematologic malignancy",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Bone marrow cytology did not support definite infiltration by a hematologic malignancy."
+   ]
+  },
+  {
+   "outcome": "demographic characteristics",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "Mean age and education were comparable between PSP and CBS, whereas disease duration was slightly longer in PSP."
+   ]
+  },
+  {
+   "outcome": "depression risk",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Spline analyses found higher greenspace exposure was associated with lower depression risk, with a non-linear rather than strictly linear association."
+   ]
+  },
+  {
+   "outcome": "efficacy of combination ICB (cICB; anti–PD-1 plus anti–CTLA-4)",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Diet-based host conditioning increased the efficacy of combination ICB in the RET melanoma model."
+   ]
+  },
+  {
+   "outcome": "enrichment of PPAR signaling and fatty acid metabolism pathways",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "KD-fed EOC tumors showed enrichment of PPAR signaling and fatty acid metabolism pathways versus LF/HC- and HF/LC-fed mice"
+   ]
+  },
+  {
+   "outcome": "enrichment of PPAR signaling, fatty acid metabolism, insulin signaling, and NK-mediated cytotoxicity pathways",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "PPAR signaling, fatty acid metabolism, insulin signaling and NK-mediated cytotoxicity pathways were enriched in KD-fed versus HF/LC-fed tumors"
+   ]
+  },
+  {
+   "outcome": "eradication of established tumors and long-term survival of C57BL/6J hosts",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Intermittent 3HBpo plus anti–PD-1 was the only efficient regimen eradicating established TC-1 lung tumors in over 70% of cases and enabling long-term survival."
+   ]
+  },
+  {
+   "outcome": "ex vivo bioluminescence",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Ex vivo bioluminescence of CT-2A brains was lower with KD-R + DON than SD-UR, indicating fewer living tumour cells."
+   ]
+  },
+  {
+   "outcome": "ex vivo bioluminescent values",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Ex vivo bioluminescent values for DON-treated VM-M3 brains were below baseline, indicating reduced tumour cell viability."
+   ]
+  },
+  {
+   "outcome": "expression of CD86 and PD-L1 on the tumor cells",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Ketogenic diet reduces expression of CD86 and PD-L1 on the tumor cells."
+   ]
+  },
+  {
+   "outcome": "expression of PD-1 and CTLA-4 on CD8+ tumor-infiltrating lymphocytes (TILs)",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Ketogenic diet reduces expression of the inhibitory ligands PD-1 and CTLA-4 on CD8+ tumor-infiltrating lymphocytes."
+   ]
+  },
+  {
+   "outcome": "expression of PD-L1 on splenic macrophages",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "The combination of cICB and intermittent 3HBpo significantly decreased PD-L1 expression on splenic macrophages while PD-1 remained stable."
+   ]
+  },
+  {
+   "outcome": "expression of allograft rejection, IFN response, PI3K-AKT-mTOR and unfolded protein response genes",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "KG decreased expression of allograft-rejection, IFN, PI3K-AKT-mTOR and UPR genes"
+   ]
+  },
+  {
+   "outcome": "expression of estrogen response, xenobiotic metabolism, glycolysis and fatty acid metabolism genes",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "KG increased expression of estrogen-response, xenobiotic, glycolysis and fatty-acid genes"
+   ]
+  },
+  {
+   "outcome": "expression of metabolic enzymes Pfk, Bdh1 and Scot1",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "The ketogenic diet reduced tumor expression of metabolic enzymes, pointing to limited metabolic flexibility and a strong dependency of tumor cells on glucose."
+   ]
+  },
+  {
+   "outcome": "fat mass and lean muscle mass",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "KD mice increased fat mass and decreased lean muscle mass versus LF/HC- and HF/LC-treated mice"
+   ]
+  },
+  {
+   "outcome": "global cognitive screening",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "Pooled estimates showed CBS performing better than PSP on MMSE, MoCA, and ACE, while CDR scores were higher in PSP than CBS."
+   ]
+  },
+  {
+   "outcome": "global cognitive screening instruments",
+   "claims": 1,
+   "directions": [
+    ""
+   ],
+   "examples": [
+    "In cross-sectional studies, MMSE was the most frequently used screening instrument (58.1%), followed by MoCA (25.0%) and ACE-R (16.1%)."
+   ]
+  },
+  {
+   "outcome": "glucose-ketone index (GKI)",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "The glucose-ketone index was significantly reduced in all KD groups versus CTRL."
+   ]
+  },
+  {
+   "outcome": "graft survival and thrombotic microangiopathy",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "In the first living recipient, a ten-edit Diannan miniature pig auxiliary graft produced bile and synthesized coagulation factors for about one month, then TMA led to explantation on POD 38; the patient survived 171 days and died of recurrent upper gastrointestinal hemorrhage."
+   ]
+  },
+  {
+   "outcome": "growth and weight of PANC-1 xenograft tumors",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "KD significantly lowered growth and weight of PANC-1 xenograft tumors versus STD."
+   ]
+  },
+  {
+   "outcome": "growth in βHB",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "B16-F10 and MyC-CaP grew relatively well in βHB, while CL13, CT-26, and EO771 did not."
+   ]
+  },
+  {
+   "outcome": "growth of SH-SY5Y xenografts and tumor regression",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "LCT-MCT8 induced near-complete inhibition of SH-SY5Y xenograft growth and tumor regression in 5 of 11 cases."
+   ]
+  },
+  {
+   "outcome": "growth of transgenic melanoma (RET)",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Ketogenic diet reduced the growth of orthotopically inoculated RET melanoma in C57BL/6J mice."
+   ]
+  },
+  {
+   "outcome": "growth of tumors derived from H1299 cell xenografts",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "KD did not inhibit growth of H1299 cell xenograft tumors in nude mice."
+   ]
+  },
+  {
+   "outcome": "gut dysbiosis (Proteobacteria and Bacteriodetes)",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "AD-KD exacerbated gut dysbiosis by increasing Proteobacteria, while AD-CHO improved it by elevating Bacteriodetes."
+   ]
+  },
+  {
+   "outcome": "hemorrhage, thrombosis, and edema",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "SD-UR-fed CT-2A brains were highly hemorrhagic, thrombotic, and edematous, while KD-R + DON-treated brains appeared normal."
+   ]
+  },
+  {
+   "outcome": "hepatic ketogenesis and gluconeogenesis, blood glucose, Pepck/Foxo1/CREB expression",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "In the liver, the ketogenic diet produced an adaptive response with increased ketogenesis and gluconeogenesis and elevated blood glucose."
+   ]
+  },
+  {
+   "outcome": "hexokinase 2 (HK2) level",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Medulloblastoma cerebella have significantly higher hexokinase 2 (HK2) levels than normal cerebellum."
+   ]
+  },
+  {
+   "outcome": "hexokinase 2 (HK2) levels",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "KG reduced HK2 versus CD, with no change versus CG at 2 months"
+   ]
+  },
+  {
+   "outcome": "hippocampal amyloid-β deposition",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "AD-IMF and AD-CHO, but not AD-KD, lowered hippocampal amyloid-β deposition."
+   ]
+  },
+  {
+   "outcome": "human cancer cell line tumor growth",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Both tested human cancer cell lines grew slower on a ketogenic diet than on a Western diet."
+   ]
+  },
+  {
+   "outcome": "immunohistochemical staining of OXPHOS complexes II-V",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Other OXPHOS complexes were unaltered by dietary intervention in SH-SY5Y xenografts"
+   ]
+  },
+  {
+   "outcome": "induction of KB (3HB and acetate) and the anticancer effect of KD",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Sucrose supplementation of KetoCal prevented KB induction and abolished the anticancer effect of ketogenic diet."
+   ]
+  },
+  {
+   "outcome": "insulin resistance at high serum glucose levels",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "AD-IMF and AD-CHO decreased insulin resistance at high serum glucose levels."
+   ]
+  },
+  {
+   "outcome": "insulin sensitivity",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Longer myricetin supplementation durations (>10 wk) were more effective at enhancing insulin sensitivity."
+   ]
+  },
+  {
+   "outcome": "intracellular reactive oxygen species levels",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "β-hydroxybutyrate treatment raised intracellular reactive oxygen species levels in bladder cancer cell lines compared with controls."
+   ]
+  },
+  {
+   "outcome": "intratumoral CD8+ T cell and NK cell frequencies",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Tumors from β-hydroxybutyrate-treated mice contained higher frequencies of CD8+ T cells and NK cells than controls."
+   ]
+  },
+  {
+   "outcome": "intratumoral MDSC, dendritic cell and Treg frequencies",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "β-hydroxybutyrate treatment reduced intratumoral immunosuppressive MDSC, dendritic cell and regulatory T cell populations relative to controls."
+   ]
+  },
+  {
+   "outcome": "intratumoral hemorrhage in SK-N-BE(2) tumors",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "KD with metronomic CP strikingly reduced intratumoral hemorrhage in SK-N-BE(2) tumors."
+   ]
+  },
+  {
+   "outcome": "intratumoral βHB",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Intratumoral βHB was significantly increased only in SW480-implanted mice on the ketogenic diet."
+   ]
+  },
+  {
+   "outcome": "intratumoral βHB concentration",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Intratumoral βHB rose significantly under the ketogenic diet only in SW480-implanted NRG mice, the model where the diet slowed tumor growth most."
+   ]
+  },
+  {
+   "outcome": "invading VM-M3 cells",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "No invading VM-M3 cells were seen in KD-R + DON-treated brains."
+   ]
+  },
+  {
+   "outcome": "ketogenesis",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "The ketogenic diet significantly induced ketogenesis in five mouse models but not in B16-F10- or MyC-CaP-implanted mice."
+   ]
+  },
+  {
+   "outcome": "key T2DM risk factors, such as elevated blood sugar levels, insulin resistance, and dyslipidaemia",
+   "claims": 1,
+   "directions": [
+    ""
+   ],
+   "examples": [
+    "Taken together, the findings highlight potential benefits of myricetin supplementation for key T2DM risk factors."
+   ]
+  },
+  {
+   "outcome": "lactate production",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "H1299 cells produced more lactate than SW480 cells in vitro."
+   ]
+  },
+  {
+   "outcome": "lactate production in supernatant",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "H1299 lung cancer cells secreted more lactate into culture supernatant than SW480 colon cancer cells, matching their greater in vivo diet resistance."
+   ]
+  },
+  {
+   "outcome": "leptin (Lep), free fatty acid receptor 2 (Ffar2), and fatty acid desaturase 3 (Fad3) gene expression",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Leptin (Lep), Ffar2 and Fad3 were significantly upregulated in KD-fed versus LF/HC-fed mice"
+   ]
+  },
+  {
+   "outcome": "levels of the essential AAs lysine, valine, leucine, isoleucine, threonine and phenylalanine in plasma",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Plasma levels of essential amino acids were significantly lower in KD groups than CTRL."
+   ]
+  },
+  {
+   "outcome": "levels of the non-essential amino acids glutamine, serine, and glycine in plasma",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Plasma glutamine, serine and glycine were significantly higher in KD groups than CTRL."
+   ]
+  },
+  {
+   "outcome": "lipid synthesis genes (FASN, Acat2, Acly, Acaca, PDK1) expression",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Lipid synthesis genes FASN, Acat2, Acly, Acaca and PDK1 were significantly upregulated in LF/HC-treated versus KD-treated tumors"
+   ]
+  },
+  {
+   "outcome": "lithophane contrast",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Adding the water tank in Simulation 3 made the lithophane appear more homogeneously grey and reduced contrast."
+   ]
+  }
+ ]
+}

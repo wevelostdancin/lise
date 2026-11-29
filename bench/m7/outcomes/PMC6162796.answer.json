@@ -1,0 +1,82 @@
+{
+  "claims": [
+    {
+      "text": "All mice had tumors and total tumor burden did not differ between diet groups.",
+      "quote": "All mice had tumors at study completion and there were no differences in total tumor burden between diet groups.",
+      "locator": "Abstract",
+      "facets": {
+        "system": "male C57BL/6 mice injected with diethylnitrosamine (DEN) with established liver tumors",
+        "intervention": "ketogenic diet versus chow diet from 40–48 weeks of age",
+        "outcome": "total tumor burden",
+        "outcome_class": "tumor_burden",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "The ketogenic diet raised serum β-hydroxybutyrate and induced ketosis.",
+      "quote": "Sera analyses confirmed that β-hydroxybutyrate levels were significantly higher in mice fed a ketogenic diet compared to chow-fed mice, confirming that the diet induced ketosis (median levels of 0.2997 mM in the chow group vs. 0.7781 mM in the ketogenic group, p < 0.001, Figure 2A).",
+      "locator": "Results, Validation of Ketogenic Diet Intervention",
+      "facets": {
+        "system": "male C57BL/6 mice injected with diethylnitrosamine (DEN) with established liver tumors",
+        "intervention": "ketogenic diet versus chow diet from 40–48 weeks of age",
+        "outcome": "β-hydroxybutyrate levels in serum",
+        "outcome_class": "ketones",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "The ketogenic diet increased body weight from week 39 to week 48.",
+      "quote": "Mice fed a ketogenic diet had a significant increase in body weight from week 39 to week 48, compared to chow-fed mice (median fold change chow group = 0.985 vs. median fold change ketogenic group = 1.088, p < 0.01, Figure 2B).",
+      "locator": "Results, Validation of Ketogenic Diet Intervention",
+      "facets": {
+        "system": "male C57BL/6 mice injected with diethylnitrosamine (DEN) with established liver tumors",
+        "intervention": "ketogenic diet versus chow diet from 40–48 weeks of age",
+        "outcome": "body weight from week 39 to week 48",
+        "outcome_class": "body_weight",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "The ketogenic diet increased subcutaneous and gonadal fat pad weights.",
+      "quote": "Mice fed a ketogenic diet also had significant increases in subcutaneous fat (median weight of one fat pad was 0.095 g in chow-fed mice vs. 0.188 g for mice fed a ketogenic diet, p < 0.001) and gonadal fat (median fat pad weight of 0.228 g for chow diet vs. 0.578 g for ketogenic diet, p < 0.001) compared to chow-fed animals (Figure 2C,D).",
+      "locator": "Results, Validation of Ketogenic Diet Intervention",
+      "facets": {
+        "system": "male C57BL/6 mice injected with diethylnitrosamine (DEN) with established liver tumors",
+        "intervention": "ketogenic diet versus chow diet from 40–48 weeks of age",
+        "outcome": "subcutaneous and gonadal fat pad weight",
+        "outcome_class": "body_weight",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Tumor incidence and multiplicity were similar in both diet groups at each MRI time point.",
+      "quote": "At each MRI time point, both diet groups had similar tumor incidence (number of mice with tumors, Figure 3A,C) and multiplicity (numbers of tumors per mouse, Figure 3B).",
+      "locator": "Results, Assessment of Tumor Growth",
+      "facets": {
+        "system": "male C57BL/6 mice injected with diethylnitrosamine (DEN) with established liver tumors",
+        "intervention": "ketogenic diet versus chow diet from 40–48 weeks of age",
+        "outcome": "tumor incidence and multiplicity",
+        "outcome_class": "tumor_initiation",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "A ketogenic diet given after tumor initiation did not decrease or prevent DEN-induced liver tumor growth.",
+      "quote": "Overall, these results demonstrate that a ketogenic diet administered after tumor initiation is not effective at decreasing or preventing DEN-induced liver tumor growth.",
+      "locator": "Results, Assessment of Tumor Growth",
+      "facets": {
+        "system": "male C57BL/6 mice injected with diethylnitrosamine (DEN) with established liver tumors",
+        "intervention": "ketogenic diet versus chow diet from 40–48 weeks of age",
+        "outcome": "DEN-induced liver tumor growth after tumor initiation",
+        "outcome_class": "tumor_burden",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    }
+  ]
+}

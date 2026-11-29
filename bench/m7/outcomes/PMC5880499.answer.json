@@ -1,0 +1,264 @@
+{
+  "claims": [
+    {
+      "text": "BDH1/2 and OXCT1/2 were expressed in all 33 cell lines but levels varied significantly",
+      "quote": "As shown in Fig. 1, these key ketolytic enzymes were expressed in all cell lines, but their expression levels significantly varied in different lines.",
+      "locator": "Results, ketolytic enzyme expression",
+      "facets": {
+        "system": "33 human cancer cell lines",
+        "intervention": "qRT-PCR of BDH1/2 and OXCT1/2 mRNAs across 33 human cancer cell lines",
+        "outcome": "BDH1/2 and OXCT1/2 mRNA expression levels",
+        "outcome_class": "gene_expression",
+        "direction": "unclear",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "No correlation between glycometabolism and ketone body metabolism was observed",
+      "quote": "However, no correlation between glycometabolism and ketone body metabolism was observed (supplementary Fig. S1).",
+      "locator": "Results, ketolytic enzyme expression",
+      "facets": {
+        "system": "33 human cancer cell lines",
+        "intervention": "glycometabolic markers GLUT1, GLUT3 and TKTL-1 compared with ketolytic enzyme expression",
+        "outcome": "correlation between glycometabolism and ketone body metabolism",
+        "outcome_class": "gene_expression",
+        "direction": "no_effect",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "Low-glucose medium decreased PANC-1 and HeLa proliferation versus high glucose",
+      "quote": "Next, we found that the proliferation of PANC-1 and HeLa cells was significantly decreased during culturing in LG medium for 96 h compared with that in control, high glucose (25 mM) medium (P < 0.0001, Fig. 2).",
+      "locator": "Results, proliferation",
+      "facets": {
+        "system": "PANC-1 and HeLa cells",
+        "intervention": "low glucose (LG; 3 mM) medium compared with control, high glucose (25 mM) medium",
+        "outcome": "proliferation of PANC-1 and HeLa cells",
+        "outcome_class": "cell_growth",
+        "direction": "decrease",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "βHB did not affect the reduced proliferation of PANC-1 cells in LG medium",
+      "quote": "In the presence of 5 mM or 10 mM βHB in LG conditions, a lower rate of proliferation of PANC-1 cells was not affected at any time point (Fig. 2A).",
+      "locator": "Results, proliferation",
+      "facets": {
+        "system": "PANC-1 cells in LG medium",
+        "intervention": "5 or 10 mM βHB in LG medium compared with LG medium alone",
+        "outcome": "proliferation of PANC-1 cells",
+        "outcome_class": "cell_growth",
+        "direction": "no_effect",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "βHB increased HeLa proliferation in LG medium",
+      "quote": "In contrast, proliferation of HeLa cells cultured for 72 h in βHB-supplemented LG medium was significantly higher than that of cells cultured in LG medium alone (P < 0.05 and P < 0.0001 for 5 mM and 10 mM βHB, respectively; Fig. 2B).",
+      "locator": "Results, proliferation",
+      "facets": {
+        "system": "HeLa cells in LG medium",
+        "intervention": "5 or 10 mM βHB in LG medium compared with LG medium alone",
+        "outcome": "proliferation of HeLa cells",
+        "outcome_class": "cell_growth",
+        "direction": "increase",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "βHB in control medium had no effect on HeLa proliferation",
+      "quote": "Meanwhile, we also added 10 mM βHB into the control medium, which had no significant influence on the proliferation of HeLa cells compared with control medium (supplementary Fig. S2).",
+      "locator": "Results, proliferation",
+      "facets": {
+        "system": "HeLa cells in control (high glucose) medium",
+        "intervention": "10 mM βHB in control (high glucose) medium compared with control medium",
+        "outcome": "proliferation of HeLa cells",
+        "outcome_class": "cell_growth",
+        "direction": "no_effect",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "Single BDH1 or OXCT1 knockdown cells still increased proliferation with βHB",
+      "quote": "As shown in Fig. 4B and C, proliferation of siR-BDH1 and siR-OXCT1 HeLa cells was increased in the presence of 5 mM or 10 mM βHB in LG medium (P < 0.05).",
+      "locator": "Results, βHB with knockdown",
+      "facets": {
+        "system": "siR-BDH1 and siR-OXCT1 HeLa cells in LG medium",
+        "intervention": "5 or 10 mM βHB in LG medium compared with LG medium alone in siR-BDH1 and siR-OXCT1 cells",
+        "outcome": "proliferation of siR-BDH1 and siR-OXCT1 HeLa cells",
+        "outcome_class": "cell_growth",
+        "direction": "increase",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "Double BDH1/OXCT1 knockdown abolished the βHB effect on HeLa proliferation",
+      "quote": "Remarkably, however, proliferation of siRNA-BDH1-and-OXCT1 HeLa cells was not affected by βHB supplementation and remained similar to that in LG medium without βHB (Fig. 4D).",
+      "locator": "Results, βHB with knockdown",
+      "facets": {
+        "system": "siRNA-BDH1-and-OXCT1 HeLa cells in LG medium",
+        "intervention": "βHB supplementation in LG medium compared with LG medium without βHB in siRNA-BDH1-and-OXCT1 cells",
+        "outcome": "proliferation of siRNA-BDH1-and-OXCT1 HeLa cells",
+        "outcome_class": "cell_growth",
+        "direction": "no_effect",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "KD lowered growth and weight of PANC-1 xenograft tumors",
+      "quote": "We found that KD was associated with significantly lower growth and weight of PANC-1 xenograft tumors in comparison to the same parameters in the STD group (P < 0.05, Fig. 5A, left and middle panels).",
+      "locator": "Results, xenograft tumors",
+      "facets": {
+        "system": "nude mice (nu/nu, male, aged 4 weeks) with PANC-1 xenograft tumors",
+        "intervention": "ketogenic diet (KD) compared with standard diet (STD)",
+        "outcome": "growth and weight of PANC-1 xenograft tumors",
+        "outcome_class": "tumor_burden",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD prolonged survival of mice with PANC-1 xenograft tumors",
+      "quote": "Moreover, KD significantly prolonged the mean survival of mice with PANC-1 xenograft tumors (P < 0.05, Fig. 5A, right panel).",
+      "locator": "Results, xenograft tumors",
+      "facets": {
+        "system": "nude mice (nu/nu, male, aged 4 weeks) with PANC-1 xenograft tumors",
+        "intervention": "ketogenic diet (KD) compared with standard diet (STD)",
+        "outcome": "mean survival of mice with PANC-1 xenograft tumors",
+        "outcome_class": "survival",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD did not significantly change growth or weight of HeLa xenograft tumors",
+      "quote": "In contrast, KD was associated with nominally higher tumor growth rate and tumor weight in mice with HeLa xenograft tumors but the effect did not reach statistical significance (Fig. 5B, left and middle panels).",
+      "locator": "Results, xenograft tumors",
+      "facets": {
+        "system": "nude mice (nu/nu, male, aged 4 weeks) with HeLa xenograft tumors",
+        "intervention": "ketogenic diet (KD) compared with standard diet (STD)",
+        "outcome": "tumor growth rate and tumor weight in HeLa xenograft tumors",
+        "outcome_class": "tumor_burden",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD shortened survival of mice with HeLa xenograft tumors",
+      "quote": "Furthermore, the mean survival of mice with HeLa xenograft tumors that received a KD was significantly lower than that of mice in STD group (P < 0.05; Fig. 5B, right panel).",
+      "locator": "Results, xenograft tumors",
+      "facets": {
+        "system": "nude mice (nu/nu, male, aged 4 weeks) with HeLa xenograft tumors",
+        "intervention": "ketogenic diet (KD) compared with standard diet (STD)",
+        "outcome": "mean survival of mice with HeLa xenograft tumors",
+        "outcome_class": "survival",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD lowered body weight during the first 2 weeks but not afterwards",
+      "quote": "We found that the mean body weight of KD-fed mice was significantly lower than that of STD-fed mice during the first 2 weeks (P < 0.05; Fig. 5C). However, after 2 weeks, this difference between the two groups was not significant.",
+      "locator": "Results, xenograft tumors",
+      "facets": {
+        "system": "nude mice (nu/nu, male, aged 4 weeks) bearing PANC-1 or HeLa xenograft tumors",
+        "intervention": "ketogenic diet (KD) compared with standard diet (STD)",
+        "outcome": "mean mouse body weight",
+        "outcome_class": "body_weight",
+        "direction": "mixed",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD lowered blood glucose and elevated blood βHB",
+      "quote": "KD also lowered blood glucose and elevated blood βHB significantly (P < 0.05; Fig. 5D).",
+      "locator": "Results, xenograft tumors",
+      "facets": {
+        "system": "nude mice (nu/nu, male, aged 4 weeks) bearing PANC-1 or HeLa xenograft tumors",
+        "intervention": "ketogenic diet (KD) compared with standard diet (STD)",
+        "outcome": "blood glucose and blood βHB levels",
+        "outcome_class": "glucose",
+        "direction": "mixed",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "PANC-1 xenograft tumors showed no KD-induced increase in BDH1/OXCT1",
+      "quote": "As shown in Fig. 5E and F, there was no increased expression of BDH1 and OXCT1 mRNA and protein in PANC-1 xenograft tumors in the KD group compared with their levels in mice from the STD group.",
+      "locator": "Results, xenograft tumors",
+      "facets": {
+        "system": "PANC-1 xenograft tumors in nude mice",
+        "intervention": "ketogenic diet (KD) compared with standard diet (STD)",
+        "outcome": "BDH1 and OXCT1 mRNA and protein expression in PANC-1 xenograft tumors",
+        "outcome_class": "gene_expression",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "HeLa xenograft tumors showed increased BDH1/OXCT1 under KD",
+      "quote": "However, in mice with HeLa cell xenograft tumors, KD was associated with significantly higher BDH1 and OXCT1 expression levels as demonstrated by qRT-PCR (P < 0.05 and P < 0.01, respectively), and immunohistochemical staining also showed a significant difference in staining intensity for these proteins between the two groups.",
+      "locator": "Results, xenograft tumors",
+      "facets": {
+        "system": "HeLa cell xenograft tumors in nude mice",
+        "intervention": "ketogenic diet (KD) compared with standard diet (STD)",
+        "outcome": "BDH1 and OXCT1 expression in HeLa cell xenograft tumors",
+        "outcome_class": "gene_expression",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD did not inhibit growth of H1299 xenograft tumors",
+      "quote": "KD did not inhibit growth of tumors derived from H1299 cell xenografts in nude mice.",
+      "locator": "Results, xenograft tumors",
+      "facets": {
+        "system": "nude mice with H1299 cell xenograft tumors",
+        "intervention": "ketogenic diet (KD) compared with standard diet (STD)",
+        "outcome": "growth of tumors derived from H1299 cell xenografts",
+        "outcome_class": "tumor_burden",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "BDH1 and OXCT1 were upregulated in H1299 xenograft tumors",
+      "quote": "We reexamined the expression of BDH1 and OXCT1 in tumor tissues and found that these two genes were significantly upregulated (supplementary Fig. S3).",
+      "locator": "Results, xenograft tumors",
+      "facets": {
+        "system": "H1299 xenograft tumor tissues in nude mice",
+        "intervention": "ketogenic diet (KD) compared with standard diet (STD)",
+        "outcome": "BDH1 and OXCT1 expression in H1299 xenograft tumor tissues",
+        "outcome_class": "gene_expression",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD suppressed growth of double-knockdown HeLa xenograft tumors",
+      "quote": "We also observed that KD treatment suppressed tumor growth in nude mice with xenografts derived from HeLa cells with downregulated BDH1 and OXCT1. The difference in mean tumor volume between mice with siR-BDH1-and-OXCT1 HeLa cell xenografts in the KD and STD groups at the third week was statistically significant (P < 0.01; Fig. 6A).",
+      "locator": "Results, knockdown xenografts",
+      "facets": {
+        "system": "nude mice with siR-BDH1-and-OXCT1 HeLa cell xenografts",
+        "intervention": "ketogenic diet (KD) compared with standard diet (STD)",
+        "outcome": "tumor growth and mean tumor volume of siR-BDH1-and-OXCT1 HeLa cell xenografts",
+        "outcome_class": "tumor_burden",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD did not inhibit growth of control or single-knockdown HeLa xenografts",
+      "quote": "However, KD did not significantly inhibit tumor growth rates of xenografts derived from siR-NC, siR-BDH, or siR-OXCT1 HeLa cells (Fig. 6B–D, respectively).",
+      "locator": "Results, knockdown xenografts",
+      "facets": {
+        "system": "nude mice with siR-NC, siR-BDH or siR-OXCT1 HeLa cell xenografts",
+        "intervention": "ketogenic diet (KD) compared with standard diet (STD)",
+        "outcome": "tumor growth rates of siR-NC, siR-BDH and siR-OXCT1 HeLa cell xenografts",
+        "outcome_class": "tumor_burden",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    }
+  ]
+}

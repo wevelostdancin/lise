@@ -1,0 +1,13 @@
+{
+ "claims": [
+  {
+   "claim_id": "f85264c9f53e46a7856e97d66f9e457e",
+   "variants": [
+    "order",
+    "reversed",
+    "swapped"
+   ],
+   "priors": 20
+  }
+ ]
+}

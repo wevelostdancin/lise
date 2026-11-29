@@ -1,0 +1,284 @@
+{
+  "claims": [
+    {
+      "text": "AD-IMF and AD-CHO, unlike AD-KD, lowered hippocampal amyloid-β deposition despite elevated serum ketones in AD-KD and AD-IMF.",
+      "quote": "AD-IMF and AD-CHO, but not AD-KD, lowered the hippocampal amyloid-β deposition compared to the AD-CON despite serum ketone concentrations being elevated in both AD-KD and AD-IMF.",
+      "locator": "Abstract",
+      "facets": {
+        "system": "male Sprague Dawley rats with amyloid-β(25–35) infused into the bilateral CA1 subregions of the hippocampus",
+        "intervention": "intermittent fasting (AD-IMF), high CHO diet (AD-CHO), and ketogenic diet (AD-KD) versus 28% fat diet (normal diet) with ad libitum feeding (AD-CON)",
+        "outcome": "hippocampal amyloid-β deposition",
+        "outcome_class": "histology",
+        "direction": "decrease",
+        "study_type": "in_vivo",
+        "sample_size": "10 rats per group"
+      }
+    },
+    {
+      "text": "Amyloid-β accumulation was elevated in AD-CON versus Non-AD-CON and further increased in AD-KD.",
+      "quote": "The amyloid-β accumulation was elevated in AD-CON compared to Non-AD-CON and it further increased in AD-KD compared to the AD-CON.",
+      "locator": "Results, Amyloid-β deposition and brain insulin signaling",
+      "facets": {
+        "system": "male Sprague Dawley rats with amyloid-β(25–35) infused into the bilateral CA1 subregions of the hippocampus",
+        "intervention": "ketogenic diet (AD-KD) and 28% fat diet (normal diet) with ad libitum feeding (AD-CON) versus normal diet in sham-operated rats (Non-AD-CON)",
+        "outcome": "amyloid-β accumulation",
+        "outcome_class": "histology",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "10 rats per group"
+      }
+    },
+    {
+      "text": "AD-IMF and AD-CHO, unlike AD-KD, improved memory in passive avoidance, Y maze and water maze tests.",
+      "quote": "AD-IMF and AD-CHO, but not AD-KD, improved memory function in passive avoidance, Y maze, and water maze tests compared to the AD-CON.",
+      "locator": "Abstract",
+      "facets": {
+        "system": "male Sprague Dawley rats with amyloid-β(25–35) infused into the bilateral CA1 subregions of the hippocampus",
+        "intervention": "intermittent fasting (AD-IMF), high CHO diet (AD-CHO), and ketogenic diet (AD-KD) versus 28% fat diet (normal diet) with ad libitum feeding (AD-CON)",
+        "outcome": "memory function in passive avoidance, Y maze, and water maze tests",
+        "outcome_class": "cognition",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "10 rats per group"
+      }
+    },
+    {
+      "text": "AD-KD did not delay passive-avoidance latency compared with AD-CON.",
+      "quote": "AD-KD did not delay the latency compared to the AD-CON (Fig. 1B).",
+      "locator": "Results, Cognitive function (Fig. 1B)",
+      "facets": {
+        "system": "male Sprague Dawley rats with amyloid-β(25–35) infused into the bilateral CA1 subregions of the hippocampus",
+        "intervention": "ketogenic diet (AD-KD) versus 28% fat diet (normal diet) with ad libitum feeding (AD-CON)",
+        "outcome": "latency to enter the darkroom in the 2nd trial",
+        "outcome_class": "cognition",
+        "direction": "no_effect",
+        "study_type": "in_vivo",
+        "sample_size": "10 rats per group"
+      }
+    },
+    {
+      "text": "Hippocampal insulin signaling was potentiated and pTau attenuated in AD-IMF and AD-CHO more than AD-CON.",
+      "quote": "Hippocampal insulin signaling (pAkt→pGSK-3β) was potentiated and pTau was attenuated in AD-IMF and AD-CHO much more than AD-CON.",
+      "locator": "Abstract",
+      "facets": {
+        "system": "male Sprague Dawley rats with amyloid-β(25–35) infused into the bilateral CA1 subregions of the hippocampus",
+        "intervention": "intermittent fasting (AD-IMF) and high CHO diet (AD-CHO) versus 28% fat diet (normal diet) with ad libitum feeding (AD-CON)",
+        "outcome": "hippocampal insulin signaling (pAkt→pGSK-3β) and pTau",
+        "outcome_class": "protein_activity",
+        "direction": "mixed",
+        "study_type": "in_vivo",
+        "sample_size": "10 rats per group"
+      }
+    },
+    {
+      "text": "AD-KD exacerbated tau phosphorylation.",
+      "quote": "AD-KD exacerbated tau phosphorylation.",
+      "locator": "Results, Amyloid-β deposition and brain insulin signaling",
+      "facets": {
+        "system": "male Sprague Dawley rats with amyloid-β(25–35) infused into the bilateral CA1 subregions of the hippocampus",
+        "intervention": "ketogenic diet (AD-KD) versus 28% fat diet (normal diet) with ad libitum feeding (AD-CON)",
+        "outcome": "tau phosphorylation",
+        "outcome_class": "protein_activity",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "10 rats per group"
+      }
+    },
+    {
+      "text": "Hippocampal TNF-α and IL-1β mRNA expression was higher in AD-CON than Non-AD-CON.",
+      "quote": "Hippocampal TNF-α and IL-1β mRNA expression was higher in the AD-CON than the Non-AD-CON (Fig. 2C).",
+      "locator": "Results, Amyloid-β deposition and brain insulin signaling (Fig. 2C)",
+      "facets": {
+        "system": "male Sprague Dawley rats with amyloid-β(25–35) infused into the bilateral CA1 subregions of the hippocampus",
+        "intervention": "28% fat diet (normal diet) with ad libitum feeding (AD-CON) versus normal diet in sham-operated rats (Non-AD-CON)",
+        "outcome": "hippocampal TNF-α and IL-1β mRNA expression",
+        "outcome_class": "gene_expression",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "10 rats per group"
+      }
+    },
+    {
+      "text": "Serum β-hydroxy butyrate was higher in AD-KD and AD-IMF than AD-CHO, with no difference among AD-CON, AD-CHO and Non-AD-CON.",
+      "quote": "Serum β-hydroxy butyrate concentrations were not significantly different between AD-CON, AD-CHO, and Non-AD-CON, but the concentrations were higher in AD-KD and AD-IMF than AD-CHO (Table 3).",
+      "locator": "Results, Glucose metabolism (Table 3)",
+      "facets": {
+        "system": "male Sprague Dawley rats with amyloid-β(25–35) infused into the bilateral CA1 subregions of the hippocampus",
+        "intervention": "ketogenic diet (AD-KD) and intermittent fasting (AD-IMF) versus high CHO diet (AD-CHO), 28% fat diet (normal diet) with ad libitum feeding (AD-CON), and normal diet in sham-operated rats (Non-AD-CON)",
+        "outcome": "serum β-hydroxy butyrate concentrations",
+        "outcome_class": "ketones",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "10 rats per group"
+      }
+    },
+    {
+      "text": "Overnight-fasting serum glucose concentrations did not differ among the groups.",
+      "quote": "Overnight-fasting serum glucose concentrations were not significantly different among the groups (Table 3).",
+      "locator": "Results, Glucose metabolism (Table 3)",
+      "facets": {
+        "system": "male Sprague Dawley rats with amyloid-β(25–35) infused into the bilateral CA1 subregions of the hippocampus",
+        "intervention": "ketogenic diet (AD-KD), intermittent fasting (AD-IMF), high CHO diet (AD-CHO), and 28% fat diet (normal diet) with ad libitum feeding (AD-CON)",
+        "outcome": "overnight-fasting serum glucose concentrations",
+        "outcome_class": "glucose",
+        "direction": "no_effect",
+        "study_type": "in_vivo",
+        "sample_size": "10 rats per group"
+      }
+    },
+    {
+      "text": "AD-KD rats had the highest serum glucose levels during IPITT among the groups.",
+      "quote": "Rats in the AD-KD exhibited the highest serum glucose levels during IPITT among the groups (Fig. 4A).",
+      "locator": "Results, Glucose metabolism (Fig. 4A)",
+      "facets": {
+        "system": "male Sprague Dawley rats with amyloid-β(25–35) infused into the bilateral CA1 subregions of the hippocampus",
+        "intervention": "ketogenic diet (AD-KD) versus intermittent fasting (AD-IMF), high CHO diet (AD-CHO), and 28% fat diet (normal diet) with ad libitum feeding (AD-CON)",
+        "outcome": "serum glucose levels during IPITT",
+        "outcome_class": "glucose",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "10 rats per group"
+      }
+    },
+    {
+      "text": "AD-CON were insulin resistant and AD-IMF and AD-CHO decreased insulin resistance at high serum glucose levels.",
+      "quote": "The results suggested that AD-CON were insulin resistant and that AD-IMF and AD-CHO decreased the insulin resistance at high serum glucose levels when insulin was high.",
+      "locator": "Results, Glucose metabolism (Fig. 4B)",
+      "facets": {
+        "system": "male Sprague Dawley rats with amyloid-β(25–35) infused into the bilateral CA1 subregions of the hippocampus",
+        "intervention": "intermittent fasting (AD-IMF) and high CHO diet (AD-CHO) versus 28% fat diet (normal diet) with ad libitum feeding (AD-CON)",
+        "outcome": "insulin resistance at high serum glucose levels",
+        "outcome_class": "insulin_homeostasis",
+        "direction": "decrease",
+        "study_type": "in_vivo",
+        "sample_size": "10 rats per group"
+      }
+    },
+    {
+      "text": "Fasting HOMA-IR was highest in AD-IMF and similar between AD-CHO and Non-AD-CON.",
+      "quote": "As calculated by serum glucose and insulin levels at fasting state, HOMA-IR was higher in the ascending order of AD-CHO, Non-AD-CON, AD-CON = AD-KD, and AD-IMF and it were similar between AD-CHO and Non-AD-CON (Table 3).",
+      "locator": "Results, Glucose metabolism (Table 3)",
+      "facets": {
+        "system": "male Sprague Dawley rats with amyloid-β(25–35) infused into the bilateral CA1 subregions of the hippocampus",
+        "intervention": "ketogenic diet (AD-KD), intermittent fasting (AD-IMF), high CHO diet (AD-CHO), and 28% fat diet (normal diet) with ad libitum feeding (AD-CON)",
+        "outcome": "HOMA-IR",
+        "outcome_class": "insulin_homeostasis",
+        "direction": "mixed",
+        "study_type": "in_vivo",
+        "sample_size": "10 rats per group"
+      }
+    },
+    {
+      "text": "AD-KD lowered serum total, LDL and triglycerides and raised HDL versus AD-CON.",
+      "quote": "Interestingly, AD-KD lowered serum total and LDL concentrations and triglyceride concentrations and increased HDL concentrations in comparison to the AD-CON (Table 3).",
+      "locator": "Results, Lipid metabolism (Table 3)",
+      "facets": {
+        "system": "male Sprague Dawley rats with amyloid-β(25–35) infused into the bilateral CA1 subregions of the hippocampus",
+        "intervention": "ketogenic diet (AD-KD) versus 28% fat diet (normal diet) with ad libitum feeding (AD-CON)",
+        "outcome": "serum total, LDL, HDL cholesterol and triglyceride concentrations",
+        "outcome_class": "lipids",
+        "direction": "mixed",
+        "study_type": "in_vivo",
+        "sample_size": "10 rats per group"
+      }
+    },
+    {
+      "text": "AD-CHO raised total and LDL cholesterol and triglycerides and lowered HDL versus AD-CON.",
+      "quote": "However, AD-CHO increased total and LDL cholesterol and triglyceride concentrations compared to the AD-CON, and it decreased serum HDL cholesterol concentrations (Table 3).",
+      "locator": "Results, Lipid metabolism (Table 3)",
+      "facets": {
+        "system": "male Sprague Dawley rats with amyloid-β(25–35) infused into the bilateral CA1 subregions of the hippocampus",
+        "intervention": "high CHO diet (AD-CHO) versus 28% fat diet (normal diet) with ad libitum feeding (AD-CON)",
+        "outcome": "serum total, LDL, HDL cholesterol and triglyceride concentrations",
+        "outcome_class": "lipids",
+        "direction": "mixed",
+        "study_type": "in_vivo",
+        "sample_size": "10 rats per group"
+      }
+    },
+    {
+      "text": "AD-IMF did not alter circulating lipid profiles versus the control.",
+      "quote": "AD-IMF did not alter lipid profiles in the circulation compared to the control.",
+      "locator": "Results, Lipid metabolism (Table 3)",
+      "facets": {
+        "system": "male Sprague Dawley rats with amyloid-β(25–35) infused into the bilateral CA1 subregions of the hippocampus",
+        "intervention": "intermittent fasting (AD-IMF) versus 28% fat diet (normal diet) with ad libitum feeding (AD-CON)",
+        "outcome": "lipid profiles in the circulation",
+        "outcome_class": "lipids",
+        "direction": "no_effect",
+        "study_type": "in_vivo",
+        "sample_size": "10 rats per group"
+      }
+    },
+    {
+      "text": "AD-KD exacerbated gut dysbiosis by increasing Proteobacteria, while AD-CHO improved it by elevating Bacteriodetes.",
+      "quote": "AD-KD exacerbated gut dysbiosis by increasing Proteobacteria, and AD-CHO improved it by elevating Bacteriodetes.",
+      "locator": "Abstract",
+      "facets": {
+        "system": "male Sprague Dawley rats with amyloid-β(25–35) infused into the bilateral CA1 subregions of the hippocampus",
+        "intervention": "ketogenic diet (AD-KD) and high CHO diet (AD-CHO) versus 28% fat diet (normal diet) with ad libitum feeding (AD-CON)",
+        "outcome": "gut dysbiosis (Proteobacteria and Bacteriodetes)",
+        "outcome_class": "microbiome",
+        "direction": "mixed",
+        "study_type": "in_vivo",
+        "sample_size": "10 rats per group"
+      }
+    },
+    {
+      "text": "The Shannon index of gut microbiome richness was much lower in AD-KD than AD-CON.",
+      "quote": "Shannon index was much lower in AD-KD than AD-CON (Fig. 5A).",
+      "locator": "Results, Gut microbiome (Fig. 5A)",
+      "facets": {
+        "system": "male Sprague Dawley rats with amyloid-β(25–35) infused into the bilateral CA1 subregions of the hippocampus",
+        "intervention": "ketogenic diet (AD-KD) versus 28% fat diet (normal diet) with ad libitum feeding (AD-CON)",
+        "outcome": "Shannon index, an index of the richness of gut microbiome",
+        "outcome_class": "microbiome",
+        "direction": "decrease",
+        "study_type": "in_vivo",
+        "sample_size": "10 rats per group"
+      }
+    },
+    {
+      "text": "AD-CHO and AD-IMF significantly lowered body weight gain versus AD-CON, with AD-IMF lowering it more than AD-CHO.",
+      "quote": "However, AD-CHO and AD-IMF significantly lowered body weight gain compared to AD-CON, and AD-IMF decreased it more than AD-CHO (Table 2).",
+      "locator": "Results, Energy metabolism (Table 2)",
+      "facets": {
+        "system": "male Sprague Dawley rats with amyloid-β(25–35) infused into the bilateral CA1 subregions of the hippocampus",
+        "intervention": "high CHO diet (AD-CHO) and intermittent fasting (AD-IMF) versus 28% fat diet (normal diet) with ad libitum feeding (AD-CON)",
+        "outcome": "body weight gain",
+        "outcome_class": "body_weight",
+        "direction": "decrease",
+        "study_type": "in_vivo",
+        "sample_size": "10 rats per group"
+      }
+    },
+    {
+      "text": "Body weight gain did not differ between AD-CON and Non-AD-CON, and AD-KD did not modulate it.",
+      "quote": "Body weight gain was not significantly different between AD-CON and Non-AD-CON, and AD-KD did not modulate body weight gain from the AD-KD.",
+      "locator": "Results, Energy metabolism (Table 2)",
+      "facets": {
+        "system": "male Sprague Dawley rats with amyloid-β(25–35) infused into the bilateral CA1 subregions of the hippocampus",
+        "intervention": "ketogenic diet (AD-KD) and 28% fat diet (normal diet) with ad libitum feeding (AD-CON) versus normal diet in sham-operated rats (Non-AD-CON)",
+        "outcome": "body weight gain",
+        "outcome_class": "body_weight",
+        "direction": "no_effect",
+        "study_type": "in_vivo",
+        "sample_size": "10 rats per group"
+      }
+    },
+    {
+      "text": "AD-IMF and AD-CHO decreased visceral fat mass compared to AD-CON.",
+      "quote": "However, AD-IMF and AD-CHO decreased the visceral fat mass compared to the AD-CON.",
+      "locator": "Results, Energy metabolism (Table 2)",
+      "facets": {
+        "system": "male Sprague Dawley rats with amyloid-β(25–35) infused into the bilateral CA1 subregions of the hippocampus",
+        "intervention": "intermittent fasting (AD-IMF) and high CHO diet (AD-CHO) versus 28% fat diet (normal diet) with ad libitum feeding (AD-CON)",
+        "outcome": "visceral fat mass",
+        "outcome_class": "body_weight",
+        "direction": "decrease",
+        "study_type": "in_vivo",
+        "sample_size": "10 rats per group"
+      }
+    }
+  ]
+}

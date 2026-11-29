@@ -1,0 +1,238 @@
+{
+  "claims": [
+    {
+      "text": "Model 1 fit the thickness-intensity data with a 2D cross correlation of 0.933.",
+      "quote": "2D cross correlation between the line of best fit and the data points in model 1 was 0.933 (p [formula] 0.0001).",
+      "locator": "Results, Lithophane generation, Figure 7",
+      "facets": {
+        "system": "3D-printed iron-filled PLA (Fe-PLA) x-ray lithophanes of TAVI scenes imaged with Siemens Artis Q and Cios Spin systems",
+        "intervention": "mathematical model 1 fitted to Fe-PLA block pixel intensities vs thickness",
+        "outcome": "2D cross correlation of the line of best fit with data points in model 1",
+        "outcome_class": "imaging_quality",
+        "direction": "unclear",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "Model 2 was linear with a linear correlation coefficient of 0.953.",
+      "quote": "The linear correlation coefficients for the points recorded in this graph was 0.953 (p [formula] 0.0001).",
+      "locator": "Results, Lithophane generation, Figure 7",
+      "facets": {
+        "system": "3D-printed iron-filled PLA (Fe-PLA) x-ray lithophanes of TAVI scenes imaged with Siemens Artis Q and Cios Spin systems",
+        "intervention": "mathematical model 2 fitted to Fe-PLA background intensity vs thickness",
+        "outcome": "linear correlation coefficient of model 2",
+        "outcome_class": "imaging_quality",
+        "direction": "unclear",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "The lithophanes' radiographic appearance was rated Adequate to Good by survey participants.",
+      "quote": "The 3D‐printed x‐ray lithophanes test‐plates' radiographic appearance was rated as “Adequate” to “Good” across all fields of the survey, with participants praising their realism.",
+      "locator": "Results (Abstract)",
+      "facets": {
+        "system": "3D-printed iron-filled PLA (Fe-PLA) x-ray lithophanes of TAVI scenes imaged with Siemens Artis Q and Cios Spin systems",
+        "intervention": "structured survey of 3D-printed lithophane test plates",
+        "outcome": "radiographic appearance ratings",
+        "outcome_class": "imaging_quality",
+        "direction": "unclear",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "The test plate reliably recreated the TAVI scene across x-ray systems with correlation above 0.9 and SSI above 0.8.",
+      "quote": "The test‐plate was able to reliably recreate the TAVI scene in different x‐ray systems, with joint‐histogram correlation coefficients above 0.9, and global structural similarity above 0.8.",
+      "locator": "Results (Abstract)",
+      "facets": {
+        "system": "3D-printed iron-filled PLA (Fe-PLA) x-ray lithophanes of TAVI scenes imaged with Siemens Artis Q and Cios Spin systems",
+        "intervention": "lithophane test plate imaged with different x-ray systems vs original patient image",
+        "outcome": "joint-histogram correlation and global structural similarity",
+        "outcome_class": "imaging_quality",
+        "direction": "no_effect",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "TAVIPILOT AI responded to standalone and simulator-backed lithophanes as if viewing a real anatomical image.",
+      "quote": "The lithophanes were imaged as a standalone test plate and as a backing to dynamic TAVI interventional simulators; in both cases, TAVIPILOT AI responded to the simulator as if it was operating on a real anatomical image.",
+      "locator": "Results (Abstract)",
+      "facets": {
+        "system": "3D-printed iron-filled PLA (Fe-PLA) x-ray lithophanes of TAVI scenes imaged with Siemens Artis Q and Cios Spin systems",
+        "intervention": "TAVIPILOT AI on lithophanes as standalone plate and as backing to dynamic TAVI simulators",
+        "outcome": "AI response to the simulator",
+        "outcome_class": "imaging_quality",
+        "direction": "no_effect",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "With Protocol 1 the joint-histogram correlation was 0.839 and NRMSE 0.0656.",
+      "quote": "The joint histogram follows a linear pattern (Figure 8), with a 2D correlation coefficient of 0.839. The NRMSE between the two images was 0.0656.",
+      "locator": "Results, Mathematical evaluation, Figure 8a",
+      "facets": {
+        "system": "3D-printed iron-filled PLA (Fe-PLA) x-ray lithophanes of TAVI scenes imaged with Siemens Artis Q and Cios Spin systems",
+        "intervention": "Protocol 1 on the Artis Q x-ray system vs original patient image",
+        "outcome": "2D joint-histogram correlation and NRMSE",
+        "outcome_class": "imaging_quality",
+        "direction": "unclear",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "All landmarks were identified and marked correctly in lithophane images in Simulations 1 and 2.",
+      "quote": "In the lithophane images, all landmarks were identified and marked correctly both on the lithophane in Simulation 1 and during valve alignment/deployment in Simulation 2.",
+      "locator": "Results, AI-based evaluation, Figure 9",
+      "facets": {
+        "system": "3D-printed iron-filled PLA (Fe-PLA) x-ray lithophanes of TAVI scenes imaged with Siemens Artis Q and Cios Spin systems",
+        "intervention": "TAVIPILOT landmark detection on lithophane images in Simulations 1 and 2",
+        "outcome": "landmark identification and marking",
+        "outcome_class": "imaging_quality",
+        "direction": "no_effect",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "Landmark dots showed only minor translations of about 1 mm between protocols.",
+      "quote": "Though all dots were placed on the correct features in all images, there were minor ( [formula] 1 mm) translations and differences visible in the locations of the dots between images acquired with protocols 1, 2, and 3.",
+      "locator": "Results, AI-based evaluation",
+      "facets": {
+        "system": "3D-printed iron-filled PLA (Fe-PLA) x-ray lithophanes of TAVI scenes imaged with Siemens Artis Q and Cios Spin systems",
+        "intervention": "TAVIPILOT landmark detection across protocols 1, 2 and 3",
+        "outcome": "translations in landmark dot locations",
+        "outcome_class": "imaging_quality",
+        "direction": "no_effect",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "Simulation 3 achieved successful autonomous alignment of the stent phantom by the TAVIPILOT-driven robot.",
+      "quote": "Simulation 3 resulted in a successful alignment of the stent phantom using the Caranx Medical robot autonomously driven by TAVIPILOT.",
+      "locator": "Results, AI-based evaluation",
+      "facets": {
+        "system": "3D-printed iron-filled PLA (Fe-PLA) x-ray lithophanes of TAVI scenes imaged with Siemens Artis Q and Cios Spin systems",
+        "intervention": "Caranx Medical robot autonomously driven by TAVIPILOT with lithophane background",
+        "outcome": "alignment of the stent phantom",
+        "outcome_class": "imaging_quality",
+        "direction": "unclear",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "The software detected and tracked all valve, pigtail catheter and non-coronary cusp points in the beating-heart phantom.",
+      "quote": "The software was able to detect and track all points of the valve, pigtail catheter and non‐coronary cusp as they were moved in the beating heart and contrast agent was injected.",
+      "locator": "Results, AI-based evaluation",
+      "facets": {
+        "system": "3D-printed iron-filled PLA (Fe-PLA) x-ray lithophanes of TAVI scenes imaged with Siemens Artis Q and Cios Spin systems",
+        "intervention": "TAVIPILOT tracking during Simulation 3 with beating flexible phantom",
+        "outcome": "detection and tracking of valve, pigtail catheter and non-coronary cusp points",
+        "outcome_class": "imaging_quality",
+        "direction": "no_effect",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "Experts identified fake images correctly 36.00% ± 12.94% of the time.",
+      "quote": "In the first part of the survey, the participants were able to spot the fakes and answer correctly 36.00% [formula] 12.94% of the times.",
+      "locator": "Results, Survey-based evaluation",
+      "facets": {
+        "system": "3D-printed iron-filled PLA (Fe-PLA) x-ray lithophanes of TAVI scenes imaged with Siemens Artis Q and Cios Spin systems",
+        "intervention": "5 expert volunteers distinguishing 5 lithophane from 5 real fluoroscopies",
+        "outcome": "accuracy in spotting fake images",
+        "outcome_class": "imaging_quality",
+        "direction": "unclear",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "Fake-detection scores did not differ significantly from random selection at 25%.",
+      "quote": "In a two tailed t‐test at 5% significance there was no statistically significant difference between the scores and random selection at 1/4 (25%) (p = 0.1302).",
+      "locator": "Results, Survey-based evaluation",
+      "facets": {
+        "system": "3D-printed iron-filled PLA (Fe-PLA) x-ray lithophanes of TAVI scenes imaged with Siemens Artis Q and Cios Spin systems",
+        "intervention": "5 expert volunteers distinguishing 5 lithophane from 5 real fluoroscopies",
+        "outcome": "fake-detection score vs random selection",
+        "outcome_class": "imaging_quality",
+        "direction": "no_effect",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "Likert scores did not differ significantly when weighted by participant accuracy.",
+      "quote": "There is no statistically significant difference between the average Likert scores and the average Likert scores weighted by participant accuracy (Table 1).",
+      "locator": "Results, Survey-based evaluation, Table 1",
+      "facets": {
+        "system": "3D-printed iron-filled PLA (Fe-PLA) x-ray lithophanes of TAVI scenes imaged with Siemens Artis Q and Cios Spin systems",
+        "intervention": "Likert ratings weighted by participants' fake-detection accuracy",
+        "outcome": "average Likert scores",
+        "outcome_class": "imaging_quality",
+        "direction": "no_effect",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "Protocol 2 improved histogram correlation, sharpness, NRMSE and pixel difference but worsened global SSI.",
+      "quote": "Using Protocol 2 (74.6 pkV) improved the joint histograms (r = 0.933), image sharpness (VoL = 21), NRMSE (0.0393), and the pixel difference (‐1 [formula] 10); however the global SSI value was worsened (0.827).",
+      "locator": "Discussion, Mathematical evaluation",
+      "facets": {
+        "system": "3D-printed iron-filled PLA (Fe-PLA) x-ray lithophanes of TAVI scenes imaged with Siemens Artis Q and Cios Spin systems",
+        "intervention": "Protocol 2 (74.6 pkV) vs original patient image",
+        "outcome": "joint histogram, image sharpness, NRMSE, pixel difference and global SSI",
+        "outcome_class": "imaging_quality",
+        "direction": "mixed",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "Protocol 3 gave a sharper lithophane image than the original but more noise and lower global SSI.",
+      "quote": "The lithophane image had a sharper appearance (VoL = 354) than the original, but was arguably affected by more noise than the other two (global SSI = 0.623).",
+      "locator": "Discussion, Mathematical evaluation",
+      "facets": {
+        "system": "3D-printed iron-filled PLA (Fe-PLA) x-ray lithophanes of TAVI scenes imaged with Siemens Artis Q and Cios Spin systems",
+        "intervention": "Protocol 3 (80.0 pkV) vs original patient image",
+        "outcome": "image sharpness and global SSI",
+        "outcome_class": "imaging_quality",
+        "direction": "mixed",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "The consumer-grade printing method produced ready-to-use lithophanes with no visible defects.",
+      "quote": "This manufacturing modality was able to produce ready‐to‐use lithophane with no visible manufacturing defects, and requiring no post processing procedures.",
+      "locator": "Discussion",
+      "facets": {
+        "system": "3D-printed iron-filled PLA (Fe-PLA) x-ray lithophanes of TAVI scenes imaged with Siemens Artis Q and Cios Spin systems",
+        "intervention": "consumer-grade 3D printer with 0.4 mm hardened steel nozzle",
+        "outcome": "visible manufacturing defects and post-processing",
+        "outcome_class": "other",
+        "direction": "no_effect",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "The method replicated adult patients with at most 3 cm of plastic versus 7.5 cm in earlier neonatal work.",
+      "quote": "Unlike in N. Irnstorfer et al., 26 which used 7.5 cm of plastic to simulate pediatric patients, this method was able to replicate adult patients using only up to 3 cm of plastic.",
+      "locator": "Discussion",
+      "facets": {
+        "system": "3D-printed iron-filled PLA (Fe-PLA) x-ray lithophanes of TAVI scenes imaged with Siemens Artis Q and Cios Spin systems",
+        "intervention": "Fe-PLA lithophanes up to 3 cm thick vs previously reported 7.5 cm plastic lithophanes",
+        "outcome": "plastic thickness needed to replicate patients",
+        "outcome_class": "other",
+        "direction": "decrease",
+        "study_type": "modeling"
+      }
+    },
+    {
+      "text": "Survey, mathematical evaluation and TAVIPILOT outputs together show lithophanes reliably recreate patient images.",
+      "quote": "The survey responses, mathematical evaluation, and outputs from TAVIPILOT all show that lithophanes can reliably recreate patient images and enhance the radiographic appearance of interventional phantoms, providing highly‐realistic uniplanar simulation environment to test AI systems such as TAVIPILOT.",
+      "locator": "Discussion",
+      "facets": {
+        "system": "3D-printed iron-filled PLA (Fe-PLA) x-ray lithophanes of TAVI scenes imaged with Siemens Artis Q and Cios Spin systems",
+        "intervention": "survey, mathematical evaluation and TAVIPILOT outputs on lithophanes",
+        "outcome": "recreation of patient images and radiographic appearance of interventional phantoms",
+        "outcome_class": "imaging_quality",
+        "direction": "no_effect",
+        "study_type": "modeling"
+      }
+    }
+  ]
+}

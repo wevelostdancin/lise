@@ -1,0 +1,212 @@
+{
+  "claims": [
+    {
+      "text": "Initial CT suggested multiple splenic hemangiomas with local rupture and hemorrhage, splenomegaly and hepatic lesions",
+      "quote": "On December 14, 2023, non-contrast and contrast-enhanced CT of the hepatobiliary system, spleen, and pancreas suggested multiple splenic hemangiomas with local rupture and hemorrhage, dilation of the portal vein and splenic vein, splenomegaly, and decreased splenic density.",
+      "locator": "Case presentation, imaging findings",
+      "facets": {
+        "system": "42-year-old man with splenic angiosarcoma and hepatic and bone involvement",
+        "intervention": "non-contrast and contrast-enhanced CT",
+        "outcome": "CT findings of the spleen, portal and splenic veins",
+        "outcome_class": "imaging_quality",
+        "direction": "unclear",
+        "study_type": "case_report"
+      }
+    },
+    {
+      "text": "Hemangioma-like hepatic lesions increased in number and size, metastasis not excluded",
+      "quote": "Multiple hemangioma-like or low-density hepatic lesions had increased in number and size compared with previous images, and metastasis could not be excluded.",
+      "locator": "Case presentation, imaging findings",
+      "facets": {
+        "system": "42-year-old man with splenic angiosarcoma and hepatic and bone involvement",
+        "intervention": "upper abdominal CT compared with previous images",
+        "outcome": "number and size of hepatic lesions",
+        "outcome_class": "tumor_burden",
+        "direction": "increase",
+        "study_type": "case_report"
+      }
+    },
+    {
+      "text": "Bone marrow cytology did not support hematologic malignancy infiltration",
+      "quote": "These findings did not support definite infiltration by a hematologic malignancy.",
+      "locator": "Case presentation, laboratory tests",
+      "facets": {
+        "system": "42-year-old man with splenic angiosarcoma and hepatic and bone involvement",
+        "intervention": "bone marrow cytology and peripheral blood white cell differential",
+        "outcome": "definite infiltration by a hematologic malignancy",
+        "outcome_class": "histology",
+        "direction": "no_effect",
+        "study_type": "case_report"
+      }
+    },
+    {
+      "text": "Exploration found approximately 4000 mL of fresh bloody intraperitoneal fluid",
+      "quote": "Exploration revealed a large volume of fresh bloody intraperitoneal fluid, approximately 4000 mL.",
+      "locator": "Case presentation, surgical treatment",
+      "facets": {
+        "system": "42-year-old man with splenic angiosarcoma and hepatic and bone involvement",
+        "intervention": "open splenectomy and lysis of intestinal adhesions",
+        "outcome": "volume of fresh bloody intraperitoneal fluid",
+        "outcome_class": "adverse_event",
+        "direction": "unclear",
+        "study_type": "case_report"
+      }
+    },
+    {
+      "text": "Repeat thromboelastography indicated a postoperative hypercoagulable tendency",
+      "quote": "Repeat thromboelastography on March 16, 2024 showed R 5.1 min, K 1.3 min, EPL 0.3%, and LY30 0.2% within the reference ranges, with increased angle (74.3°), MA (79.1 mm), and CI (3.8), indicating a postoperative hypercoagulable tendency rather than hypocoagulability.",
+      "locator": "Case presentation, surgical treatment",
+      "facets": {
+        "system": "42-year-old man with splenic angiosarcoma and hepatic and bone involvement",
+        "intervention": "repeat thromboelastography compared with preoperative thromboelastography and postoperative conventional coagulation tests",
+        "outcome": "angle, MA and CI on thromboelastography",
+        "outcome_class": "coagulation",
+        "direction": "increase",
+        "study_type": "case_report"
+      }
+    },
+    {
+      "text": "Splenic architecture was destroyed by anastomosing vascular channels with papillary projections and solid areas",
+      "quote": "Microscopically, the splenic architecture was destroyed. The tumor was composed of abnormal vascular channels of variable size that anastomosed with one another. Some vascular channels were narrowed. Papillary projections were seen within the lumina. Focal areas showed solid growth.",
+      "locator": "Case presentation, pathologic examination",
+      "facets": {
+        "system": "42-year-old man with splenic angiosarcoma and hepatic and bone involvement",
+        "intervention": "microscopic examination of the splenectomy specimen",
+        "outcome": "splenic tumor morphology",
+        "outcome_class": "histology",
+        "direction": "unclear",
+        "study_type": "case_report"
+      }
+    },
+    {
+      "text": "Immunohistochemistry showed endothelial marker positivity and a Ki-67 index of about 40%",
+      "quote": "Immunohistochemistry showed CD31 (diffuse positive), CD34 (positive), Ki-67 (labeling index approximately 40% positive), p53 (mutant-type expression pattern), INI-1 (diffuse positive), D2-40 (negative), EMA (negative), desmin (negative), SMA (negative), S-100 (focal positive), STAT6 (focal positive), FLI-1 (diffuse positive), ERG (positive), and HHV8 (negative).",
+      "locator": "Case presentation, pathologic examination",
+      "facets": {
+        "system": "42-year-old man with splenic angiosarcoma and hepatic and bone involvement",
+        "intervention": "immunohistochemical panel on the splenectomy specimen",
+        "outcome": "CD31, CD34, Ki-67, p53, FLI-1, ERG and other marker expression",
+        "outcome_class": "protein_activity",
+        "direction": "mixed",
+        "study_type": "case_report"
+      }
+    },
+    {
+      "text": "Pathologic diagnosis was splenic angiosarcoma",
+      "quote": "Considering the morphology of the resection specimen, positivity for vascular endothelial markers, a high proliferative index, mutant-type p53 expression, extensive necrosis, rupture with hemorrhage, and the clinical course, the pathologic diagnosis was splenic angiosarcoma (Figure 2).",
+      "locator": "Case presentation, pathologic examination",
+      "facets": {
+        "system": "42-year-old man with splenic angiosarcoma and hepatic and bone involvement",
+        "intervention": "pathologic examination of the resection specimen",
+        "outcome": "pathologic diagnosis",
+        "outcome_class": "histology",
+        "direction": "unclear",
+        "study_type": "case_report"
+      }
+    },
+    {
+      "text": "Supplementary pathology showed PD-L1 combined positive score about 30 and HER2 0",
+      "quote": "A supplementary pathology report on September 4, 2024 showed positive PD-L1 immunohistochemistry (SP263, Ventana BenchMark ULTRA), with a combined positive score of approximately 30. HER2 was 0.",
+      "locator": "Case presentation, pathologic examination",
+      "facets": {
+        "system": "42-year-old man with splenic angiosarcoma and hepatic and bone involvement",
+        "intervention": "supplementary PD-L1 immunohistochemistry and HER2 testing",
+        "outcome": "PD-L1 combined positive score and HER2 status",
+        "outcome_class": "immune_response",
+        "direction": "increase",
+        "study_type": "case_report"
+      }
+    },
+    {
+      "text": "PSA incidence was approximately 0.14-0.23 cases per million population annually",
+      "quote": "PSA is far below either incidence threshold, with a reported annual incidence of approximately 0.14-0.23 cases per million population (5).",
+      "locator": "Discussion, epidemiology",
+      "facets": {
+        "system": "patients with primary splenic angiosarcoma in published reviews and series",
+        "intervention": "reported incidence estimates in world reviews, pathology series and SEER studies",
+        "outcome": "reported annual incidence of PSA",
+        "outcome_class": "tumor_initiation",
+        "direction": "unclear",
+        "study_type": "review"
+      }
+    },
+    {
+      "text": "First-line EIM was followed by enlarged hepatic lesions and PD",
+      "quote": "After two cycles, the hemangioma-like hepatic lesions had enlarged. Metastasis could not be excluded, and the lesions were subsequently assessed as metastatic. The treatment response was assessed as PD.",
+      "locator": "Discussion, systemic treatment",
+      "facets": {
+        "system": "42-year-old man with splenic angiosarcoma and hepatic and bone involvement",
+        "intervention": "first-line EIM chemotherapy (ifosfamide, epirubicin, mesna), two cycles",
+        "outcome": "size of hemangioma-like hepatic lesions and treatment response",
+        "outcome_class": "tumor_burden",
+        "direction": "increase",
+        "study_type": "case_report"
+      }
+    },
+    {
+      "text": "Second-line gemcitabine plus albumin-bound paclitaxel with anlotinib gave SD",
+      "quote": "After two cycles of this regimen, the intrahepatic lesions, which were being assessed as metastatic, were broadly similar to previous images, and the response was assessed as SD.",
+      "locator": "Discussion, systemic treatment",
+      "facets": {
+        "system": "42-year-old man with splenic angiosarcoma and hepatic and bone involvement",
+        "intervention": "second-line gemcitabine plus albumin-bound paclitaxel combined with anlotinib",
+        "outcome": "intrahepatic lesion size and treatment response",
+        "outcome_class": "clinical_outcome",
+        "direction": "no_effect",
+        "study_type": "case_report"
+      }
+    },
+    {
+      "text": "Anlotinib plus sintilimab produced partial shrinkage of hepatic lesions",
+      "quote": "Imaging on October 25, 2024 showed partial shrinkage of hepatic lesions, indicating short-term imaging control with this regimen.",
+      "locator": "Discussion, systemic treatment",
+      "facets": {
+        "system": "42-year-old man with splenic angiosarcoma and hepatic and bone involvement",
+        "intervention": "anlotinib plus sintilimab",
+        "outcome": "size of hepatic lesions",
+        "outcome_class": "tumor_burden",
+        "direction": "decrease",
+        "study_type": "case_report"
+      }
+    },
+    {
+      "text": "Response remained SD at follow-ups in January, May and August 2025",
+      "quote": "Treatment response was assessed as SD at follow-up points in January, May, and August 2025.",
+      "locator": "Discussion, systemic treatment",
+      "facets": {
+        "system": "42-year-old man with splenic angiosarcoma and hepatic and bone involvement",
+        "intervention": "anlotinib plus sintilimab",
+        "outcome": "treatment response at follow-up",
+        "outcome_class": "clinical_outcome",
+        "direction": "no_effect",
+        "study_type": "case_report"
+      }
+    },
+    {
+      "text": "Bone lesions were stable on denosumab with no new skeletal-related events",
+      "quote": "Follow-up CT suggested overall stability of the bone lesions, and no definite new skeletal-related events were recorded.",
+      "locator": "Discussion, denosumab treatment",
+      "facets": {
+        "system": "42-year-old man with splenic angiosarcoma and hepatic and bone involvement",
+        "intervention": "denosumab 120 mg every 28 days or monthly",
+        "outcome": "bone lesion stability and skeletal-related events",
+        "outcome_class": "clinical_outcome",
+        "direction": "no_effect",
+        "study_type": "case_report"
+      }
+    },
+    {
+      "text": "Preoperative and postoperative laboratory data showed no bleeding-type coagulopathy",
+      "quote": "however, the available preoperative and postoperative laboratory data did not demonstrate a bleeding-type coagulopathy.",
+      "locator": "Case presentation, surgical treatment",
+      "facets": {
+        "system": "42-year-old man with splenic angiosarcoma and hepatic and bone involvement",
+        "intervention": "preoperative and postoperative laboratory coagulation testing",
+        "outcome": "bleeding-type coagulopathy",
+        "outcome_class": "coagulation",
+        "direction": "no_effect",
+        "study_type": "case_report"
+      }
+    }
+  ]
+}

@@ -1,0 +1,432 @@
+[
+ {
+  "claim_id": "034bf34467334a7980e2ef6810b9f59e",
+  "claim": "Carbohydrate restriction reduced tumor growth by 46% and decreased protumorigenic factors.",
+  "priors": 20,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "050242a18e5a410ab3ac1bee1be1c30f",
+  "claim": "In SH-SY5Y xenografts, all three dietary interventions significantly reduced tumor volume compared with standard diet.",
+  "priors": 0,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "09b9941794614d8fa66f9200c3ee1bd5",
+  "claim": "Antibiotics did not significantly reduce the protective effect of KD or 3HB against melanoma outgrowth.",
+  "priors": 20,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "0c3be54c8cf14d5cb30d8d54b774fa9a",
+  "claim": "No invading VM-M3 cells were seen in KD-R + DON-treated brains.",
+  "priors": 17,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "0d127d26ded94dd49c1ad9b72d8232fe",
+  "claim": "KD did not inhibit growth of H1299 xenograft tumors",
+  "priors": 10,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "14117470484a433ab639d7204ad931f8",
+  "claim": "In SK-N-BE(2) xenografts, the CR diet groups showed significantly inhibited tumor growth compared with SD.",
+  "priors": 0,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "1f444591a7c54fa6b494879a4b56ce6d",
+  "claim": "In PyMT mice, the KM group's mean tumor burden was 33.4±3.4% of that in all other groups throughout the experiment.",
+  "priors": 20,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "1fdd271228314395b4e18ee3fcb0599b",
+  "claim": "Blockade of the 3HB receptor GPR109A abolished tumor control by 3HBpo and KD.",
+  "priors": 20,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "20abdca26579466aa2897be4af4af0b3",
+  "claim": "Unrestricted KD increased EOC tumor progression 9.1-fold versus 2.0-fold on HF/LC and 3.1-fold on LF/HC.",
+  "priors": 20,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "27ae889933794fdda7b14f327e84e8df",
+  "claim": "KD modestly slowed growth of CL-13 cells in syngeneic A/J mice.",
+  "priors": 20,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "2a55687394b7449d98cab806e88e6a8f",
+  "claim": "Ex vivo bioluminescence of CT-2A brains was lower under KD-R + DON than SD-UR, indicating fewer living tumour cells.",
+  "priors": 17,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "34930117a70c4020970a1f456b9ab335",
+  "claim": "Ex vivo bioluminescent values for DON-treated VM-M3 brains were below baseline, indicating reduced tumour cell viability.",
+  "priors": 17,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "38f9b456019c45f79f494ea2ac1ea588",
+  "claim": "All mice had tumors and total tumor burden did not differ between diet groups.",
+  "priors": 15,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "3d7292bc35e14376a8ced56a8dc595d9",
+  "claim": "A ketogenic diet given after tumor initiation did not decrease or prevent DEN-induced liver tumor growth.",
+  "priors": 15,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "3f1195ce07ed4c63b0e5ab038eef07a6",
+  "claim": "KD did not significantly change growth or weight of HeLa xenograft tumors",
+  "priors": 10,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "4da69f4d24694b3aaab5637c8de6fbf8",
+  "claim": "LCT-MCT8 was the most effective KD, significantly inhibiting NB tumor growth with metronomic CP, while LCT had the least effect.",
+  "priors": 7,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "50a3671a851e45f3b1c05c032437eb35",
+  "claim": "KD delayed RENCA progression, preventing outgrowth in less than half of cases with smaller tumors in the others.",
+  "priors": 20,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "512f078da20e4689a03cc5373bac9c78",
+  "claim": "Both human cell lines grew slower on KD than on Western diet.",
+  "priors": 20,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "5b8acd980f6b4d19a426709f5be95809",
+  "claim": "KD lowered growth and weight of PANC-1 xenograft tumors",
+  "priors": 10,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "61445c6521c7496180d1e649cf145da1",
+  "claim": "In experiment 2, DON under KD-R produced baseline bioluminescence in 7 of 8 mice and reduced the average photon value.",
+  "priors": 17,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "6af0be45190b4b7589a2795b59bbe22f",
+  "claim": "KD was more effective at slowing SW480 colon cancer growth than H1299 lung cancer growth.",
+  "priors": 20,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "6b6a0bedda494362be2fffa76a38375e",
+  "claim": "KD-R + DON lowered the bioluminescence photon score by 75% versus either therapy alone, indicating synergy.",
+  "priors": 17,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "6f0b46360a284502918afe9ee84ba558",
+  "claim": "MyC-CaP cells appeared to grow faster when mice were fed a ketogenic diet.",
+  "priors": 20,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "7165bef59a874e98b5b2c3056646782d",
+  "claim": "LCT-MCT8 was the only KD producing significant SK-N-BE(2) xenograft growth suppression from day 12 to the end, though less pronounced than in SH-SY5Y.",
+  "priors": 7,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "747e5b3957a64fcd8d93b416182ca9da",
+  "claim": "KD reduced the growth of orthotopically inoculated RET melanoma compared with normal diet.",
+  "priors": 20,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "855671e8ffa54b688463c573626a563e",
+  "claim": "KD did not inhibit growth of control or single-knockdown HeLa xenografts",
+  "priors": 10,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "88f2a5f46c194c9d8e4c290d348d9ce3",
+  "claim": "CT-26 and EO771 grew as well on KD as on Western diet.",
+  "priors": 20,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "9509ae46089542a99db1853503994218",
+  "claim": "KD markedly reduced MB49 tumor volumes and endpoint tumor weights relative to ND.",
+  "priors": 20,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "97056ee7423e4ca39ca91f2159de4a8b",
+  "claim": "In PyMT mice, total tumor burden did not differ significantly among control, metformin-only and ketogenic diet-only groups.",
+  "priors": 20,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "9748c180d56a49bc8ea1caf841ba6152",
+  "claim": "KD-R alone and SD-UR + DON each lowered VM-M3 tumour bioluminescence relative to SD-UR.",
+  "priors": 17,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "9a0c5f23b4a544119daec7888882ec6b",
+  "claim": "KD suppressed growth of double-knockdown HeLa xenograft tumors",
+  "priors": 10,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "9c078f3c96754ee9a9a207a8a59bedc0",
+  "claim": "KD did not slow growth of B16-F10 in C57BL/6 mice or MyC-CaP in FVB mice.",
+  "priors": 20,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "a1c0ceeca72746b187545596734f10b6",
+  "claim": "Ketogenic diet did not affect tumor regression induced by the SMO inhibitor GDC-0449.",
+  "priors": 3,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "a848e799ded84a5d8687cb2f608cfb3d",
+  "claim": "LCT-MCT8 induced near-complete growth inhibition of SH-SY5Y xenografts and tumor regression in 5 of 11 cases.",
+  "priors": 7,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "ab237c21cf1c40bea353faaeae191f1a",
+  "claim": "The KD slowed bioluminescent tumor growth versus SD in both immune competent and CD8-depleted mice.",
+  "priors": 6,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "ad1fbba72f034044b78f8ef7a6a28e1f",
+  "claim": "Estimated tumor generation times were longest in the KM group (15.2±0.6 days) compared with C, M and K groups.",
+  "priors": 20,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "afc255463a03484bafe726274bd6866e",
+  "claim": "T cell depletion abolished the anticancer effects of KD and 3HBpo.",
+  "priors": 20,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "cabd7686868c4bf8bbe29afd07dc055a",
+  "claim": "KD alone did not significantly alter SK-N-BE(2) xenograft tumor growth.",
+  "priors": 0,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "d35c23bde58249938dbf427652b59bff",
+  "claim": "Diet-based host conditioning increased the efficacy of combined anti-PD-1 plus anti-CTLA-4 therapy.",
+  "priors": 20,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "d3ba13770d06406dacff6cf4e10433f7",
+  "claim": "Ketogenic diet did not slow growth of spontaneous Ptch1 +/- Trp53 -/- medulloblastoma.",
+  "priors": 3,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "ed93301c78a64456be1d99665ad71d51",
+  "claim": "The diet suppressed tumor progression but enhanced hepatic glucose production.",
+  "priors": 20,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "f1cf2f5030dd4d80ad61552627c13b23",
+  "claim": "Tumor regrowth after stopping GDC-0449 did not differ between diet groups.",
+  "priors": 3,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ },
+ {
+  "claim_id": "f85264c9f53e46a7856e97d66f9e457e",
+  "claim": "KD suppressed MB49 tumor growth in immunodeficient BALB/c nude mice.",
+  "priors": 20,
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ]
+ }
+]

@@ -1,0 +1,58 @@
+{
+ "claims": [
+  {
+   "claim_id": "afc255463a03484bafe726274bd6866e",
+   "variants": [
+    "order",
+    "reversed",
+    "swapped"
+   ],
+   "priors": 20
+  },
+  {
+   "claim_id": "cabd7686868c4bf8bbe29afd07dc055a",
+   "variants": [
+    "order",
+    "reversed",
+    "swapped"
+   ],
+   "priors": 0
+  },
+  {
+   "claim_id": "d35c23bde58249938dbf427652b59bff",
+   "variants": [
+    "order",
+    "reversed",
+    "swapped"
+   ],
+   "priors": 20
+  },
+  {
+   "claim_id": "d3ba13770d06406dacff6cf4e10433f7",
+   "variants": [
+    "order",
+    "reversed",
+    "swapped"
+   ],
+   "priors": 3
+  },
+  {
+   "claim_id": "ed93301c78a64456be1d99665ad71d51",
+   "variants": [
+    "order",
+    "reversed",
+    "swapped"
+   ],
+   "priors": 20
+  },
+  {
+   "claim_id": "f1cf2f5030dd4d80ad61552627c13b23",
+   "variants": [
+    "order",
+    "reversed",
+    "swapped"
+   ],
+   "priors": 3
+  }
+ ]
+}

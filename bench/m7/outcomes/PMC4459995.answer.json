@@ -1,0 +1,269 @@
+{
+  "claims": [
+    {
+      "text": "In SH-SY5Y xenografts, all three dietary interventions significantly reduced tumor volume compared with standard diet.",
+      "quote": "On day 19, mean tumor volume in the SD group (3541 ± 219 mm3) was significantly increased compared to the CR-SD group (1884 ± 256 mm3, p = 0.001), the KD group (1721 ± 478 mm3, p<0.001) and the CR-KD group (1199 ± 158 mm3 p<0.001).",
+      "locator": "Results, Fig 1A",
+      "facets": {
+        "system": "CD-1 nude mice with SH-SY5Y xenografts",
+        "intervention": "CR-SD, KD and CR-KD vs SD",
+        "outcome": "mean tumor volume in the SD, CR-SD, KD and CR-KD groups",
+        "outcome_class": "tumor_burden",
+        "direction": "decrease",
+        "study_type": "in_vivo",
+        "sample_size": "n = 8–11 per diet group"
+      }
+    },
+    {
+      "text": "In SH-SY5Y xenograft-bearing mice, survival at day 22 increased from 0% on SD to 75% on CR-SD, 50% on KD and 100% on CR-KD.",
+      "quote": "Survival for mice on SD at day 22 was 0% compared to 75% on CR-SD (p<0.001), 50% on KD (p<0.001) and 100% on CR-KD (p<0.001) (Fig 1C).",
+      "locator": "Results, Fig 1C",
+      "facets": {
+        "system": "CD-1 nude mice with SH-SY5Y xenografts",
+        "intervention": "CR-SD, KD and CR-KD vs SD",
+        "outcome": "survival for mice on SD at day 22 compared to CR-SD, KD and CR-KD",
+        "outcome_class": "survival",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "n = 8–11 per diet group"
+      }
+    },
+    {
+      "text": "In SK-N-BE(2) xenografts, the CR diet groups showed significantly inhibited tumor growth compared with SD.",
+      "quote": "Tumor growth in the CR diet groups was significantly inhibited in the SK-N-BE(2) xenografts (CR-SD 1348 ± 345 mm3, p = 0.040, and CR-KD 909 ± 240 mm3 p = 0.004) when compared to the SD group (2661 ± 418 mm3).",
+      "locator": "Results, Fig 1B",
+      "facets": {
+        "system": "CD-1 nude mice with SK-N-BE(2) xenografts",
+        "intervention": "CR-SD and CR-KD vs SD",
+        "outcome": "tumor growth in the CR diet groups of SK-N-BE(2) xenografts",
+        "outcome_class": "tumor_burden",
+        "direction": "decrease",
+        "study_type": "in_vivo",
+        "sample_size": "n = 8–11 per diet group"
+      }
+    },
+    {
+      "text": "KD alone did not significantly alter SK-N-BE(2) xenograft tumor growth.",
+      "quote": "Tumor growth in the KD group was not significantly altered (2395 ± 426 mm3, p = 0.918) (Fig 1B).",
+      "locator": "Results, Fig 1B",
+      "facets": {
+        "system": "CD-1 nude mice with SK-N-BE(2) xenografts",
+        "intervention": "KD vs SD",
+        "outcome": "tumor growth in the KD group",
+        "outcome_class": "tumor_burden",
+        "direction": "no_effect",
+        "study_type": "in_vivo",
+        "sample_size": "n = 8–11 per diet group"
+      }
+    },
+    {
+      "text": "Survival of mice with SK-N-BE(2) xenografts at day 33 was higher in all dietary groups than on SD, significantly so for CR-SD and CR-KD.",
+      "quote": "Survival of mice with SK-N-BE(2) xenografts on SD at day 33 was 36% compared to 83% on CR-SD (p = 0.017), 73% on KD (p = 0.09) and 100% on CR–KD (p<0.001) (Fig 1).",
+      "locator": "Results, Fig 1D",
+      "facets": {
+        "system": "CD-1 nude mice with SK-N-BE(2) xenografts",
+        "intervention": "CR-SD, KD and CR-KD vs SD",
+        "outcome": "survival of mice with SK-N-BE(2) xenografts on SD at day 33",
+        "outcome_class": "survival",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "n = 8–11 per diet group"
+      }
+    },
+    {
+      "text": "CR significantly decreased mean blood glucose levels compared with SD in both xenograft models.",
+      "quote": "CR induced a significant decrease in mean blood glucose levels when compared to SD (SH-SY5Y: CR-SD p = 0.002, CR-KD p = 0.002; SK-N-BE(2): CR-SD p<0.001, CR-KD p<0.001).",
+      "locator": "Results, Table 1",
+      "facets": {
+        "system": "CD-1 nude mice with SH-SY5Y and SK-N-BE(2) xenografts",
+        "intervention": "CR-SD and CR-KD vs SD",
+        "outcome": "mean blood glucose levels",
+        "outcome_class": "glucose",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "The KD groups showed no significant change in blood glucose.",
+      "quote": "No significant blood glucose change was detected in the KD groups (SH-SY5Y: p = 0.060; SK-N-BE(2): p = 0.092).",
+      "locator": "Results, Table 1",
+      "facets": {
+        "system": "CD-1 nude mice with SH-SY5Y and SK-N-BE(2) xenografts",
+        "intervention": "KD vs SD",
+        "outcome": "blood glucose change in the KD groups",
+        "outcome_class": "glucose",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Ketone bodies were increased in all intervention groups compared with SD.",
+      "quote": "Ketone bodies were increased in all intervention groups compared to SD, for SH-SY5Y significant only in the CR-KD group (p<0.001); for SK-N-BE(2) in all therapy groups (CR-SD p = 0.036, KD p<0.001, CR-KD p<0.001).",
+      "locator": "Results, Table 1",
+      "facets": {
+        "system": "CD-1 nude mice with SH-SY5Y and SK-N-BE(2) xenografts",
+        "intervention": "CR-SD, KD and CR-KD vs SD",
+        "outcome": "ketone bodies",
+        "outcome_class": "ketones",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "CR groups lost body weight on the last day of therapy, with loss consistently below 20%.",
+      "quote": "Body weight change on the last day of therapy for CR-SD was significant only in the SH-SY5Y group (p = 0.01) and in both groups for CR-KD (SH-SY5Y: p<0.001; SK-N-BE(2): p = 0.01). Body weight loss in the CR groups was consistently below 20%.",
+      "locator": "Results, Table 1",
+      "facets": {
+        "system": "CD-1 nude mice with SH-SY5Y and SK-N-BE(2) xenografts",
+        "intervention": "CR-SD and CR-KD vs SD",
+        "outcome": "body weight change on the last day of therapy and body weight loss",
+        "outcome_class": "body_weight",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "In SH-SY5Y xenografts, the percentage of Ki67-positive staining decreased significantly in the KD and CR-KD groups.",
+      "quote": "In the SH-SY5Y xenografts, the percentage of Ki67-positive staining significantly decreased from 55 ± 2% in the SD group to 47 ± 1% in the KD group (p = 0.015) and to 44 ± 2% in the CR-KD group (p = 0.001).",
+      "locator": "Results, Fig 2",
+      "facets": {
+        "system": "CD-1 nude mice with SH-SY5Y xenografts",
+        "intervention": "KD and CR-KD vs SD",
+        "outcome": "percentage of Ki67-positive staining",
+        "outcome_class": "cell_growth",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "In SK-N-BE(2) xenografts, Ki67 staining decreased significantly in the CR-SD and CR-KD groups.",
+      "quote": "In the SK-N-BE(2) xenografts, Ki67 staining was significantly decreased from 75 ± 2% in the SD group to 60 ± 3% in the CR-SD group (p<0.002) and to 63 ± 3% in the CR-KD group (p = 0.02) (Fig 2).",
+      "locator": "Results, Fig 2",
+      "facets": {
+        "system": "CD-1 nude mice with SK-N-BE(2) xenografts",
+        "intervention": "CR-SD and CR-KD vs SD",
+        "outcome": "Ki67 staining",
+        "outcome_class": "cell_growth",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "In SH-SY5Y xenografts, PHH3 positively stained nuclei decreased significantly in the KD and CR-KD groups.",
+      "quote": "The PHH3 results are congruent, depicting a significant decrease in positively stained nuclei from 39 ± 1/HPF (high power field) in the SD group to 30 ± 2/HPF in the KD group (p = 0.028) and 31 ± 2/HPF in the CR-KD group (p = 0.034) of the SH-SY5Y xenografts.",
+      "locator": "Results, Fig 2",
+      "facets": {
+        "system": "CD-1 nude mice with SH-SY5Y xenografts",
+        "intervention": "KD and CR-KD vs SD",
+        "outcome": "positively stained nuclei (PHH3)",
+        "outcome_class": "cell_growth",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "In SK-N-BE(2) xenografts, actively dividing cells decreased in the CR-SD and CR-KD groups.",
+      "quote": "In the SK-N-BE(2) xenografts, actively dividing cells were reduced from 47 ± 3/HPF in the SD group to 36 ± 3/HPF in the CR-SD group (p<0.05) and 35 ± 2/HPF in the CR-KD group (p<0.05).",
+      "locator": "Results, Fig 2",
+      "facets": {
+        "system": "CD-1 nude mice with SK-N-BE(2) xenografts",
+        "intervention": "CR-SD and CR-KD vs SD",
+        "outcome": "actively dividing cells (PHH3)",
+        "outcome_class": "cell_growth",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Dietary intervention did not influence mtDNA copies in either xenograft model compared with SD.",
+      "quote": "Dietary intervention did not influence mtDNA copies when compared to levels in the corresponding SD group (SH-SY5Y: CR-SD 141 ± 19 (n = 8), KD 124 ± 21 (n = 7), CR-KD 111 ± 10 (n = 8). SK-N-BE(2): CR-SD 113 ± 6 (n = 7), KD 128 ± 19 (n = 11), CR-KD 135 ± 13 (n = 5); Fig 3).",
+      "locator": "Results, Fig 3",
+      "facets": {
+        "system": "CD-1 nude mice with SH-SY5Y and SK-N-BE(2) xenografts",
+        "intervention": "CR-SD, KD and CR-KD vs SD",
+        "outcome": "mtDNA copies",
+        "outcome_class": "other",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Complex II enzyme activity did not differ significantly among diet groups in either xenograft model.",
+      "quote": "Complex II enzyme activity in all diet groups of the SH-SY5Y and the SK-N-BE(2) cell line-derived xenografts did not differ significantly (Fig 2, S1 and S2 Figs).",
+      "locator": "Results, OXPHOS enzyme activities",
+      "facets": {
+        "system": "CD-1 nude mice with SH-SY5Y and SK-N-BE(2) xenografts",
+        "intervention": "CR-SD, KD and CR-KD vs SD",
+        "outcome": "Complex II enzyme activity",
+        "outcome_class": "protein_activity",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Activities of all individual OXPHOS complexes and citrate synthase showed no significant difference from the corresponding SD group.",
+      "quote": "Comprehensive enzymatic evaluation of all individual OXPHOS complexes (I-V) and citric acid synthase (CS, indicative of mitochondrial mass) showed no significant difference when compared to the activity of the corresponding SD group (p>0.05) (S1 and S2 Figs).",
+      "locator": "Results, OXPHOS enzyme activities",
+      "facets": {
+        "system": "CD-1 nude mice with SH-SY5Y and SK-N-BE(2) xenografts",
+        "intervention": "CR-SD, KD and CR-KD vs SD",
+        "outcome": "activities of all individual OXPHOS complexes (I-V) and citric acid synthase (CS)",
+        "outcome_class": "protein_activity",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "In SH-SY5Y xenografts, complex I staining decreased significantly in the CR-KD group compared with SD.",
+      "quote": "Immunohistochemical analysis of individual OXPHOS complexes (I-V) performed in the SH-SY5Y xenografts revealed a significant decrease in complex I staining in the CR-KD group when compared to the SD group (Fig 5; p<0.05).",
+      "locator": "Results, Fig 5",
+      "facets": {
+        "system": "CD-1 nude mice with SH-SY5Y xenografts",
+        "intervention": "CR-KD vs SD",
+        "outcome": "complex I staining",
+        "outcome_class": "protein_activity",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "All other dietary groups and complexes II-V were unaltered by dietary intervention.",
+      "quote": "All other groups and complexes (II-V) were unaltered by dietary intervention.",
+      "locator": "Results, Fig 5",
+      "facets": {
+        "system": "CD-1 nude mice with SH-SY5Y xenografts",
+        "intervention": "CR-SD, KD and CR-KD vs SD",
+        "outcome": "complexes II-V staining in the other dietary groups",
+        "outcome_class": "protein_activity",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "SCOT showed very low to non-detectable protein levels in NB xenografts, whereas it was prominent in control kidney tissue.",
+      "quote": "Consistent with previous reports [47, 61, 62], SCOT, the rate-limiting enzyme in ketone body utilization, showed very low to non-detectable protein levels in western blot analysis of NB xenografts, whereas SCOT is prominent in control kidney tissue.",
+      "locator": "Results, SCOT protein levels",
+      "facets": {
+        "system": "CD-1 nude mice with SH-SY5Y and SK-N-BE(2) xenografts",
+        "intervention": "NB xenografts vs control kidney tissue",
+        "outcome": "SCOT protein levels",
+        "outcome_class": "protein_activity",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "SCOT levels did not change in response to the dietary interventions.",
+      "quote": "SCOT levels did not change in response to the shift in nutrient supply induced by the different dietary interventions (S4 Fig).",
+      "locator": "Results, SCOT protein levels",
+      "facets": {
+        "system": "CD-1 nude mice with SH-SY5Y and SK-N-BE(2) xenografts",
+        "intervention": "CR-SD, KD and CR-KD vs SD",
+        "outcome": "SCOT levels",
+        "outcome_class": "protein_activity",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    }
+  ]
+}

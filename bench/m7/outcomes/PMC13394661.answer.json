@@ -1,0 +1,266 @@
+{
+  "claims": [
+    {
+      "text": "Body weight trajectories did not differ between KD-fed and ND-fed MB49 tumor-bearing mice.",
+      "quote": "Notably, body weight trajectories did not differ significantly between groups during the experiment (Figure 1B).",
+      "locator": "Results, Figure 1B",
+      "facets": {
+        "system": "female C57BL/6J mice with MB49 syngeneic allografts",
+        "intervention": "ketogenic diet (KD) vs normal diet (ND)",
+        "outcome": "body weight",
+        "outcome_class": "body_weight",
+        "direction": "no_effect",
+        "study_type": "in_vivo",
+        "sample_size": "n = 6"
+      }
+    },
+    {
+      "text": "KD feeding substantially elevated plasma β-hydroxybutyrate after 10 days.",
+      "quote": "Biochemical analysis confirmed effective metabolic adaptation to the dietary intervention, with KD‐fed mice demonstrating substantially elevated plasma β‐hydroxybutyrate (β‐HB) levels after 10‐day dietary conditioning (Figure 1C).",
+      "locator": "Results, Figure 1C",
+      "facets": {
+        "system": "female C57BL/6J mice with MB49 syngeneic allografts",
+        "intervention": "ketogenic diet (KD) vs normal diet (ND)",
+        "outcome": "plasma β‐hydroxybutyrate (β‐HB) levels",
+        "outcome_class": "ketones",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "n = 6"
+      }
+    },
+    {
+      "text": "KD markedly reduced MB49 tumor volumes and endpoint tumor weights relative to ND.",
+      "quote": "Tumor growth showed that KD markedly reduced tumor volumes and endpoint tumor weights relative to ND (Figure 1D–G).",
+      "locator": "Results, Figure 1D–G",
+      "facets": {
+        "system": "female C57BL/6J mice with MB49 syngeneic allografts",
+        "intervention": "ketogenic diet (KD) vs normal diet (ND)",
+        "outcome": "tumor volumes and endpoint tumor weights",
+        "outcome_class": "tumor_burden",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Tumors from KD-fed mice showed decreased Ki-67 expression compared with ND.",
+      "quote": "Comparative evaluation revealed that tumors from KD‐fed mice exhibited decreased expression of Ki‐67 compared to those in the ND group.",
+      "locator": "Results, Figure 1H–J",
+      "facets": {
+        "system": "female C57BL/6J mice with MB49 syngeneic allografts",
+        "intervention": "ketogenic diet (KD) vs normal diet (ND)",
+        "outcome": "Ki‐67 expression",
+        "outcome_class": "cell_growth",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD suppressed MB49 tumor growth in immunodeficient BALB/c nude mice.",
+      "quote": "As shown in Figure S1A–G, KD significantly suppressed tumor growth in these immunodeficient animals, with reduced tumor volumes and weights compared to ND controls, demonstrating direct anti‐tumor effects independent of adaptive immunity.",
+      "locator": "Results, Figure S1A–G",
+      "facets": {
+        "system": "female BALB/c nude mice bearing MB49 tumors",
+        "intervention": "ketogenic diet (KD) vs normal diet (ND)",
+        "outcome": "tumor growth, volumes and weights",
+        "outcome_class": "tumor_burden",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Exogenous β-HB significantly reduced viability of T24, 5637, and MB49 bladder cancer cells.",
+      "quote": "We next examined direct effects of β‐HB on bladder cancer cell lines; T24, 5637, and MB49 cells cultured in media supplemented with exogenous β‐HB exhibited significantly reduced viability compared to those grown in control media (Figure 2A).",
+      "locator": "Results, Figure 2A",
+      "facets": {
+        "system": "T24, 5637, and MB49 bladder cancer cells in culture",
+        "intervention": "exogenous β‐HB supplementation vs control media",
+        "outcome": "cell viability",
+        "outcome_class": "cell_growth",
+        "direction": "decrease",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "β-HB significantly decreased DNA synthesis in all three bladder cancer cell lines.",
+      "quote": "EdU incorporation assays demonstrated a significant decrease in DNA synthesis following β‐HB exposure in all three cell lines (Figure 2D–F).",
+      "locator": "Results, Figure 2D–F",
+      "facets": {
+        "system": "T24, 5637, and MB49 bladder cancer cells in culture",
+        "intervention": "exogenous β‐HB supplementation vs control media",
+        "outcome": "EdU incorporation / DNA synthesis",
+        "outcome_class": "cell_growth",
+        "direction": "decrease",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "β-HB treatment significantly increased intracellular ROS levels in bladder cancer cell lines.",
+      "quote": "A significant increase in ROS levels across bladder cancer cell lines treated with exogenous β‐HB was observed compared to controls (Figure 3A,B).",
+      "locator": "Results, Figure 3A,B",
+      "facets": {
+        "system": "T24, 5637, and MB49 bladder cancer cells in culture",
+        "intervention": "exogenous β‐HB treatment vs controls",
+        "outcome": "intracellular ROS levels",
+        "outcome_class": "tumor_metabolism",
+        "direction": "increase",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "Intracellular ATP levels were substantially decreased in β-HB-treated cells.",
+      "quote": "Notably, intracellular ATP levels were substantially decreased in β‐HB‐treated cells (Figure 3E).",
+      "locator": "Results, Figure 3E",
+      "facets": {
+        "system": "T24, 5637, and MB49 bladder cancer cells in culture",
+        "intervention": "exogenous β‐HB treatment vs controls",
+        "outcome": "intracellular ATP levels",
+        "outcome_class": "tumor_metabolism",
+        "direction": "decrease",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "Flow cytometry showed β-HB induced apoptosis concentration-dependently in T24, 5637, and MB49 cells.",
+      "quote": "Consistent with these changes, flow cytometry analysis revealed that apoptosis was significantly induced in T24, 5637, and MB49 cells exposed to β‐HB when compared to those under standard culture conditions, with the level of apoptosis showing a positive correlation with the concentration of β‐HB (Figure 3G–I).",
+      "locator": "Results, Figure 3G–I",
+      "facets": {
+        "system": "T24, 5637, and MB49 bladder cancer cells in culture",
+        "intervention": "exogenous β‐HB exposure vs standard culture conditions",
+        "outcome": "apoptosis",
+        "outcome_class": "cell_growth",
+        "direction": "increase",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "RNA-seq of β-HB-treated 5637 cells showed downregulation of E2F targets and G2M checkpoint gene sets.",
+      "quote": "KEGG and GSEA of RNA‐seq data from β‐HB‐treated 5637 cells revealed statistically significant downregulation of cell‐cycle associated gene sets, including E2F targets and the G2M checkpoint (Figure 4B–D).",
+      "locator": "Results, Figure 4B–D",
+      "facets": {
+        "system": "T24, 5637, and MB49 bladder cancer cells in culture",
+        "intervention": "β‐HB treatment vs control",
+        "outcome": "cell‐cycle associated gene sets",
+        "outcome_class": "gene_expression",
+        "direction": "decrease",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "β-HB enhanced PD-L1 mRNA transcription and protein expression in T24, 5637, and MB49 cells with a concentration gradient.",
+      "quote": "We found that β‐HB treatment enhanced the mRNA transcription and protein expression of PD‐L1 in human‐derived bladder cancer cell lines T24 and 5637, as well as in the murine‐derived bladder cancer MB49 cell line, with the levels of upregulation exhibiting a concentration gradient correlation (Figure 5A–C).",
+      "locator": "Results, Figure 5A–C",
+      "facets": {
+        "system": "T24, 5637, and MB49 bladder cancer cells in culture",
+        "intervention": "β‐HB treatment (5, 10, and 20 mM) vs untreated",
+        "outcome": "PD‐L1 mRNA transcription and protein expression",
+        "outcome_class": "immune_response",
+        "direction": "increase",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "β-HB significantly upregulated phosphorylation levels of JAK2 and STAT3.",
+      "quote": "Consistent with our RNA sequencing findings, we observed that the phosphorylation levels of JAK2 and STAT3 were significantly upregulated (Figure 5I).",
+      "locator": "Results, Figure 5I",
+      "facets": {
+        "system": "T24, 5637, and MB49 bladder cancer cells in culture",
+        "intervention": "β‐HB treatment vs control",
+        "outcome": "JAK2 and STAT3 phosphorylation",
+        "outcome_class": "protein_activity",
+        "direction": "increase",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "At 1.5 mM β-HB inhibited cell viability and proliferation without significant ROS generation or mitochondrial damage.",
+      "quote": "Our results revealed that β‐HB significantly inhibited bladder cancer cell viability and proliferation at 1.5 mM, although there was no significant generation of reactive oxygen species and mitochondrial damage (Figures 6A,B and S2A,B).",
+      "locator": "Results, Figure 6A,B",
+      "facets": {
+        "system": "T24, 5637, and MB49 bladder cancer cells in culture",
+        "intervention": "1.5 mM β‐HB vs control",
+        "outcome": "cell viability and proliferation, ROS and mitochondrial damage",
+        "outcome_class": "cell_growth",
+        "direction": "mixed",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "GPR109A inhibition significantly reduced β-HB-induced JAK2 and STAT3 phosphorylation.",
+      "quote": "Notably, GPR109A inhibition significantly reduced β‐HB‐induced JAK2 and STAT3 phosphorylation, as evidenced by Western blot analysis showing reduced p‐JAK2 and p‐STAT3 levels (Figure 6D).",
+      "locator": "Results, Figure 6D",
+      "facets": {
+        "system": "T24, 5637, and MB49 bladder cancer cells in culture",
+        "intervention": "GPR109A antagonist mepenzolate bromide plus β‐HB vs β‐HB alone",
+        "outcome": "p‐JAK2 and p‐STAT3 levels",
+        "outcome_class": "protein_activity",
+        "direction": "decrease",
+        "study_type": "in_vitro"
+      }
+    },
+    {
+      "text": "Exogenous β-HB supplementation under normal diet significantly inhibited MB49 subcutaneous tumor growth.",
+      "quote": "Exogenous β‐HB supplementation under normal diet significantly inhibited MB49 subcutaneous tumor growth compared with control group.",
+      "locator": "Results, Figure 7I–N",
+      "facets": {
+        "system": "female C57BL/6J mice with MB49 syngeneic allografts",
+        "intervention": "β‐HBi.p. under normal diet vs control",
+        "outcome": "MB49 subcutaneous tumor growth",
+        "outcome_class": "tumor_burden",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "β-HBi.p. combined with anti-PD-L1 significantly enhanced checkpoint blockade efficacy relative to anti-PD-L1 alone.",
+      "quote": "When combined with anti‐PD‐L1 therapy, β‐HBi.p. produced a significant enhancement of checkpoint blockade efficacy relative to anti‐PD‐L1 alone, similar to the enhancement observed with KD + anti‐PD‐L1.",
+      "locator": "Results, Figure 7",
+      "facets": {
+        "system": "female C57BL/6J mice with MB49 syngeneic allografts",
+        "intervention": "β‐HBi.p. + anti‐PD‐L1 vs anti‐PD‐L1 alone",
+        "outcome": "checkpoint blockade efficacy",
+        "outcome_class": "tumor_burden",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "β-HBi.p. tumors contained higher frequencies of CD8+ T cells and NK cells than controls.",
+      "quote": "Compared with control group, tumors from β‐HBi.p. mice contained higher frequencies of immune effector populations, including CD8+ T cells and NK cells (Figure 8A,B).",
+      "locator": "Results, Figure 8A,B",
+      "facets": {
+        "system": "female C57BL/6J mice with MB49 syngeneic allografts",
+        "intervention": "β‐HBi.p. vs control",
+        "outcome": "CD8+ T cells and NK cell frequencies",
+        "outcome_class": "immune_response",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "β-HBi.p. tumors had reduced MDSCs, CD11c+ dendritic cell subset and Tregs relative to control.",
+      "quote": "Conversely, immunosuppressive populations—CD11b+Gr‐1+ myeloid‐derived suppressor cells (MDSCs), a subset of CD11c+ dendritic cells, and CD4+FoxP3+ regulatory T cells—were reduced in β‐HBi.p. tumors relative to control group (Figure 8C–E).",
+      "locator": "Results, Figure 8C–E",
+      "facets": {
+        "system": "female C57BL/6J mice with MB49 syngeneic allografts",
+        "intervention": "β‐HBi.p. vs control",
+        "outcome": "immunosuppressive cell populations",
+        "outcome_class": "immune_response",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "β-HBi.p. tumors showed increased proportions of IFN-γ+ and TNF-α+ CD8+ T cells after ex vivo stimulation.",
+      "quote": "After short ex vivo stimulation, β‐HBi.p. tumors showed increased proportions of IFN‐γ+ and TNF‐α+ CD8+ T cells (Figure 8F,G).",
+      "locator": "Results, Figure 8F,G",
+      "facets": {
+        "system": "female C57BL/6J mice with MB49 syngeneic allografts",
+        "intervention": "β‐HBi.p. vs control",
+        "outcome": "IFN‐γ+ and TNF‐α+ CD8+ T cells",
+        "outcome_class": "immune_response",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    }
+  ]
+}

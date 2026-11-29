@@ -1,0 +1,251 @@
+{
+  "claims": [
+    {
+      "text": "KD-R alone and SD-UR + DON each lowered VM-M3 tumour bioluminescence relative to SD-UR.",
+      "quote": "Compared to the control SD-UR group, mice receiving the KD-R alone or SD-UR + DON had a 19 and 44% lower photon value, respectively (Fig. 1b).",
+      "locator": "Results, KD-R + DON reduces VM-M3 burden and increases survival",
+      "facets": {
+        "system": "VM/Dk mice implanted orthotopically with VM-M3 tumour",
+        "intervention": "KD-R alone or SD-UR + DON compared to SD-UR",
+        "outcome": "total VM-M3 tumour bioluminescence photon value",
+        "outcome_class": "tumor_burden",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD-R + DON lowered the bioluminescence photon score by 75% versus either therapy alone, indicating synergy.",
+      "quote": "The bioluminescence photon score was 75% lower in mice that received the KD-R + DON than in mice receiving each therapy alone, indicating a synergistic effect of the diet/drug combination.",
+      "locator": "Results, KD-R + DON reduces VM-M3 burden and increases survival",
+      "facets": {
+        "system": "VM/Dk mice implanted orthotopically with VM-M3 tumour",
+        "intervention": "KD-R + DON compared to KD-R alone or SD-UR + DON",
+        "outcome": "bioluminescence photon score",
+        "outcome_class": "tumor_burden",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "In experiment 2, DON under KD-R produced baseline bioluminescence in 7 of 8 mice and reduced the average photon value.",
+      "quote": "A baseline value of bioluminescence was seen in 7 out of the 8 KD-R fed mice that received DON and a reduction in average photon value was observed in the DON-treated mice (Fig. 1d).",
+      "locator": "Results, KD-R + DON reduces VM-M3 burden and increases survival",
+      "facets": {
+        "system": "VM/Dk mice implanted orthotopically with VM-M3 tumour",
+        "intervention": "DON (1.0 mg/kg) under KD-R compared to KD-R",
+        "outcome": "average brain bioluminescent photon value",
+        "outcome_class": "tumor_burden",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "VM-M3 tumour-bearing mice on SD-UR died by day 15–18, while KD-R + DON mice survived to day 40 and beyond.",
+      "quote": "All untreated SD-UR control mice died between day 15 and 18. In contrast, mice treated with the diet/drug combination survived until day 40 and onwards (Fig. 1f).",
+      "locator": "Results, KD-R + DON reduces VM-M3 burden and increases survival",
+      "facets": {
+        "system": "VM/Dk mice implanted orthotopically with VM-M3 tumour",
+        "intervention": "KD-R + DON compared to SD-UR",
+        "outcome": "survival",
+        "outcome_class": "survival",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Ex vivo bioluminescent values for DON-treated VM-M3 brains were below baseline, indicating reduced tumour cell viability.",
+      "quote": "The individual ex vivo bioluminescent values for the DON-treated mice were below the baseline value indicating a reduction in tumour cell viability (Fig. 2a).",
+      "locator": "Results, KD-R + DON reduces ex vivo bioluminescence",
+      "facets": {
+        "system": "VM/Dk mice implanted orthotopically with VM-M3 tumour",
+        "intervention": "DON (1.0 mg/kg) under KD-R compared to KD-R",
+        "outcome": "ex vivo bioluminescent photon value (tumour cell viability)",
+        "outcome_class": "tumor_burden",
+        "direction": "decrease",
+        "study_type": "ex_vivo"
+      }
+    },
+    {
+      "text": "KD-R tumours appeared less dense, less invasive and more defined than SD-UR VM-M3 tumours.",
+      "quote": "Compared with the diffuse, ill-defined border of the VM-M3 tumour cells growing in the SD-UR brains, the tumour in the KD-R brains appeared less dense, less invasive, and had a more defined border (Fig. 3a).",
+      "locator": "Results, KD-R + DON reduces proliferation and kills VM-M3 cells",
+      "facets": {
+        "system": "VM/Dk mice implanted orthotopically with VM-M3 tumour",
+        "intervention": "KD-R compared to SD-UR",
+        "outcome": "VM-M3 tumour density, invasiveness and border",
+        "outcome_class": "histology",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "The percentage of Ki-67 proliferating cells was lower in KD-R tumour and further reduced in KD-R + DON tissue.",
+      "quote": "In addition, the percentage of Ki-67 proliferating cells (green) was lower in the KD-R tumour than in the SD-UR tumour and was further reduced in the KD-R + DON-treated tumour tissue (Fig. 3b).",
+      "locator": "Results, KD-R + DON reduces proliferation and kills VM-M3 cells",
+      "facets": {
+        "system": "VM/Dk mice implanted orthotopically with VM-M3 tumour",
+        "intervention": "KD-R and KD-R + DON compared to SD-UR",
+        "outcome": "percentage of Ki-67 proliferating cells",
+        "outcome_class": "cell_growth",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "No invading VM-M3 cells were seen in KD-R + DON-treated brains.",
+      "quote": "No invading VM-M3 cells were seen in the KD-R + DON-treated brains (Fig. 3c).",
+      "locator": "Results, KD-R + DON reduces proliferation and kills VM-M3 cells",
+      "facets": {
+        "system": "VM/Dk mice implanted orthotopically with VM-M3 tumour",
+        "intervention": "KD-R + DON compared to SD-UR",
+        "outcome": "invading VM-M3 cells",
+        "outcome_class": "tumor_burden",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "DON concentration in VM-M3 tumour tissue was about two-fold greater under KD-R than under SD-UR.",
+      "quote": "LC/MS/MS analysis showed that the concentration of DON in the VM-M3 tumour tissue was about two-fold greater in mice fed the KD-R than in mice fed the SD-UR (Fig. 4a).",
+      "locator": "Results, KD-R facilitates DON delivery",
+      "facets": {
+        "system": "VM/Dk mice implanted orthotopically with VM-M3 tumour",
+        "intervention": "KD-R compared to SD-UR",
+        "outcome": "concentration of DON in the VM-M3 tumour tissue",
+        "outcome_class": "drug_level",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "TNF-α expression was lower in KD-R brains and even lower in KD-R + DON brains than in SD-UR brains.",
+      "quote": "TNF-α expression was lower in the brain of KD-R-fed mice than in the brain of SD-UR-fed mice, whereas TNF-α expression was even lower in the KD-R + DON-treated mice, suggesting a minimum amount of tumour load and reduced inflammation compared to the other two groups (Fig. 5a).",
+      "locator": "Results, KD-R + DON reduces TNF-α expression and GKI",
+      "facets": {
+        "system": "VM/Dk mice implanted orthotopically with VM-M3 tumour",
+        "intervention": "KD-R and KD-R + DON compared to SD-UR",
+        "outcome": "TNF-α expression",
+        "outcome_class": "immune_response",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "GKI values for KD-R mice, treated and untreated with DON, were lower than for SD-UR mice.",
+      "quote": "The GKI values for the KD-R mice, treated and untreated with DON, were lower than for SD-UR mice.",
+      "locator": "Results, KD-R + DON reduces TNF-α expression and GKI",
+      "facets": {
+        "system": "VM/Dk mice implanted orthotopically with VM-M3 tumour",
+        "intervention": "KD-R and KD-R + DON compared to SD-UR",
+        "outcome": "GKI values",
+        "outcome_class": "other",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD-R reduced Iba-1 expression in VM-M3 brain tumour tissue by immunohistochemistry and western blot.",
+      "quote": "The KD-R reduced the expression of Iba-1 as shown in both immunohistochemistry and western blot (Fig. 6a, b).",
+      "locator": "Results, KD-R + DON reduces Iba-1 expression",
+      "facets": {
+        "system": "VM/Dk mice implanted orthotopically with VM-M3 tumour",
+        "intervention": "KD-R compared to SD-UR",
+        "outcome": "Iba-1 expression",
+        "outcome_class": "immune_response",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Iba-1 expression was lower in KD-R than SD-UR mice, but the reduction was not significant.",
+      "quote": "Iba-1 expression was also lower in the KD-R mice than in the SD-UR mice, but the reduction was not significant (Fig. 6b, c and Supplementary Fig. 2).",
+      "locator": "Results, KD-R + DON reduces Iba-1 expression",
+      "facets": {
+        "system": "VM/Dk mice implanted orthotopically with VM-M3 tumour",
+        "intervention": "KD-R compared to SD-UR",
+        "outcome": "Iba-1 expression",
+        "outcome_class": "immune_response",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Brain plus CT-2A tumour wet weight was lower under KD-R than SD-UR, indicating reduced edema.",
+      "quote": "The wet weight of the brain plus CT-2A tumour was lower in mice fed the KD-R than in mice fed the SD-UR, indicating a reduction of edema (Fig. 7a).",
+      "locator": "Results, KD-R + DON reduces edema in CT-2A and increases survival",
+      "facets": {
+        "system": "C57BL/6J mice implanted with CT-2A tumour",
+        "intervention": "KD-R compared to SD-UR",
+        "outcome": "wet weight of the brain plus CT-2A tumour (edema)",
+        "outcome_class": "clinical_outcome",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Ex vivo bioluminescence of CT-2A brains was lower under KD-R + DON than SD-UR, indicating fewer living tumour cells.",
+      "quote": "Ex vivo bioluminescence of brains containing the CT-2A tumour was lower in mice fed the KD-R + DON than in mice fed the SD-UR indicating a reduction in the number of living CT-2A tumour cells in the brain (Fig. 7b).",
+      "locator": "Results, KD-R + DON reduces edema in CT-2A and increases survival",
+      "facets": {
+        "system": "C57BL/6J mice implanted with CT-2A tumour",
+        "intervention": "KD-R + DON compared to SD-UR",
+        "outcome": "ex vivo bioluminescence of brains containing the CT-2A tumour",
+        "outcome_class": "tumor_burden",
+        "direction": "decrease",
+        "study_type": "ex_vivo"
+      }
+    },
+    {
+      "text": "SD-UR CT-2A brains were hemorrhagic, thrombotic and edematous, whereas KD-R + DON brains appeared normal.",
+      "quote": "The brains of mice bearing the CT-2A tumour that were fed the SD-UR were highly hemorrhagic, thrombotic, and edematous. In contrast, the brains of CT-2A bearing mice that were treated with KD-R + DON appeared normal without hemorrhage, thrombosis, or edema (Fig. 7c).",
+      "locator": "Results, KD-R + DON reduces edema in CT-2A and increases survival",
+      "facets": {
+        "system": "C57BL/6J mice implanted with CT-2A tumour",
+        "intervention": "KD-R + DON compared to SD-UR",
+        "outcome": "hemorrhage, thrombosis, and edema in brain",
+        "outcome_class": "histology",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "CT-2A-bearing SD-UR mice died by day 10–13, while diet/drug-treated mice survived until day 24 and onwards.",
+      "quote": "All untreated SD-UR control mice containing the CT-2A tumour died between day 10 and 13 (Fig. 7d). In contrast, CT-2A-bearing mice treated with the diet/drug combination survived until day 24 and onwards.",
+      "locator": "Results, KD-R + DON reduces edema in CT-2A and increases survival",
+      "facets": {
+        "system": "C57BL/6J mice implanted with CT-2A tumour",
+        "intervention": "KD-R + DON compared to SD-UR",
+        "outcome": "survival",
+        "outcome_class": "survival",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "CT-2A tumour cell density, mitotic figures and hemorrhage were less prevalent under KD-R than SD-UR.",
+      "quote": "Histological analysis also showed that CT-2A tumour cell density, mitotic figures, and hemorrhage was less prevalent in the mice fed the KD-R than in the mice fed the SD-UR (Supplementary Fig. 3).",
+      "locator": "Results, KD-R + DON reduces edema in CT-2A and increases survival",
+      "facets": {
+        "system": "C57BL/6J mice implanted with CT-2A tumour",
+        "intervention": "KD-R compared to SD-UR",
+        "outcome": "CT-2A tumour cell density, mitotic figures, and hemorrhage",
+        "outcome_class": "cell_growth",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "DON at the studied concentrations had no toxic effects in non-tumour-bearing VM/Dk mice.",
+      "quote": "DON, at the concentrations used in this study, had no toxic effects in non-tumour-bearing VM/Dk mice, as was shown previously for C57BL/6J mice33.",
+      "locator": "Results, mouse models",
+      "facets": {
+        "system": "non-tumour-bearing VM/Dk mice",
+        "intervention": "DON compared to no DON in non-tumour-bearing VM/Dk mice",
+        "outcome": "toxic effects",
+        "outcome_class": "adverse_event",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    }
+  ]
+}

@@ -1,0 +1,614 @@
+{
+ "outcomes": [
+  {
+   "outcome": "PSP–CBS difference in MMSE",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Longer mean disease duration was associated with larger PSP-CBS differences in MMSE performance (β = 0.31, k = 15, p = 0.004)."
+   ]
+  },
+  {
+   "outcome": "PSP–CBS differences in global cognition",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Mean age and educational level were not significantly associated with variability in PSP-CBS differences across global cognitive measures including MMSE and ACE."
+   ]
+  },
+  {
+   "outcome": "Pck1, IRS2, and GRID1 gene expression",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Pck1, IRS2 and GRID1 were upregulated in KD-fed versus LF/HC-fed mice"
+   ]
+  },
+  {
+   "outcome": "RET melanoma growth",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Oral 3HB at 12.6% retarded RET melanoma growth as much as ketogenic diet."
+   ]
+  },
+  {
+   "outcome": "Relative abundance of Bifidobacterium, Lactobacillus, Akkermansia and Ruminococcus",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Relative abundance of Bifidobacterium, Lactobacillus, Akkermansia and Ruminococcus was similar between groups at baseline and week 12."
+   ]
+  },
+  {
+   "outcome": "SCOT protein levels",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "SCOT protein levels did not change with dietary intervention in NB xenografts"
+   ]
+  },
+  {
+   "outcome": "SD",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "After two cycles of second-line gemcitabine plus albumin-bound paclitaxel combined with anlotinib, intrahepatic lesions were broadly similar and the response was assessed as SD."
+   ]
+  },
+  {
+   "outcome": "SH-SY5Y growth and tumor regression",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "LCT-MCT10 significantly inhibited SH-SY5Y growth but produced tumor regression in only 1 of 10 cases."
+   ]
+  },
+  {
+   "outcome": "Serum β-hydroxy butyrate concentrations",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Serum β-hydroxy butyrate concentrations were higher in AD-KD and AD-IMF than AD-CHO."
+   ]
+  },
+  {
+   "outcome": "Shannon index",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Shannon index was much lower in AD-KD than AD-CON."
+   ]
+  },
+  {
+   "outcome": "T-cell subset composition and phagocytosis tests",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "T-cell subsets and phagocytosis tests were similar between groups, with no relevant changes over 12 weeks or during open-label follow-up."
+   ]
+  },
+  {
+   "outcome": "TNF-α expression",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "TNF-α expression was lower in KD-R brains and even lower in KD-R + DON-treated brains than in SD-UR brains."
+   ]
+  },
+  {
+   "outcome": "VM-M3 tumour density and invasiveness",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "KD-R VM-M3 tumours appeared less dense, less invasive, and more defined-bordered than SD-UR tumours."
+   ]
+  },
+  {
+   "outcome": "abdominal pain, splenomegaly, anemia, fatigue, weight loss, and spontaneous splenic rupture",
+   "claims": 1,
+   "directions": [
+    ""
+   ],
+   "examples": [
+    "Literature shows PSA may present with abdominal pain, splenomegaly, anemia, fatigue, weight loss, and spontaneous splenic rupture."
+   ]
+  },
+  {
+   "outcome": "ability of cells to rely on βHB to survive",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "βHB depletion did not reliably predict the ability of cancer cells to rely on βHB for survival."
+   ]
+  },
+  {
+   "outcome": "ability of tumor-reactive CD8+ T cells to produce interferon gamma (IFNγ), tumor necrosis factor (TNF), and interleukin 2 (IL-2)",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Ketogenic diet increases IFNγ, TNF and IL-2 production by tumor-reactive CD8+ T cells stimulated with GL261-Luc2 cells."
+   ]
+  },
+  {
+   "outcome": "activated (phosphorylated) AMPK levels in SK-N-BE(2) tumors",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Activated (phosphorylated) AMPK was elevated in SK-N-BE(2) tumors of LCT and LCT-MCT8 groups."
+   ]
+  },
+  {
+   "outcome": "activated protein C",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Human thrombomodulin transgenes partially correct the defect; pigs with human thrombomodulin produce more activated protein C."
+   ]
+  },
+  {
+   "outcome": "actively dividing cells (PHH3-positive nuclei) per high power field",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Calorie restriction decreased PHH3 staining in SK-N-BE(2) xenografts"
+   ]
+  },
+  {
+   "outcome": "adipocytokine, TGF beta, WNT g, T cell receptor, and MAPK signaling levels",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "KD-fed versus LF/HC-fed tumors additionally showed increased adipocytokine, TGF beta, WNT g, T cell receptor and MAPK signaling"
+   ]
+  },
+  {
+   "outcome": "adverse events",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Adverse events were evenly distributed over 24 weeks (21% placebo vs 19% probiotic among 65 treated participants)."
+   ]
+  },
+  {
+   "outcome": "allograft tumor volume growth",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "The ketogenic diet did not inhibit growth of flank allograft tumors."
+   ]
+  },
+  {
+   "outcome": "amyloid-β accumulation",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "AD-KD further increased amyloid-β accumulation compared to AD-CON."
+   ]
+  },
+  {
+   "outcome": "animal behavior at the lowest blood glucose value",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "The lowest ketogenic diet plus metformin blood glucose reached 67.2 mg/dL without a change in mouse behavior"
+   ]
+  },
+  {
+   "outcome": "annual incidence of approximately 0.14-0.23 cases per million population",
+   "claims": 1,
+   "directions": [
+    ""
+   ],
+   "examples": [
+    "Reported annual incidence of PSA is approximately 0.14-0.23 cases per million population."
+   ]
+  },
+  {
+   "outcome": "anti-angiogenic efficacy of metronomic CP",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "All KDs synergistically enhanced the anti-angiogenic efficacy of metronomic CP."
+   ]
+  },
+  {
+   "outcome": "anticancer effects of KD and 3HBpo",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "T cell depletion with antibodies against CD4 and CD8 abolished the anticancer effects of ketogenic diet and 3HBpo."
+   ]
+  },
+  {
+   "outcome": "apoptosis",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "β-hydroxybutyrate induced apoptosis in bladder cancer cell lines in a concentration-dependent manner."
+   ]
+  },
+  {
+   "outcome": "approximately 4000 mL of bloody ascites and active splenic bleeding",
+   "claims": 1,
+   "directions": [
+    ""
+   ],
+   "examples": [
+    "Intraoperatively, approximately 4000 mL of bloody ascites and active splenic bleeding were found."
+   ]
+  },
+  {
+   "outcome": "argininosuccinate in tumor tissue",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Argininosuccinate was detectable in tumor tissue only in KD groups."
+   ]
+  },
+  {
+   "outcome": "average Likert scores weighted by participant accuracy",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Weighting Likert scores by participant accuracy did not significantly change the overall average, indicating ratings were independent of proficiency in distinguishing pairs."
+   ]
+  },
+  {
+   "outcome": "behavioral and neuropsychiatric scales",
+   "claims": 1,
+   "directions": [
+    ""
+   ],
+   "examples": [
+    "PSP had higher CBI symptom burden than CBS, and CBS performed better than PSP on the FAB."
+   ]
+  },
+  {
+   "outcome": "behavioral assessments",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Behavioral assessments were less frequently reported in longitudinal studies than in cross-sectional studies."
+   ]
+  },
+  {
+   "outcome": "bioluminescence photon score",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "KD-R + DON lowered the bioluminescence photon score by 75% versus either therapy alone, indicating synergy."
+   ]
+  },
+  {
+   "outcome": "blood glucose and blood βHB levels",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "KD significantly lowered blood glucose and elevated blood βHB in xenografted mice."
+   ]
+  },
+  {
+   "outcome": "blood glucose and insulin levels",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Myricetin supplementation significantly reduced blood glucose and insulin levels in mice."
+   ]
+  },
+  {
+   "outcome": "blood glucose levels",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Myricetin supplementation positively affected blood glucose levels regardless of dose or duration, with no significant differences between subgroups."
+   ]
+  },
+  {
+   "outcome": "blood ketone (beta-hydroxybutyrate) levels",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Dietary intervention increased blood ketone bodies in mice with NB xenografts"
+   ]
+  },
+  {
+   "outcome": "blood ketone level",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Ketone levels significantly increased within 2 days of the ketogenic diet change."
+   ]
+  },
+  {
+   "outcome": "blood β-hydroxybutyrate levels",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "KD alone or KD plus gemcitabine increased blood β-hydroxybutyrate in KPC mice"
+   ]
+  },
+  {
+   "outcome": "body weight gain",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "AD-CHO and AD-IMF significantly lowered body weight gain compared to AD-CON."
+   ]
+  },
+  {
+   "outcome": "brain tumour growth",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Near complete resolution of the brain tumour was achieved with 1.0 mg/kg DON given once or twice per week."
+   ]
+  },
+  {
+   "outcome": "cICB-induced pool of type 1 CD8+ T cells (Tc1) (CXCR3+CD8+) splenocytes",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Both 3HBpo and ketogenic diet increased the cICB-induced pool of type 1 CD8+ Tc1 splenocytes, with 3HBpo superior to KD."
+   ]
+  },
+  {
+   "outcome": "cell detachment and adherence",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Aerobic MET-1 cells showed no detachment at any glucose concentration"
+   ]
+  },
+  {
+   "outcome": "cell detachment from the flask under hypoxia",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Low glucose caused detachment of hypoxic MET-1 cells while 4.5 g/L glucose did not"
+   ]
+  },
+  {
+   "outcome": "cell growth/survival",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "βHB supplementation did not rescue H1299 cell growth under glucose-free conditions, consistent with their inability to consume βHB."
+   ]
+  },
+  {
+   "outcome": "cell viability",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Exogenous β-hydroxybutyrate reduced the viability of human and murine bladder cancer cell lines relative to control medium."
+   ]
+  },
+  {
+   "outcome": "checkpoint blockade efficacy (tumor growth control)",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Combining β-hydroxybutyrate supplementation with anti-PD-L1 enhanced checkpoint blockade efficacy beyond anti-PD-L1 alone, similarly to the ketogenic diet combination."
+   ]
+  },
+  {
+   "outcome": "circulating glucose levels",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Glucose was higher in CD and CG groups than KD at 1 month"
+   ]
+  },
+  {
+   "outcome": "circulating ketone levels and glucose levels",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "KD feeding raised circulating ketones without significant change in glucose"
+   ]
+  },
+  {
+   "outcome": "clinical and motor severity",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Clinical and motor severity was consistently greater in PSP than CBS, with higher H&Y, PSPRS, and UPDRS scores."
+   ]
+  },
+  {
+   "outcome": "clinical appearance Likert scores",
+   "claims": 1,
+   "directions": [
+    ""
+   ],
+   "examples": [
+    "The lithophane images scored “Adequate” or “Good” (3.24–3.56) on all fields of clinical appearance while maintaining resemblance to the original image."
+   ]
+  },
+  {
+   "outcome": "clinical outcomes",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "No relevant clinical outcome changes occurred from week 12 to week 24 in participants receiving probiotic in the open-label phase."
+   ]
+  },
+  {
+   "outcome": "coagulation factors",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Coagulation factors accumulate during normothermic machine perfusion of human livers regardless of donor type or ischemic injury."
+   ]
+  },
+  {
+   "outcome": "coagulation parameters",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "In the first gene-modified pig-to-human liver xenotransplant into a brain-dead recipient, platelets fell early and returned to normal; PT stayed within range, APTT and D-dimer rose transiently, and complement deposition was minimal over ten days."
+   ]
+  },
+  {
+   "outcome": "cognitive assessment strategy",
+   "claims": 1,
+   "directions": [
+    ""
+   ],
+   "examples": [
+    "Screening-based cognitive or behavioral assessments predominated in cross-sectional studies (77.4%) over full cognitive assessments (22.6%)."
+   ]
+  },
+  {
+   "outcome": "cognitive domains assessed",
+   "claims": 1,
+   "directions": [
+    ""
+   ],
+   "examples": [
+    "Language was the most frequently assessed cognitive domain in cross-sectional studies (23.4%), followed by verbal fluency and attention (20.2% each)."
+   ]
+  },
+  {
+   "outcome": "combined effect of 3HBpo and cICB",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "The combined effect of 3HBpo and cICB tended to be favored by the intermittent schedule."
+   ]
+  },
+  {
+   "outcome": "complex I immunohistochemical staining",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "CR-KD decreased complex I immunohistochemical staining in SH-SY5Y xenografts"
+   ]
+  },
+  {
+   "outcome": "complex II (succinate dehydrogenase) enzyme activity",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Dietary intervention did not change complex II enzyme activity in NB xenografts"
+   ]
+  },
+  {
+   "outcome": "concentration of DON in the VM-M3 tumour tissue",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "DON concentration in VM-M3 tumour tissue was about two-fold greater in KD-R-fed than SD-UR-fed mice."
+   ]
+  }
+ ]
+}

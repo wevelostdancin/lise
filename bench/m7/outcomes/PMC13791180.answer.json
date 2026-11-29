@@ -1,0 +1,268 @@
+{
+  "claims": [
+    {
+      "text": "In the decedent cross-circulation series, 80% to 90% of circulating and transfused platelets were cleared within an hour.",
+      "quote": "In the decedent cross-circulation series, 80% to 90% of both circulating and transfused platelets were cleared in less than one hour in the first three decedents (8).",
+      "locator": "Clinical phenotype, decedent series",
+      "facets": {
+        "system": "brain-dead decedents in EGEN-5784 extracorporeal liver cross-circulation with a gene-edited porcine liver",
+        "intervention": "extracorporeal liver cross-circulation through a gene-edited porcine liver",
+        "outcome": "clearance of circulating and transfused platelets",
+        "outcome_class": "coagulation",
+        "direction": "decrease",
+        "study_type": "review",
+        "sample_size": "first three decedents"
+      }
+    },
+    {
+      "text": "Human platelets perfused through a pig liver were taken up by porcine liver sinusoidal endothelial cells, with uptake peaking at 15 min.",
+      "quote": "In the ex vivo model of Burlak and colleagues, human platelets perfused through a pig liver were taken up by porcine liver sinusoidal endothelial cells, with in vitro uptake peaking at 15 min.",
+      "locator": "Clinical phenotype, first timescale",
+      "facets": {
+        "system": "human platelets perfused through a pig liver ex vivo (Burlak model)",
+        "intervention": "human whole blood perfusion through a pig liver",
+        "outcome": "uptake of human platelets by porcine liver sinusoidal endothelial cells",
+        "outcome_class": "coagulation",
+        "direction": "increase",
+        "study_type": "review"
+      }
+    },
+    {
+      "text": "Platelet loss was prompt and profound in all three tested porcine genotypes and was not attenuated by any of them.",
+      "quote": "Platelet loss was prompt and profound throughout and was not attenuated by any of the genotypes tested.",
+      "locator": "Clinical phenotype, Detelich abstract",
+      "facets": {
+        "system": "wild-type, GTKO.hCD55 and more extensively modified pig livers perfused with heparinized human whole blood",
+        "intervention": "wild-type, GTKO.hCD55 and more extensively modified porcine genotypes",
+        "outcome": "platelet loss during human whole blood perfusion",
+        "outcome_class": "coagulation",
+        "direction": "no_effect",
+        "study_type": "review"
+      }
+    },
+    {
+      "text": "Perfusion flow declined progressively in every genotype, earlier and faster in the less modified livers.",
+      "quote": "The flow decreased progressively in every group, but earlier and faster in the less modified ones.",
+      "locator": "Clinical phenotype, Detelich abstract",
+      "facets": {
+        "system": "wild-type, GTKO.hCD55 and more extensively modified pig livers perfused with heparinized human whole blood",
+        "intervention": "less modified vs more extensively modified porcine liver genotypes",
+        "outcome": "flow during normothermic machine perfusion",
+        "outcome_class": "coagulation",
+        "direction": "decrease",
+        "study_type": "review"
+      }
+    },
+    {
+      "text": "In the six-edit Bama pig-to-human liver xenotransplant, prothrombin time stayed normal while APTT and D-dimer rose transiently and complement deposition was minimal.",
+      "quote": "Prothrombin time stayed within range, whereas activated partial thromboplastin time and D-dimer rose transiently, and complement deposition in the graft was minimal over ten days (9, 10).",
+      "locator": "Clinical phenotype, second timescale",
+      "facets": {
+        "system": "brain-dead human recipient of a six-gene-edited Bama miniature pig liver xenograft",
+        "intervention": "six-gene-edited Bama miniature pig liver xenotransplantation",
+        "outcome": "prothrombin time, activated partial thromboplastin time, D-dimer and complement deposition",
+        "outcome_class": "coagulation",
+        "direction": "mixed",
+        "study_type": "review",
+        "sample_size": "one brain-dead recipient"
+      }
+    },
+    {
+      "text": "In the living recipient, xenotransplantation-associated thrombotic microangiopathy developed after about a month and led to graft explantation on day 38.",
+      "quote": "Xenotransplantation-associated thrombotic microangiopathy then developed, was treated with eculizumab and plasma exchange, and led to explantation of the graft on postoperative day 38, by which time the native liver had regenerated.",
+      "locator": "Clinical phenotype, living recipient",
+      "facets": {
+        "system": "71-year-old living recipient of an auxiliary ten-edit Diannan miniature pig liver graft",
+        "intervention": "auxiliary liver xenotransplantation from a ten-edit Diannan miniature pig",
+        "outcome": "xenotransplantation-associated thrombotic microangiopathy and graft explantation",
+        "outcome_class": "clinical_outcome",
+        "direction": "mixed",
+        "study_type": "review",
+        "sample_size": "one living recipient"
+      }
+    },
+    {
+      "text": "Plasma from decedents after xenograft connection induced PAC-1 and CD62P expression on human platelets, and caplacizumab completely inhibited this activation.",
+      "quote": "Plasma collected after xenograft connection induced both PAC-1 and CD62P expression on human platelets; caplacizumab completely inhibited this activation.",
+      "locator": "Molecular mechanisms, vWF-GPIb axis",
+      "facets": {
+        "system": "human platelets exposed to plasma from decedents after pig liver xenograft connection",
+        "intervention": "plasma after xenograft connection vs caplacizumab",
+        "outcome": "PAC-1 and CD62P expression on human platelets",
+        "outcome_class": "coagulation",
+        "direction": "mixed",
+        "study_type": "review"
+      }
+    },
+    {
+      "text": "Human platelets adhered spontaneously to porcine but not to human endothelial cells in static and microfluidic assays.",
+      "quote": "Human platelets adhered spontaneously to porcine but not to human endothelial cells in static and microfluidic assays.",
+      "locator": "Molecular mechanisms, vWF-GPIb axis",
+      "facets": {
+        "system": "human platelets with porcine and human endothelial cells in static and microfluidic assays",
+        "intervention": "porcine endothelial cells vs human endothelial cells",
+        "outcome": "spontaneous human platelet adhesion",
+        "outcome_class": "coagulation",
+        "direction": "increase",
+        "study_type": "review"
+      }
+    },
+    {
+      "text": "The platelet activation process was neither antibody nor complement-dependent.",
+      "quote": "The process was neither antibody nor complement-dependent.",
+      "locator": "Molecular mechanisms, vWF-GPIb axis",
+      "facets": {
+        "system": "human platelets exposed to plasma from decedents after pig liver xenograft connection",
+        "intervention": "plasma after xenograft connection",
+        "outcome": "antibody or complement dependence of platelet activation",
+        "outcome_class": "immune_response",
+        "direction": "no_effect",
+        "study_type": "review"
+      }
+    },
+    {
+      "text": "ASGR1 mediates xenogeneic platelet phagocytosis, and ASGR1-deficient pig livers take up fewer human platelets.",
+      "quote": "Human platelets perfused through a pig liver are taken up by porcine liver sinusoidal endothelial cells (7), and asialoglycoprotein receptor 1 mediates this xenogeneic platelet phagocytosis, shown first on porcine vascular endothelium during human-to-pig xenoperfusion (15), and then in the liver itself, where ASGR1-deficient pig livers take up fewer human platelets (16).",
+      "locator": "Molecular mechanisms, sinusoidal clearance",
+      "facets": {
+        "system": "ASGR1-deficient pig livers perfused with human platelets",
+        "intervention": "ASGR1 deficiency vs wild-type porcine liver sinusoidal endothelial cells",
+        "outcome": "uptake of human platelets by porcine liver sinusoidal endothelial cells",
+        "outcome_class": "coagulation",
+        "direction": "decrease",
+        "study_type": "review"
+      }
+    },
+    {
+      "text": "Anti-Mac-1, a vWF/GPIb antagonist and a GPIIb/IIIa antagonist each reduced phagocytosis of baboon platelets by porcine liver sinusoidal endothelial cells.",
+      "quote": "Peng et al. added a further layer using baboon platelets, where anti-Mac-1, a vWF/GPIb antagonist, and a GPIIb/IIIa antagonist each reduced phagocytosis by porcine liver sinusoidal endothelial cells (14).",
+      "locator": "Molecular mechanisms, sinusoidal clearance",
+      "facets": {
+        "system": "baboon platelets with porcine liver sinusoidal endothelial cells",
+        "intervention": "anti-Mac-1, a vWF/GPIb antagonist, and a GPIIb/IIIa antagonist",
+        "outcome": "phagocytosis by porcine liver sinusoidal endothelial cells",
+        "outcome_class": "coagulation",
+        "direction": "decrease",
+        "study_type": "review"
+      }
+    },
+    {
+      "text": "Porcine thrombomodulin binds human thrombin but activates human protein C poorly, leaving thrombin unconverted into an anticoagulant signal.",
+      "quote": "Porcine thrombomodulin binds human thrombin but activates human protein C poorly, so the thrombin produced on the xenograft endothelium is never converted into an anticoagulant signal (12, 17).",
+      "locator": "Molecular mechanisms, anticoagulant surface",
+      "facets": {
+        "system": "porcine liver xenograft endothelium in human circulation",
+        "intervention": "porcine thrombomodulin acting on human thrombin",
+        "outcome": "activation of human protein C",
+        "outcome_class": "protein_activity",
+        "direction": "decrease",
+        "study_type": "review"
+      }
+    },
+    {
+      "text": "Decedent biopsies showed preserved parenchymal architecture with only mild immune infiltration and IgM deposition despite severe thrombocytopenia.",
+      "quote": "As a result, the xenograft endothelium behaves as a procoagulant surface even when it looks histologically intact, and this is exactly what the decedent biopsies showed: preserved parenchymal architecture with only mild immune infiltration and IgM deposition, along with severe thrombocytopenia (1, 13).",
+      "locator": "Molecular mechanisms, anticoagulant surface",
+      "facets": {
+        "system": "decedent pig liver xenograft biopsies",
+        "intervention": "extracorporeal cross-circulation through a gene-edited porcine liver",
+        "outcome": "parenchymal architecture, immune infiltration, IgM deposition and thrombocytopenia",
+        "outcome_class": "histology",
+        "direction": "mixed",
+        "study_type": "review"
+      }
+    },
+    {
+      "text": "Multiomics analysis of the decedent series found rising porcine acute-phase proteins and coagulation factors with suppressed human and elevated porcine complement.",
+      "quote": "Multiomics analysis of the decedent series found rising porcine acute-phase proteins and coagulation factors, along with suppressed human complement and elevated porcine complement (13).",
+      "locator": "Molecular mechanisms, porcine protein synthesis",
+      "facets": {
+        "system": "brain-dead decedents in EGEN-5784 extracorporeal liver cross-circulation with a gene-edited porcine liver",
+        "intervention": "extracorporeal cross-circulation through a gene-edited porcine liver",
+        "outcome": "porcine acute-phase proteins, coagulation factors and complement",
+        "outcome_class": "coagulation",
+        "direction": "mixed",
+        "study_type": "review"
+      }
+    },
+    {
+      "text": "Removing α-Gal and adding hCD55 was not sufficient to prevent early platelet loss.",
+      "quote": "Removing α-Gal and adding hCD55 was not sufficient to prevent early platelet loss.",
+      "locator": "Distinguishing circuit-related effects",
+      "facets": {
+        "system": "wild-type, GTKO.hCD55 and more extensively modified pig livers perfused with heparinized human whole blood",
+        "intervention": "α-Gal knockout and hCD55 transgene",
+        "outcome": "early platelet loss during perfusion",
+        "outcome_class": "coagulation",
+        "direction": "no_effect",
+        "study_type": "review"
+      }
+    },
+    {
+      "text": "Three of four Tibetan macaques with five-modification porcine liver grafts had platelet counts above 100 × 109/L without transfusion and no thrombotic microangiopathy.",
+      "quote": "Three of the four recipients had platelet counts above 100 × 109/L without transfusion; neither the graft nor the recipient organs developed thrombotic microangiopathy despite transient hypercoagulability (21).",
+      "locator": "Molecular mechanisms, thrombomodulin",
+      "facets": {
+        "system": "Tibetan macaques receiving orthotopic five-modification porcine liver grafts",
+        "intervention": "GTKO, CMAHKO, β4GalNT2KO, hCD55 and human thrombomodulin modified porcine liver transplantation",
+        "outcome": "platelet counts and thrombotic microangiopathy",
+        "outcome_class": "coagulation",
+        "direction": "mixed",
+        "study_type": "review",
+        "sample_size": "four Tibetan macaques"
+      }
+    },
+    {
+      "text": "Humanizing the porcine vWF A1 region and knocking out ASGR1 reduced platelet sequestration and human platelet uptake in ex vivo and in vivo models.",
+      "quote": "humanizing the A1 region of the pig vWF was shown to reduce platelet sequestration in ex vivo and in vivo xenotransplant models (26), and ASGR1 knockout reduced the human platelet uptake by pig liver (16).",
+      "locator": "Genetic engineering strategies",
+      "facets": {
+        "system": "ex vivo and in vivo xenotransplant models with humanized porcine vWF A1 or ASGR1 knockout",
+        "intervention": "humanization of the A1 region of pig vWF and ASGR1 knockout",
+        "outcome": "platelet sequestration and human platelet uptake by pig liver",
+        "outcome_class": "coagulation",
+        "direction": "decrease",
+        "study_type": "review"
+      }
+    },
+    {
+      "text": "Platelet transfusion appeared largely futile because transfused platelets were cleared as fast as native ones.",
+      "quote": "Platelet transfusion appears largely futile in the reported series, since transfused platelets are cleared as fast as native ones (8).",
+      "locator": "Pharmacological adjuncts",
+      "facets": {
+        "system": "decedent cross-circulation series receiving platelet transfusions",
+        "intervention": "platelet transfusion",
+        "outcome": "clearance of transfused platelets compared with native platelets",
+        "outcome_class": "coagulation",
+        "direction": "no_effect",
+        "study_type": "review"
+      }
+    },
+    {
+      "text": "Complement inhibition has a role in established thrombotic microangiopathy but not in the first-hour phenomenon.",
+      "quote": "Complement inhibition has a role in established thrombotic microangiopathy, but not in the first-hour phenomenon, which is complement independent (8).",
+      "locator": "Pharmacological adjuncts",
+      "facets": {
+        "system": "first-hour platelet loss in decedent liver xenoperfusion",
+        "intervention": "complement inhibition",
+        "outcome": "effect on first-hour platelet loss vs established thrombotic microangiopathy",
+        "outcome_class": "immune_response",
+        "direction": "no_effect",
+        "study_type": "review"
+      }
+    },
+    {
+      "text": "Clinical gene-edited constructs target complement regulation, the protein C pathway, purinergic control and macrophage recognition, but not vWF–GPIb or ASGR1.",
+      "quote": "Current clinical gene-edited constructs address complement regulation, the protein C pathway, purinergic control, and macrophage recognition, but none target the vWF–GPIb axis or ASGR1.",
+      "locator": "Conclusion",
+      "facets": {
+        "system": "clinical gene-edited pig liver constructs in human decedent and living recipients",
+        "intervention": "current clinical gene-edited constructs",
+        "outcome": "targeting of the vWF–GPIb axis and ASGR1",
+        "outcome_class": "gene_expression",
+        "direction": "no_effect",
+        "study_type": "review"
+      }
+    }
+  ]
+}

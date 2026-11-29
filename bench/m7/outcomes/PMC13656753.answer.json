@@ -1,0 +1,228 @@
+{
+  "claims": [
+    {
+      "text": "Treatment response at week 12 was 43% with probiotic versus 65% with placebo, not significantly different.",
+      "quote": "The primary outcome was achieved by 13 (43%) participants in the probiotic group and 17 (65%) in the placebo group (P = 0.167).",
+      "locator": "Results, Clinical outcomes",
+      "facets": {
+        "system": "66 PsA patients with moderate disease activity (PASDAS > 3.2 to <5.4) on stable immunomodulatory therapy",
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic taken once daily for 12 weeks versus matching placebo",
+        "outcome": "treatment response at week 12 (low disease activity or remission without treatment change)",
+        "outcome_class": "clinical_outcome",
+        "direction": "no_effect",
+        "study_type": "rct",
+        "sample_size": "56 participants (30 probiotic, 26 placebo)"
+      }
+    },
+    {
+      "text": "PASDAS values were numerically lower at weeks 12 and 24 in the placebo group.",
+      "quote": "PASDAS values were numerically lower at weeks 12 and 24 in the placebo group (see Fig. 2).",
+      "locator": "Results, Clinical outcomes (Fig. 2)",
+      "facets": {
+        "system": "66 PsA patients with moderate disease activity (PASDAS > 3.2 to <5.4) on stable immunomodulatory therapy",
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic taken once daily for 12 weeks versus matching placebo",
+        "outcome": "quantitative PASDAS values",
+        "outcome_class": "clinical_outcome",
+        "direction": "decrease",
+        "study_type": "rct",
+        "sample_size": "56 participants (30 probiotic, 26 placebo)"
+      }
+    },
+    {
+      "text": "PGA, Pt-pain and SF-36 PCS showed smaller numeric improvement in the probiotic group, with other components similar.",
+      "quote": "Among PASDAS components, PGA, Pt-pain and SF-36 PCS displayed a smaller numeric median improvement in the probiotic group compared with placebo, while other components showed similar changes between the groups.",
+      "locator": "Results, Clinical outcomes",
+      "facets": {
+        "system": "66 PsA patients with moderate disease activity (PASDAS > 3.2 to <5.4) on stable immunomodulatory therapy",
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic taken once daily for 12 weeks versus matching placebo",
+        "outcome": "PASDAS components (PGA, Pt-pain and SF-36 PCS)",
+        "outcome_class": "clinical_outcome",
+        "direction": "no_effect",
+        "study_type": "rct",
+        "sample_size": "56 participants (30 probiotic, 26 placebo)"
+      }
+    },
+    {
+      "text": "Exploratory DAPSA, MDA, swollen joint count and CRP analyses showed no clear benefit of probiotic treatment.",
+      "quote": "Exploratory analyses using DAPSA, MDA, swollen joint count and CRP at week 12 as outcome variables instead of PASDAS showed no clear benefit of probiotic treatment, consistent with the primary outcome (see Supplementary Table S3).",
+      "locator": "Results, Clinical outcomes",
+      "facets": {
+        "system": "66 PsA patients with moderate disease activity (PASDAS > 3.2 to <5.4) on stable immunomodulatory therapy",
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic taken once daily for 12 weeks versus matching placebo",
+        "outcome": "DAPSA, MDA, swollen joint count and CRP at week 12",
+        "outcome_class": "clinical_outcome",
+        "direction": "no_effect",
+        "study_type": "rct",
+        "sample_size": "56 participants (30 probiotic, 26 placebo)"
+      }
+    },
+    {
+      "text": "No secondary clinical outcomes differed between the groups from baseline to week 12.",
+      "quote": "No secondary clinical outcomes differed between the groups from baseline to week 12 (see Table 3 and Supplementary Table S5).",
+      "locator": "Results, Clinical outcomes (Table 3)",
+      "facets": {
+        "system": "66 PsA patients with moderate disease activity (PASDAS > 3.2 to <5.4) on stable immunomodulatory therapy",
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic taken once daily for 12 weeks versus matching placebo",
+        "outcome": "secondary clinical outcomes",
+        "outcome_class": "clinical_outcome",
+        "direction": "no_effect",
+        "study_type": "rct",
+        "sample_size": "56 participants (30 probiotic, 26 placebo)"
+      }
+    },
+    {
+      "text": "Gut permeability markers remained similar at week 12 with no differences between groups.",
+      "quote": "At the 12-week follow-up, all markers remained similar, with slightly lower zonulin values in both the probiotic and placebo groups, and no differences between the groups (see Fig. 3 and Supplementary Table S7).",
+      "locator": "Results, Gut permeability markers (Fig. 3)",
+      "facets": {
+        "system": "66 PsA patients with moderate disease activity (PASDAS > 3.2 to <5.4) on stable immunomodulatory therapy",
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic taken once daily for 12 weeks versus matching placebo",
+        "outcome": "gut permeability markers (zonulin, calprotectin, alpha-1 antitrypsin)",
+        "outcome_class": "other",
+        "direction": "no_effect",
+        "study_type": "rct",
+        "sample_size": "56 participants (30 probiotic, 26 placebo)"
+      }
+    },
+    {
+      "text": "Baseline zonulin exceeded the normal range in about half of each group.",
+      "quote": "Baseline zonulin levels exceeded the normal range in 54% of the probiotic group and 56% of the placebo group.",
+      "locator": "Results, Gut permeability markers (Fig. 3)",
+      "facets": {
+        "system": "66 PsA patients with moderate disease activity (PASDAS > 3.2 to <5.4) on stable immunomodulatory therapy",
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic taken once daily for 12 weeks versus matching placebo",
+        "outcome": "baseline zonulin levels above the normal range",
+        "outcome_class": "other",
+        "direction": "unclear",
+        "study_type": "rct",
+        "sample_size": "56 participants (30 probiotic, 26 placebo)"
+      }
+    },
+    {
+      "text": "Microbial community richness and diversity did not differ between probiotic and placebo at baseline or week 12.",
+      "quote": "No significant differences in microbial community richness or diversity were detected between the probiotic and placebo groups neither at baseline nor at week 12 (see Supplementary Fig. S2).",
+      "locator": "Results, Microbiome and immune cell analyses",
+      "facets": {
+        "system": "66 PsA patients with moderate disease activity (PASDAS > 3.2 to <5.4) on stable immunomodulatory therapy",
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic taken once daily for 12 weeks versus matching placebo",
+        "outcome": "microbial community richness and diversity",
+        "outcome_class": "microbiome",
+        "direction": "no_effect",
+        "study_type": "rct",
+        "sample_size": "56 participants (30 probiotic, 26 placebo)"
+      }
+    },
+    {
+      "text": "Microbial community structure did not differ significantly between the groups.",
+      "quote": "Similarly, microbial community structure did not differ significantly between the groups (PERMANOVA, P > 0.05) (see Supplementary Fig. S3).",
+      "locator": "Results, Microbiome and immune cell analyses",
+      "facets": {
+        "system": "66 PsA patients with moderate disease activity (PASDAS > 3.2 to <5.4) on stable immunomodulatory therapy",
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic taken once daily for 12 weeks versus matching placebo",
+        "outcome": "microbial community structure (beta diversity)",
+        "outcome_class": "microbiome",
+        "direction": "no_effect",
+        "study_type": "rct",
+        "sample_size": "56 participants (30 probiotic, 26 placebo)"
+      }
+    },
+    {
+      "text": "Relative abundance of Bifidobacterium, Lactobacillus, Akkermansia and Ruminococcus was similar in both groups.",
+      "quote": "Relative abundance of Bifidobacterium, Lactobacillus, Akkermansia and Ruminococcus was similar between both the groups at baseline and week 12 (see Supplementary Fig. S4).",
+      "locator": "Results, Microbiome and immune cell analyses",
+      "facets": {
+        "system": "66 PsA patients with moderate disease activity (PASDAS > 3.2 to <5.4) on stable immunomodulatory therapy",
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic taken once daily for 12 weeks versus matching placebo",
+        "outcome": "relative abundance of Bifidobacterium, Lactobacillus, Akkermansia and Ruminococcus",
+        "outcome_class": "microbiome",
+        "direction": "no_effect",
+        "study_type": "rct",
+        "sample_size": "56 participants (30 probiotic, 26 placebo)"
+      }
+    },
+    {
+      "text": "Probiotic strains were detectable in stool of 19/23 probiotic participants and in none of the placebo participants.",
+      "quote": "In the probiotic group, stool DNA for qPCR was available for 23/30 participants at week 12 and at least one of the probiotic strains was detectable in 19/23. None of the probiotic strains were detected in stool samples from the placebo group at week 12.",
+      "locator": "Results, Microbiome and immune cell analyses",
+      "facets": {
+        "system": "66 PsA patients with moderate disease activity (PASDAS > 3.2 to <5.4) on stable immunomodulatory therapy",
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic taken once daily for 12 weeks versus matching placebo",
+        "outcome": "detection of probiotic strains in stool by qPCR",
+        "outcome_class": "other",
+        "direction": "increase",
+        "study_type": "rct",
+        "sample_size": "23/30 probiotic participants"
+      }
+    },
+    {
+      "text": "T-cell subsets and phagocytosis tests were similar between groups at baseline with no relevant changes to week 12.",
+      "quote": "T-cell subset composition including disease-relevant Th1, Th2, Th17 and Treg cells as well as phagocytosis tests were all similar between the probiotic and placebo group at baseline and no relevant changes were observed from baseline to week 12 in all participants and between week 12 and week 24 in participants in the placebo group receiving the probiotic in the open-label phase (see Supplementary Tables S9–S12).",
+      "locator": "Results, Microbiome and immune cell analyses",
+      "facets": {
+        "system": "66 PsA patients with moderate disease activity (PASDAS > 3.2 to <5.4) on stable immunomodulatory therapy",
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic taken once daily for 12 weeks versus matching placebo",
+        "outcome": "T-cell subset composition and phagocytosis tests",
+        "outcome_class": "immune_response",
+        "direction": "no_effect",
+        "study_type": "rct",
+        "sample_size": "56 participants (30 probiotic, 26 placebo)"
+      }
+    },
+    {
+      "text": "Adverse events were evenly distributed between the two groups over 24 weeks.",
+      "quote": "Adverse events were evenly distributed between the two groups over the 24-week study period, occurring in 21% of participants in the placebo group and 19% in the probiotic group among all individuals who received study treatment (n = 65; see Supplementary Table S13).",
+      "locator": "Results, Adverse events",
+      "facets": {
+        "system": "66 PsA patients with moderate disease activity (PASDAS > 3.2 to <5.4) on stable immunomodulatory therapy",
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic taken once daily for 12 weeks versus matching placebo",
+        "outcome": "adverse events",
+        "outcome_class": "adverse_event",
+        "direction": "no_effect",
+        "study_type": "rct",
+        "sample_size": "65 participants who received study treatment"
+      }
+    },
+    {
+      "text": "One serious adverse event of pancreatitis was recorded in the probiotic group.",
+      "quote": "One serious adverse event was recorded in the probiotic group: a participant with known recurrent idiopathic pancreatitis, with multiple episodes previous to inclusion in the study, developed pancreatitis in the study period between baseline and week 12.",
+      "locator": "Results, Adverse events",
+      "facets": {
+        "system": "66 PsA patients with moderate disease activity (PASDAS > 3.2 to <5.4) on stable immunomodulatory therapy",
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic taken once daily for 12 weeks versus matching placebo",
+        "outcome": "serious adverse event (pancreatitis)",
+        "outcome_class": "adverse_event",
+        "direction": "unclear",
+        "study_type": "rct",
+        "sample_size": "65 participants who received study treatment"
+      }
+    },
+    {
+      "text": "The probiotic group had older participants, longer disease duration, worse function and more bDMARD/NSAID use at baseline.",
+      "quote": "Participants in the probiotic group were older, had a longer median disease duration, lower FACIT fatigue scores, higher HAQ and HADS scores and more frequently used bDMARDs and NSAIDs compared with those in the placebo group.",
+      "locator": "Results, Clinical outcomes (Table 1)",
+      "facets": {
+        "system": "66 PsA patients with moderate disease activity (PASDAS > 3.2 to <5.4) on stable immunomodulatory therapy",
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic taken once daily for 12 weeks versus matching placebo",
+        "outcome": "baseline characteristics (age, disease duration, FACIT fatigue, HAQ, HADS, bDMARD and NSAID use)",
+        "outcome_class": "other",
+        "direction": "mixed",
+        "study_type": "rct",
+        "sample_size": "56 participants (30 probiotic, 26 placebo)"
+      }
+    },
+    {
+      "text": "No relevant changes in clinical outcomes were seen from week 12 to week 24 during open-label probiotic treatment.",
+      "quote": "No relevant changes in clinical outcomes were observed from week 12 to week 24 in participants receiving probiotic treatment after starting the open-label phase (see Supplementary Table S6).",
+      "locator": "Results, Clinical outcomes",
+      "facets": {
+        "system": "66 PsA patients with moderate disease activity (PASDAS > 3.2 to <5.4) on stable immunomodulatory therapy",
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic taken once daily for 12 weeks versus matching placebo",
+        "outcome": "clinical outcomes from week 12 to week 24 in the open-label phase",
+        "outcome_class": "clinical_outcome",
+        "direction": "no_effect",
+        "study_type": "rct",
+        "sample_size": "49 participants completing open-label phase"
+      }
+    }
+  ]
+}

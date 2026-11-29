@@ -1,0 +1,56 @@
+{
+  "claims": [
+    {
+      "text": "Carbohydrate restriction reduced tumor growth by 46% and decreased protumorigenic factors.",
+      "quote": "We found that carbohydrate restriction reduced tumor growth by 46% and was associated with decreased expression of protumorigenic factors (Ang2, Hgf, and Mki67).",
+      "locator": "Abstract",
+      "facets": {
+        "system": "FVB/N-Tg(MMTV-PyVT)634Mul/J mice with spontaneous mammary tumors",
+        "intervention": "high-fat low-carbohydrate ketogenic diet (KD) versus standard chow diet (SD)",
+        "outcome": "tumor growth and expression of protumorigenic factors Ang2, Hgf and Mki67",
+        "outcome_class": "tumor_burden",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Metabolic enzymes Pfk, Bdh1 and Scot1 decreased in tumors.",
+      "quote": "Moreover, a decrease of metabolic enzymes (Pfk, Bdh1, and Scot1) highlighted the lack of metabolic flexibility of the tumor cells and underscored their strong dependency on glucose.",
+      "locator": "Abstract",
+      "facets": {
+        "system": "FVB/N-Tg(MMTV-PyVT)634Mul/J mice with spontaneous mammary tumors",
+        "intervention": "high-fat low-carbohydrate ketogenic diet (KD) versus standard chow diet (SD)",
+        "outcome": "metabolic enzymes Pfk, Bdh1 and Scot1",
+        "outcome_class": "gene_expression",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "The liver showed enhanced ketogenesis and gluconeogenesis with elevated blood glucose and upregulated Pepck, Foxo1 and CREB.",
+      "quote": "Conversely, the liver exhibited a strong adaptive response with enhanced ketogenesis and gluconeogenesis, evidenced by elevated blood glucose and upregulation of Pepck, Foxo1, and CREB.",
+      "locator": "Abstract",
+      "facets": {
+        "system": "FVB/N-Tg(MMTV-PyVT)634Mul/J mice with spontaneous mammary tumors",
+        "intervention": "high-fat low-carbohydrate ketogenic diet (KD) versus standard chow diet (SD)",
+        "outcome": "blood glucose and Pepck, Foxo1 and CREB upregulation",
+        "outcome_class": "glucose",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "The diet suppressed tumor progression but enhanced hepatic glucose production.",
+      "quote": "A high-fat, low-carbohydrate diet exerts a dual metabolic effect: it suppresses tumor progression through local metabolic reprogramming but simultaneously enhances hepatic glucose production.",
+      "locator": "Abstract",
+      "facets": {
+        "system": "FVB/N-Tg(MMTV-PyVT)634Mul/J mice with spontaneous mammary tumors",
+        "intervention": "high-fat low-carbohydrate ketogenic diet (KD) versus standard chow diet (SD)",
+        "outcome": "tumor progression and hepatic glucose production",
+        "outcome_class": "tumor_burden",
+        "direction": "mixed",
+        "study_type": "in_vivo"
+      }
+    }
+  ]
+}

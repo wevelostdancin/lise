@@ -34,8 +34,8 @@ from lise.artifacts import FileArtifactStore
 from lise.extract import apply_extract_batch
 from lise.extractor import RawExtraction, build_extraction_prompt, compile_extract_batch
 from lise.kernel import SqliteKernel
-from lise.models import EntityNode, Paper
-from lise.novelty import _entity_in, _entity_names, cluster_key
+from lise.models import OUTCOME_CLASSES, EntityNode, Paper
+from lise.novelty import _entity_in, _entity_names
 from lise.resolve import split_condition
 from lise.service import attach_entity, attach_paper, paper_text
 
@@ -219,77 +219,104 @@ def _legacy_key(names: list[tuple[str, str]], claim: Any) -> tuple[str, str] | N
     return (arm_node, outcome_node) if arm_node and outcome_node else None
 
 
-def measure(db: Path, out: Path) -> dict[str, Any]:
-    with SqliteKernel(db) as kernel:
-        corpus = kernel.corpus()
-        names = _entity_names(corpus)
-        labels = {
-            node.id: str(node.payload.get("label") or "")
-            for node in corpus.page(kind="entity", limit=100000)
+def _census(
+    kernel: SqliteKernel,
+    class_of: Any,
+    out: Path,
+    meta: dict[str, Any],
+) -> dict[str, Any]:
+    """Count clusters under two keys over one set of claims.
+
+    class_of(claim) returns the closed class, or "" when the claim has none. The
+    free-text key is computed for every claim as well, so both counts share one
+    denominator and the difference between them is the vocabulary rather than a
+    different selection of claims.
+    """
+    corpus = kernel.corpus()
+    names = _entity_names(corpus)
+    labels = {
+        node.id: str(node.payload.get("label") or "")
+        for node in corpus.page(kind="entity", limit=100000)
+    }
+    papers = {node.id: node.payload for node in corpus.page(kind="paper", limit=10000)}
+    claims = sorted(
+        corpus.page(kind="claim", limit=100000),
+        key=lambda node: (
+            str(papers[str(node.payload.get("paper_id"))].get("published_at") or ""),
+            node.id,
+        ),
+    )
+    classes: Counter[str] = Counter()
+    by_class: Counter[tuple[str, ...]] = Counter()
+    by_text: Counter[tuple[str, ...]] = Counter()
+    members: dict[tuple[str, ...], list[dict[str, Any]]] = {}
+    arm_failed = 0
+    rows: list[dict[str, Any]] = []
+    for claim in claims:
+        facets = claim.payload.get("facets") or {}
+        outcome = str(facets.get("outcome") or "")
+        outcome_class = class_of(claim)
+        classes[outcome_class or "-"] += 1
+        arm, _ = split_condition(str(facets.get("intervention") or ""))
+        arm_node = _entity_in(names, arm)
+        if arm_node is None:
+            arm_failed += 1
+        key: tuple[str, ...] | None = None
+        if arm_node is not None and outcome_class in OUTCOME_CLASSES and outcome_class != "other":
+            key = (f"intervention:{arm_node}", f"outcome_class:{outcome_class}")
+        if key is None:
+            outcome_node = _entity_in(names, outcome)
+            if arm_node is not None and outcome_node is not None:
+                key = (f"intervention:{arm_node}", f"outcome:{outcome_node}")
+        outcome_node = _entity_in(names, outcome)
+        legacy = (arm_node, outcome_node) if arm_node and outcome_node else None
+        paper = papers.get(str(claim.payload.get("paper_id") or ""), {})
+        row = {
+            "claim_id": claim.id,
+            "pmcid": str(paper.get("pmcid") or ""),
+            "published_at": str(paper.get("published_at") or ""),
+            "outcome": outcome,
+            "outcome_class": outcome_class,
+            "direction": str(facets.get("direction") or ""),
+            "cluster": list(key) if key is not None else None,
+            "free_text_cluster": list(legacy) if legacy is not None else None,
         }
-        papers = {node.id: node.payload for node in corpus.page(kind="paper", limit=10000)}
-        claims = sorted(
-            corpus.page(kind="claim", limit=100000),
-            key=lambda node: (
-                str(papers[str(node.payload.get("paper_id"))].get("published_at") or ""),
-                node.id,
-            ),
-        )
-        classes: Counter[str] = Counter()
-        by_class: Counter[tuple[str, ...]] = Counter()
-        by_text: Counter[tuple[str, ...]] = Counter()
-        members: dict[tuple[str, ...], list[dict[str, Any]]] = {}
-        arm_failed = 0
-        rows: list[dict[str, Any]] = []
-        for claim in claims:
-            facets = claim.payload.get("facets") or {}
-            classes[str(facets.get("outcome_class") or "-")] += 1
-            key = cluster_key(kernel, claim.id)
-            legacy = _legacy_key(names, claim)
-            paper = papers.get(str(claim.payload.get("paper_id") or ""), {})
-            if key is not None:
-                by_class[key] += 1
-            else:
-                arm, _ = split_condition(str(facets.get("intervention") or ""))
-                if _entity_in(names, arm) is None:
-                    arm_failed += 1
-            if legacy is not None:
-                by_text[legacy] += 1
-            row = {
-                "claim_id": claim.id,
-                "pmcid": str(paper.get("pmcid") or ""),
-                "published_at": str(paper.get("published_at") or ""),
-                "outcome": str(facets.get("outcome") or ""),
-                "outcome_class": str(facets.get("outcome_class") or ""),
-                "direction": str(facets.get("direction") or ""),
-                "cluster": list(key) if key is not None else None,
-                "free_text_cluster": list(legacy) if legacy is not None else None,
-            }
-            rows.append(row)
-            if key is not None:
-                members.setdefault(key, []).append(row)
+        rows.append(row)
+        if key is not None:
+            by_class[key] += 1
+            members.setdefault(key, []).append(row)
+        if legacy is not None:
+            by_text[legacy] += 1
 
     def named(key: tuple[str, ...], count: int) -> dict[str, Any]:
         paper_ids = {row["pmcid"] for row in members.get(key, [])}
         days = sorted(row["published_at"] for row in members.get(key, []) if row["published_at"])
+        measured = key[1].split(":", 1)[1]
         return {
             "arm": labels.get(key[0].removeprefix("intervention:"), key[0]),
-            "measures": key[1].split(":", 1)[1],
+            "measures": labels.get(measured, measured)
+            if key[1].startswith("outcome:")
+            else measured,
             "claims": count,
             "papers": len(paper_ids),
             "first": days[0] if days else "",
             "last": days[-1] if days else "",
         }
 
-    top_class = sorted(by_class.items(), key=lambda kv: (-kv[1], kv[0]))[:15]
     report = {
-        "db": str(db),
+        **meta,
         "papers": len(papers),
         "claims": len(claims),
         "classes": dict(sorted(classes.items(), key=lambda kv: (-kv[1], kv[0]))),
         "other_share": round(classes.get("other", 0) / max(1, len(claims)), 3),
         "arm_failed": arm_failed,
-        "clusters_by_class": [named(key, count) for key, count in top_class],
+        "claims_in_a_class_cluster": sum(by_class.values()),
+        "claims_in_a_free_text_cluster": sum(by_text.values()),
+        "multi_claim_class_clusters": sum(1 for count in by_class.values() if count > 1),
+        "clusters_by_class": [
+            named(key, count)
+            for key, count in sorted(by_class.items(), key=lambda kv: (-kv[1], kv[0]))[:15]
+        ],
         "clusters_by_free_text": [
             {
                 "arm": labels.get(key[0], key[0]),
@@ -298,9 +325,6 @@ def measure(db: Path, out: Path) -> dict[str, Any]:
             }
             for key, count in sorted(by_text.items(), key=lambda kv: (-kv[1], kv[0]))[:15]
         ],
-        "claims_in_a_class_cluster": sum(by_class.values()),
-        "claims_in_a_free_text_cluster": sum(by_text.values()),
-        "multi_claim_class_clusters": sum(1 for count in by_class.values() if count > 1),
         "rows": rows,
     }
     (out / "cluster-census.json").write_text(
@@ -317,7 +341,45 @@ def measure(db: Path, out: Path) -> dict[str, Any]:
             indent=1,
         )
     )
+    for item in report["clusters_by_class"][:6]:
+        print(
+            f"  {item['claims']:3d} claims / {item['papers']} papers  {item['arm']} | {item['measures']}"
+        )
     return report
+
+
+def measure(db: Path, out: Path) -> dict[str, Any]:
+    """Census of a corpus that carries the class itself."""
+    with SqliteKernel(db) as kernel:
+        return _census(
+            kernel,
+            lambda claim: str((claim.payload.get("facets") or {}).get("outcome_class") or ""),
+            out,
+            {"db": str(db), "class_source": "facet"},
+        )
+
+
+def posthoc(db: Path, out: Path, mappings: list[Path]) -> dict[str, Any]:
+    """Census of a corpus whose class was assigned after the fact, by a model.
+
+    The mapping is a bench artifact: a model read every distinct outcome string
+    and named its class, so the corpus stays untouched and the same claims can
+    be clustered twice. This is the vocabulary effect alone, with no
+    re-extraction between the two counts.
+    """
+    mapping: dict[str, str] = {}
+    for path in mappings:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        mapping.update({str(key): str(value) for key, value in data["mapping"].items()})
+    with SqliteKernel(db) as kernel:
+        return _census(
+            kernel,
+            lambda claim: mapping.get(
+                str((claim.payload.get("facets") or {}).get("outcome") or ""), ""
+            ),
+            out,
+            {"db": str(db), "class_source": "posthoc", "mapped_outcomes": len(mapping)},
+        )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -325,7 +387,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--db", type=Path, required=True)
     parser.add_argument("--source", type=Path)
     parser.add_argument("--dir", type=Path)
-    parser.add_argument("action", choices=("rebuild", "build", "apply", "measure"))
+    parser.add_argument("--mapping", type=Path, action="append", default=None)
+    parser.add_argument("action", choices=("rebuild", "build", "apply", "measure", "posthoc"))
     args = parser.parse_args(argv)
     if args.action == "rebuild":
         if args.source is None:
@@ -338,7 +401,12 @@ def main(argv: list[str] | None = None) -> int:
         return build(args.db, args.dir)
     if args.action == "apply":
         return apply(args.db, args.dir)
-    measure(args.db, args.dir)
+    if args.action == "measure":
+        measure(args.db, args.dir)
+        return 0
+    if not args.mapping:
+        raise SystemExit("posthoc needs --mapping")
+    posthoc(args.db, args.dir, list(args.mapping))
     return 0
 
 

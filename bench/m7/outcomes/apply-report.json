@@ -1,0 +1,117 @@
+[
+ {
+  "pmcid": "PMC4459995",
+  "claims": 20,
+  "rejected": []
+ },
+ {
+  "pmcid": "PMC4507880",
+  "claims": 14,
+  "rejected": []
+ },
+ {
+  "pmcid": "PMC4866042",
+  "claims": 18,
+  "rejected": []
+ },
+ {
+  "pmcid": "PMC5630289",
+  "claims": 20,
+  "rejected": []
+ },
+ {
+  "pmcid": "PMC5880499",
+  "claims": 20,
+  "rejected": []
+ },
+ {
+  "pmcid": "PMC6162796",
+  "claims": 6,
+  "rejected": []
+ },
+ {
+  "pmcid": "PMC6541653",
+  "claims": 19,
+  "rejected": []
+ },
+ {
+  "pmcid": "PMC7533860",
+  "claims": 20,
+  "rejected": []
+ },
+ {
+  "pmcid": "PMC7934884",
+  "claims": 20,
+  "rejected": []
+ },
+ {
+  "pmcid": "PMC9648418",
+  "claims": 20,
+  "rejected": []
+ },
+ {
+  "pmcid": "PMC10301007",
+  "claims": 19,
+  "rejected": []
+ },
+ {
+  "pmcid": "PMC11580796",
+  "claims": 14,
+  "rejected": []
+ },
+ {
+  "pmcid": "PMC11547919",
+  "claims": 13,
+  "rejected": []
+ },
+ {
+  "pmcid": "PMC13394661",
+  "claims": 20,
+  "rejected": []
+ },
+ {
+  "pmcid": "PMC7619560",
+  "claims": 4,
+  "rejected": []
+ },
+ {
+  "pmcid": "PMC13661952",
+  "claims": 7,
+  "rejected": []
+ },
+ {
+  "pmcid": "PMC13656753",
+  "claims": 16,
+  "rejected": []
+ },
+ {
+  "pmcid": "PMC13724396",
+  "claims": 16,
+  "rejected": []
+ },
+ {
+  "pmcid": "PMC13774026",
+  "claims": 20,
+  "rejected": []
+ },
+ {
+  "pmcid": "PMC13716009",
+  "claims": 18,
+  "rejected": []
+ },
+ {
+  "pmcid": "PMC13791180",
+  "claims": 19,
+  "rejected": [
+   {
+    "index": 1,
+    "reason": "quote not found in the paper text: 'In the ex vivo model of Burlak and colle'"
+   }
+  ]
+ },
+ {
+  "pmcid": "PMC13773271",
+  "claims": 18,
+  "rejected": []
+ }
+]

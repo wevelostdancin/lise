@@ -1,0 +1,265 @@
+{
+  "claims": [
+    {
+      "text": "LCT-MCT8 was the most effective KD, significantly inhibiting NB tumor growth with metronomic CP, while LCT had the least effect.",
+      "quote": "The dietary intervention with LCT-MCT8 was the most effective KD, producing significant inhibition of tumor growth in combination with metronomic CP, whereas LCT showed the least anti-NB effect (Figure 1A, 1B).",
+      "locator": "Results, Fig. 1A,B",
+      "facets": {
+        "system": "CD-1 nude mice bearing neuroblastoma xenografts",
+        "intervention": "LCT-MCT8 KD in combination with metronomic CP compared with CTRL diet in combination with metronomic CP",
+        "outcome": "tumor growth of NB xenografts",
+        "outcome_class": "tumor_burden",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "LCT-MCT8 induced near-complete growth inhibition of SH-SY5Y xenografts and tumor regression in 5 of 11 cases.",
+      "quote": "In more detail, LCT-MCT8 induced near-complete growth inhibition of SH-SY5Y xenografts (Figure 1A), and led to tumor regression in 5 out of 11 cases (Supplementary Figure 1).",
+      "locator": "Results, Fig. 1A",
+      "facets": {
+        "system": "CD-1 nude mice bearing SH-SY5Y neuroblastoma xenografts",
+        "intervention": "LCT-MCT8 KD in combination with metronomic CP compared with CTRL diet in combination with metronomic CP",
+        "outcome": "SH-SY5Y xenograft growth and tumor regression",
+        "outcome_class": "tumor_burden",
+        "direction": "decrease",
+        "study_type": "in_vivo",
+        "sample_size": "11 cases"
+      }
+    },
+    {
+      "text": "LCT-MCT8 was the only KD producing significant SK-N-BE(2) xenograft growth suppression from day 12 to the end, though less pronounced than in SH-SY5Y.",
+      "quote": "LCT-MCT8 was the only KD that produced significant suppression of tumor growth in SK-N-BE(2) xenografts from day 12 till the end of the intervention (Figure 1B), albeit the effect was much less pronounced than the growth suppression on the SH-SY5Y xenografts.",
+      "locator": "Results, Fig. 1B",
+      "facets": {
+        "system": "CD-1 nude mice bearing SK-N-BE(2) neuroblastoma xenografts",
+        "intervention": "LCT-MCT8 KD in combination with metronomic CP compared with CTRL diet in combination with metronomic CP",
+        "outcome": "SK-N-BE(2) xenograft growth",
+        "outcome_class": "tumor_burden",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "All SH-SY5Y-bearing mice survived over 36 days with LCT-MCT8 or LCT-MCT10 plus CP, versus 70% on LCT and 60% on CTRL.",
+      "quote": "Subsequently, 100% of mice with the SH-SY5Y xenografts survived over 36 days when treated with metronomic CP in combination with LCT-MCT8 or LCT-MCT10, while the survival rate for LCT and CTRL mice was 70% and 60%, respectively (Figure 1C).",
+      "locator": "Results, Fig. 1C",
+      "facets": {
+        "system": "CD-1 nude mice bearing SH-SY5Y neuroblastoma xenografts",
+        "intervention": "KDs in combination with metronomic CP compared with CTRL diet in combination with metronomic CP",
+        "outcome": "survival rate of SH-SY5Y xenograft-bearing mice",
+        "outcome_class": "survival",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "SK-N-BE(2) survival was highest with LCT-MCT8 (84%) versus 22% CTRL, 42% LCT and 50% LCT-MCT10.",
+      "quote": "The survival rate for mice with SK-N-BE(2) xenografts was again highest in the LCT-MCT8 group compared to the other dietary groups. 84% of LCT-MCT8 mice survived the duration of therapy, whereas only 22%, 42% and 50% of mice in the CTRL, LCT and LCT-MCT10 groups, respectively, survived over the same period (Figure 1D).",
+      "locator": "Results, Fig. 1D",
+      "facets": {
+        "system": "CD-1 nude mice bearing SK-N-BE(2) neuroblastoma xenografts",
+        "intervention": "LCT-MCT8 KD in combination with metronomic CP compared with CTRL diet in combination with metronomic CP",
+        "outcome": "survival rate of SK-N-BE(2) xenograft-bearing mice",
+        "outcome_class": "survival",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Blood glucose was significantly reduced by about 20% in KD groups compared with CTRL over the therapy period.",
+      "quote": "As expected, the blood glucose level in the KD groups, averaged over the whole therapy time, showed a significant reduction of about 20% compared to the CTRL group (Figure 2A; Supplementary Figure 3A, 3B).",
+      "locator": "Results, Fig. 2A",
+      "facets": {
+        "system": "CD-1 nude mice bearing neuroblastoma xenografts",
+        "intervention": "KDs in combination with metronomic CP compared with CTRL diet in combination with metronomic CP",
+        "outcome": "blood glucose level",
+        "outcome_class": "glucose",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Serum beta-hydroxybutyrate increased by at least 5.6-fold in KD-fed mice versus CTRL.",
+      "quote": "The serum ketone level, measured as the concentration of beta-hydroxybutyrate (BHB) and similarly averaged over the treatment duration, increased by at least 5.6-fold in mice fed the KDs versus the CTRL group (Figure 2B, Supplementary Figure 3C, 3D).",
+      "locator": "Results, Fig. 2B",
+      "facets": {
+        "system": "CD-1 nude mice bearing neuroblastoma xenografts",
+        "intervention": "KDs in combination with metronomic CP compared with CTRL diet in combination with metronomic CP",
+        "outcome": "serum ketone level (beta-hydroxybutyrate)",
+        "outcome_class": "ketones",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "The glucose-ketone index was significantly reduced in all KD groups compared with CTRL.",
+      "quote": "Over the entire period of the dietary intervention, the GKI was significantly reduced (p<0.001) in all KD groups compared to the CTRL group.",
+      "locator": "Results, Glucose-ketone index",
+      "facets": {
+        "system": "CD-1 nude mice bearing neuroblastoma xenografts",
+        "intervention": "KDs in combination with metronomic CP compared with CTRL diet in combination with metronomic CP",
+        "outcome": "glucose-ketone index (GKI)",
+        "outcome_class": "other",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD-fed mice lost mean body weight in the first days of therapy, but weight stabilized and was regained in most animals after 2-3 weeks.",
+      "quote": "We observed a decrease in the mean body weight of mice receiving the KDs during the first days of therapy, but this then stabilized and the weight was regained in most animals after 2-3 weeks (Supplementary Table 1; Supplementary Figure 4).",
+      "locator": "Results, Body weight",
+      "facets": {
+        "system": "CD-1 nude mice bearing neuroblastoma xenografts",
+        "intervention": "KDs in combination with metronomic CP compared with CTRL diet in combination with metronomic CP",
+        "outcome": "mean body weight of mice",
+        "outcome_class": "body_weight",
+        "direction": "mixed",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Plasma levels of essential amino acids lysine, valine, leucine, isoleucine, threonine and phenylalanine were significantly lower in KD groups.",
+      "quote": "Plasma AA measurement showed significantly lower levels of the essential AAs lysine, valine, leucine, isoleucine, threonine and phenylalanine in the KD groups compared to the CTRL group (Figure 3A).",
+      "locator": "Results, Fig. 3A",
+      "facets": {
+        "system": "CD-1 nude mice bearing neuroblastoma xenografts",
+        "intervention": "KDs in combination with metronomic CP compared with CTRL diet in combination with metronomic CP",
+        "outcome": "plasma levels of essential amino acids",
+        "outcome_class": "other",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Plasma glutamine, serine and glycine were significantly higher in KD groups than in CTRL.",
+      "quote": "Among the non-essential amino acids, significantly higher levels of glutamine, serine, and glycine were found in the plasma of the KD groups compared to the CTRL group (Figure 3A; Supplementary Figure 5).",
+      "locator": "Results, Fig. 3A",
+      "facets": {
+        "system": "CD-1 nude mice bearing neuroblastoma xenografts",
+        "intervention": "KDs in combination with metronomic CP compared with CTRL diet in combination with metronomic CP",
+        "outcome": "plasma levels of glutamine, serine and glycine",
+        "outcome_class": "other",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "No differences in non-essential amino acids were observed in tumors among the dietary groups.",
+      "quote": "However, in the tumors, no differences in non-essential AAs were observed among the various dietary groups (Figure 3B; Supplementary Table 2 and 3).",
+      "locator": "Results, Fig. 3B",
+      "facets": {
+        "system": "CD-1 nude mice bearing neuroblastoma xenografts",
+        "intervention": "KDs in combination with metronomic CP compared with CTRL diet in combination with metronomic CP",
+        "outcome": "tumor levels of non-essential amino acids",
+        "outcome_class": "other",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Plasma ornithine was significantly lower while citrulline was significantly higher in plasma and xenografts of KD groups.",
+      "quote": "Among the four metabolites of the urea cycle, plasma ornithine levels were significantly lower in the KD groups compared to the CTRL group, while citrulline was significantly higher both in plasma and xenografts.",
+      "locator": "Results, Fig. 4",
+      "facets": {
+        "system": "CD-1 nude mice bearing neuroblastoma xenografts",
+        "intervention": "KDs in combination with metronomic CP compared with CTRL diet in combination with metronomic CP",
+        "outcome": "plasma ornithine and citrulline in plasma and xenografts",
+        "outcome_class": "other",
+        "direction": "mixed",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Argininosuccinate was detectable in tumor tissue only in the KD groups.",
+      "quote": "Remarkably, in tumor tissues, argininosuccinate, the intermediate between citrulline and arginine in the cycle, was detectable in the KD groups only.",
+      "locator": "Results, Fig. 4",
+      "facets": {
+        "system": "CD-1 nude mice bearing neuroblastoma xenografts",
+        "intervention": "KDs in combination with metronomic CP compared with CTRL diet in combination with metronomic CP",
+        "outcome": "tumor argininosuccinate",
+        "outcome_class": "other",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Lower protein CTRL-8% diet did not change NB xenograft growth relative to CTRL, whereas LCT-MCT8 inhibited it.",
+      "quote": "Interestingly, the growth of NB xenografts in mice given either the CTRL or CTRL-8% diet showed no difference, whereas the LCT-MCT8 diet caused inhibition of NB growth like that shown in Figure 1 (Supplementary Figure 2A, 2B).",
+      "locator": "Results, Low dietary protein does not affect NB growth",
+      "facets": {
+        "system": "CD-1 nude mice bearing neuroblastoma xenografts",
+        "intervention": "CTRL-8% diet compared with CTRL diet",
+        "outcome": "NB xenograft growth",
+        "outcome_class": "tumor_burden",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "All KDs synergistically enhanced the anti-angiogenic efficacy of metronomic CP, with no clear superiority of any one KD.",
+      "quote": "All KDs synergistically enhanced the anti-angiogenic efficacy of metronomic CP, with no clear superiority of any one KD.",
+      "locator": "Results, Anti-angiogenic effect",
+      "facets": {
+        "system": "CD-1 nude mice bearing neuroblastoma xenografts",
+        "intervention": "KDs in combination with metronomic CP compared with CTRL diet in combination with metronomic CP",
+        "outcome": "tumor angiogenesis / anti-angiogenic efficacy",
+        "outcome_class": "histology",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD plus metronomic CP strikingly reduced intratumoral hemorrhage in SK-N-BE(2) tumors.",
+      "quote": "The combination of a KD with metronomic CP strikingly reduced intratumoral hemorrhage in SK-N-BE(2) tumors (Figure 5A, 5B).",
+      "locator": "Results, Fig. 5A,B",
+      "facets": {
+        "system": "CD-1 nude mice bearing SK-N-BE(2) neuroblastoma xenografts",
+        "intervention": "KDs in combination with metronomic CP compared with CTRL diet in combination with metronomic CP",
+        "outcome": "intratumoral hemorrhage in SK-N-BE(2) tumors",
+        "outcome_class": "histology",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "CD31 staining quantification showed significantly reduced vessel density in xenografts from KD-fed mice versus CTRL.",
+      "quote": "Quantification of CD31 staining (Figure 5C) revealed a significant reduction of vessel density in the xenografts derived from KD-fed mice compared to CTRL mice.",
+      "locator": "Results, Fig. 5C",
+      "facets": {
+        "system": "CD-1 nude mice bearing neuroblastoma xenografts",
+        "intervention": "KDs in combination with metronomic CP compared with CTRL diet in combination with metronomic CP",
+        "outcome": "CD31-positive vessel density in xenografts",
+        "outcome_class": "histology",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Necrotic tumors were more frequent in CTRL (81%) than in LCT-MCT8-fed mice (45%).",
+      "quote": "The number of necrotic tumors was higher in the CTRL (81%) than in the LCT-MCT8-fed group (45%) (Figure 6C).",
+      "locator": "Results, Fig. 6C",
+      "facets": {
+        "system": "CD-1 nude mice bearing SK-N-BE(2) neuroblastoma xenografts",
+        "intervention": "LCT-MCT8 KD in combination with metronomic CP compared with CTRL diet in combination with metronomic CP",
+        "outcome": "number of necrotic tumors",
+        "outcome_class": "histology",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Activated phosphorylated AMPK was elevated in SK-N-BE(2) tumors of the LCT and LCT-MCT8 groups versus CTRL.",
+      "quote": "Western blot analysis revealed elevated levels of the activated (i.e., phosphorylated) form of AMPK in SK-N-BE(2) tumors in the LCT and LCT-MCT8 groups compared to the CTRL group (Figure 7A, 7B, 7D).",
+      "locator": "Results, Fig. 7A,B,D",
+      "facets": {
+        "system": "CD-1 nude mice bearing SK-N-BE(2) neuroblastoma xenografts",
+        "intervention": "LCT and LCT-MCT8 KDs in combination with metronomic CP compared with CTRL diet in combination with metronomic CP",
+        "outcome": "activated (phosphorylated) AMPK in SK-N-BE(2) tumors",
+        "outcome_class": "protein_activity",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    }
+  ]
+}

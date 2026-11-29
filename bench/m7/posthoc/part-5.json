@@ -1,0 +1,614 @@
+{
+ "outcomes": [
+  {
+   "outcome": "proliferation of siRNA-BDH1-and-OXCT1 HeLa cells",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "βHB supplementation did not affect proliferation of HeLa cells with both BDH1 and OXCT1 knocked down."
+   ]
+  },
+  {
+   "outcome": "proportion of tumors with classic glandular morphology",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "CG and KG tumors showed more classic glandular morphology than CD and KD tumors"
+   ]
+  },
+  {
+   "outcome": "protective effect of both nutritional interventions against RET melanoma outgrowth",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Broad-spectrum antibiotics did not significantly reduce the protective effect of ketogenic diet and 3HB against RET melanoma outgrowth."
+   ]
+  },
+  {
+   "outcome": "ratio of CD4+ T cells to Treg cells",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Ketogenic diet increases the ratio of CD4+ T cells to Treg cells in tumors."
+   ]
+  },
+  {
+   "outcome": "recurrent left upper abdominal pain",
+   "claims": 1,
+   "directions": [
+    ""
+   ],
+   "examples": [
+    "A 42-year-old man presented with recurrent left upper abdominal pain after splenic artery embolization for multiple hypervascular splenic lesions with local rupture and hemorrhage."
+   ]
+  },
+  {
+   "outcome": "relative abundance in feces correlated with plasma concentrations of the 2 KB (acetoacetate and 3HB)",
+   "claims": 1,
+   "directions": [
+    "unclear"
+   ],
+   "examples": [
+    "Fecal Eisenbergiella massiliensis abundance correlated with plasma acetoacetate and 3HB only in KD-treated mice, not in ND controls."
+   ]
+  },
+  {
+   "outcome": "relative abundance of Faecalibaculum",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Faecalibaculum levels were increased in KG versus all other groups"
+   ]
+  },
+  {
+   "outcome": "relative counts of Clostridales and Lactobacillales",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "AD-IMF decreased Clostridales and had a tendency to increase Lactobacillales."
+   ]
+  },
+  {
+   "outcome": "secondary clinical outcomes",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "No secondary clinical outcomes differed between probiotic and placebo from baseline to week 12."
+   ]
+  },
+  {
+   "outcome": "serious adverse event",
+   "claims": 1,
+   "directions": [
+    "unclear"
+   ],
+   "examples": [
+    "One serious adverse event, pancreatitis, was recorded in the probiotic group."
+   ]
+  },
+  {
+   "outcome": "serious adverse events related to the study product",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "No serious adverse events related to the study product were reported."
+   ]
+  },
+  {
+   "outcome": "serum TNFα and IL6 levels",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "In males, KD decreased TNFα and KG decreased IL6"
+   ]
+  },
+  {
+   "outcome": "serum insulin concentration",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Serum insulin was significantly reduced 2 days after starting the ketogenic diet."
+   ]
+  },
+  {
+   "outcome": "serum insulin levels",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "KG reduced insulin by 85.5% in females and 78.2% in males"
+   ]
+  },
+  {
+   "outcome": "serum ketone level (beta-hydroxybutyrate, BHB)",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Serum beta-hydroxybutyrate increased by at least 5.6-fold in KD-fed mice versus CTRL."
+   ]
+  },
+  {
+   "outcome": "serum total and LDL concentrations, triglyceride concentrations, and HDL concentrations",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "AD-KD lowered serum total, LDL and triglyceride concentrations and increased HDL concentrations."
+   ]
+  },
+  {
+   "outcome": "small-study effects/publication bias",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "Egger's test showed asymmetry for several outcomes mostly in PSP samples, including global cognitive screening and selected executive, language, and motor outcomes, but no evidence of publication bias for most CBS outcomes."
+   ]
+  },
+  {
+   "outcome": "spleen measuring 22.2 cm × 15.8 cm × 6.2 cm",
+   "claims": 1,
+   "directions": [
+    ""
+   ],
+   "examples": [
+    "The splenectomy specimen contained one spleen measuring 22.2 cm × 15.8 cm × 6.2 cm."
+   ]
+  },
+  {
+   "outcome": "still receiving anlotinib plus sintilimab",
+   "claims": 1,
+   "directions": [
+    ""
+   ],
+   "examples": [
+    "As of October 10, 2025, the patient was still receiving anlotinib plus sintilimab and his general condition at discharge was acceptable."
+   ]
+  },
+  {
+   "outcome": "study population composition",
+   "claims": 1,
+   "directions": [
+    ""
+   ],
+   "examples": [
+    "Cross-sectional PSP/CBS studies most often evaluated PSP exclusively (70.2%), followed by mixed PSP and CBS samples (23.4%) and CBS-only samples (6.45%)."
+   ]
+  },
+  {
+   "outcome": "subcutaneous and gonadal fat pad weight",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Ketogenic diet increased subcutaneous and gonadal fat pad weights."
+   ]
+  },
+  {
+   "outcome": "subcutaneous tumor growth",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Intraperitoneal β-hydroxybutyrate supplementation under a normal diet inhibited MB49 tumor growth, mimicking the effect of the ketogenic diet."
+   ]
+  },
+  {
+   "outcome": "successful alignment of the stent phantom",
+   "claims": 1,
+   "directions": [
+    ""
+   ],
+   "examples": [
+    "In Simulation 3, TAVIPILOT autonomously drove the Caranx Medical robot to successful alignment of the stent phantom."
+   ]
+  },
+  {
+   "outcome": "survival at day 22",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Dietary intervention improved survival of mice bearing SH-SY5Y xenografts"
+   ]
+  },
+  {
+   "outcome": "survival at day 33",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Dietary intervention improved survival of mice bearing SK-N-BE(2) xenografts"
+   ]
+  },
+  {
+   "outcome": "survival difference",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "The ketogenic diet's survival improvement is lost when CD8+ T cells are depleted."
+   ]
+  },
+  {
+   "outcome": "survival rate of mice with SH-SY5Y xenografts",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "All SH-SY5Y-bearing mice survived 36 days on LCT-MCT8 or LCT-MCT10, versus 70% on LCT and 60% on CTRL."
+   ]
+  },
+  {
+   "outcome": "survival rate of mice with SK-N-BE(2) xenografts",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "LCT-MCT8 gave the highest SK-N-BE(2) survival (84%) versus 22% CTRL, 42% LCT and 50% LCT-MCT10."
+   ]
+  },
+  {
+   "outcome": "systemic glucose availability and tumorigenesis",
+   "claims": 1,
+   "directions": [
+    "unclear"
+   ],
+   "examples": [
+    "The authors conclude that systemic glucose availability drives tumorigenesis, so liver metabolism must be accounted for when designing dietary cancer therapy."
+   ]
+  },
+  {
+   "outcome": "tissue glutamine levels",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Tissue glutamine levels were significantly diminished in KD-treated versus HF/LC-treated mice"
+   ]
+  },
+  {
+   "outcome": "total VM-M3 tumour bioluminescence photon value",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "KD-R alone or SD-UR + DON lowered the VM-M3 tumour bioluminescence photon value by 19% and 44%, respectively, versus SD-UR."
+   ]
+  },
+  {
+   "outcome": "total and LDL cholesterol, triglyceride, and serum HDL cholesterol concentrations",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "AD-CHO increased total, LDL and triglyceride concentrations and decreased HDL cholesterol."
+   ]
+  },
+  {
+   "outcome": "total tumor burden (sum of tumor volumes per animal)",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Tumor burden did not differ among control, metformin-only and ketogenic diet-only groups in PyMT mice"
+   ]
+  },
+  {
+   "outcome": "toxicity",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "No noticeable toxicity was seen in DON-treated mice until mild muscle loss was observed in some mice at study end."
+   ]
+  },
+  {
+   "outcome": "treatment response",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Probiotic supplementation did not significantly increase treatment response compared with placebo at week 12 (43% vs 65%; P = 0.167; OR 0.4, 95% CI 0.13–1.18)."
+   ]
+  },
+  {
+   "outcome": "treatment response, gut microbiome, permeability",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Overall, probiotic treatment did not show superiority over placebo for treatment response, gut microbiome alteration or permeability."
+   ]
+  },
+  {
+   "outcome": "tumor fatty acids 14:0 and 16:0",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Tumor fatty acids 14:0 and 16:0 were significantly elevated in KD-treated versus HF/LC-treated mice"
+   ]
+  },
+  {
+   "outcome": "tumor generation times (the inverse of growth rate constants)",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Ketogenic diet plus metformin lengthened tumor generation time and delayed tumor development in PyMT mice"
+   ]
+  },
+  {
+   "outcome": "tumor growth and expression of protumorigenic factors Ang2, Hgf and Mki67",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Carbohydrate restriction with a ketogenic diet slowed tumor growth in a mouse model of spontaneous mammary tumors."
+   ]
+  },
+  {
+   "outcome": "tumor growth in nude mice with siR-BDH1-and-OXCT1 HeLa cell xenografts",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "KD suppressed tumor growth in nude mice with xenografts from HeLa cells with downregulated BDH1 and OXCT1."
+   ]
+  },
+  {
+   "outcome": "tumor growth rate and tumor weight in mice with HeLa xenograft tumors",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "KD was associated with nominally higher tumor growth rate and weight in HeLa xenograft mice, not statistically significant."
+   ]
+  },
+  {
+   "outcome": "tumor growth rates of xenografts derived from siR-NC, siR-BDH, or siR-OXCT1 HeLa cells",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "KD did not significantly inhibit growth of siR-NC, siR-BDH or siR-OXCT1 HeLa cell xenografts."
+   ]
+  },
+  {
+   "outcome": "tumor growth–inhibitory activity of cICB and overall survival of RET tumor bearers",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "3HBpo boosted the tumor growth–inhibitory activity of cICB and prolonged overall survival of almost 60% of RET tumor bearers."
+   ]
+  },
+  {
+   "outcome": "tumor incidence and multiplicity",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Ketogenic diet did not change tumor incidence or multiplicity at any MRI time point."
+   ]
+  },
+  {
+   "outcome": "tumor incidence and total tumor burden",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "All mice developed tumors and total tumor burden did not differ between diet groups."
+   ]
+  },
+  {
+   "outcome": "tumor progression (fold change)",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "KD-fed mice had significantly increased tumor progression versus HF/LC- and LF/HC-fed mice (9.1 vs. 2.0 vs. 3.1-fold)"
+   ]
+  },
+  {
+   "outcome": "tumor progression and hepatic glucose production",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "The diet acts in two opposing directions at once, restraining tumor progression locally while boosting hepatic glucose output."
+   ]
+  },
+  {
+   "outcome": "tumor regrowth",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Tumor regrowth after GDC-0449 withdrawal did not differ between diet groups."
+   ]
+  },
+  {
+   "outcome": "tumor volume",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Calorie restriction inhibited SK-N-BE(2) xenograft tumor growth"
+   ]
+  },
+  {
+   "outcome": "tumor volume and endpoint tumor weight",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "In syngeneic MB49 tumor-bearing mice, a ketogenic diet reduced tumor volumes and endpoint tumor weights compared with a normal diet."
+   ]
+  },
+  {
+   "outcome": "tumor volume regression",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "The ketogenic diet did not affect GDC-0449-induced tumor regression."
+   ]
+  },
+  {
+   "outcome": "utilization of fatty acids, ketone bodies, and glutamine",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "KD induced metabolic shifts increasing utilization of fatty acids, ketone bodies and glutamine to fuel tumor growth"
+   ]
+  },
+  {
+   "outcome": "verbal fluency and clinical/behavioral measures",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "Phonological verbal fluency was poorer in CBS than PSP, whereas semantic verbal fluency, FAB, CBI, PSPRS, CDR, and UPDRS were similar between groups."
+   ]
+  },
+  {
+   "outcome": "vessel density in the xenografts (CD31 staining)",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "CD31 staining revealed a significant reduction of vessel density in xenografts from KD-fed mice."
+   ]
+  },
+  {
+   "outcome": "viability of detached cells (reattachment and growth)",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Detached hypoxic MET-1 cells at low glucose failed to reattach and were non-viable"
+   ]
+  },
+  {
+   "outcome": "visceral fat mass",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "AD-IMF and AD-CHO decreased visceral fat mass compared to AD-CON."
+   ]
+  },
+  {
+   "outcome": "visibility of stents and guide wires",
+   "claims": 1,
+   "directions": [
+    ""
+   ],
+   "examples": [
+    "In Simulations 2 and 3, physical stents and guide wires appeared sharper than in Simulation 1, revealing limitations of printing fine tools into the lithophane source image."
+   ]
+  },
+  {
+   "outcome": "wet weight of the brain plus CT-2A tumour",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "The wet weight of the brain plus CT-2A tumour was lower in KD-R-fed than SD-UR-fed mice, indicating reduced edema."
+   ]
+  },
+  {
+   "outcome": "working memory and verbal fluency",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "Digit Span backward favored CBS over PSP, Digit Span forward was similar, and semantic but not phonemic verbal fluency was higher in CBS."
+   ]
+  },
+  {
+   "outcome": "zonulin, calprotectin and alpha-1 antitrypsin",
+   "claims": 1,
+   "directions": [
+    ""
+   ],
+   "examples": [
+    "At baseline, zonulin was elevated in about half of participants and calprotectin/alpha-1 antitrypsin in 30–47%."
+   ]
+  },
+  {
+   "outcome": "β-hydroxybutyrate levels",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Ketogenic diet significantly raised serum β-hydroxybutyrate levels, confirming diet-induced ketosis."
+   ]
+  }
+ ]
+}

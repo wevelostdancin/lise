@@ -1,0 +1,266 @@
+{
+  "claims": [
+    {
+      "text": "Overall median survival was 80, 94, 88, and 119 days in the CD, KD, CG, and KG groups, respectively.",
+      "quote": "The overall median survival times among the four groups were 80, 94, 88, and 119 days for CD, KD, CG, and KG groups, respectively.",
+      "locator": "Results, survival study, Fig. 1C",
+      "facets": {
+        "system": "male and female pancreatic tumor-bearing KPC mice",
+        "intervention": "CD, KD, CG, and KG groups",
+        "outcome": "overall median survival time",
+        "outcome_class": "survival",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "16–23 mice/group"
+      }
+    },
+    {
+      "text": "KD alone or CG did not extend survival, whereas KG increased overall median survival by 42% versus CD.",
+      "quote": "While KD alone or CG treatments were unable to extend KPC mouse survival, KPC mice fed a KG had a significant increase in overall median survival compared with KPC mice fed a CD (increased overall median survival by 42%; Fig. 1C).",
+      "locator": "Results, survival study, Fig. 1C",
+      "facets": {
+        "system": "male and female pancreatic tumor-bearing KPC mice",
+        "intervention": "KD alone or CG vs KG (KD + gemcitabine)",
+        "outcome": "overall median survival",
+        "outcome_class": "survival",
+        "direction": "mixed",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KG increased survival by 26% compared with CG.",
+      "quote": "A 26% increase survival was observed when comparing KG group with CG.",
+      "locator": "Results, survival study, Fig. 1C",
+      "facets": {
+        "system": "male and female pancreatic tumor-bearing KPC mice",
+        "intervention": "KG vs CG",
+        "outcome": "survival",
+        "outcome_class": "survival",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KG significantly increased median survival in females but not in males.",
+      "quote": "Interestingly, when we separated by sex, the effect of a KG was significant in female KPC mice (60% increase in median overall survival (P = 0.028), but not in male KPC mice [28% increase in median overall survival compared with CD mice (P = 0.089),] (Fig. 1D and E; Supplementary Fig. S1B).",
+      "locator": "Results, sex-stratified survival, Fig. 1D–E",
+      "facets": {
+        "system": "male and female pancreatic tumor-bearing KPC mice",
+        "intervention": "KG vs CD, disaggregated by sex",
+        "outcome": "median overall survival",
+        "outcome_class": "survival",
+        "direction": "mixed",
+        "study_type": "in_vivo",
+        "sample_size": "7–12 mice per sex per group"
+      }
+    },
+    {
+      "text": "In sex- and age-adjusted regression, gemcitabine extended survival by 25.8 days, KD by 13.8 days (trend), and KG by 39.6 days versus CD.",
+      "quote": "As shown in Table 1, gemcitabine significantly extended mean survival by 25.8 days (P = 0.002), KD extended mean survival by 13.8 days with a trend toward significance (P = 0.052). Compared with CD, KG significantly extended mean survival by 39.6 days (P < 0.001).",
+      "locator": "Results, Table 1 regression",
+      "facets": {
+        "system": "male and female pancreatic tumor-bearing KPC mice",
+        "intervention": "gemcitabine, KD, and KG vs CD, adjusted by sex and age",
+        "outcome": "survival days since treatment to death",
+        "outcome_class": "survival",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Pancreas/tumor weights were comparable across groups except for a decrease in KG-treated females versus KD alone.",
+      "quote": "Interestingly, the weights of the pancreas/tumors were comparable among the groups, with only a significant decrease of the tumor weight of KG-treated female mice was observed compared with KD alone (Fig. 1F).",
+      "locator": "Results, Fig. 1F",
+      "facets": {
+        "system": "male and female pancreatic tumor-bearing KPC mice",
+        "intervention": "KG-treated female mice vs KD alone",
+        "outcome": "pancreas/tumor weight",
+        "outcome_class": "tumor_burden",
+        "direction": "mixed",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD, CG, and KG were well tolerated with no body weight loss from baseline.",
+      "quote": "Of note, treatment with KD, CG, or KG was well tolerated with no body weight loss throughout the treatment, as compared with the baseline body weight levels (Fig. 1G).",
+      "locator": "Results, Fig. 1G",
+      "facets": {
+        "system": "male and female pancreatic tumor-bearing KPC mice",
+        "intervention": "KD, CG, or KG vs baseline body weight levels",
+        "outcome": "body weight",
+        "outcome_class": "body_weight",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "CG and KG tumors had more classic glandular morphology, whereas CD and KD tumors had more spindled and solid patterns.",
+      "quote": "Interestingly, an increased proportion of CG and KG tumors demonstrated classic glandular morphology compared with CD and KD tumors (Fig. 1H), whereas the latter showed an increased proportion of spindled and solid patterns, generally considered indicative of more aggressive behavior (27, 28).",
+      "locator": "Results, Fig. 1H",
+      "facets": {
+        "system": "male and female pancreatic tumor-bearing KPC mice",
+        "intervention": "CG and KG vs CD and KD",
+        "outcome": "tumor morphologic pattern",
+        "outcome_class": "histology",
+        "direction": "mixed",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KD alone or with gemcitabine significantly increased blood ketones.",
+      "quote": "Mice fed a KD, alone or in combination with gemcitabine, showed significantly increased blood ketones compared to mice fed a CD or CG (Fig. 2A).",
+      "locator": "Results, Fig. 2A",
+      "facets": {
+        "system": "male and female pancreatic tumor-bearing KPC mice",
+        "intervention": "KD or KG vs CD or CG",
+        "outcome": "blood ketones",
+        "outcome_class": "ketones",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Glucose was significantly higher in CD and CG groups than in KD at 1 month.",
+      "quote": "In contrast, glucose levels were significantly higher in the CD and CG groups when compared with KD only at 1 month (Fig. 2B).",
+      "locator": "Results, Fig. 2B",
+      "facets": {
+        "system": "male and female pancreatic tumor-bearing KPC mice",
+        "intervention": "KD vs CD and CG",
+        "outcome": "nonfasting glucose",
+        "outcome_class": "glucose",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "In males, TNFα decreased with KD versus CD and IL6 decreased with KG versus KD.",
+      "quote": "In males, there was a decrease of TNFα in KD compared with CD and a decrease in IL6 in the KG group when compared with KD.",
+      "locator": "Results, serum cytokines, Fig. 2C",
+      "facets": {
+        "system": "male and female pancreatic tumor-bearing KPC mice",
+        "intervention": "KD vs CD and KG vs KD in males",
+        "outcome": "serum TNFα and IL6",
+        "outcome_class": "immune_response",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "After 2 months, pancreas/tumor weights did not differ between CG and KG.",
+      "quote": "After 2 months of treatment, no differences in the weights of the pancreas and/or tumors were observed between CG- and KG-treated mice (Fig. 3B).",
+      "locator": "Results, mechanistic study, Fig. 3B",
+      "facets": {
+        "system": "male and female pancreatic tumor-bearing KPC mice",
+        "intervention": "KG vs CG",
+        "outcome": "pancreas/tumor weight",
+        "outcome_class": "tumor_burden",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KG was associated with increased expression of estrogen response, xenobiotic metabolism, glycolysis and fatty acid metabolism genes and decreased expression of allograft rejection, IFN response, PI3K-AKT-mTOR and unfolded protein response genes.",
+      "quote": "KG treatment was broadly associated with increased changes in the expression of genes involved in early and late estrogen response, xenobiotic metabolism, glycolysis, and fatty acid metabolism. In contrast, KG treatment was associated with decreased changes in the expression of genes involved in allograft rejection, IFN alpha and gamma response, PI3K-AKT-mTOR as well as unfolded protein response (Fig. 3C).",
+      "locator": "Results, Fig. 3C",
+      "facets": {
+        "system": "male and female pancreatic tumor-bearing KPC mice",
+        "intervention": "KG vs CG",
+        "outcome": "hallmark gene set expression",
+        "outcome_class": "gene_expression",
+        "direction": "mixed",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KG significantly reduced AKT, ERK, IGFR, and AMPK phosphorylation in females at 2 months but not in the survival study.",
+      "quote": "Although there was no significant difference in AKT, ERK, or AMPK phosphorylation in pancreatic tumors between KG and the other groups in the survival study (Supplementary Fig. S5), KG treatment significantly reduced AKT, ERK, IGFR, and AMPK phosphorylation in pancreatic tumors of female, but not male, KPC mice, compared with CG-treated mice, at 2 months of treatment (Fig. 4B and C).",
+      "locator": "Results, Fig. 4B–C",
+      "facets": {
+        "system": "male and female pancreatic tumor-bearing KPC mice",
+        "intervention": "KG vs CG at 2 months, and KG vs other groups in survival study",
+        "outcome": "AKT, ERK, IGFR, and AMPK phosphorylation",
+        "outcome_class": "protein_activity",
+        "direction": "mixed",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KG reduced p-ERK levels by 79% in female tumors.",
+      "quote": "KG reduced p-ERK levels by 79% in females, compared with CG-treated mice (Fig. 4D; P < 0.08 for females).",
+      "locator": "Results, Fig. 4D",
+      "facets": {
+        "system": "male and female pancreatic tumor-bearing KPC mice",
+        "intervention": "KG vs CG in females",
+        "outcome": "p-ERK levels",
+        "outcome_class": "protein_activity",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KG reduced serum insulin by 85.5% in females and 78.2% in males after 2 months.",
+      "quote": "Compared with CG-treated mice, after 2 months KG treatment reduced insulin levels by 85.5% in female and 78.2% in male KPC mice (Fig. 4E).",
+      "locator": "Results, Fig. 4E",
+      "facets": {
+        "system": "male and female pancreatic tumor-bearing KPC mice",
+        "intervention": "KG vs CG",
+        "outcome": "serum insulin levels",
+        "outcome_class": "insulin_homeostasis",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KG reduced HK2 levels versus CD in the survival study but not at 2 months versus CG.",
+      "quote": "In both female and male KPC mice in the survival study, KG reduced hexokinase 2 (HK2) levels when compared with CD (Fig. 5B), but no changes were observed in animals euthanized at 2 months between KG and CG groups (Fig. 5C).",
+      "locator": "Results, Fig. 5B–C",
+      "facets": {
+        "system": "male and female pancreatic tumor-bearing KPC mice",
+        "intervention": "KG vs CD in survival study and KG vs CG at 2 months",
+        "outcome": "hexokinase 2 (HK2) levels",
+        "outcome_class": "gene_expression",
+        "direction": "mixed",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "KG reduced asclepic, palmitoleic and eicosatrienoic acids and increased margaric acid versus CG.",
+      "quote": "Interestingly, when examining changes of individual fatty acids between KG and CG, we observed that KG significantly reduced concentrations of asclepic acid (cis11–18:1), palmitoleic acid (cis9–16:1), and eicosatrienoic acid (20:3n-3), while increased margaric acid (17:0) content, compared with CG (Fig. 6C).",
+      "locator": "Results, Fig. 6C",
+      "facets": {
+        "system": "male and female pancreatic tumor-bearing KPC mice",
+        "intervention": "KG vs CG",
+        "outcome": "individual fatty acid concentrations",
+        "outcome_class": "lipids",
+        "direction": "mixed",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "The Firmicutes/Bacteroidetes ratio was higher in KG than in all other groups at 1 month.",
+      "quote": "At 1 month of treatment, the ratio Firmicutes/Bacteroidetes was significantly higher for the KG (ratio = 9) group when compared with all others [CD (ratio = 2.9), KD (ratio = 5.3), CG (ratio = 2.5)] (Fig. 7B).",
+      "locator": "Results, Fig. 7B",
+      "facets": {
+        "system": "male and female pancreatic tumor-bearing KPC mice",
+        "intervention": "KG vs CD, KD, and CG",
+        "outcome": "Firmicutes/Bacteroidetes ratio",
+        "outcome_class": "microbiome",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Faecalibaculum levels were significantly increased in KG-treated mice versus all other groups.",
+      "quote": "Of note, the levels of Faecalibaculum were significantly increased in the KG-treated mice when compared with all three other groups (Fig. 7C).",
+      "locator": "Results, Fig. 7C",
+      "facets": {
+        "system": "male and female pancreatic tumor-bearing KPC mice",
+        "intervention": "KG vs CD, KD, and CG",
+        "outcome": "Faecalibaculum levels",
+        "outcome_class": "microbiome",
+        "direction": "increase",
+        "study_type": "in_vivo"
+      }
+    }
+  ]
+}

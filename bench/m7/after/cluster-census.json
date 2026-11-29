@@ -1,0 +1,4558 @@
+{
+ "db": "/tmp/lise-real/v9.db",
+ "class_source": "facet",
+ "papers": 22,
+ "claims": 361,
+ "classes": {
+  "tumor_burden": 58,
+  "immune_response": 29,
+  "cell_growth": 23,
+  "clinical_outcome": 21,
+  "other": 21,
+  "survival": 21,
+  "gene_expression": 19,
+  "imaging_quality": 17,
+  "protein_activity": 17,
+  "body_weight": 15,
+  "coagulation": 15,
+  "glucose": 14,
+  "histology": 13,
+  "lipids": 13,
+  "ketones": 12,
+  "meta_summary": 11,
+  "microbiome": 10,
+  "cognition": 8,
+  "tumor_metabolism": 8,
+  "insulin_homeostasis": 7,
+  "adverse_event": 4,
+  "tumor_initiation": 3,
+  "drug_level": 2
+ },
+ "other_share": 0.058,
+ "arm_failed": 164,
+ "claims_in_a_class_cluster": 192,
+ "claims_in_a_free_text_cluster": 45,
+ "multi_claim_class_clusters": 25,
+ "clusters_by_class": [
+  {
+   "arm": "ketogenic diet",
+   "measures": "tumor_burden",
+   "claims": 43,
+   "papers": 13,
+   "first": "2015-06-08",
+   "last": "2026-11-16"
+  },
+  {
+   "arm": "ketogenic diet",
+   "measures": "immune_response",
+   "claims": 18,
+   "papers": 4,
+   "first": "2016-05-13",
+   "last": "2022-09-08"
+  },
+  {
+   "arm": "ketogenic diet",
+   "measures": "survival",
+   "claims": 15,
+   "papers": 8,
+   "first": "2015-06-08",
+   "last": "2024-06-22"
+  },
+  {
+   "arm": "ketogenic diet",
+   "measures": "body_weight",
+   "claims": 10,
+   "papers": 8,
+   "first": "2015-06-08",
+   "last": "2026-06-11"
+  },
+  {
+   "arm": "ketogenic diet",
+   "measures": "glucose",
+   "claims": 10,
+   "papers": 7,
+   "first": "2015-06-08",
+   "last": "2026-11-16"
+  },
+  {
+   "arm": "ketogenic diet",
+   "measures": "ketones",
+   "claims": 10,
+   "papers": 8,
+   "first": "2015-06-08",
+   "last": "2026-11-16"
+  },
+  {
+   "arm": "ketogenic diet",
+   "measures": "gene_expression",
+   "claims": 8,
+   "papers": 3,
+   "first": "2018-02-05",
+   "last": "2026-06-16"
+  },
+  {
+   "arm": "ketogenic diet",
+   "measures": "protein_activity",
+   "claims": 8,
+   "papers": 3,
+   "first": "2015-06-08",
+   "last": "2020-03-20"
+  },
+  {
+   "arm": "ketogenic diet",
+   "measures": "cell_growth",
+   "claims": 7,
+   "papers": 3,
+   "first": "2015-06-08",
+   "last": "2026-06-11"
+  },
+  {
+   "arm": "multispecies probiotic",
+   "measures": "clinical_outcome",
+   "claims": 6,
+   "papers": 1,
+   "first": "2026-10-01",
+   "last": "2026-10-01"
+  },
+  {
+   "arm": "myricetin",
+   "measures": "lipids",
+   "claims": 6,
+   "papers": 1,
+   "first": "2024-10-31",
+   "last": "2024-10-31"
+  },
+  {
+   "arm": "ketogenic diet",
+   "measures": "histology",
+   "claims": 5,
+   "papers": 3,
+   "first": "2017-08-08",
+   "last": "2020-03-20"
+  },
+  {
+   "arm": "β-hydroxybutyrate",
+   "measures": "cell_growth",
+   "claims": 4,
+   "papers": 1,
+   "first": "2018-02-05",
+   "last": "2018-02-05"
+  },
+  {
+   "arm": "ketogenic diet",
+   "measures": "lipids",
+   "claims": 4,
+   "papers": 3,
+   "first": "2020-03-20",
+   "last": "2023-06-13"
+  },
+  {
+   "arm": "ketogenic diet",
+   "measures": "microbiome",
+   "claims": 4,
+   "papers": 2,
+   "first": "2020-03-20",
+   "last": "2021-01-25"
+  }
+ ],
+ "clusters_by_free_text": [
+  {
+   "arm": "ketogenic diet",
+   "outcome": "tumor growth",
+   "claims": 17
+  },
+  {
+   "arm": "ketogenic diet",
+   "outcome": "glucose",
+   "claims": 4
+  },
+  {
+   "arm": "myricetin",
+   "outcome": "HDL-cholesterol",
+   "claims": 4
+  },
+  {
+   "arm": "ketogenic diet",
+   "outcome": "insulin",
+   "claims": 3
+  },
+  {
+   "arm": "ketogenic diet",
+   "outcome": "β-hydroxybutyrate",
+   "claims": 3
+  },
+  {
+   "arm": "multispecies probiotic",
+   "outcome": "adverse events",
+   "claims": 2
+  },
+  {
+   "arm": "multispecies probiotic",
+   "outcome": "gut permeability markers",
+   "claims": 2
+  },
+  {
+   "arm": "ketogenic diet",
+   "outcome": "ketogenic diet",
+   "claims": 2
+  },
+  {
+   "arm": "multispecies probiotic",
+   "outcome": "multispecies probiotic",
+   "claims": 1
+  },
+  {
+   "arm": "multispecies probiotic",
+   "outcome": "treatment response",
+   "claims": 1
+  },
+  {
+   "arm": "multispecies probiotic",
+   "outcome": "gut microbiome",
+   "claims": 1
+  },
+  {
+   "arm": "ketogenic diet",
+   "outcome": "blood glucose",
+   "claims": 1
+  },
+  {
+   "arm": "ketogenic diet",
+   "outcome": "BDH1",
+   "claims": 1
+  },
+  {
+   "arm": "ketogenic diet",
+   "outcome": "lactate",
+   "claims": 1
+  },
+  {
+   "arm": "ketogenic diet",
+   "outcome": "gut microbiome",
+   "claims": 1
+  }
+ ],
+ "rows": [
+  {
+   "claim_id": "050242a18e5a410ab3ac1bee1be1c30f",
+   "pmcid": "PMC4459995",
+   "published_at": "2015-06-08",
+   "outcome": "mean tumor volume in the SD, CR-SD, KD and CR-KD groups",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "80707327b506483ea9bb9c89771e7c11"
+   ]
+  },
+  {
+   "claim_id": "06f94111970047f5b28956fe544e026d",
+   "pmcid": "PMC4459995",
+   "published_at": "2015-06-08",
+   "outcome": "actively dividing cells (PHH3)",
+   "outcome_class": "cell_growth",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:cell_growth"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "132d0694db7a4c67808da05051c703c7",
+   "pmcid": "PMC4459995",
+   "published_at": "2015-06-08",
+   "outcome": "ketone bodies",
+   "outcome_class": "ketones",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:ketones"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "14117470484a433ab639d7204ad931f8",
+   "pmcid": "PMC4459995",
+   "published_at": "2015-06-08",
+   "outcome": "tumor growth in the CR diet groups of SK-N-BE(2) xenografts",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "c17f30ecad954fef89d9a5f33a18da4a"
+   ]
+  },
+  {
+   "claim_id": "28472eb9dc2749d4bf84d08dfaf1731a",
+   "pmcid": "PMC4459995",
+   "published_at": "2015-06-08",
+   "outcome": "percentage of Ki67-positive staining",
+   "outcome_class": "cell_growth",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:cell_growth"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "304a7d5a14f54c3f8cf888e819c20a3b",
+   "pmcid": "PMC4459995",
+   "published_at": "2015-06-08",
+   "outcome": "body weight change on the last day of therapy and body weight loss",
+   "outcome_class": "body_weight",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:body_weight"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "34174ec41738455897c76ac144dab76a",
+   "pmcid": "PMC4459995",
+   "published_at": "2015-06-08",
+   "outcome": "survival of mice with SK-N-BE(2) xenografts on SD at day 33",
+   "outcome_class": "survival",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:survival"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "46347a12abdd4329a4c7995caf2d39cd",
+   "pmcid": "PMC4459995",
+   "published_at": "2015-06-08",
+   "outcome": "complexes II-V staining in the other dietary groups",
+   "outcome_class": "protein_activity",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:protein_activity"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "65984560d14043d699ccba2e7b2cb87a",
+   "pmcid": "PMC4459995",
+   "published_at": "2015-06-08",
+   "outcome": "SCOT levels",
+   "outcome_class": "protein_activity",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:protein_activity"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "6b3f0e1524444f7092ac3b1844f56108",
+   "pmcid": "PMC4459995",
+   "published_at": "2015-06-08",
+   "outcome": "blood glucose change in the KD groups",
+   "outcome_class": "glucose",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:glucose"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "73c8d7178824497ca95f57399f4a310b",
+   "pmcid": "PMC4459995",
+   "published_at": "2015-06-08",
+   "outcome": "positively stained nuclei (PHH3)",
+   "outcome_class": "cell_growth",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:cell_growth"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "7ba658fc23d7420986ab2c510c765dcf",
+   "pmcid": "PMC4459995",
+   "published_at": "2015-06-08",
+   "outcome": "complex I staining",
+   "outcome_class": "protein_activity",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:protein_activity"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "8e1b4e905f53453687537abfa0f0d51a",
+   "pmcid": "PMC4459995",
+   "published_at": "2015-06-08",
+   "outcome": "Ki67 staining",
+   "outcome_class": "cell_growth",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:cell_growth"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "b259240277db4d15b615ab6690d77c2c",
+   "pmcid": "PMC4459995",
+   "published_at": "2015-06-08",
+   "outcome": "mean blood glucose levels",
+   "outcome_class": "glucose",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:glucose"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "b6da81fee59f4ab794a131670b820842",
+   "pmcid": "PMC4459995",
+   "published_at": "2015-06-08",
+   "outcome": "SCOT protein levels",
+   "outcome_class": "protein_activity",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "bbd5464e2b75415080c9e58523ef3744",
+   "pmcid": "PMC4459995",
+   "published_at": "2015-06-08",
+   "outcome": "Complex II enzyme activity",
+   "outcome_class": "protein_activity",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:protein_activity"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "bff5901936c542f396c7e2b28cf4ecf4",
+   "pmcid": "PMC4459995",
+   "published_at": "2015-06-08",
+   "outcome": "mtDNA copies",
+   "outcome_class": "other",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "cabd7686868c4bf8bbe29afd07dc055a",
+   "pmcid": "PMC4459995",
+   "published_at": "2015-06-08",
+   "outcome": "tumor growth in the KD group",
+   "outcome_class": "tumor_burden",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "d45614dc3f944cb09bb2a77a72a04ad4",
+   "pmcid": "PMC4459995",
+   "published_at": "2015-06-08",
+   "outcome": "activities of all individual OXPHOS complexes (I-V) and citric acid synthase (CS)",
+   "outcome_class": "protein_activity",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:protein_activity"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "f2165680c6274e9bbe69db887d78ec4c",
+   "pmcid": "PMC4459995",
+   "published_at": "2015-06-08",
+   "outcome": "survival for mice on SD at day 22 compared to CR-SD, KD and CR-KD",
+   "outcome_class": "survival",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:survival"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "80707327b506483ea9bb9c89771e7c11"
+   ]
+  },
+  {
+   "claim_id": "024f7d3b4ac44f06a9d50cc66f1b9598",
+   "pmcid": "PMC4507880",
+   "published_at": "2015-07-20",
+   "outcome": "HK2 (hexokinase 2) level in cerebella",
+   "outcome_class": "gene_expression",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "250d3423474f45778cae77516b60e64d",
+   "pmcid": "PMC4507880",
+   "published_at": "2015-07-20",
+   "outcome": "Foxo3a localization in tumor tissue",
+   "outcome_class": "protein_activity",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:protein_activity"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "4114b020ed4b4842b766560d73f90a86",
+   "pmcid": "PMC4507880",
+   "published_at": "2015-07-20",
+   "outcome": "blood glucose level",
+   "outcome_class": "glucose",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "496a2c6bb3e74fb5abbaad61e93eaa94",
+   "pmcid": "PMC4507880",
+   "published_at": "2015-07-20",
+   "outcome": "allograft tumor volume (absolute and per mouse weight)",
+   "outcome_class": "tumor_burden",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "791049bfb1924bda82312b07736735d2",
+   "pmcid": "PMC4507880",
+   "published_at": "2015-07-20",
+   "outcome": "body weight",
+   "outcome_class": "body_weight",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "7d548f3a4c3b4756bd0bac9b81af09b3",
+   "pmcid": "PMC4507880",
+   "published_at": "2015-07-20",
+   "outcome": "body weight at day 10 of the experiment",
+   "outcome_class": "body_weight",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:body_weight"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "a1c0ceeca72746b187545596734f10b6",
+   "pmcid": "PMC4507880",
+   "published_at": "2015-07-20",
+   "outcome": "GDC-0449-induced regression of tumor volume",
+   "outcome_class": "tumor_burden",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "d3ba13770d06406dacff6cf4e10433f7",
+   "pmcid": "PMC4507880",
+   "published_at": "2015-07-20",
+   "outcome": "percentage tumor growth from initial tumor volume",
+   "outcome_class": "tumor_burden",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "c17f30ecad954fef89d9a5f33a18da4a"
+   ]
+  },
+  {
+   "claim_id": "d5466531c25b4dee9fcedebd1dbdd178",
+   "pmcid": "PMC4507880",
+   "published_at": "2015-07-20",
+   "outcome": "flank allograft tumor growth",
+   "outcome_class": "tumor_burden",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "d6f24aa1198b4cb39975ada7ff36ab08",
+   "pmcid": "PMC4507880",
+   "published_at": "2015-07-20",
+   "outcome": "serum insulin concentration",
+   "outcome_class": "insulin_homeostasis",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:insulin_homeostasis"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "403e12032b9c441dabbacfabb8956f2e"
+   ]
+  },
+  {
+   "claim_id": "db13c30ddf3f41dbb0bb2b954e85a0b3",
+   "pmcid": "PMC4507880",
+   "published_at": "2015-07-20",
+   "outcome": "phosphorylated AKT level in HH-MB tissue",
+   "outcome_class": "protein_activity",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:protein_activity"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "f1cf2f5030dd4d80ad61552627c13b23",
+   "pmcid": "PMC4507880",
+   "published_at": "2015-07-20",
+   "outcome": "tumor regrowth after 2 days off therapy",
+   "outcome_class": "tumor_burden",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "f3de98d57cd044329a27c13a309184d5",
+   "pmcid": "PMC4507880",
+   "published_at": "2015-07-20",
+   "outcome": "survival",
+   "outcome_class": "survival",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:survival"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "f9c7ab4f9d49450793c001917d0a6535",
+   "pmcid": "PMC4507880",
+   "published_at": "2015-07-20",
+   "outcome": "ketone levels",
+   "outcome_class": "ketones",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "02bbbfef5f984530b86311df7851a986",
+   "pmcid": "PMC4866042",
+   "published_at": "2016-05-13",
+   "outcome": "percentage of CD4+ T cells infiltrating the tumor",
+   "outcome_class": "immune_response",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:immune_response"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "08654c6a85fe4a0f8398e71c06b963a5",
+   "pmcid": "PMC4866042",
+   "published_at": "2016-05-13",
+   "outcome": "survival",
+   "outcome_class": "survival",
+   "direction": "mixed",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:survival"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "12c3f957ba9e46e9bb8c8c1cec481f91",
+   "pmcid": "PMC4866042",
+   "published_at": "2016-05-13",
+   "outcome": "survival",
+   "outcome_class": "survival",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:survival"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "1dba1e2fc4e6421fa57fef3b492e0bfc",
+   "pmcid": "PMC4866042",
+   "published_at": "2016-05-13",
+   "outcome": "PD-1 and CTLA-4 expression on CD8+ TILs",
+   "outcome_class": "immune_response",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:immune_response"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "2327cb671b334e31bdf8cdb6bf2e725a",
+   "pmcid": "PMC4866042",
+   "published_at": "2016-05-13",
+   "outcome": "CD4+ T cell to Treg cell ratio and FoxP3 + CD4+ T regulatory cell percentage",
+   "outcome_class": "immune_response",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:immune_response"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "27d9c9b1522348498726affce4ae8499",
+   "pmcid": "PMC4866042",
+   "published_at": "2016-05-13",
+   "outcome": "median survival",
+   "outcome_class": "survival",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:survival"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "3726415e86b24373a1ddc2d31aaee64b",
+   "pmcid": "PMC4866042",
+   "published_at": "2016-05-13",
+   "outcome": "number of tumor-infiltrating Tregs and IL-10 production",
+   "outcome_class": "immune_response",
+   "direction": "mixed",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:immune_response"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "44e0515bcaaa4a1391d5e4864392c925",
+   "pmcid": "PMC4866042",
+   "published_at": "2016-05-13",
+   "outcome": "cytotoxic capabilities of tumor-reactive T cells",
+   "outcome_class": "immune_response",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:immune_response"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "45d33c1fc99e43c58b59b86bcb8c4297",
+   "pmcid": "PMC4866042",
+   "published_at": "2016-05-13",
+   "outcome": "CD8+ T cell to Treg cell ratio",
+   "outcome_class": "immune_response",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:immune_response"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "4c0efac6dd9d4901ada89dd45f083edd",
+   "pmcid": "PMC4866042",
+   "published_at": "2016-05-13",
+   "outcome": "CD86 and PD-L1 expression on tumor cells",
+   "outcome_class": "immune_response",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:immune_response"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "5ed23926fd134681aba8d91d4935d90b",
+   "pmcid": "PMC4866042",
+   "published_at": "2016-05-13",
+   "outcome": "IFNγ, TNF and IL-2 production by tumor-reactive CD8+ T cells",
+   "outcome_class": "immune_response",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:immune_response"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "9606c370051a46be9c1be971701fb663",
+   "pmcid": "PMC4866042",
+   "published_at": "2016-05-13",
+   "outcome": "percentage of PD-1 + CD8+ T cells",
+   "outcome_class": "immune_response",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:immune_response"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "ab237c21cf1c40bea353faaeae191f1a",
+   "pmcid": "PMC4866042",
+   "published_at": "2016-05-13",
+   "outcome": "tumor growth (bioluminescence)",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "c17f30ecad954fef89d9a5f33a18da4a"
+   ]
+  },
+  {
+   "claim_id": "bc9cacd7e5e842b3be70cb5550402e51",
+   "pmcid": "PMC4866042",
+   "published_at": "2016-05-13",
+   "outcome": "survival",
+   "outcome_class": "survival",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "c6ffae8921a64037b70a08e80ebab15f",
+   "pmcid": "PMC4866042",
+   "published_at": "2016-05-13",
+   "outcome": "percentage of tumor-infiltrating NK cells",
+   "outcome_class": "immune_response",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:immune_response"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "c70952977beb4d0686f7e8a1e369f9ab",
+   "pmcid": "PMC4866042",
+   "published_at": "2016-05-13",
+   "outcome": "cytokine production by CD8+ T cells responding to LCMV dominant epitopes",
+   "outcome_class": "immune_response",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:immune_response"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "c80b6e3e573e4661840f071058870fc6",
+   "pmcid": "PMC4866042",
+   "published_at": "2016-05-13",
+   "outcome": "percentage of tumor-infiltrating CD8+ T cells",
+   "outcome_class": "immune_response",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:immune_response"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "ed63bdec6dc7447694e8e05957dad09c",
+   "pmcid": "PMC4866042",
+   "published_at": "2016-05-13",
+   "outcome": "IFNγ and TNF production by tumor-infiltrating NK cells",
+   "outcome_class": "immune_response",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:immune_response"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "05532ecd1a1849949cba6011eed60780",
+   "pmcid": "PMC5630289",
+   "published_at": "2017-08-08",
+   "outcome": "CD31-positive vessel density in xenografts",
+   "outcome_class": "histology",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "15fcc9a49c2f47a79dd27cb2c9071cea",
+   "pmcid": "PMC5630289",
+   "published_at": "2017-08-08",
+   "outcome": "activated (phosphorylated) AMPK in SK-N-BE(2) tumors",
+   "outcome_class": "protein_activity",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "2b6e19825f334abba30f320463d38c52",
+   "pmcid": "PMC5630289",
+   "published_at": "2017-08-08",
+   "outcome": "tumor angiogenesis / anti-angiogenic efficacy",
+   "outcome_class": "histology",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "35da8498bd324b499564ed859c2784a3",
+   "pmcid": "PMC5630289",
+   "published_at": "2017-08-08",
+   "outcome": "blood glucose level",
+   "outcome_class": "glucose",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "4a87525913704b238ef47cd484292837",
+   "pmcid": "PMC5630289",
+   "published_at": "2017-08-08",
+   "outcome": "survival rate of SH-SY5Y xenograft-bearing mice",
+   "outcome_class": "survival",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "4da69f4d24694b3aaab5637c8de6fbf8",
+   "pmcid": "PMC5630289",
+   "published_at": "2017-08-08",
+   "outcome": "tumor growth of NB xenografts",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "c17f30ecad954fef89d9a5f33a18da4a"
+   ]
+  },
+  {
+   "claim_id": "4f1b660a2d3546869e2cd8f30d296b68",
+   "pmcid": "PMC5630289",
+   "published_at": "2017-08-08",
+   "outcome": "tumor levels of non-essential amino acids",
+   "outcome_class": "other",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "519dbe984b12445289a94045336a5bad",
+   "pmcid": "PMC5630289",
+   "published_at": "2017-08-08",
+   "outcome": "serum ketone level (beta-hydroxybutyrate)",
+   "outcome_class": "ketones",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "5a62e819d0534adcbb1e9e08c8a8019d",
+   "pmcid": "PMC5630289",
+   "published_at": "2017-08-08",
+   "outcome": "plasma ornithine and citrulline in plasma and xenografts",
+   "outcome_class": "other",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "7115e6bd35e648b39c4b42e38b92d120",
+   "pmcid": "PMC5630289",
+   "published_at": "2017-08-08",
+   "outcome": "mean body weight of mice",
+   "outcome_class": "body_weight",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "7165bef59a874e98b5b2c3056646782d",
+   "pmcid": "PMC5630289",
+   "published_at": "2017-08-08",
+   "outcome": "SK-N-BE(2) xenograft growth",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "723ad80ffb6147f4bf1bac3c2bf75311",
+   "pmcid": "PMC5630289",
+   "published_at": "2017-08-08",
+   "outcome": "number of necrotic tumors",
+   "outcome_class": "histology",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:histology"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "8b4312e063524c82948036107c11cdc5",
+   "pmcid": "PMC5630289",
+   "published_at": "2017-08-08",
+   "outcome": "tumor argininosuccinate",
+   "outcome_class": "other",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "8f93de68a5374198a841aaf50ef49449",
+   "pmcid": "PMC5630289",
+   "published_at": "2017-08-08",
+   "outcome": "intratumoral hemorrhage in SK-N-BE(2) tumors",
+   "outcome_class": "histology",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "9176fd042803497db16dd35e33cd7746",
+   "pmcid": "PMC5630289",
+   "published_at": "2017-08-08",
+   "outcome": "survival rate of SK-N-BE(2) xenograft-bearing mice",
+   "outcome_class": "survival",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:survival"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "a848e799ded84a5d8687cb2f608cfb3d",
+   "pmcid": "PMC5630289",
+   "published_at": "2017-08-08",
+   "outcome": "SH-SY5Y xenograft growth and tumor regression",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "adebdec528b141e58591ad4790405524",
+   "pmcid": "PMC5630289",
+   "published_at": "2017-08-08",
+   "outcome": "plasma levels of glutamine, serine and glycine",
+   "outcome_class": "other",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "e8e5421743a548e58734affe274719b0",
+   "pmcid": "PMC5630289",
+   "published_at": "2017-08-08",
+   "outcome": "NB xenograft growth",
+   "outcome_class": "tumor_burden",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "f2c0c072e0214458b9e674bdc2e6ef3b",
+   "pmcid": "PMC5630289",
+   "published_at": "2017-08-08",
+   "outcome": "glucose-ketone index (GKI)",
+   "outcome_class": "other",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "fa20cd6bfd0142a4a4367e93248f89a9",
+   "pmcid": "PMC5630289",
+   "published_at": "2017-08-08",
+   "outcome": "plasma levels of essential amino acids",
+   "outcome_class": "other",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "05530e507ddf40fe962587faf3d4afde",
+   "pmcid": "PMC5880499",
+   "published_at": "2018-02-05",
+   "outcome": "mean survival of mice with HeLa xenograft tumors",
+   "outcome_class": "survival",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:survival"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "0d127d26ded94dd49c1ad9b72d8232fe",
+   "pmcid": "PMC5880499",
+   "published_at": "2018-02-05",
+   "outcome": "growth of tumors derived from H1299 cell xenografts",
+   "outcome_class": "tumor_burden",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "1764579eafa64fc6b34a00a30d27c848",
+   "pmcid": "PMC5880499",
+   "published_at": "2018-02-05",
+   "outcome": "proliferation of siRNA-BDH1-and-OXCT1 HeLa cells",
+   "outcome_class": "cell_growth",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:5d1fdaccd2d4469cbcf8bc02127a9598",
+    "outcome_class:cell_growth"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "3f1195ce07ed4c63b0e5ab038eef07a6",
+   "pmcid": "PMC5880499",
+   "published_at": "2018-02-05",
+   "outcome": "tumor growth rate and tumor weight in HeLa xenograft tumors",
+   "outcome_class": "tumor_burden",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "c17f30ecad954fef89d9a5f33a18da4a"
+   ]
+  },
+  {
+   "claim_id": "46780e5ca0314be79b32239800d8bd6b",
+   "pmcid": "PMC5880499",
+   "published_at": "2018-02-05",
+   "outcome": "mean survival of mice with PANC-1 xenograft tumors",
+   "outcome_class": "survival",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:survival"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "4c85b0a5593449f59c4e8f56dc2b7406",
+   "pmcid": "PMC5880499",
+   "published_at": "2018-02-05",
+   "outcome": "mean mouse body weight",
+   "outcome_class": "body_weight",
+   "direction": "mixed",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:body_weight"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "5b8acd980f6b4d19a426709f5be95809",
+   "pmcid": "PMC5880499",
+   "published_at": "2018-02-05",
+   "outcome": "growth and weight of PANC-1 xenograft tumors",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "5ff2a294e4d74b94a6d4184ba9005ca4",
+   "pmcid": "PMC5880499",
+   "published_at": "2018-02-05",
+   "outcome": "BDH1 and OXCT1 expression in HeLa cell xenograft tumors",
+   "outcome_class": "gene_expression",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:gene_expression"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "855671e8ffa54b688463c573626a563e",
+   "pmcid": "PMC5880499",
+   "published_at": "2018-02-05",
+   "outcome": "tumor growth rates of siR-NC, siR-BDH and siR-OXCT1 HeLa cell xenografts",
+   "outcome_class": "tumor_burden",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "8f4c8a8152644196b816e4b938d2250b",
+   "pmcid": "PMC5880499",
+   "published_at": "2018-02-05",
+   "outcome": "correlation between glycometabolism and ketone body metabolism",
+   "outcome_class": "gene_expression",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "93dde94444034a999f21417b923bc005",
+   "pmcid": "PMC5880499",
+   "published_at": "2018-02-05",
+   "outcome": "BDH1 and OXCT1 mRNA and protein expression in PANC-1 xenograft tumors",
+   "outcome_class": "gene_expression",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:gene_expression"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "99ef4306a62f44f6afd182ebab07f55a",
+   "pmcid": "PMC5880499",
+   "published_at": "2018-02-05",
+   "outcome": "proliferation of HeLa cells",
+   "outcome_class": "cell_growth",
+   "direction": "increase",
+   "cluster": [
+    "intervention:5d1fdaccd2d4469cbcf8bc02127a9598",
+    "outcome_class:cell_growth"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "9a0c5f23b4a544119daec7888882ec6b",
+   "pmcid": "PMC5880499",
+   "published_at": "2018-02-05",
+   "outcome": "tumor growth and mean tumor volume of siR-BDH1-and-OXCT1 HeLa cell xenografts",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "9da79cb68089470da4f4e300666706ab",
+   "pmcid": "PMC5880499",
+   "published_at": "2018-02-05",
+   "outcome": "proliferation of PANC-1 cells",
+   "outcome_class": "cell_growth",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:5d1fdaccd2d4469cbcf8bc02127a9598",
+    "outcome_class:cell_growth"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "9e8ddf1dc2b94dfcba0d67b835e47e84",
+   "pmcid": "PMC5880499",
+   "published_at": "2018-02-05",
+   "outcome": "BDH1/2 and OXCT1/2 mRNA expression levels",
+   "outcome_class": "gene_expression",
+   "direction": "unclear",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "a1cabaa65dc84b48b1b304b1d3181269",
+   "pmcid": "PMC5880499",
+   "published_at": "2018-02-05",
+   "outcome": "BDH1 and OXCT1 expression in H1299 xenograft tumor tissues",
+   "outcome_class": "gene_expression",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:gene_expression"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "a56d21febce843d19d16e5434bf3723e",
+   "pmcid": "PMC5880499",
+   "published_at": "2018-02-05",
+   "outcome": "proliferation of siR-BDH1 and siR-OXCT1 HeLa cells",
+   "outcome_class": "cell_growth",
+   "direction": "increase",
+   "cluster": [
+    "intervention:5d1fdaccd2d4469cbcf8bc02127a9598",
+    "outcome_class:cell_growth"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "cb2cbc3886b14dd2b6323c1869cc3ac3",
+   "pmcid": "PMC5880499",
+   "published_at": "2018-02-05",
+   "outcome": "blood glucose and blood βHB levels",
+   "outcome_class": "glucose",
+   "direction": "mixed",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:glucose"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "d4668963b50f4721a0385e82e04e48d8",
+   "pmcid": "PMC5880499",
+   "published_at": "2018-02-05",
+   "outcome": "proliferation of PANC-1 and HeLa cells",
+   "outcome_class": "cell_growth",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:da8be68eafc44e3ba48a44037f2aa006",
+    "outcome_class:cell_growth"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "f9a181fcfe014bc4b7107e117698dd88",
+   "pmcid": "PMC5880499",
+   "published_at": "2018-02-05",
+   "outcome": "proliferation of HeLa cells",
+   "outcome_class": "cell_growth",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "309fe0f502294b528f45c5d894a26960",
+   "pmcid": "PMC6162796",
+   "published_at": "2018-09-05",
+   "outcome": "body weight from week 39 to week 48",
+   "outcome_class": "body_weight",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:body_weight"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "363a9291a724494abd28b1376b8b1065",
+   "pmcid": "PMC6162796",
+   "published_at": "2018-09-05",
+   "outcome": "tumor incidence and multiplicity",
+   "outcome_class": "tumor_initiation",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_initiation"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "38f9b456019c45f79f494ea2ac1ea588",
+   "pmcid": "PMC6162796",
+   "published_at": "2018-09-05",
+   "outcome": "total tumor burden",
+   "outcome_class": "tumor_burden",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "3d7292bc35e14376a8ced56a8dc595d9",
+   "pmcid": "PMC6162796",
+   "published_at": "2018-09-05",
+   "outcome": "DEN-induced liver tumor growth after tumor initiation",
+   "outcome_class": "tumor_burden",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "c17f30ecad954fef89d9a5f33a18da4a"
+   ]
+  },
+  {
+   "claim_id": "76e713428bb742b396e442f961887df9",
+   "pmcid": "PMC6162796",
+   "published_at": "2018-09-05",
+   "outcome": "β-hydroxybutyrate levels in serum",
+   "outcome_class": "ketones",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:ketones"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "5d1fdaccd2d4469cbcf8bc02127a9598"
+   ]
+  },
+  {
+   "claim_id": "cff71d595c80449586a83ac4409dceab",
+   "pmcid": "PMC6162796",
+   "published_at": "2018-09-05",
+   "outcome": "subcutaneous and gonadal fat pad weight",
+   "outcome_class": "body_weight",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:body_weight"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "0c3be54c8cf14d5cb30d8d54b774fa9a",
+   "pmcid": "PMC6541653",
+   "published_at": "2019-05-29",
+   "outcome": "invading VM-M3 cells",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "2866a32888404011a2ea737adecf5586",
+   "pmcid": "PMC6541653",
+   "published_at": "2019-05-29",
+   "outcome": "wet weight of the brain plus CT-2A tumour (edema)",
+   "outcome_class": "clinical_outcome",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:clinical_outcome"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "2a55687394b7449d98cab806e88e6a8f",
+   "pmcid": "PMC6541653",
+   "published_at": "2019-05-29",
+   "outcome": "ex vivo bioluminescence of brains containing the CT-2A tumour",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "2b689f56794e4ea88211669728ec8a90",
+   "pmcid": "PMC6541653",
+   "published_at": "2019-05-29",
+   "outcome": "percentage of Ki-67 proliferating cells",
+   "outcome_class": "cell_growth",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:cell_growth"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "30f2f20cfab149a381f7334a59b84501",
+   "pmcid": "PMC6541653",
+   "published_at": "2019-05-29",
+   "outcome": "CT-2A tumour cell density, mitotic figures, and hemorrhage",
+   "outcome_class": "cell_growth",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:cell_growth"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "34930117a70c4020970a1f456b9ab335",
+   "pmcid": "PMC6541653",
+   "published_at": "2019-05-29",
+   "outcome": "ex vivo bioluminescent photon value (tumour cell viability)",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "45d16f5a650f46878e0962d7e94c49d3",
+   "pmcid": "PMC6541653",
+   "published_at": "2019-05-29",
+   "outcome": "survival",
+   "outcome_class": "survival",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:survival"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "4ea516d0054c495c9900376f5b678f50",
+   "pmcid": "PMC6541653",
+   "published_at": "2019-05-29",
+   "outcome": "VM-M3 tumour density, invasiveness and border",
+   "outcome_class": "histology",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:histology"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "61445c6521c7496180d1e649cf145da1",
+   "pmcid": "PMC6541653",
+   "published_at": "2019-05-29",
+   "outcome": "average brain bioluminescent photon value",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "6388d441b83547b6b2a679e149bf8279",
+   "pmcid": "PMC6541653",
+   "published_at": "2019-05-29",
+   "outcome": "hemorrhage, thrombosis, and edema in brain",
+   "outcome_class": "histology",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:histology"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "6b6a0bedda494362be2fffa76a38375e",
+   "pmcid": "PMC6541653",
+   "published_at": "2019-05-29",
+   "outcome": "bioluminescence photon score",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "9748c180d56a49bc8ea1caf841ba6152",
+   "pmcid": "PMC6541653",
+   "published_at": "2019-05-29",
+   "outcome": "total VM-M3 tumour bioluminescence photon value",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "9e866a323d3c4cc9996e966df48abff9",
+   "pmcid": "PMC6541653",
+   "published_at": "2019-05-29",
+   "outcome": "toxic effects",
+   "outcome_class": "adverse_event",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "9eb651dcaf9447a898f6bd611f0c22f9",
+   "pmcid": "PMC6541653",
+   "published_at": "2019-05-29",
+   "outcome": "GKI values",
+   "outcome_class": "other",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "9fd4430517804faa8c67c062653acfc9",
+   "pmcid": "PMC6541653",
+   "published_at": "2019-05-29",
+   "outcome": "survival",
+   "outcome_class": "survival",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:survival"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "a7ae0ce99cba458eadda03394a544001",
+   "pmcid": "PMC6541653",
+   "published_at": "2019-05-29",
+   "outcome": "Iba-1 expression",
+   "outcome_class": "immune_response",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:immune_response"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "b7e02aa23a934f989af6e1106e1cf9cb",
+   "pmcid": "PMC6541653",
+   "published_at": "2019-05-29",
+   "outcome": "Iba-1 expression",
+   "outcome_class": "immune_response",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:immune_response"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "b7e74b6f296848ee83015cc3f5dd07a9",
+   "pmcid": "PMC6541653",
+   "published_at": "2019-05-29",
+   "outcome": "TNF-α expression",
+   "outcome_class": "immune_response",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:immune_response"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "de2b7a98fea94dafadef5a675dde0475",
+   "pmcid": "PMC6541653",
+   "published_at": "2019-05-29",
+   "outcome": "concentration of DON in the VM-M3 tumour tissue",
+   "outcome_class": "drug_level",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:drug_level"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "07322d96e5dd4c539da9bc5e8bc56d91",
+   "pmcid": "PMC7533860",
+   "published_at": "2020-03-20",
+   "outcome": "latency to enter the darkroom in the 2nd trial",
+   "outcome_class": "cognition",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:cognition"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "1729d84ed44c4769b24ae10687dd7840",
+   "pmcid": "PMC7533860",
+   "published_at": "2020-03-20",
+   "outcome": "tau phosphorylation",
+   "outcome_class": "protein_activity",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:protein_activity"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "29183efb147b46c2a533628564e2233c",
+   "pmcid": "PMC7533860",
+   "published_at": "2020-03-20",
+   "outcome": "insulin resistance at high serum glucose levels",
+   "outcome_class": "insulin_homeostasis",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "2d04965f343b4c87b3bc98626abb4b14",
+   "pmcid": "PMC7533860",
+   "published_at": "2020-03-20",
+   "outcome": "Shannon index, an index of the richness of gut microbiome",
+   "outcome_class": "microbiome",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:microbiome"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "d8fc38ea22eb42e5a9a17cc42d2e08e5"
+   ]
+  },
+  {
+   "claim_id": "36d03b3050494af2aedee1896414ed38",
+   "pmcid": "PMC7533860",
+   "published_at": "2020-03-20",
+   "outcome": "memory function in passive avoidance, Y maze, and water maze tests",
+   "outcome_class": "cognition",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:cognition"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "42fe60c790494cac9b716bba62600507",
+   "pmcid": "PMC7533860",
+   "published_at": "2020-03-20",
+   "outcome": "body weight gain",
+   "outcome_class": "body_weight",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:body_weight"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "45266de4c4c54635828bc3a98a3b54b2",
+   "pmcid": "PMC7533860",
+   "published_at": "2020-03-20",
+   "outcome": "visceral fat mass",
+   "outcome_class": "body_weight",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "4cc59b11618a456aa61ef43efd39c97c",
+   "pmcid": "PMC7533860",
+   "published_at": "2020-03-20",
+   "outcome": "serum total, LDL, HDL cholesterol and triglyceride concentrations",
+   "outcome_class": "lipids",
+   "direction": "mixed",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:lipids"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "58f51d339bba4aa8bf6406a92b7f6e37",
+   "pmcid": "PMC7533860",
+   "published_at": "2020-03-20",
+   "outcome": "hippocampal insulin signaling (pAkt→pGSK-3β) and pTau",
+   "outcome_class": "protein_activity",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "6c1c8dcee0d343379033e81c3be68ce1",
+   "pmcid": "PMC7533860",
+   "published_at": "2020-03-20",
+   "outcome": "serum glucose levels during IPITT",
+   "outcome_class": "glucose",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:glucose"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "da8be68eafc44e3ba48a44037f2aa006"
+   ]
+  },
+  {
+   "claim_id": "700f7f39484148e78e2b2538ee70029c",
+   "pmcid": "PMC7533860",
+   "published_at": "2020-03-20",
+   "outcome": "gut dysbiosis (Proteobacteria and Bacteriodetes)",
+   "outcome_class": "microbiome",
+   "direction": "mixed",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:microbiome"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "7ca0369bffa34a1ab902b65b4a3dff59",
+   "pmcid": "PMC7533860",
+   "published_at": "2020-03-20",
+   "outcome": "hippocampal TNF-α and IL-1β mRNA expression",
+   "outcome_class": "gene_expression",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "94fea76b7993473bb784c8a6b3428e11",
+   "pmcid": "PMC7533860",
+   "published_at": "2020-03-20",
+   "outcome": "overnight-fasting serum glucose concentrations",
+   "outcome_class": "glucose",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:glucose"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "da8be68eafc44e3ba48a44037f2aa006"
+   ]
+  },
+  {
+   "claim_id": "9d4ad5c0175a4f1d98cfc163dc3b6607",
+   "pmcid": "PMC7533860",
+   "published_at": "2020-03-20",
+   "outcome": "serum β-hydroxy butyrate concentrations",
+   "outcome_class": "ketones",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:ketones"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "a7c1d5a7fb654aaca8573d99ee41e19d",
+   "pmcid": "PMC7533860",
+   "published_at": "2020-03-20",
+   "outcome": "body weight gain",
+   "outcome_class": "body_weight",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "a8e82173aebb4bd78b69b5fc30426086",
+   "pmcid": "PMC7533860",
+   "published_at": "2020-03-20",
+   "outcome": "hippocampal amyloid-β deposition",
+   "outcome_class": "histology",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:histology"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "aed83da6e6264bfda5a15d0205f34bbf",
+   "pmcid": "PMC7533860",
+   "published_at": "2020-03-20",
+   "outcome": "HOMA-IR",
+   "outcome_class": "insulin_homeostasis",
+   "direction": "mixed",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:insulin_homeostasis"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "dc30e9eeecc4495e82c2a2671f52b00f",
+   "pmcid": "PMC7533860",
+   "published_at": "2020-03-20",
+   "outcome": "amyloid-β accumulation",
+   "outcome_class": "histology",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:histology"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "e0847453e7da4faa80cc42cee7ef4a91",
+   "pmcid": "PMC7533860",
+   "published_at": "2020-03-20",
+   "outcome": "serum total, LDL, HDL cholesterol and triglyceride concentrations",
+   "outcome_class": "lipids",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "e3f42c91c6404ea98533ceacc6f2f073",
+   "pmcid": "PMC7533860",
+   "published_at": "2020-03-20",
+   "outcome": "lipid profiles in the circulation",
+   "outcome_class": "lipids",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "026b1b825f1d4e52932ca4ed4a7919ca",
+   "pmcid": "PMC7934884",
+   "published_at": "2021-01-25",
+   "outcome": "long-term survival of C57BL/6J hosts with established TC-1 tumors",
+   "outcome_class": "survival",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "09b9941794614d8fa66f9200c3ee1bd5",
+   "pmcid": "PMC7934884",
+   "published_at": "2021-01-25",
+   "outcome": "protective effect against RET melanoma outgrowth",
+   "outcome_class": "tumor_burden",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "1fdd271228314395b4e18ee3fcb0599b",
+   "pmcid": "PMC7934884",
+   "published_at": "2021-01-25",
+   "outcome": "control of tumor progression",
+   "outcome_class": "tumor_burden",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "2e34bbb2683243d892764eae34b8033c",
+   "pmcid": "PMC7934884",
+   "published_at": "2021-01-25",
+   "outcome": "anticancer effect of KD on tumor growth",
+   "outcome_class": "tumor_burden",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "304fcb0ecead49db8d35afc4281205ac",
+   "pmcid": "PMC7934884",
+   "published_at": "2021-01-25",
+   "outcome": "IFN-γ–induced PD-L1 membrane expression",
+   "outcome_class": "immune_response",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "3120a17ffb024330aed7e5a2a3e7295d",
+   "pmcid": "PMC7934884",
+   "published_at": "2021-01-25",
+   "outcome": "gut bacterial taxa abundance",
+   "outcome_class": "microbiome",
+   "direction": "mixed",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:microbiome"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "33b0503e66284e0da8c1da27aa12a2e1",
+   "pmcid": "PMC7934884",
+   "published_at": "2021-01-25",
+   "outcome": "cICB-induced pool of type 1 CD8+ T cells (Tc1)",
+   "outcome_class": "immune_response",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:immune_response"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "39fa3a9ba95e4c089d674a0643144e36",
+   "pmcid": "PMC7934884",
+   "published_at": "2021-01-25",
+   "outcome": "gut OTU correlations with plasma KB levels",
+   "outcome_class": "microbiome",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "50a3671a851e45f3b1c05c032437eb35",
+   "pmcid": "PMC7934884",
+   "published_at": "2021-01-25",
+   "outcome": "progression of luciferase-expressing RENCA",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "62099133c6da443eb0acc1d2c316f061",
+   "pmcid": "PMC7934884",
+   "published_at": "2021-01-25",
+   "outcome": "acyl phosphatidylcholines, palmitate and monounsaturated fatty acids",
+   "outcome_class": "lipids",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:lipids"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "747e5b3957a64fcd8d93b416182ca9da",
+   "pmcid": "PMC7934884",
+   "published_at": "2021-01-25",
+   "outcome": "growth of transgenic melanoma (RET)",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "806d25f11e344deaab2e6d098034fc82",
+   "pmcid": "PMC7934884",
+   "published_at": "2021-01-25",
+   "outcome": "plasma levels of 3HB in relation to RET melanoma size",
+   "outcome_class": "ketones",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:ketones"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "8dc9dad364a3430a9a76ef3eee7c5894",
+   "pmcid": "PMC7934884",
+   "published_at": "2021-01-25",
+   "outcome": "CTLA-4 on CD8+ T cells and CD86 on splenic myeloid cells",
+   "outcome_class": "immune_response",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "a7cb1e42331049de8af8b888bd545746",
+   "pmcid": "PMC7934884",
+   "published_at": "2021-01-25",
+   "outcome": "KB including acetoacetate, 2HB and 3HB in plasma and other tissues",
+   "outcome_class": "ketones",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:ketones"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "a8a059b64ab1486f9b328064805f2c72",
+   "pmcid": "PMC7934884",
+   "published_at": "2021-01-25",
+   "outcome": "RET melanoma growth",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "afc255463a03484bafe726274bd6866e",
+   "pmcid": "PMC7934884",
+   "published_at": "2021-01-25",
+   "outcome": "anticancer effects on tumor growth",
+   "outcome_class": "tumor_burden",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "c17f30ecad954fef89d9a5f33a18da4a"
+   ]
+  },
+  {
+   "claim_id": "c291cf3d10574460b1d698d0799e54b1",
+   "pmcid": "PMC7934884",
+   "published_at": "2021-01-25",
+   "outcome": "relative abundance of Eisenbergiella massiliensis and T. sanguinis in stools",
+   "outcome_class": "microbiome",
+   "direction": "mixed",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:microbiome"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "d35c23bde58249938dbf427652b59bff",
+   "pmcid": "PMC7934884",
+   "published_at": "2021-01-25",
+   "outcome": "efficacy of combination ICB on tumor growth",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "c17f30ecad954fef89d9a5f33a18da4a"
+   ]
+  },
+  {
+   "claim_id": "d7cdc4a5bdec412a89b7a84b8f59e4a4",
+   "pmcid": "PMC7934884",
+   "published_at": "2021-01-25",
+   "outcome": "overall survival of RET tumor bearers",
+   "outcome_class": "survival",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "e77eebcd5dc7496f99f6cfc9b577d1fa",
+   "pmcid": "PMC7934884",
+   "published_at": "2021-01-25",
+   "outcome": "antitumor effects on RET melanoma",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "0525667d3576405faa06713003614761",
+   "pmcid": "PMC9648418",
+   "published_at": "2022-09-08",
+   "outcome": "AKT, ERK, IGFR, and AMPK phosphorylation",
+   "outcome_class": "protein_activity",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "0b0aa0233c8e4a278d11202147c80837",
+   "pmcid": "PMC9648418",
+   "published_at": "2022-09-08",
+   "outcome": "body weight",
+   "outcome_class": "body_weight",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:body_weight"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "0e85777097244c758cc9013d89073364",
+   "pmcid": "PMC9648418",
+   "published_at": "2022-09-08",
+   "outcome": "pancreas/tumor weight",
+   "outcome_class": "tumor_burden",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "122e0d9cf5e3491688a6c78196d8ab5e",
+   "pmcid": "PMC9648418",
+   "published_at": "2022-09-08",
+   "outcome": "overall median survival time",
+   "outcome_class": "survival",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:survival"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "21407cb59c0c4636a00c43f9c56f3cd6",
+   "pmcid": "PMC9648418",
+   "published_at": "2022-09-08",
+   "outcome": "survival days since treatment to death",
+   "outcome_class": "survival",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:survival"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "252a1e7a96b84b08860776afbf83217f",
+   "pmcid": "PMC9648418",
+   "published_at": "2022-09-08",
+   "outcome": "survival",
+   "outcome_class": "survival",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "4cf804353e984456b46ba2e3a9a3e58c",
+   "pmcid": "PMC9648418",
+   "published_at": "2022-09-08",
+   "outcome": "Faecalibaculum levels",
+   "outcome_class": "microbiome",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "5a80b37ee4c749cbb22024d50e6648a0",
+   "pmcid": "PMC9648418",
+   "published_at": "2022-09-08",
+   "outcome": "Firmicutes/Bacteroidetes ratio",
+   "outcome_class": "microbiome",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "5e7129af1e4c45b0a381052d63beb10a",
+   "pmcid": "PMC9648418",
+   "published_at": "2022-09-08",
+   "outcome": "p-ERK levels",
+   "outcome_class": "protein_activity",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "67be3bb86a584d58bafe18770a11c23d",
+   "pmcid": "PMC9648418",
+   "published_at": "2022-09-08",
+   "outcome": "serum insulin levels",
+   "outcome_class": "insulin_homeostasis",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "7004f97121fd4e66a618a0980bca1360",
+   "pmcid": "PMC9648418",
+   "published_at": "2022-09-08",
+   "outcome": "individual fatty acid concentrations",
+   "outcome_class": "lipids",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "735423a22ec04379915fc7f748ed58c3",
+   "pmcid": "PMC9648418",
+   "published_at": "2022-09-08",
+   "outcome": "hexokinase 2 (HK2) levels",
+   "outcome_class": "gene_expression",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "88b53b46a40745ddbf60110a7150b150",
+   "pmcid": "PMC9648418",
+   "published_at": "2022-09-08",
+   "outcome": "blood ketones",
+   "outcome_class": "ketones",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:ketones"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "8ecae947bdee4916acfdbf21a6854390",
+   "pmcid": "PMC9648418",
+   "published_at": "2022-09-08",
+   "outcome": "median overall survival",
+   "outcome_class": "survival",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "aa5625f7dcd844cdb80b0d0be91ff135",
+   "pmcid": "PMC9648418",
+   "published_at": "2022-09-08",
+   "outcome": "nonfasting glucose",
+   "outcome_class": "glucose",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:glucose"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "da8be68eafc44e3ba48a44037f2aa006"
+   ]
+  },
+  {
+   "claim_id": "b1bae6ec1f9f4a538cb84ee2fa469c0f",
+   "pmcid": "PMC9648418",
+   "published_at": "2022-09-08",
+   "outcome": "tumor morphologic pattern",
+   "outcome_class": "histology",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "b4060333aa2c47b7859fee36ed8dc795",
+   "pmcid": "PMC9648418",
+   "published_at": "2022-09-08",
+   "outcome": "overall median survival",
+   "outcome_class": "survival",
+   "direction": "mixed",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:survival"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "ddaaebd4ea4648a6bcba76b4d0247058",
+   "pmcid": "PMC9648418",
+   "published_at": "2022-09-08",
+   "outcome": "hallmark gene set expression",
+   "outcome_class": "gene_expression",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "e386741fb0a34959976aa2d14b8644f7",
+   "pmcid": "PMC9648418",
+   "published_at": "2022-09-08",
+   "outcome": "serum TNFα and IL6",
+   "outcome_class": "immune_response",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:immune_response"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "e977dd4c78394a308eaf109b5c98a865",
+   "pmcid": "PMC9648418",
+   "published_at": "2022-09-08",
+   "outcome": "pancreas/tumor weight",
+   "outcome_class": "tumor_burden",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "20abdca26579466aa2897be4af4af0b3",
+   "pmcid": "PMC10301007",
+   "published_at": "2023-06-13",
+   "outcome": "tumor progression (9.1 vs. 2.0 vs. 3.1-fold)",
+   "outcome_class": "tumor_burden",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "25b3ccbc661c43ecb6b61c44e2b8d8c9",
+   "pmcid": "PMC10301007",
+   "published_at": "2023-06-13",
+   "outcome": "PPAR signaling, fatty acid metabolism, insulin signaling and NK-mediated cytotoxicity pathway enrichment",
+   "outcome_class": "gene_expression",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:gene_expression"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "403e12032b9c441dabbacfabb8956f2e"
+   ]
+  },
+  {
+   "claim_id": "26f4f685f27c419985fae12d0aa6459d",
+   "pmcid": "PMC10301007",
+   "published_at": "2023-06-13",
+   "outcome": "fat mass and lean muscle mass (EchoMRI)",
+   "outcome_class": "body_weight",
+   "direction": "mixed",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:body_weight"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "3675f76d25f449908ec134cd1d796023",
+   "pmcid": "PMC10301007",
+   "published_at": "2023-06-13",
+   "outcome": "circulating ketone levels",
+   "outcome_class": "ketones",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:ketones"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "438b6d6b3814443a9bfd8658da249516",
+   "pmcid": "PMC10301007",
+   "published_at": "2023-06-13",
+   "outcome": "utilization of fatty acids, ketone bodies and glutamine to fuel tumor growth",
+   "outcome_class": "tumor_metabolism",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_metabolism"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "c17f30ecad954fef89d9a5f33a18da4a"
+   ]
+  },
+  {
+   "claim_id": "539cbf89d9d5426eaa116b40656bfaf1",
+   "pmcid": "PMC10301007",
+   "published_at": "2023-06-13",
+   "outcome": "tissue glutamine levels",
+   "outcome_class": "tumor_metabolism",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_metabolism"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "5427b3aad83d4616952d81331a85a465",
+   "pmcid": "PMC10301007",
+   "published_at": "2023-06-13",
+   "outcome": "overall tumor burden",
+   "outcome_class": "tumor_burden",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "5dd99d242f454571a6cf7b3e6e93b66e",
+   "pmcid": "PMC10301007",
+   "published_at": "2023-06-13",
+   "outcome": "lipid synthesis gene expression (FASN, Acat2, Acly, Acaca, PDK1)",
+   "outcome_class": "gene_expression",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "80a1833f2a5143549eb6d864cac9366c",
+   "pmcid": "PMC10301007",
+   "published_at": "2023-06-13",
+   "outcome": "tumor fatty acids 14:0 and 16:0",
+   "outcome_class": "lipids",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:lipids"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "8422a4c785114458bb6e139538c8ce86",
+   "pmcid": "PMC10301007",
+   "published_at": "2023-06-13",
+   "outcome": "mouse body weight",
+   "outcome_class": "body_weight",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:body_weight"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "9c1461b12fe24d9bb3445766982fc1db",
+   "pmcid": "PMC10301007",
+   "published_at": "2023-06-13",
+   "outcome": "body weight",
+   "outcome_class": "body_weight",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "a40ad9f6000b44569fa60f55c652923b",
+   "pmcid": "PMC10301007",
+   "published_at": "2023-06-13",
+   "outcome": "Pck1, IRS2 and GRID1 gene expression",
+   "outcome_class": "gene_expression",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:gene_expression"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "a6fd345a86844104b188e752ce853955",
+   "pmcid": "PMC10301007",
+   "published_at": "2023-06-13",
+   "outcome": "G6pc2, HNF1a, Gls2 and Ins1 gene expression",
+   "outcome_class": "gene_expression",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "b4e58a8b84ff4fc292aeed47d37f2371",
+   "pmcid": "PMC10301007",
+   "published_at": "2023-06-13",
+   "outcome": "tumor growth",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "ce9baf877589477687192eba9fde8e13",
+   "pmcid": "PMC10301007",
+   "published_at": "2023-06-13",
+   "outcome": "adipocytokine, TGF beta, WNT g, T cell receptor and MAPK signaling",
+   "outcome_class": "gene_expression",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:gene_expression"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "e861ed83337d46d596df014fdcaa7e03",
+   "pmcid": "PMC10301007",
+   "published_at": "2023-06-13",
+   "outcome": "plasma glutamate and valine concentrations",
+   "outcome_class": "other",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "ef09a335145e413eaa64ff258c7c64ac",
+   "pmcid": "PMC10301007",
+   "published_at": "2023-06-13",
+   "outcome": "plasma free fatty acids 22:0 and 24:0",
+   "outcome_class": "lipids",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:lipids"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "f1ae1659d2604d14a4fad689914e9b7f",
+   "pmcid": "PMC10301007",
+   "published_at": "2023-06-13",
+   "outcome": "endpoint glucose levels",
+   "outcome_class": "glucose",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "fea5cf36e86b4997b67041f72b3fb150",
+   "pmcid": "PMC10301007",
+   "published_at": "2023-06-13",
+   "outcome": "leptin (Lep), Ffar2 and Fad3 gene expression",
+   "outcome_class": "gene_expression",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:gene_expression"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "1f444591a7c54fa6b494879a4b56ce6d",
+   "pmcid": "PMC11580796",
+   "published_at": "2024-06-22",
+   "outcome": "mean tumor burden",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "3e45363d06f64be58864940e63ed03c6",
+   "pmcid": "PMC11580796",
+   "published_at": "2024-06-22",
+   "outcome": "mean blood glucose (BG) levels",
+   "outcome_class": "glucose",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:glucose"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "51c6104366d54247a88d27554a43b293",
+   "pmcid": "PMC11580796",
+   "published_at": "2024-06-22",
+   "outcome": "cell detachment in hypoxic flasks",
+   "outcome_class": "cell_growth",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:da8be68eafc44e3ba48a44037f2aa006",
+    "outcome_class:cell_growth"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "53186de42d1b461b920c64d4b1739668",
+   "pmcid": "PMC11580796",
+   "published_at": "2024-06-22",
+   "outcome": "survival of MET-1 cells under hypoxic conditions",
+   "outcome_class": "cell_growth",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:da8be68eafc44e3ba48a44037f2aa006",
+    "outcome_class:cell_growth"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "5b52ff2ec01e4d77adae8c11a4c0e483",
+   "pmcid": "PMC11580796",
+   "published_at": "2024-06-22",
+   "outcome": "median survival time from birthdate to a cumulative tumor mass of 20% of body weight",
+   "outcome_class": "survival",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:survival"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "72686f1a3a4e43fbb77ac108aa9d4166",
+   "pmcid": "PMC11580796",
+   "published_at": "2024-06-22",
+   "outcome": "support of hypoxic PyMT cancer cells by growth medium",
+   "outcome_class": "cell_growth",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:403e12032b9c441dabbacfabb8956f2e",
+    "outcome_class:cell_growth"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "97056ee7423e4ca39ca91f2159de4a8b",
+   "pmcid": "PMC11580796",
+   "published_at": "2024-06-22",
+   "outcome": "total tumor burden (sum of tumor volumes per animal)",
+   "outcome_class": "tumor_burden",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "99ca6041d0a5411cb0047f07d741ea40",
+   "pmcid": "PMC11580796",
+   "published_at": "2024-06-22",
+   "outcome": "median tumor latency",
+   "outcome_class": "tumor_initiation",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_initiation"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "ad1fbba72f034044b78f8ef7a6a28e1f",
+   "pmcid": "PMC11580796",
+   "published_at": "2024-06-22",
+   "outcome": "tumor generation times (the inverse of growth rate constants)",
+   "outcome_class": "tumor_burden",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "beb807980a6e4dc2a15eb7901406bf14",
+   "pmcid": "PMC11580796",
+   "published_at": "2024-06-22",
+   "outcome": "serum metformin concentrations",
+   "outcome_class": "drug_level",
+   "direction": "unclear",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "c05b793fa25d4389a22f86d3562b55ee",
+   "pmcid": "PMC11580796",
+   "published_at": "2024-06-22",
+   "outcome": "immune response to a change in N-glycosylation patterns involved in slower tumor dynamics",
+   "outcome_class": "immune_response",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:da8be68eafc44e3ba48a44037f2aa006",
+    "outcome_class:immune_response"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "cea63cbc86114f49909b318245a85e03",
+   "pmcid": "PMC11580796",
+   "published_at": "2024-06-22",
+   "outcome": "cell detachment and cell adherence after 19 h",
+   "outcome_class": "cell_growth",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:da8be68eafc44e3ba48a44037f2aa006",
+    "outcome_class:cell_growth"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "fb06a1cc74db476b9e42d214688a3a26",
+   "pmcid": "PMC11580796",
+   "published_at": "2024-06-22",
+   "outcome": "median partial oxygen pressure (pO2) in tumor tissues and subcutaneous tissue",
+   "outcome_class": "other",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "fb375a334e41479d923356c2dc9e92fa",
+   "pmcid": "PMC11580796",
+   "published_at": "2024-06-22",
+   "outcome": "lowest BG value without an apparent change in animal behavior",
+   "outcome_class": "glucose",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:glucose"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "1d4e169754b0465ca3d867b6535dd390"
+   ]
+  },
+  {
+   "claim_id": "0ba23ac2bb1846c9bb795a747d3e8db7",
+   "pmcid": "PMC11547919",
+   "published_at": "2024-10-31",
+   "outcome": "publication bias in asymmetry tests",
+   "outcome_class": "meta_summary",
+   "direction": "unclear",
+   "cluster": [
+    "intervention:cd53f285c44544a69553418a12b8ed3a",
+    "outcome_class:meta_summary"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "10b08561e6984304b6bcc044a6b413b5",
+   "pmcid": "PMC11547919",
+   "published_at": "2024-10-31",
+   "outcome": "HDL-cholesterol levels by supplementation duration",
+   "outcome_class": "lipids",
+   "direction": "increase",
+   "cluster": [
+    "intervention:cd53f285c44544a69553418a12b8ed3a",
+    "outcome_class:lipids"
+   ],
+   "free_text_cluster": [
+    "cd53f285c44544a69553418a12b8ed3a",
+    "cac83d158ca74ecaa8fd5a94790e8e6a"
+   ]
+  },
+  {
+   "claim_id": "1d1866fef8b44b7a97e0700141af4378",
+   "pmcid": "PMC11547919",
+   "published_at": "2024-10-31",
+   "outcome": "blood glucose and insulin levels",
+   "outcome_class": "glucose",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:cd53f285c44544a69553418a12b8ed3a",
+    "outcome_class:glucose"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "20df29de47d844dca7d4a5923421bd4c",
+   "pmcid": "PMC11547919",
+   "published_at": "2024-10-31",
+   "outcome": "HDL-cholesterol levels by myricetin dose",
+   "outcome_class": "lipids",
+   "direction": "mixed",
+   "cluster": [
+    "intervention:cd53f285c44544a69553418a12b8ed3a",
+    "outcome_class:lipids"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "24fb86e06c6347a0ae27f1ee060481d1",
+   "pmcid": "PMC11547919",
+   "published_at": "2024-10-31",
+   "outcome": "TAG, TC, and LDL-cholesterol levels",
+   "outcome_class": "lipids",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:cd53f285c44544a69553418a12b8ed3a",
+    "outcome_class:lipids"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "294708c774a0468a872e56769cbe99c9",
+   "pmcid": "PMC11547919",
+   "published_at": "2024-10-31",
+   "outcome": "blood glucose across dose and duration subgroups",
+   "outcome_class": "meta_summary",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:cd53f285c44544a69553418a12b8ed3a",
+    "outcome_class:meta_summary"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "3d12f78eb1e549eebe258c3571d4d4fe",
+   "pmcid": "PMC11547919",
+   "published_at": "2024-10-31",
+   "outcome": "HDL-cholesterol levels in sensitivity analysis",
+   "outcome_class": "lipids",
+   "direction": "increase",
+   "cluster": [
+    "intervention:cd53f285c44544a69553418a12b8ed3a",
+    "outcome_class:lipids"
+   ],
+   "free_text_cluster": [
+    "cd53f285c44544a69553418a12b8ed3a",
+    "cac83d158ca74ecaa8fd5a94790e8e6a"
+   ]
+  },
+  {
+   "claim_id": "5d72acb8518647f99b81911ce549e22e",
+   "pmcid": "PMC11547919",
+   "published_at": "2024-10-31",
+   "outcome": "risk of bias of the included studies",
+   "outcome_class": "meta_summary",
+   "direction": "unclear",
+   "cluster": [
+    "intervention:cd53f285c44544a69553418a12b8ed3a",
+    "outcome_class:meta_summary"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "6ae989a8f84f4926bc9212096f99e5ea",
+   "pmcid": "PMC11547919",
+   "published_at": "2024-10-31",
+   "outcome": "HDL-cholesterol levels at doses below 100 mg/kg",
+   "outcome_class": "lipids",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:cd53f285c44544a69553418a12b8ed3a",
+    "outcome_class:lipids"
+   ],
+   "free_text_cluster": [
+    "cd53f285c44544a69553418a12b8ed3a",
+    "cac83d158ca74ecaa8fd5a94790e8e6a"
+   ]
+  },
+  {
+   "claim_id": "9aef356efe9c4241a97c2f7e9ea46b20",
+   "pmcid": "PMC11547919",
+   "published_at": "2024-10-31",
+   "outcome": "HDL-cholesterol levels",
+   "outcome_class": "lipids",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:cd53f285c44544a69553418a12b8ed3a",
+    "outcome_class:lipids"
+   ],
+   "free_text_cluster": [
+    "cd53f285c44544a69553418a12b8ed3a",
+    "cac83d158ca74ecaa8fd5a94790e8e6a"
+   ]
+  },
+  {
+   "claim_id": "ccea4964db9046e49868e2070955f7ac",
+   "pmcid": "PMC11547919",
+   "published_at": "2024-10-31",
+   "outcome": "insulin levels by myricetin dose",
+   "outcome_class": "insulin_homeostasis",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:cd53f285c44544a69553418a12b8ed3a",
+    "outcome_class:insulin_homeostasis"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "ed64656e73424d4991034ff94d6910fd",
+   "pmcid": "PMC11547919",
+   "published_at": "2024-10-31",
+   "outcome": "heterogeneity (I2) of BG, insulin, TAG, and cholesterol outcomes",
+   "outcome_class": "meta_summary",
+   "direction": "increase",
+   "cluster": [
+    "intervention:cd53f285c44544a69553418a12b8ed3a",
+    "outcome_class:meta_summary"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "f83df964c53648258624976427bccd25",
+   "pmcid": "PMC11547919",
+   "published_at": "2024-10-31",
+   "outcome": "insulin sensitivity by supplementation duration",
+   "outcome_class": "insulin_homeostasis",
+   "direction": "increase",
+   "cluster": [
+    "intervention:cd53f285c44544a69553418a12b8ed3a",
+    "outcome_class:insulin_homeostasis"
+   ],
+   "free_text_cluster": [
+    "cd53f285c44544a69553418a12b8ed3a",
+    "403e12032b9c441dabbacfabb8956f2e"
+   ]
+  },
+  {
+   "claim_id": "02604151749541af9609575a14896448",
+   "pmcid": "PMC13394661",
+   "published_at": "2026-06-11",
+   "outcome": "body weight",
+   "outcome_class": "body_weight",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:body_weight"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "0e09a3444cbc48d7b45deef2b00fb49a",
+   "pmcid": "PMC13394661",
+   "published_at": "2026-06-11",
+   "outcome": "PD‐L1 mRNA transcription and protein expression",
+   "outcome_class": "immune_response",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "185cd28950d74300bc7afc1a7487cc64",
+   "pmcid": "PMC13394661",
+   "published_at": "2026-06-11",
+   "outcome": "Ki‐67 expression",
+   "outcome_class": "cell_growth",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:cell_growth"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "2dc4d6fc0a784205abd50ea39f6a26a2",
+   "pmcid": "PMC13394661",
+   "published_at": "2026-06-11",
+   "outcome": "cell‐cycle associated gene sets",
+   "outcome_class": "gene_expression",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "2e3ea7b6568546a38619f45d7ef3502d",
+   "pmcid": "PMC13394661",
+   "published_at": "2026-06-11",
+   "outcome": "cell viability",
+   "outcome_class": "cell_growth",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "366cf0ab86b14c2c8194f88d40c54d02",
+   "pmcid": "PMC13394661",
+   "published_at": "2026-06-11",
+   "outcome": "MB49 subcutaneous tumor growth",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "4c730736e9b74f66971d5a2e49db6e3b",
+   "pmcid": "PMC13394661",
+   "published_at": "2026-06-11",
+   "outcome": "p‐JAK2 and p‐STAT3 levels",
+   "outcome_class": "protein_activity",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "5fde06fa9ccc4dcc8050d88ba3851485",
+   "pmcid": "PMC13394661",
+   "published_at": "2026-06-11",
+   "outcome": "CD8+ T cells and NK cell frequencies",
+   "outcome_class": "immune_response",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "7f04adff435e4e6e88042c02ed4ca2cd",
+   "pmcid": "PMC13394661",
+   "published_at": "2026-06-11",
+   "outcome": "JAK2 and STAT3 phosphorylation",
+   "outcome_class": "protein_activity",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "8c730e636f3840af8a01913accaa1a99",
+   "pmcid": "PMC13394661",
+   "published_at": "2026-06-11",
+   "outcome": "intracellular ROS levels",
+   "outcome_class": "tumor_metabolism",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "8e04a3f15120425b8fee3583b6ba0aa2",
+   "pmcid": "PMC13394661",
+   "published_at": "2026-06-11",
+   "outcome": "plasma β‐hydroxybutyrate (β‐HB) levels",
+   "outcome_class": "ketones",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:ketones"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "9509ae46089542a99db1853503994218",
+   "pmcid": "PMC13394661",
+   "published_at": "2026-06-11",
+   "outcome": "tumor volumes and endpoint tumor weights",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "9e53627a4c124474a97aeb671b6d0171",
+   "pmcid": "PMC13394661",
+   "published_at": "2026-06-11",
+   "outcome": "EdU incorporation / DNA synthesis",
+   "outcome_class": "cell_growth",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "add1e223fb064825a74962ccde158c89",
+   "pmcid": "PMC13394661",
+   "published_at": "2026-06-11",
+   "outcome": "IFN‐γ+ and TNF‐α+ CD8+ T cells",
+   "outcome_class": "immune_response",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "c83fa48db9304ea58f25bf2489255c38",
+   "pmcid": "PMC13394661",
+   "published_at": "2026-06-11",
+   "outcome": "cell viability and proliferation, ROS and mitochondrial damage",
+   "outcome_class": "cell_growth",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "c9edfd88611a44b19427a95bbbccdd83",
+   "pmcid": "PMC13394661",
+   "published_at": "2026-06-11",
+   "outcome": "intracellular ATP levels",
+   "outcome_class": "tumor_metabolism",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "db1cda31691d4114978725870ce08c11",
+   "pmcid": "PMC13394661",
+   "published_at": "2026-06-11",
+   "outcome": "apoptosis",
+   "outcome_class": "cell_growth",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "e1475d3df9ca4023a002dbc9f7f8858b",
+   "pmcid": "PMC13394661",
+   "published_at": "2026-06-11",
+   "outcome": "immunosuppressive cell populations",
+   "outcome_class": "immune_response",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "f85264c9f53e46a7856e97d66f9e457e",
+   "pmcid": "PMC13394661",
+   "published_at": "2026-06-11",
+   "outcome": "tumor growth, volumes and weights",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "c17f30ecad954fef89d9a5f33a18da4a"
+   ]
+  },
+  {
+   "claim_id": "fee2f32f457b430797647682f07e35af",
+   "pmcid": "PMC13394661",
+   "published_at": "2026-06-11",
+   "outcome": "checkpoint blockade efficacy",
+   "outcome_class": "tumor_burden",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "034bf34467334a7980e2ef6810b9f59e",
+   "pmcid": "PMC7619560",
+   "published_at": "2026-06-16",
+   "outcome": "tumor growth and expression of protumorigenic factors Ang2, Hgf and Mki67",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "c17f30ecad954fef89d9a5f33a18da4a"
+   ]
+  },
+  {
+   "claim_id": "576e3ef176c34e90a1c1829750158a1b",
+   "pmcid": "PMC7619560",
+   "published_at": "2026-06-16",
+   "outcome": "blood glucose and Pepck, Foxo1 and CREB upregulation",
+   "outcome_class": "glucose",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:glucose"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "c2986e0bce8649e1a5f7320be11db813",
+   "pmcid": "PMC7619560",
+   "published_at": "2026-06-16",
+   "outcome": "metabolic enzymes Pfk, Bdh1 and Scot1",
+   "outcome_class": "gene_expression",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:gene_expression"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "50d0e107138149368a1b5bb7aec80364"
+   ]
+  },
+  {
+   "claim_id": "ed93301c78a64456be1d99665ad71d51",
+   "pmcid": "PMC7619560",
+   "published_at": "2026-06-16",
+   "outcome": "tumor progression and hepatic glucose production",
+   "outcome_class": "tumor_burden",
+   "direction": "mixed",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "da8be68eafc44e3ba48a44037f2aa006"
+   ]
+  },
+  {
+   "claim_id": "2f712f1da24143b19375990c2eabf50f",
+   "pmcid": "PMC13661952",
+   "published_at": "2026-09-30",
+   "outcome": "incident depression risk mediated by sleep duration and nighttime sound level",
+   "outcome_class": "clinical_outcome",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "3c5cd37c74664beca43cf2b593524cc6",
+   "pmcid": "PMC13661952",
+   "published_at": "2026-09-30",
+   "outcome": "incident depression risk (dose-response)",
+   "outcome_class": "clinical_outcome",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "46680dad24cc4ba2a95638ecf2519d55",
+   "pmcid": "PMC13661952",
+   "published_at": "2026-09-30",
+   "outcome": "incident all-cause depression",
+   "outcome_class": "clinical_outcome",
+   "direction": "unclear",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "5ef1d5f0136647ae9f893ae2d844aed4",
+   "pmcid": "PMC13661952",
+   "published_at": "2026-09-30",
+   "outcome": "depression risk",
+   "outcome_class": "clinical_outcome",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "9120c10135034d21bbc819e049a93374",
+   "pmcid": "PMC13661952",
+   "published_at": "2026-09-30",
+   "outcome": "incident depression risk across subgroups",
+   "outcome_class": "clinical_outcome",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "af3bf0f5f1cf4fbd88c1795c9304d53f",
+   "pmcid": "PMC13661952",
+   "published_at": "2026-09-30",
+   "outcome": "incident depression risk (dose-response)",
+   "outcome_class": "clinical_outcome",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "b6dfae3615b84b179007197f33294ea4",
+   "pmcid": "PMC13661952",
+   "published_at": "2026-09-30",
+   "outcome": "depression risk across greenspace levels",
+   "outcome_class": "clinical_outcome",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "023c03cac4c84e61ab52e8f7ba5bf720",
+   "pmcid": "PMC13656753",
+   "published_at": "2026-10-01",
+   "outcome": "microbial community richness and diversity",
+   "outcome_class": "microbiome",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:09af72146d264ca786c82c07347e8b5e",
+    "outcome_class:microbiome"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "1e569cd9d3804a26b886df87aa9ee105",
+   "pmcid": "PMC13656753",
+   "published_at": "2026-10-01",
+   "outcome": "microbial community structure (beta diversity)",
+   "outcome_class": "microbiome",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:09af72146d264ca786c82c07347e8b5e",
+    "outcome_class:microbiome"
+   ],
+   "free_text_cluster": [
+    "09af72146d264ca786c82c07347e8b5e",
+    "d8fc38ea22eb42e5a9a17cc42d2e08e5"
+   ]
+  },
+  {
+   "claim_id": "2b88ef6af61d47d3a4c51aad083f69b2",
+   "pmcid": "PMC13656753",
+   "published_at": "2026-10-01",
+   "outcome": "treatment response at week 12 (low disease activity or remission without treatment change)",
+   "outcome_class": "clinical_outcome",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:09af72146d264ca786c82c07347e8b5e",
+    "outcome_class:clinical_outcome"
+   ],
+   "free_text_cluster": [
+    "09af72146d264ca786c82c07347e8b5e",
+    "d373d2b9948546d88a28d5eadd19d775"
+   ]
+  },
+  {
+   "claim_id": "31c2f660dbcb49c9b8246a644ec7c608",
+   "pmcid": "PMC13656753",
+   "published_at": "2026-10-01",
+   "outcome": "baseline zonulin levels above the normal range",
+   "outcome_class": "other",
+   "direction": "unclear",
+   "cluster": [
+    "intervention:09af72146d264ca786c82c07347e8b5e",
+    "outcome:844f29282faa4b70aae3f318a917ffec"
+   ],
+   "free_text_cluster": [
+    "09af72146d264ca786c82c07347e8b5e",
+    "844f29282faa4b70aae3f318a917ffec"
+   ]
+  },
+  {
+   "claim_id": "35f349693e9b4bdf9029bd5e83f00774",
+   "pmcid": "PMC13656753",
+   "published_at": "2026-10-01",
+   "outcome": "secondary clinical outcomes",
+   "outcome_class": "clinical_outcome",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:09af72146d264ca786c82c07347e8b5e",
+    "outcome_class:clinical_outcome"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "40596505386c45d4976251b284a509d8",
+   "pmcid": "PMC13656753",
+   "published_at": "2026-10-01",
+   "outcome": "baseline characteristics (age, disease duration, FACIT fatigue, HAQ, HADS, bDMARD and NSAID use)",
+   "outcome_class": "other",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "4b3e50b937d34187bea090bb21664fe4",
+   "pmcid": "PMC13656753",
+   "published_at": "2026-10-01",
+   "outcome": "quantitative PASDAS values",
+   "outcome_class": "clinical_outcome",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:09af72146d264ca786c82c07347e8b5e",
+    "outcome_class:clinical_outcome"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "6b898c0f1c2e4ef6b2c5ccdc31c2de59",
+   "pmcid": "PMC13656753",
+   "published_at": "2026-10-01",
+   "outcome": "clinical outcomes from week 12 to week 24 in the open-label phase",
+   "outcome_class": "clinical_outcome",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:09af72146d264ca786c82c07347e8b5e",
+    "outcome_class:clinical_outcome"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "7393c127289d4033aff622461efc795f",
+   "pmcid": "PMC13656753",
+   "published_at": "2026-10-01",
+   "outcome": "detection of probiotic strains in stool by qPCR",
+   "outcome_class": "other",
+   "direction": "increase",
+   "cluster": [
+    "intervention:09af72146d264ca786c82c07347e8b5e",
+    "outcome:09af72146d264ca786c82c07347e8b5e"
+   ],
+   "free_text_cluster": [
+    "09af72146d264ca786c82c07347e8b5e",
+    "09af72146d264ca786c82c07347e8b5e"
+   ]
+  },
+  {
+   "claim_id": "95de04e5f0174e788462f94033a888de",
+   "pmcid": "PMC13656753",
+   "published_at": "2026-10-01",
+   "outcome": "serious adverse event (pancreatitis)",
+   "outcome_class": "adverse_event",
+   "direction": "unclear",
+   "cluster": [
+    "intervention:09af72146d264ca786c82c07347e8b5e",
+    "outcome_class:adverse_event"
+   ],
+   "free_text_cluster": [
+    "09af72146d264ca786c82c07347e8b5e",
+    "7da5bbe6462945569e35b30ddae8feee"
+   ]
+  },
+  {
+   "claim_id": "963d6df23af2484d978429c41374312d",
+   "pmcid": "PMC13656753",
+   "published_at": "2026-10-01",
+   "outcome": "relative abundance of Bifidobacterium, Lactobacillus, Akkermansia and Ruminococcus",
+   "outcome_class": "microbiome",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:09af72146d264ca786c82c07347e8b5e",
+    "outcome_class:microbiome"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "9766c4425bd24c15be9e53d28d76a2c1",
+   "pmcid": "PMC13656753",
+   "published_at": "2026-10-01",
+   "outcome": "T-cell subset composition and phagocytosis tests",
+   "outcome_class": "immune_response",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:09af72146d264ca786c82c07347e8b5e",
+    "outcome_class:immune_response"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "97e887cd8d634a82a5cf909a730fabce",
+   "pmcid": "PMC13656753",
+   "published_at": "2026-10-01",
+   "outcome": "PASDAS components (PGA, Pt-pain and SF-36 PCS)",
+   "outcome_class": "clinical_outcome",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:09af72146d264ca786c82c07347e8b5e",
+    "outcome_class:clinical_outcome"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "9fe8652cf2c14aada511f600ff5757b9",
+   "pmcid": "PMC13656753",
+   "published_at": "2026-10-01",
+   "outcome": "adverse events",
+   "outcome_class": "adverse_event",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:09af72146d264ca786c82c07347e8b5e",
+    "outcome_class:adverse_event"
+   ],
+   "free_text_cluster": [
+    "09af72146d264ca786c82c07347e8b5e",
+    "7da5bbe6462945569e35b30ddae8feee"
+   ]
+  },
+  {
+   "claim_id": "c14ff6b0a3ae46fc9a52a7592a2f5761",
+   "pmcid": "PMC13656753",
+   "published_at": "2026-10-01",
+   "outcome": "gut permeability markers (zonulin, calprotectin, alpha-1 antitrypsin)",
+   "outcome_class": "other",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:09af72146d264ca786c82c07347e8b5e",
+    "outcome:844f29282faa4b70aae3f318a917ffec"
+   ],
+   "free_text_cluster": [
+    "09af72146d264ca786c82c07347e8b5e",
+    "844f29282faa4b70aae3f318a917ffec"
+   ]
+  },
+  {
+   "claim_id": "d25e501fbade4b499a6f81fd6459fdcb",
+   "pmcid": "PMC13656753",
+   "published_at": "2026-10-01",
+   "outcome": "DAPSA, MDA, swollen joint count and CRP at week 12",
+   "outcome_class": "clinical_outcome",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:09af72146d264ca786c82c07347e8b5e",
+    "outcome_class:clinical_outcome"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "211970f50cc84643a145605980749be8",
+   "pmcid": "PMC13724396",
+   "published_at": "2026-10-19",
+   "outcome": "splenic tumor morphology",
+   "outcome_class": "histology",
+   "direction": "unclear",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "4da0441e032342308f0fb42936fae536",
+   "pmcid": "PMC13724396",
+   "published_at": "2026-10-19",
+   "outcome": "number and size of hepatic lesions",
+   "outcome_class": "tumor_burden",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "4e345d7bde794493a047757e75573680",
+   "pmcid": "PMC13724396",
+   "published_at": "2026-10-19",
+   "outcome": "angle, MA and CI on thromboelastography",
+   "outcome_class": "coagulation",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "52e8d953d3ea4093977b386c430e97cc",
+   "pmcid": "PMC13724396",
+   "published_at": "2026-10-19",
+   "outcome": "CD31, CD34, Ki-67, p53, FLI-1, ERG and other marker expression",
+   "outcome_class": "protein_activity",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "57ea6f0585cd44fe9bd1c0a2b040f3be",
+   "pmcid": "PMC13724396",
+   "published_at": "2026-10-19",
+   "outcome": "PD-L1 combined positive score and HER2 status",
+   "outcome_class": "immune_response",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "71ba7cbee4bb466f994e9f23d34ddb1e",
+   "pmcid": "PMC13724396",
+   "published_at": "2026-10-19",
+   "outcome": "reported annual incidence of PSA",
+   "outcome_class": "tumor_initiation",
+   "direction": "unclear",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "7c51b1a849044159bbc81c596319c82b",
+   "pmcid": "PMC13724396",
+   "published_at": "2026-10-19",
+   "outcome": "intrahepatic lesion size and treatment response",
+   "outcome_class": "clinical_outcome",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "7ddb101bab6e4511a216c030cee294c8",
+   "pmcid": "PMC13724396",
+   "published_at": "2026-10-19",
+   "outcome": "bone lesion stability and skeletal-related events",
+   "outcome_class": "clinical_outcome",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "a3faabb29ab54cb7bbdf89b1890c213d",
+   "pmcid": "PMC13724396",
+   "published_at": "2026-10-19",
+   "outcome": "volume of fresh bloody intraperitoneal fluid",
+   "outcome_class": "adverse_event",
+   "direction": "unclear",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "a4992aabcd8c419f968a0358b887fd13",
+   "pmcid": "PMC13724396",
+   "published_at": "2026-10-19",
+   "outcome": "size of hemangioma-like hepatic lesions and treatment response",
+   "outcome_class": "tumor_burden",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "b73469733a6248c2a4099562a3e0a63b",
+   "pmcid": "PMC13724396",
+   "published_at": "2026-10-19",
+   "outcome": "bleeding-type coagulopathy",
+   "outcome_class": "coagulation",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "ca94efd704e24827997c8651fbdf5177",
+   "pmcid": "PMC13724396",
+   "published_at": "2026-10-19",
+   "outcome": "CT findings of the spleen, portal and splenic veins",
+   "outcome_class": "imaging_quality",
+   "direction": "unclear",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "d336577a1cce4252a0a8e732b685cf83",
+   "pmcid": "PMC13724396",
+   "published_at": "2026-10-19",
+   "outcome": "definite infiltration by a hematologic malignancy",
+   "outcome_class": "histology",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "ea70d9561f7e415ea3cc95dbb5de18da",
+   "pmcid": "PMC13724396",
+   "published_at": "2026-10-19",
+   "outcome": "pathologic diagnosis",
+   "outcome_class": "histology",
+   "direction": "unclear",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "ebccbf5303b84787914825c566e3f85c",
+   "pmcid": "PMC13724396",
+   "published_at": "2026-10-19",
+   "outcome": "size of hepatic lesions",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "fbbc2c0d1e004315a6613a5b12bb7428",
+   "pmcid": "PMC13724396",
+   "published_at": "2026-10-19",
+   "outcome": "treatment response at follow-up",
+   "outcome_class": "clinical_outcome",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "009459d1bea44d03a522c02390045c13",
+   "pmcid": "PMC13774026",
+   "published_at": "2026-11-01",
+   "outcome": "PSP–CBS differences in MMSE performance",
+   "outcome_class": "meta_summary",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "0b92cf5b235945eb801e2c828bac4451",
+   "pmcid": "PMC13716009",
+   "published_at": "2026-11-01",
+   "outcome": "2D cross correlation of the line of best fit with data points in model 1",
+   "outcome_class": "imaging_quality",
+   "direction": "unclear",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "0fe9f87765bc4b8eb603da0f5242ff70",
+   "pmcid": "PMC13716009",
+   "published_at": "2026-11-01",
+   "outcome": "visible manufacturing defects and post-processing",
+   "outcome_class": "other",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "1576c7bf3a0b4934bcc144db6a773097",
+   "pmcid": "PMC13716009",
+   "published_at": "2026-11-01",
+   "outcome": "AI response to the simulator",
+   "outcome_class": "imaging_quality",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "171ce8651aa14a72afe4d2e5a3cec1d8",
+   "pmcid": "PMC13774026",
+   "published_at": "2026-11-01",
+   "outcome": "pooled UPDRS scores",
+   "outcome_class": "meta_summary",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "18fbfd0ed4014da7883bf57c2c19b430",
+   "pmcid": "PMC13774026",
+   "published_at": "2026-11-01",
+   "outcome": "proportion of cross-sectional studies using each assessment strategy",
+   "outcome_class": "other",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "1930f964acda4e2bad79b9fb7c1b32a9",
+   "pmcid": "PMC13774026",
+   "published_at": "2026-11-01",
+   "outcome": "pooled H&Y staging scores",
+   "outcome_class": "meta_summary",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "1b4922b5f4484e4d9f8ee7b4fc038fcf",
+   "pmcid": "PMC13774026",
+   "published_at": "2026-11-01",
+   "outcome": "variability in PSP–CBS differences across global cognitive measures",
+   "outcome_class": "meta_summary",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "1c572c63d3f24780b8162c78833fbcf8",
+   "pmcid": "PMC13774026",
+   "published_at": "2026-11-01",
+   "outcome": "CDR scores",
+   "outcome_class": "clinical_outcome",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "269b08bbbc794b37841d2252ecd05b94",
+   "pmcid": "PMC13716009",
+   "published_at": "2026-11-01",
+   "outcome": "detection and tracking of valve, pigtail catheter and non-coronary cusp points",
+   "outcome_class": "imaging_quality",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "3a09afda3f594d61b5d05635329a25f4",
+   "pmcid": "PMC13774026",
+   "published_at": "2026-11-01",
+   "outcome": "Digit Span backward and forward performance",
+   "outcome_class": "cognition",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "452e38bc9723468288b0c79d52866ffc",
+   "pmcid": "PMC13716009",
+   "published_at": "2026-11-01",
+   "outcome": "2D joint-histogram correlation and NRMSE",
+   "outcome_class": "imaging_quality",
+   "direction": "unclear",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "46632baa074645b79533252e014ae80d",
+   "pmcid": "PMC13716009",
+   "published_at": "2026-11-01",
+   "outcome": "accuracy in spotting fake images",
+   "outcome_class": "imaging_quality",
+   "direction": "unclear",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "4e1a09f54a9e4e2a90bfd5d2d501bc8f",
+   "pmcid": "PMC13716009",
+   "published_at": "2026-11-01",
+   "outcome": "radiographic appearance ratings",
+   "outcome_class": "imaging_quality",
+   "direction": "unclear",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "4e32cb43f16b416ab54a6965b00bab49",
+   "pmcid": "PMC13774026",
+   "published_at": "2026-11-01",
+   "outcome": "CBI symptom burden",
+   "outcome_class": "clinical_outcome",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "57aa79658eb34695855d30152de23242",
+   "pmcid": "PMC13716009",
+   "published_at": "2026-11-01",
+   "outcome": "linear correlation coefficient of model 2",
+   "outcome_class": "imaging_quality",
+   "direction": "unclear",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "64795414c3f74189af56527ec2e7272a",
+   "pmcid": "PMC13774026",
+   "published_at": "2026-11-01",
+   "outcome": "phonemic and semantic verbal fluency pooled estimates",
+   "outcome_class": "cognition",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "6d7ffe43e9c348b98cbf9fa772ec677a",
+   "pmcid": "PMC13716009",
+   "published_at": "2026-11-01",
+   "outcome": "recreation of patient images and radiographic appearance of interventional phantoms",
+   "outcome_class": "imaging_quality",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "755a1f6899af42598af6f628d263f1c5",
+   "pmcid": "PMC13716009",
+   "published_at": "2026-11-01",
+   "outcome": "average Likert scores",
+   "outcome_class": "imaging_quality",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "796d5f4bb2fa4491b47f126e62ab8a4f",
+   "pmcid": "PMC13716009",
+   "published_at": "2026-11-01",
+   "outcome": "alignment of the stent phantom",
+   "outcome_class": "imaging_quality",
+   "direction": "unclear",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "7b66bbf6482d4e93965b02a0abe2954b",
+   "pmcid": "PMC13774026",
+   "published_at": "2026-11-01",
+   "outcome": "publication bias",
+   "outcome_class": "meta_summary",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "7d402b58cad741a5b887b6cf3e02c39b",
+   "pmcid": "PMC13716009",
+   "published_at": "2026-11-01",
+   "outcome": "fake-detection score vs random selection",
+   "outcome_class": "imaging_quality",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "929599b716834d068f0199d26676db61",
+   "pmcid": "PMC13716009",
+   "published_at": "2026-11-01",
+   "outcome": "image sharpness and global SSI",
+   "outcome_class": "imaging_quality",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "94832b7b1a2247e0b0f745b33a202161",
+   "pmcid": "PMC13774026",
+   "published_at": "2026-11-01",
+   "outcome": "funnel plot asymmetry",
+   "outcome_class": "meta_summary",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "9a1e2173aa7549b6b4bf09b1ddc7b9fd",
+   "pmcid": "PMC13716009",
+   "published_at": "2026-11-01",
+   "outcome": "plastic thickness needed to replicate patients",
+   "outcome_class": "other",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "a177144773c340e992646f8420b2fcef",
+   "pmcid": "PMC13774026",
+   "published_at": "2026-11-01",
+   "outcome": "subgroup effects on pooled estimates",
+   "outcome_class": "meta_summary",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "a185f7c0001841fcbe7aaef6fc981c29",
+   "pmcid": "PMC13716009",
+   "published_at": "2026-11-01",
+   "outcome": "joint-histogram correlation and global structural similarity",
+   "outcome_class": "imaging_quality",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "a94185dcdf8943b09a56ef644183ac80",
+   "pmcid": "PMC13774026",
+   "published_at": "2026-11-01",
+   "outcome": "disease duration (years)",
+   "outcome_class": "other",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "a9a06866fd994bf990c437ceaa2c85af",
+   "pmcid": "PMC13774026",
+   "published_at": "2026-11-01",
+   "outcome": "clinical and motor disease burden",
+   "outcome_class": "clinical_outcome",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "cb2268488e5846faaabbbced23b4da1d",
+   "pmcid": "PMC13774026",
+   "published_at": "2026-11-01",
+   "outcome": "global cognitive screening performance (MMSE, MoCA, ACE)",
+   "outcome_class": "cognition",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "d2e6ee945cc74acf895e60db9f933d78",
+   "pmcid": "PMC13774026",
+   "published_at": "2026-11-01",
+   "outcome": "global cognitive impairment (MMSE, ACE, MoCA)",
+   "outcome_class": "cognition",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "e437405eb06f446aa206fa30dace4e11",
+   "pmcid": "PMC13774026",
+   "published_at": "2026-11-01",
+   "outcome": "phonological verbal fluency and additional cognitive, behavioral and clinical measures",
+   "outcome_class": "cognition",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "e45eecac79f14c6493814db3adff8c34",
+   "pmcid": "PMC13716009",
+   "published_at": "2026-11-01",
+   "outcome": "translations in landmark dot locations",
+   "outcome_class": "imaging_quality",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "e57a532e3dda45e89ad40bd28bcadeaf",
+   "pmcid": "PMC13774026",
+   "published_at": "2026-11-01",
+   "outcome": "mean age (years)",
+   "outcome_class": "other",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "f0abcb0a0b8d4e23a4ad4dabb2d156d9",
+   "pmcid": "PMC13716009",
+   "published_at": "2026-11-01",
+   "outcome": "landmark identification and marking",
+   "outcome_class": "imaging_quality",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "f431f3e944164e6fa7e49c9a99054c55",
+   "pmcid": "PMC13716009",
+   "published_at": "2026-11-01",
+   "outcome": "joint histogram, image sharpness, NRMSE, pixel difference and global SSI",
+   "outcome_class": "imaging_quality",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "f477cf2a25f346a28f216c32e3d315f4",
+   "pmcid": "PMC13774026",
+   "published_at": "2026-11-01",
+   "outcome": "number of cross-sectional studies reporting each screening instrument",
+   "outcome_class": "other",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "ff874a12b348456a9ce94448b2df4908",
+   "pmcid": "PMC13774026",
+   "published_at": "2026-11-01",
+   "outcome": "FAB performance",
+   "outcome_class": "cognition",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "00cef72b97324245979350fbda6c2608",
+   "pmcid": "PMC13791180",
+   "published_at": "2026-11-09",
+   "outcome": "flow during normothermic machine perfusion",
+   "outcome_class": "coagulation",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "1d4af40938964149b6c11f1d2b2ed769",
+   "pmcid": "PMC13791180",
+   "published_at": "2026-11-09",
+   "outcome": "porcine acute-phase proteins, coagulation factors and complement",
+   "outcome_class": "coagulation",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "28ac4af3f22e469586ae1b426dbca730",
+   "pmcid": "PMC13791180",
+   "published_at": "2026-11-09",
+   "outcome": "phagocytosis by porcine liver sinusoidal endothelial cells",
+   "outcome_class": "coagulation",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "2a7486f55dd04dacbbc3ac01ba18dea8",
+   "pmcid": "PMC13791180",
+   "published_at": "2026-11-09",
+   "outcome": "uptake of human platelets by porcine liver sinusoidal endothelial cells",
+   "outcome_class": "coagulation",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "2e3c72b3d5c14d8d81f2c057d8deefd7",
+   "pmcid": "PMC13791180",
+   "published_at": "2026-11-09",
+   "outcome": "spontaneous human platelet adhesion",
+   "outcome_class": "coagulation",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "3571ce579e0e44f7bba5d24deb13becf",
+   "pmcid": "PMC13791180",
+   "published_at": "2026-11-09",
+   "outcome": "clearance of transfused platelets compared with native platelets",
+   "outcome_class": "coagulation",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "69c4da8a314d4291be64818981ff1e6a",
+   "pmcid": "PMC13791180",
+   "published_at": "2026-11-09",
+   "outcome": "early platelet loss during perfusion",
+   "outcome_class": "coagulation",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "7bd2072e64ed4cf995f2c2274c9053b4",
+   "pmcid": "PMC13791180",
+   "published_at": "2026-11-09",
+   "outcome": "platelet loss during human whole blood perfusion",
+   "outcome_class": "coagulation",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "839f5e0ce01842ff9b833f372dcff6a2",
+   "pmcid": "PMC13791180",
+   "published_at": "2026-11-09",
+   "outcome": "prothrombin time, activated partial thromboplastin time, D-dimer and complement deposition",
+   "outcome_class": "coagulation",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "8a1a29c541894724a6f01dd72d5f525f",
+   "pmcid": "PMC13791180",
+   "published_at": "2026-11-09",
+   "outcome": "clearance of circulating and transfused platelets",
+   "outcome_class": "coagulation",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "a68e6bd0ae724eae8a7f10971c18e8e0",
+   "pmcid": "PMC13791180",
+   "published_at": "2026-11-09",
+   "outcome": "antibody or complement dependence of platelet activation",
+   "outcome_class": "immune_response",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "a99c7be4bc254ff2a39d37f59495c770",
+   "pmcid": "PMC13791180",
+   "published_at": "2026-11-09",
+   "outcome": "platelet counts and thrombotic microangiopathy",
+   "outcome_class": "coagulation",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "afb3f2b630f5489dbd1475786318c4af",
+   "pmcid": "PMC13791180",
+   "published_at": "2026-11-09",
+   "outcome": "activation of human protein C",
+   "outcome_class": "protein_activity",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "beca2e83294f4574adae649acda2bc93",
+   "pmcid": "PMC13791180",
+   "published_at": "2026-11-09",
+   "outcome": "parenchymal architecture, immune infiltration, IgM deposition and thrombocytopenia",
+   "outcome_class": "histology",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "cb5d817a57074fb19e46b3758e4ce848",
+   "pmcid": "PMC13791180",
+   "published_at": "2026-11-09",
+   "outcome": "targeting of the vWF–GPIb axis and ASGR1",
+   "outcome_class": "gene_expression",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "d3c8a670d84c4a48a64b6d02c634ff3f",
+   "pmcid": "PMC13791180",
+   "published_at": "2026-11-09",
+   "outcome": "platelet sequestration and human platelet uptake by pig liver",
+   "outcome_class": "coagulation",
+   "direction": "decrease",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "dc9c3d2c9b834e36bc0095c5c9845625",
+   "pmcid": "PMC13791180",
+   "published_at": "2026-11-09",
+   "outcome": "PAC-1 and CD62P expression on human platelets",
+   "outcome_class": "coagulation",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "dd71abb1a7654f6fbacc95d8b1c0d02e",
+   "pmcid": "PMC13791180",
+   "published_at": "2026-11-09",
+   "outcome": "xenotransplantation-associated thrombotic microangiopathy and graft explantation",
+   "outcome_class": "clinical_outcome",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "e78067ee89f1404982bb41fe867d014e",
+   "pmcid": "PMC13791180",
+   "published_at": "2026-11-09",
+   "outcome": "effect on first-hour platelet loss vs established thrombotic microangiopathy",
+   "outcome_class": "immune_response",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "2556226807ec4d4e91093f0c11124d03",
+   "pmcid": "PMC13773271",
+   "published_at": "2026-11-16",
+   "outcome": "OXCT1 and BDH1 expression and correspondence to functional ketone utilization",
+   "outcome_class": "gene_expression",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "27ae889933794fdda7b14f327e84e8df",
+   "pmcid": "PMC13773271",
+   "published_at": "2026-11-16",
+   "outcome": "tumor growth",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "c17f30ecad954fef89d9a5f33a18da4a"
+   ]
+  },
+  {
+   "claim_id": "4d4bb4dc75414d378d8303d227e35a7b",
+   "pmcid": "PMC13773271",
+   "published_at": "2026-11-16",
+   "outcome": "βHB depleted from the culture medium",
+   "outcome_class": "tumor_metabolism",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "4e08c8e05371490b84d621bcc6830de1",
+   "pmcid": "PMC13773271",
+   "published_at": "2026-11-16",
+   "outcome": "lactate produced into the supernatants",
+   "outcome_class": "tumor_metabolism",
+   "direction": "increase",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "512f078da20e4689a03cc5373bac9c78",
+   "pmcid": "PMC13773271",
+   "published_at": "2026-11-16",
+   "outcome": "tumor growth",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "c17f30ecad954fef89d9a5f33a18da4a"
+   ]
+  },
+  {
+   "claim_id": "5e4a165da5844895b0f8c4b76ad82725",
+   "pmcid": "PMC13773271",
+   "published_at": "2026-11-16",
+   "outcome": "blood glucose level",
+   "outcome_class": "glucose",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:glucose"
+   ],
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "6300e64bb83844578b157c57c66faf27",
+   "pmcid": "PMC13773271",
+   "published_at": "2026-11-16",
+   "outcome": "intratumoral βHB",
+   "outcome_class": "ketones",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:ketones"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "5d1fdaccd2d4469cbcf8bc02127a9598"
+   ]
+  },
+  {
+   "claim_id": "6af0be45190b4b7589a2795b59bbe22f",
+   "pmcid": "PMC13773271",
+   "published_at": "2026-11-16",
+   "outcome": "tumor growth",
+   "outcome_class": "tumor_burden",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "c17f30ecad954fef89d9a5f33a18da4a"
+   ]
+  },
+  {
+   "claim_id": "6f0b46360a284502918afe9ee84ba558",
+   "pmcid": "PMC13773271",
+   "published_at": "2026-11-16",
+   "outcome": "tumor growth",
+   "outcome_class": "tumor_burden",
+   "direction": "increase",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "c17f30ecad954fef89d9a5f33a18da4a"
+   ]
+  },
+  {
+   "claim_id": "8309f014f481476f993cc8a8f262c2f2",
+   "pmcid": "PMC13773271",
+   "published_at": "2026-11-16",
+   "outcome": "ability of cells to survive on βHB as predicted by βHB depletion",
+   "outcome_class": "cell_growth",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "86a49df020cb44e787227740e0a7d54e",
+   "pmcid": "PMC13773271",
+   "published_at": "2026-11-16",
+   "outcome": "insulin levels",
+   "outcome_class": "insulin_homeostasis",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:insulin_homeostasis"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "403e12032b9c441dabbacfabb8956f2e"
+   ]
+  },
+  {
+   "claim_id": "88f2a5f46c194c9d8e4c290d348d9ce3",
+   "pmcid": "PMC13773271",
+   "published_at": "2026-11-16",
+   "outcome": "tumor growth",
+   "outcome_class": "tumor_burden",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "c17f30ecad954fef89d9a5f33a18da4a"
+   ]
+  },
+  {
+   "claim_id": "8e6efaab26424dcb9ea9e41700c53444",
+   "pmcid": "PMC13773271",
+   "published_at": "2026-11-16",
+   "outcome": "prediction of ketogenic diet efficacy in vivo from in vitro βHB utilization",
+   "outcome_class": "other",
+   "direction": "no_effect",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "8f09d489759d48db92994392d30e21cb",
+   "pmcid": "PMC13773271",
+   "published_at": "2026-11-16",
+   "outcome": "growth/survival in βHB versus glucose or control medium",
+   "outcome_class": "cell_growth",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  },
+  {
+   "claim_id": "9c078f3c96754ee9a9a207a8a59bedc0",
+   "pmcid": "PMC13773271",
+   "published_at": "2026-11-16",
+   "outcome": "tumor growth",
+   "outcome_class": "tumor_burden",
+   "direction": "no_effect",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_burden"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "c17f30ecad954fef89d9a5f33a18da4a"
+   ]
+  },
+  {
+   "claim_id": "c02147e5e4eb482a9d509d98fc1ef6a1",
+   "pmcid": "PMC13773271",
+   "published_at": "2026-11-16",
+   "outcome": "plasma βHB (ketogenesis)",
+   "outcome_class": "ketones",
+   "direction": "mixed",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:ketones"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "5d1fdaccd2d4469cbcf8bc02127a9598"
+   ]
+  },
+  {
+   "claim_id": "ce5e2c07073849ca95fd1cc15ff74f35",
+   "pmcid": "PMC13773271",
+   "published_at": "2026-11-16",
+   "outcome": "plasma lactate levels",
+   "outcome_class": "tumor_metabolism",
+   "direction": "decrease",
+   "cluster": [
+    "intervention:80707327b506483ea9bb9c89771e7c11",
+    "outcome_class:tumor_metabolism"
+   ],
+   "free_text_cluster": [
+    "80707327b506483ea9bb9c89771e7c11",
+    "ad0b160e54044e9aa3dbb20b43b9633b"
+   ]
+  },
+  {
+   "claim_id": "efff54fff0694f61842cd9d77c979c10",
+   "pmcid": "PMC13773271",
+   "published_at": "2026-11-16",
+   "outcome": "βHB depleted from the culture medium",
+   "outcome_class": "tumor_metabolism",
+   "direction": "mixed",
+   "cluster": null,
+   "free_text_cluster": null
+  }
+ ]
+}

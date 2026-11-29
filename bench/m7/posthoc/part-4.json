@@ -1,0 +1,614 @@
+{
+ "outcomes": [
+  {
+   "outcome": "mean blood glucose (BG) levels",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Ketogenic diet plus metformin lowered mean blood glucose in both TNBC mouse models"
+   ]
+  },
+  {
+   "outcome": "mean blood glucose levels",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Calorie restriction decreased mean blood glucose in mice with NB xenografts"
+   ]
+  },
+  {
+   "outcome": "mean body weight of KD-fed mice during the first 2 weeks",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "KD-fed mice had significantly lower mean body weight than STD-fed mice during the first 2 weeks."
+   ]
+  },
+  {
+   "outcome": "mean survival days",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Adjusted analysis: KG extended mean survival by 39.6 days versus CD"
+   ]
+  },
+  {
+   "outcome": "mean survival of mice with HeLa xenograft tumors",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "KD significantly lowered mean survival of mice with HeLa xenograft tumors."
+   ]
+  },
+  {
+   "outcome": "mean survival of mice with PANC-1 xenograft tumors",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "KD significantly prolonged mean survival of mice with PANC-1 xenograft tumors."
+   ]
+  },
+  {
+   "outcome": "mean tumor burden",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Ketogenic diet plus metformin reduced mean tumor burden to about one third of the other groups in PyMT mice"
+   ]
+  },
+  {
+   "outcome": "mean tumor volume on day 19",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Dietary intervention reduced SH-SY5Y xenograft tumor volume in CD-1 nude mice"
+   ]
+  },
+  {
+   "outcome": "median overall survival",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "The survival benefit of KG was significant in females but not males"
+   ]
+  },
+  {
+   "outcome": "median overall survival time",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Ketogenic diet plus metformin extended median overall survival in PyMT mice"
+   ]
+  },
+  {
+   "outcome": "median survival",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Ketogenic diet increases median survival in tumor-bearing animals compared with standard diet."
+   ]
+  },
+  {
+   "outcome": "median tissue partial oxygen pressure (pO2)",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "MET-1 breast cancer tumors in FVB mice have far lower pO2 than normal subcutaneous tissue"
+   ]
+  },
+  {
+   "outcome": "median tumor latency",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Ketogenic diet plus metformin significantly prolonged tumor latency in MET-1-injected FVB mice"
+   ]
+  },
+  {
+   "outcome": "memory function in passive avoidance, Y maze, and water maze tests",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "AD-IMF and AD-CHO improved memory function in passive avoidance, Y maze, and water maze tests."
+   ]
+  },
+  {
+   "outcome": "microbial community richness or diversity",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "No significant between-group differences in microbial community richness or diversity were detected at baseline or week 12."
+   ]
+  },
+  {
+   "outcome": "microbial community structure",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Microbial community structure did not differ significantly between probiotic and placebo groups."
+   ]
+  },
+  {
+   "outcome": "migration and invasion",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "β-hydroxybutyrate reduced the migration and invasion capacity of bladder cancer cells in wound healing and Transwell assays."
+   ]
+  },
+  {
+   "outcome": "mitochondrial oxidative phosphorylation activity adaptation to dietary intervention",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "NB xenografts showed no adaptive OXPHOS response to dietary intervention"
+   ]
+  },
+  {
+   "outcome": "mitotic arrest or catastrophe in the CT-2A brain tumour cells",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "KD-R + DON treatment caused massive mitotic arrest or catastrophe in CT-2A brain tumour cells."
+   ]
+  },
+  {
+   "outcome": "mouse body weight",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Mouse body weight did not differ significantly between KD- and HF/LC-fed groups"
+   ]
+  },
+  {
+   "outcome": "mtDNA copy number",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Dietary intervention did not influence mtDNA copy number in NB xenografts"
+   ]
+  },
+  {
+   "outcome": "non-essential AA levels in tumors",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Non-essential amino acid levels in tumors did not differ among dietary groups."
+   ]
+  },
+  {
+   "outcome": "number of bacterial species",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "AD-KD significantly decreased the number of bacterial species."
+   ]
+  },
+  {
+   "outcome": "overall median survival",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "KG increased overall median survival by 42% versus CD"
+   ]
+  },
+  {
+   "outcome": "overall median survival times",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Median survival was 80, 94, 88 and 119 days in CD, KD, CG and KG groups"
+   ]
+  },
+  {
+   "outcome": "overall stability of the bone lesions",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "During denosumab treatment, follow-up CT suggested overall stability of bone lesions and no definite new skeletal-related events were recorded."
+   ]
+  },
+  {
+   "outcome": "overall tumor burden",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "Cisplatin decreased overall tumor burden regardless of diet, with no significant difference between diet groups"
+   ]
+  },
+  {
+   "outcome": "overrepresentation of Akkermansia muciniphila, Ruthenibacterium lactatiformans, and Pseudoflavonifractor capillosus and relative loss of more than 10 species belonging to the Lactobacillaceae family",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "Ketogenic diet shifted gut bacterial taxa, overrepresenting Akkermansia muciniphila and related species while depleting Lactobacillaceae."
+   ]
+  },
+  {
+   "outcome": "p-ERK levels",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "KG reduced p-ERK levels by 79% in females"
+   ]
+  },
+  {
+   "outcome": "pAMPK to AMPK ratio in mouse muscle",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "The pAMPK to AMPK ratio in mouse muscle was not influenced by the KDs."
+   ]
+  },
+  {
+   "outcome": "pancreas/tumor weight",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "KG decreased tumor weight in female mice relative to KD alone"
+   ]
+  },
+  {
+   "outcome": "partial shrinkage of hepatic lesions",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "Anlotinib plus sintilimab produced partial shrinkage of hepatic lesions on October 25, 2024, with SD at follow-up in January, May, and August 2025."
+   ]
+  },
+  {
+   "outcome": "percentage of CD4+ T cells infiltrating the tumor",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Ketogenic diet increases the percentage of CD4+ T cells infiltrating the tumor."
+   ]
+  },
+  {
+   "outcome": "percentage of Ki-67 proliferating cells",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "The percentage of Ki-67 proliferating cells was lower in KD-R tumour than SD-UR tumour and further reduced with KD-R + DON."
+   ]
+  },
+  {
+   "outcome": "percentage of Ki67-positive staining",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Ketogenic diets decreased Ki-67 staining in SH-SY5Y xenografts"
+   ]
+  },
+  {
+   "outcome": "percentage of PD-1 + CD8+ T cells",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Ketogenic diet does not change the percentage of PD-1 + CD8+ T cells in LCMV-infected mice."
+   ]
+  },
+  {
+   "outcome": "percentage of tumor-infiltrating CD8+ T cells",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Ketogenic diet does not change the percentage of tumor-infiltrating CD8+ T cells."
+   ]
+  },
+  {
+   "outcome": "percentage of tumor-infiltrating NK cells",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Ketogenic diet does not change the percentage of tumor-infiltrating NK cells."
+   ]
+  },
+  {
+   "outcome": "percentage tumor volume change",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "The ketogenic diet did not slow growth of spontaneous Ptch1 +/- Trp53 -/- medulloblastoma."
+   ]
+  },
+  {
+   "outcome": "phagocytosis",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Anti-Mac-1, a vWF/GPIb antagonist, and a GPIIb/IIIa antagonist each reduced phagocytosis of baboon platelets by porcine liver sinusoidal endothelial cells."
+   ]
+  },
+  {
+   "outcome": "phospho-histone H3 (PHH3)-positive nuclei per high power field",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Ketogenic diets decreased PHH3 staining in SH-SY5Y xenografts"
+   ]
+  },
+  {
+   "outcome": "phosphorylated AKT level",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Phosphorylated AKT levels were not significantly different between ketogenic- and standard-diet groups."
+   ]
+  },
+  {
+   "outcome": "plasma free fatty acids 22:0 and 24:0",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Plasma free fatty acids 22:0 and 24:0 increased significantly in KD-fed versus HF/LC-fed mice"
+   ]
+  },
+  {
+   "outcome": "plasma glutamate and valine concentrations",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "Plasma glutamate increased and valine decreased in KD-treated versus HF/LC-treated mice"
+   ]
+  },
+  {
+   "outcome": "plasma insulin",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "The ketogenic diet lowered plasma insulin in SW480-implanted mice but not in H1299-implanted mice given the same diet."
+   ]
+  },
+  {
+   "outcome": "plasma lactate",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Ketogenic diet-fed SW480 tumor-bearing mice had significantly lower plasma lactate levels than H1299 tumor-bearing mice."
+   ]
+  },
+  {
+   "outcome": "plasma levels of AAs and urea cycle metabolites",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Lower dietary protein (CTRL-8%) did not change plasma amino acid or urea cycle metabolite levels."
+   ]
+  },
+  {
+   "outcome": "plasma ornithine and citrulline levels",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "KDs lowered plasma ornithine but raised citrulline in plasma and xenografts."
+   ]
+  },
+  {
+   "outcome": "plasma βHB (ketosis)",
+   "claims": 1,
+   "directions": [
+    "mixed"
+   ],
+   "examples": [
+    "The ketogenic diet raised plasma βHB in five of seven tumor models but failed to do so in B16-F10- and MyC-CaP-bearing mice."
+   ]
+  },
+  {
+   "outcome": "platelet clearance",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "In a decedent cross-circulation study, 80% to 90% of circulating and transfused platelets were cleared within an hour while the xenograft maintained function."
+   ]
+  },
+  {
+   "outcome": "platelet sequestration",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Humanizing the porcine vWF A1 region reduced platelet sequestration in ex vivo and in vivo xenotransplant models, and ASGR1 knockout reduced human platelet uptake by pig liver; neither has been tested in a clinical construct."
+   ]
+  },
+  {
+   "outcome": "platelet uptake",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "ASGR1 mediates xenogeneic platelet phagocytosis, and ASGR1-deficient pig livers take up fewer human platelets."
+   ]
+  },
+  {
+   "outcome": "poor outcomes",
+   "claims": 1,
+   "directions": [
+    ""
+   ],
+   "examples": [
+    "Splenic rupture, distant metastasis, large tumor size, and delayed diagnosis may be associated with poor outcomes."
+   ]
+  },
+  {
+   "outcome": "positive PD-L1 immunohistochemistry with a combined positive score of approximately 30",
+   "claims": 1,
+   "directions": [
+    ""
+   ],
+   "examples": [
+    "Supplementary pathology showed PD-L1 positivity with a combined positive score of approximately 30 and HER2 0."
+   ]
+  },
+  {
+   "outcome": "postoperative hypercoagulable tendency",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "Postoperative thromboelastography showed increased angle, MA, and CI, indicating a hypercoagulable tendency rather than hypocoagulability."
+   ]
+  },
+  {
+   "outcome": "progression of a luciferase-expressing renal cancer (RENCA)",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Ketogenic diet delayed progression of RENCA implanted into the kidney subcapsular area of BALB/c mice."
+   ]
+  },
+  {
+   "outcome": "proliferation of HeLa cells",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "Adding 10 mM βHB to control high-glucose medium had no significant influence on HeLa proliferation."
+   ]
+  },
+  {
+   "outcome": "proliferation of HeLa cells cultured for 72 h",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "βHB-supplemented LG medium significantly increased HeLa cell proliferation at 72 h."
+   ]
+  },
+  {
+   "outcome": "proliferation of PANC-1 and HeLa cells",
+   "claims": 1,
+   "directions": [
+    "decrease"
+   ],
+   "examples": [
+    "Low-glucose medium significantly decreased PANC-1 and HeLa cell proliferation versus high-glucose medium."
+   ]
+  },
+  {
+   "outcome": "proliferation of PANC-1 cells",
+   "claims": 1,
+   "directions": [
+    "no_effect"
+   ],
+   "examples": [
+    "βHB did not affect the reduced proliferation of PANC-1 cells in LG medium."
+   ]
+  },
+  {
+   "outcome": "proliferation of siR-BDH1 and siR-OXCT1 HeLa cells",
+   "claims": 1,
+   "directions": [
+    "increase"
+   ],
+   "examples": [
+    "βHB in LG medium increased proliferation of siR-BDH1 and siR-OXCT1 HeLa cells."
+   ]
+  }
+ ]
+}

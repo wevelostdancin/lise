@@ -1,0 +1,102 @@
+{
+  "claims": [
+    {
+      "text": "10,766 of 265,311 participants (4.06%) developed incident all-cause depression during follow-up.",
+      "quote": "During a mean follow-up period, a total of 10,766 (4.06%) participants experienced incident all-cause depression among 265,311 included individuals.",
+      "locator": "Abstract, Results",
+      "facets": {
+        "system": "265,311 UK Biobank participants",
+        "intervention": "higher residential greenspace percentage (300 m and 1,000 m buffers) compared with lower greenspace percentage",
+        "outcome": "incident all-cause depression",
+        "outcome_class": "clinical_outcome",
+        "direction": "unclear",
+        "study_type": "observational",
+        "sample_size": "265,311 participants"
+      }
+    },
+    {
+      "text": "Per 10% increment in greenspace, fully adjusted depression risk fell 1.2% (300 m) and 1.7% (1,000 m).",
+      "quote": "In a fully adjusted multivariable model (Model 6), the adjusted hazard ratio for per 10% increment in greenspace percentage was 0.988 (95% CI, 0.979–0.996) for the 300 m buffer and 0.983 (95% CI, 0.974–0.992) for the 1,000 m buffer, corresponding to a 1.2% and 1.7% reduction in depression risk, respectively.",
+      "locator": "Abstract, Results",
+      "facets": {
+        "system": "265,311 UK Biobank participants",
+        "intervention": "higher residential greenspace percentage (300 m and 1,000 m buffers) compared with lower greenspace percentage",
+        "outcome": "depression risk",
+        "outcome_class": "clinical_outcome",
+        "direction": "decrease",
+        "study_type": "observational",
+        "sample_size": "265,311 participants"
+      }
+    },
+    {
+      "text": "The trend test showed a statistically significant decreasing trend in depression with increasing greenspace.",
+      "quote": "Trend test indicated a statistically significant decreasing trend with increasing greenspace levels (P < 0.0001).",
+      "locator": "Abstract, Results",
+      "facets": {
+        "system": "265,311 UK Biobank participants",
+        "intervention": "higher residential greenspace percentage (300 m and 1,000 m buffers) compared with lower greenspace percentage",
+        "outcome": "depression risk across greenspace levels",
+        "outcome_class": "clinical_outcome",
+        "direction": "decrease",
+        "study_type": "observational",
+        "sample_size": "265,311 participants"
+      }
+    },
+    {
+      "text": "At 300 m the dose-response curve was non-linear, with a slight risk increase at low greenspace followed by a progressive decline at higher exposure.",
+      "quote": "For greenspace within 300 m, the association with incident depression was non-linear (P-non-linearity <0.0001), with the exposure–response curve suggesting a slight increase in risk at lower levels of greenspace followed by a progressive decline at higher levels of exposure.",
+      "locator": "Results, Association between greenspace and incident depression",
+      "facets": {
+        "system": "265,311 UK Biobank participants",
+        "intervention": "higher residential greenspace percentage (300 m and 1,000 m buffers) compared with lower greenspace percentage",
+        "outcome": "incident depression risk (dose-response)",
+        "outcome_class": "clinical_outcome",
+        "direction": "mixed",
+        "study_type": "observational",
+        "sample_size": "265,311 participants"
+      }
+    },
+    {
+      "text": "At 1,000 m the dose-response curve was also non-linear, fluctuating at lower levels then declining at higher greenspace.",
+      "quote": "For greenspace within 1,000 m, there was also evidence of non-linearity (P-non-linearity = 0.0143). The corresponding curve showed modest fluctuation at lower to mid-range exposure levels, followed by a decline in depression risk at higher levels of greenspace.",
+      "locator": "Results, Association between greenspace and incident depression",
+      "facets": {
+        "system": "265,311 UK Biobank participants",
+        "intervention": "higher residential greenspace percentage (300 m and 1,000 m buffers) compared with lower greenspace percentage",
+        "outcome": "incident depression risk (dose-response)",
+        "outcome_class": "clinical_outcome",
+        "direction": "mixed",
+        "study_type": "observational",
+        "sample_size": "265,311 participants"
+      }
+    },
+    {
+      "text": "Inverse greenspace-depression associations were generally observed across most subgroups for both buffers.",
+      "quote": "The inverse associations between greenspace and incident depression were generally observed across most subgroups for both the 300 m and 1,000 m buffers.",
+      "locator": "Results, Association between greenspace and incident depression",
+      "facets": {
+        "system": "265,311 UK Biobank participants",
+        "intervention": "higher residential greenspace percentage (300 m and 1,000 m buffers) compared with lower greenspace percentage",
+        "outcome": "incident depression risk across subgroups",
+        "outcome_class": "clinical_outcome",
+        "direction": "decrease",
+        "study_type": "observational",
+        "sample_size": "265,311 participants"
+      }
+    },
+    {
+      "text": "Sleep duration significantly mediated the greenspace-depression association at both buffers, while nighttime sound mediated it only at 300 m and mediated proportions were small.",
+      "quote": "Collectively, these findings confirmed that sleep duration partially and significantly mediated the protective effect of residential greenspace against incident depression across both immediate (300 m) and broader (1,000 m) neighborhood buffers, while nighttime sound level only exerted a significant mediating role in the 300 m immediate residential environment, and the relatively small overall mediated proportions indicated that additional unmeasured biological, psychosocial or environmental pathways may also contribute to the observed inverse association between greenspace exposure and depression risk.",
+      "locator": "Results, Mediation analysis",
+      "facets": {
+        "system": "265,311 UK Biobank participants",
+        "intervention": "sleep duration and nighttime sound level as mediators of residential greenspace (300 m and 1,000 m buffers)",
+        "outcome": "incident depression risk mediated by sleep duration and nighttime sound level",
+        "outcome_class": "clinical_outcome",
+        "direction": "mixed",
+        "study_type": "observational",
+        "sample_size": "265,311 participants"
+      }
+    }
+  ]
+}

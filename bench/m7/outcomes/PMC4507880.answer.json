@@ -1,0 +1,196 @@
+{
+  "claims": [
+    {
+      "text": "HK2 protein level was significantly higher in cerebella with tumor than in normal cerebellum.",
+      "quote": "Western blot analysis shows that HK2 level is significantly higher in cerebella with tumor in comparison to P7 whole cerebellum (p = 0.000012) and adult whole cerebellum (p = 0.000012).",
+      "locator": "Results, Ptch1 +/- Trp53 -/- Medulloblastoma Have Heightened Glycolysis",
+      "facets": {
+        "system": "Ptch1 +/- Trp53 -/- mice with spontaneous Hedgehog-pathway medulloblastoma and NOD SCID mice with flank allografts of Ptch1 +/- Trp53 -/- medulloblastoma",
+        "intervention": "tumor-bearing cerebella compared with normal cerebellum (no dietary intervention)",
+        "outcome": "HK2 (hexokinase 2) level in cerebella",
+        "outcome_class": "gene_expression",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "three P7, three adult Ptch1 +/+ Trp53 -/- and three adult Ptch1 +/- Trp53 -/- cerebella"
+      }
+    },
+    {
+      "text": "Ketogenic diet did not slow growth of spontaneous Ptch1 +/- Trp53 -/- medulloblastoma.",
+      "quote": "The average percentage tumor growth in the standard and ketogenic diet groups were 182 ± 66% and 240 ± 123% respectively (p = 0.437).",
+      "locator": "Results, The Ketogenic Diet Does Not Affect Growth of Ptch1 +/- Trp53 -/- Medulloblastoma",
+      "facets": {
+        "system": "Ptch1 +/- Trp53 -/- mice with spontaneous Hedgehog-pathway medulloblastoma and NOD SCID mice with flank allografts of Ptch1 +/- Trp53 -/- medulloblastoma",
+        "intervention": "ketogenic diet compared with standard mouse chow",
+        "outcome": "percentage tumor growth from initial tumor volume",
+        "outcome_class": "tumor_burden",
+        "direction": "no_effect",
+        "study_type": "in_vivo",
+        "sample_size": "8 mice (n = 4,4)"
+      }
+    },
+    {
+      "text": "Ketogenic diet did not affect survival of mice with spontaneous medulloblastoma.",
+      "quote": "The ketogenic diet did not affect survival with animals from both groups requiring euthanization starting at day 10 (p = 0.778, Fig 1D).",
+      "locator": "Results, The Ketogenic Diet Does Not Affect Growth of Ptch1 +/- Trp53 -/- Medulloblastoma",
+      "facets": {
+        "system": "Ptch1 +/- Trp53 -/- mice with spontaneous Hedgehog-pathway medulloblastoma and NOD SCID mice with flank allografts of Ptch1 +/- Trp53 -/- medulloblastoma",
+        "intervention": "ketogenic diet compared with standard mouse chow",
+        "outcome": "survival",
+        "outcome_class": "survival",
+        "direction": "no_effect",
+        "study_type": "in_vivo",
+        "sample_size": "8 mice (n = 4,4)"
+      }
+    },
+    {
+      "text": "Mice on standard diet lost body weight while mice on ketogenic paste maintained it in the spontaneous model.",
+      "quote": "Mice on the standard diet lost an average of 10% of their body weight at day 10 of the experiment while mice on the ketogenic paste maintained their body weight (p = 0.030, Fig 1E).",
+      "locator": "Results, The Ketogenic Diet Does Not Affect Growth of Ptch1 +/- Trp53 -/- Medulloblastoma",
+      "facets": {
+        "system": "Ptch1 +/- Trp53 -/- mice with spontaneous Hedgehog-pathway medulloblastoma and NOD SCID mice with flank allografts of Ptch1 +/- Trp53 -/- medulloblastoma",
+        "intervention": "ketogenic diet compared with standard mouse chow",
+        "outcome": "body weight at day 10 of the experiment",
+        "outcome_class": "body_weight",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "8 mice (n = 4,4)"
+      }
+    },
+    {
+      "text": "Ketogenic diet did not inhibit growth of flank allograft tumors.",
+      "quote": "The ketogenic diet did not inhibit allograft tumor growth.",
+      "locator": "Results, The Ketogenic Diet Does Not Affect Tumor Growth of Flank Allograft Tumors",
+      "facets": {
+        "system": "Ptch1 +/- Trp53 -/- mice with spontaneous Hedgehog-pathway medulloblastoma and NOD SCID mice with flank allografts of Ptch1 +/- Trp53 -/- medulloblastoma",
+        "intervention": "6:1 ketogenic paste compared with standard rodent pellet chow",
+        "outcome": "flank allograft tumor growth",
+        "outcome_class": "tumor_burden",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "In the first allograft trial tumor volume differed at some time points but the difference disappeared after normalization to mouse weight.",
+      "quote": "In the first trial, the volume was significantly different at several time points (n = 5,5; p = 0.001 to 0.048 on days 5 to 8; Student t-test, Fig 2A–2C) but the difference was eliminated when tumor volume per mouse weight was analyzed.",
+      "locator": "Results, The Ketogenic Diet Does Not Affect Tumor Growth of Flank Allograft Tumors",
+      "facets": {
+        "system": "Ptch1 +/- Trp53 -/- mice with spontaneous Hedgehog-pathway medulloblastoma and NOD SCID mice with flank allografts of Ptch1 +/- Trp53 -/- medulloblastoma",
+        "intervention": "6:1 ketogenic paste compared with standard rodent pellet chow",
+        "outcome": "allograft tumor volume (absolute and per mouse weight)",
+        "outcome_class": "tumor_burden",
+        "direction": "mixed",
+        "study_type": "in_vivo",
+        "sample_size": "n = 5,5"
+      }
+    },
+    {
+      "text": "Mice lost body weight on the ketogenic diet in all three allograft trials while standard-diet mice maintained or gained weight.",
+      "quote": "Mice in all three trials lost approximately 9 to 13% of their body weight on the ketogenic diet and those on the standard diet maintained or marginally gained weight.",
+      "locator": "Results, The Ketogenic Diet Does Not Affect Tumor Growth of Flank Allograft Tumors",
+      "facets": {
+        "system": "Ptch1 +/- Trp53 -/- mice with spontaneous Hedgehog-pathway medulloblastoma and NOD SCID mice with flank allografts of Ptch1 +/- Trp53 -/- medulloblastoma",
+        "intervention": "6:1 ketogenic paste compared with standard rodent pellet chow",
+        "outcome": "body weight",
+        "outcome_class": "body_weight",
+        "direction": "decrease",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Ketogenic diet significantly lowered blood glucose by day 7.",
+      "quote": "The ketogenic diet led to a significantly lower glucose level by day 7, with values ranging from 160 to 237mg/dL in mice on a standard diet versus 60 to 180mg/dL in mice on the ketogenic diet (n = 5,5; p = 0.027, Student’s t-test, Fig 2D).",
+      "locator": "Results, The Ketogenic Diet Does Not Affect Tumor Growth of Flank Allograft Tumors",
+      "facets": {
+        "system": "Ptch1 +/- Trp53 -/- mice with spontaneous Hedgehog-pathway medulloblastoma and NOD SCID mice with flank allografts of Ptch1 +/- Trp53 -/- medulloblastoma",
+        "intervention": "6:1 ketogenic paste compared with standard rodent pellet chow",
+        "outcome": "blood glucose level",
+        "outcome_class": "glucose",
+        "direction": "decrease",
+        "study_type": "in_vivo",
+        "sample_size": "n = 5,5"
+      }
+    },
+    {
+      "text": "Ketone levels increased significantly within 2 days of the diet change.",
+      "quote": "Ketone levels significantly increased within 2 days of diet change, reaching an average of 4 mmol/L (n = 5,5; p = 0.0003 at 2 days, p = 0.013 at 7 days, Fig 2E).",
+      "locator": "Results, The Ketogenic Diet Does Not Affect Tumor Growth of Flank Allograft Tumors",
+      "facets": {
+        "system": "Ptch1 +/- Trp53 -/- mice with spontaneous Hedgehog-pathway medulloblastoma and NOD SCID mice with flank allografts of Ptch1 +/- Trp53 -/- medulloblastoma",
+        "intervention": "6:1 ketogenic paste compared with standard rodent pellet chow",
+        "outcome": "ketone levels",
+        "outcome_class": "ketones",
+        "direction": "increase",
+        "study_type": "in_vivo",
+        "sample_size": "n = 5,5"
+      }
+    },
+    {
+      "text": "Ketogenic diet did not affect tumor regression induced by the SMO inhibitor GDC-0449.",
+      "quote": "The ketogenic diet did not affect GDC-0449-induced regression of tumor volume.",
+      "locator": "Results, The Ketogenic Diet Does Not Affect Tumor Growth of Flank Allograft Tumors",
+      "facets": {
+        "system": "Ptch1 +/- Trp53 -/- mice with spontaneous Hedgehog-pathway medulloblastoma and NOD SCID mice with flank allografts of Ptch1 +/- Trp53 -/- medulloblastoma",
+        "intervention": "ketogenic diet with GDC-0449 compared with standard diet with GDC-0449",
+        "outcome": "GDC-0449-induced regression of tumor volume",
+        "outcome_class": "tumor_burden",
+        "direction": "no_effect",
+        "study_type": "in_vivo",
+        "sample_size": "n = 3,3"
+      }
+    },
+    {
+      "text": "Tumor regrowth after stopping GDC-0449 did not differ between diet groups.",
+      "quote": "No difference was observed in tumor regrowth in both groups after 2 days off therapy.",
+      "locator": "Results, The Ketogenic Diet Does Not Affect Tumor Growth of Flank Allograft Tumors",
+      "facets": {
+        "system": "Ptch1 +/- Trp53 -/- mice with spontaneous Hedgehog-pathway medulloblastoma and NOD SCID mice with flank allografts of Ptch1 +/- Trp53 -/- medulloblastoma",
+        "intervention": "ketogenic diet with GDC-0449 compared with standard diet with GDC-0449",
+        "outcome": "tumor regrowth after 2 days off therapy",
+        "outcome_class": "tumor_burden",
+        "direction": "no_effect",
+        "study_type": "in_vivo",
+        "sample_size": "n = 3,3"
+      }
+    },
+    {
+      "text": "Serum insulin was significantly reduced 2 days after starting the ketogenic diet.",
+      "quote": "Insulin levels were significantly reduced 2 days after initiation of the ketogenic diet. The average serum concentration was 1.64 ng/ml on the standard diet in comparison with 0.45 ng/ml on the ketogenic diet (n = 5,9; p = 0.003, Fig 3A).",
+      "locator": "Results, The Ketogenic Diet Decreases Insulin but Does Not Affect the PI3K Pathway",
+      "facets": {
+        "system": "Ptch1 +/- Trp53 -/- mice with spontaneous Hedgehog-pathway medulloblastoma and NOD SCID mice with flank allografts of Ptch1 +/- Trp53 -/- medulloblastoma",
+        "intervention": "ketogenic diet compared with standard diet",
+        "outcome": "serum insulin concentration",
+        "outcome_class": "insulin_homeostasis",
+        "direction": "decrease",
+        "study_type": "in_vivo",
+        "sample_size": "n = 5,9"
+      }
+    },
+    {
+      "text": "Phosphorylated AKT level did not differ significantly between diet groups.",
+      "quote": "Phosphorylated AKT was present at low levels in HH-MB tissue and was not significantly different between the two groups treated with different diets (Fig 3B, p = 0.89 standardized to GAPDH, p = 0.64 standardized to AKT).",
+      "locator": "Results, The Ketogenic Diet Decreases Insulin but Does Not Affect the PI3K Pathway",
+      "facets": {
+        "system": "Ptch1 +/- Trp53 -/- mice with spontaneous Hedgehog-pathway medulloblastoma and NOD SCID mice with flank allografts of Ptch1 +/- Trp53 -/- medulloblastoma",
+        "intervention": "ketogenic diet compared with standard diet",
+        "outcome": "phosphorylated AKT level in HH-MB tissue",
+        "outcome_class": "protein_activity",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    },
+    {
+      "text": "Foxo3a localization was unchanged by the ketogenic diet.",
+      "quote": "Foxo3a was mainly localized to the cytoplasm and also was unchanged in both groups (Fig 3C).",
+      "locator": "Results, The Ketogenic Diet Decreases Insulin but Does Not Affect the PI3K Pathway",
+      "facets": {
+        "system": "Ptch1 +/- Trp53 -/- mice with spontaneous Hedgehog-pathway medulloblastoma and NOD SCID mice with flank allografts of Ptch1 +/- Trp53 -/- medulloblastoma",
+        "intervention": "ketogenic diet compared with standard diet",
+        "outcome": "Foxo3a localization in tumor tissue",
+        "outcome_class": "protein_activity",
+        "direction": "no_effect",
+        "study_type": "in_vivo"
+      }
+    }
+  ]
+}

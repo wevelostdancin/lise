@@ -1,0 +1,222 @@
+[
+ {
+  "pmcid": "PMC4459995",
+  "paper_id": "01666e35a17848ba9ff9c5eac6c94058",
+  "title": "Inhibition of Neuroblastoma Tumor Growth by Ketogenic Diet and/or Calorie Restriction in a CD1-Nu Mouse Model.",
+  "published_at": "2015-06-08",
+  "prompt_version": "5909eda654f5",
+  "schema_sha256": "66ce177d8a61",
+  "truncated": false,
+  "prompt_chars": 45326
+ },
+ {
+  "pmcid": "PMC4507880",
+  "paper_id": "85a8e02afa95425784bcbeb37a44f380",
+  "title": "The Ketogenic Diet Does Not Affect Growth of Hedgehog Pathway Medulloblastoma in Mice.",
+  "published_at": "2015-07-20",
+  "prompt_version": "5909eda654f5",
+  "schema_sha256": "66ce177d8a61",
+  "truncated": false,
+  "prompt_chars": 31890
+ },
+ {
+  "pmcid": "PMC4866042",
+  "paper_id": "b9e57d8a0a204529871d4316632b1298",
+  "title": "Enhanced immunity in a mouse model of malignant glioma is mediated by a therapeutic ketogenic diet.",
+  "published_at": "2016-05-13",
+  "prompt_version": "5909eda654f5",
+  "schema_sha256": "66ce177d8a61",
+  "truncated": false,
+  "prompt_chars": 32742
+ },
+ {
+  "pmcid": "PMC5630289",
+  "paper_id": "e038e0493c6c4b67aa0ce7c4e8eb509b",
+  "title": "A ketogenic diet supplemented with medium-chain triglycerides enhances the anti-tumor and anti-angiogenic efficacy of chemotherapy on neuroblastoma xenografts in a CD1-nu mouse model.",
+  "published_at": "2017-08-08",
+  "prompt_version": "5909eda654f5",
+  "schema_sha256": "66ce177d8a61",
+  "truncated": false,
+  "prompt_chars": 43084
+ },
+ {
+  "pmcid": "PMC5880499",
+  "paper_id": "bd8f155bd83e4bf48f6d1c83deddeef1",
+  "title": "Low ketolytic enzyme levels in tumors predict ketogenic diet responses in cancer cell lines in vitro and in vivo.",
+  "published_at": "2018-02-05",
+  "prompt_version": "5909eda654f5",
+  "schema_sha256": "66ce177d8a61",
+  "truncated": false,
+  "prompt_chars": 36602
+ },
+ {
+  "pmcid": "PMC6162796",
+  "paper_id": "d15da4450ee2401aa116b883044ff2ff",
+  "title": "Serial MRI Imaging Reveals Minimal Impact of Ketogenic Diet on Established Liver Tumor Growth.",
+  "published_at": "2018-09-05",
+  "prompt_version": "5909eda654f5",
+  "schema_sha256": "66ce177d8a61",
+  "truncated": false,
+  "prompt_chars": 19479
+ },
+ {
+  "pmcid": "PMC6541653",
+  "paper_id": "587da08d651342408cf032b786da6a72",
+  "title": "Therapeutic benefit of combining calorie-restricted ketogenic diet and glutamine targeting in late-stage experimental glioblastoma.",
+  "published_at": "2019-05-29",
+  "prompt_version": "5909eda654f5",
+  "schema_sha256": "66ce177d8a61",
+  "truncated": true,
+  "prompt_chars": 45394
+ },
+ {
+  "pmcid": "PMC7533860",
+  "paper_id": "a82e173724bd4bd09124b459650d938e",
+  "title": "Ketone production by ketogenic diet and by intermittent fasting has different effects on the gut microbiota and disease progression in an Alzheimer's disease rat model.",
+  "published_at": "2020-03-20",
+  "prompt_version": "5909eda654f5",
+  "schema_sha256": "66ce177d8a61",
+  "truncated": true,
+  "prompt_chars": 45512
+ },
+ {
+  "pmcid": "PMC7934884",
+  "paper_id": "d030891a0a3f4928b8230c5133758b03",
+  "title": "Ketogenic diet and ketone bodies enhance the anticancer effects of PD-1 blockade.",
+  "published_at": "2021-01-25",
+  "prompt_version": "5909eda654f5",
+  "schema_sha256": "66ce177d8a61",
+  "truncated": true,
+  "prompt_chars": 45248
+ },
+ {
+  "pmcid": "PMC9648418",
+  "paper_id": "799917b57129457ab0d92834938c4037",
+  "title": "A ketogenic diet in combination with gemcitabine increases survival in pancreatic cancer KPC mice.",
+  "published_at": "2022-09-08",
+  "prompt_version": "5909eda654f5",
+  "schema_sha256": "66ce177d8a61",
+  "truncated": true,
+  "prompt_chars": 45442
+ },
+ {
+  "pmcid": "PMC10301007",
+  "paper_id": "730dc64a1fd844f5ba76b1edbb484951",
+  "title": "Unrestricted Ketogenic Diet Feeding Enhances Epithelial Ovarian Cancer Growth In Vivo.",
+  "published_at": "2023-06-13",
+  "prompt_version": "5909eda654f5",
+  "schema_sha256": "66ce177d8a61",
+  "truncated": false,
+  "prompt_chars": 37012
+ },
+ {
+  "pmcid": "PMC11580796",
+  "paper_id": "3a8992661a4444d88f85c77f98313bf6",
+  "title": "The combined treatment with ketogenic diet and metformin slows tumor growth in two mouse models of triple negative breast cancer.",
+  "published_at": "2024-06-22",
+  "prompt_version": "5909eda654f5",
+  "schema_sha256": "66ce177d8a61",
+  "truncated": false,
+  "prompt_chars": 34108
+ },
+ {
+  "pmcid": "PMC11547919",
+  "paper_id": "5d23ce5042604f769785bb1189cd0766",
+  "title": "Efficacy of Myricetin Supplementation on Glucose and Lipid Metabolism: A Systematic Review and Meta-Analysis of In Vivo Mice Studies.",
+  "published_at": "2024-10-31",
+  "prompt_version": "5909eda654f5",
+  "schema_sha256": "66ce177d8a61",
+  "truncated": false,
+  "prompt_chars": 43108
+ },
+ {
+  "pmcid": "PMC13394661",
+  "paper_id": "4483549f970e47a5acfdee32be6b8a6c",
+  "title": "Ketogenic Diet and β-Hydroxybutyrate Suppress Bladder Cancer Growth and Enhance Anti-PD-L1 Immunotherapy Efficacy.",
+  "published_at": "2026-06-11",
+  "prompt_version": "5909eda654f5",
+  "schema_sha256": "66ce177d8a61",
+  "truncated": true,
+  "prompt_chars": 45446
+ },
+ {
+  "pmcid": "PMC7619560",
+  "paper_id": "eb839a3dc0a64d849636185c4f33e5a3",
+  "title": "High-fat, low-carb diet reduces tumor growth and induces liver metabolism remodeling in a breast cancer mouse model.",
+  "published_at": "2026-06-16",
+  "prompt_version": "5909eda654f5",
+  "schema_sha256": "66ce177d8a61",
+  "truncated": false,
+  "prompt_chars": 7242
+ },
+ {
+  "pmcid": "PMC13661952",
+  "paper_id": "3c3a79a06fe64ef8b3e563d84ae9996e",
+  "title": "Association of residential greenspace with incident depression: a prospective cohort study.",
+  "published_at": "2026-09-30",
+  "prompt_version": "5909eda654f5",
+  "schema_sha256": "66ce177d8a61",
+  "truncated": false,
+  "prompt_chars": 40841
+ },
+ {
+  "pmcid": "PMC13656753",
+  "paper_id": "6b9c9ea2c06848458656958be7a9a1da",
+  "title": "Efficacy and safety of probiotic supplementation in PsA-a randomized controlled trial.",
+  "published_at": "2026-10-01",
+  "prompt_version": "5909eda654f5",
+  "schema_sha256": "66ce177d8a61",
+  "truncated": false,
+  "prompt_chars": 41873
+ },
+ {
+  "pmcid": "PMC13724396",
+  "paper_id": "101674b0d9b447488fd8e15b8ceea1cb",
+  "title": "Case Report: Primary splenic angiosarcoma: a case report and literature review.",
+  "published_at": "2026-10-19",
+  "prompt_version": "5909eda654f5",
+  "schema_sha256": "66ce177d8a61",
+  "truncated": true,
+  "prompt_chars": 45422
+ },
+ {
+  "pmcid": "PMC13774026",
+  "paper_id": "c3fe5d3dc8924fedb841898370ff1c08",
+  "title": "A systematic review and meta-analysis on neuropsychological measures in tauopathies.",
+  "published_at": "2026-11-01",
+  "prompt_version": "5909eda654f5",
+  "schema_sha256": "66ce177d8a61",
+  "truncated": false,
+  "prompt_chars": 41855
+ },
+ {
+  "pmcid": "PMC13716009",
+  "paper_id": "f9ade598e70946b1b23c4d54aad8582e",
+  "title": "Development and evaluation of X-ray lithophanes as test objects for interventional procedure simulation.",
+  "published_at": "2026-11-01",
+  "prompt_version": "5909eda654f5",
+  "schema_sha256": "66ce177d8a61",
+  "truncated": true,
+  "prompt_chars": 45438
+ },
+ {
+  "pmcid": "PMC13791180",
+  "paper_id": "c18cf995ba634e808a9474bf3f26c6dd",
+  "title": "Dysregulated coagulation in normothermic machine perfusion of gene-edited pig liver &lt;i&gt;ex vivo&lt;/i&gt;: molecular mechanisms, genetic engineering strategies and implications for clinical translation.",
+  "published_at": "2026-11-09",
+  "prompt_version": "5909eda654f5",
+  "schema_sha256": "66ce177d8a61",
+  "truncated": true,
+  "prompt_chars": 45550
+ },
+ {
+  "pmcid": "PMC13773271",
+  "paper_id": "a3af279c5e124f0cb3ea5c92387cf28c",
+  "title": "Tumor cells incapable of using ketone bodies can still grow in vivo if highly glycolytic.",
+  "published_at": "2026-11-16",
+  "prompt_version": "5909eda654f5",
+  "schema_sha256": "66ce177d8a61",
+  "truncated": false,
+  "prompt_chars": 42454
+ }
+]
