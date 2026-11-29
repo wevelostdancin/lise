@@ -10,7 +10,7 @@
     "questions": 4,
     "threshold": 0.25
   },
-  "mrr_at_10": 0.8536,
+  "mrr_at_10": 0.8822,
   "paper_top1": 35,
   "paper_top3": 35,
   "per_paper": {
@@ -55,7 +55,7 @@
       "questions": 4
     }
   },
-  "precision_at_10": 0.1886,
+  "precision_at_10": 0.1914,
   "questions": 35,
   "rows": [
     {
@@ -73,15 +73,15 @@
         "5901a57bc6f24c6e9cd0c8afdd054529"
       ],
       "question": "Does a 12-week multispecies probiotic improve treatment response in psoriatic arthritis?",
-      "rank": 2
+      "rank": 1
     },
     {
       "claim": 1,
       "exact": true,
       "hits": [
         "5901a57bc6f24c6e9cd0c8afdd054529:97b208ba9c",
-        "5901a57bc6f24c6e9cd0c8afdd054529:f5502f04f4",
         "5901a57bc6f24c6e9cd0c8afdd054529:5c503536e7",
+        "5901a57bc6f24c6e9cd0c8afdd054529:f5502f04f4",
         "5901a57bc6f24c6e9cd0c8afdd054529:78068313a8"
       ],
       "labelled": true,
@@ -100,8 +100,8 @@
       "exact": true,
       "hits": [
         "5901a57bc6f24c6e9cd0c8afdd054529:9478c47ab1",
-        "5901a57bc6f24c6e9cd0c8afdd054529:ecea4eda2c",
-        "5901a57bc6f24c6e9cd0c8afdd054529:5c503536e7"
+        "5901a57bc6f24c6e9cd0c8afdd054529:5c503536e7",
+        "5901a57bc6f24c6e9cd0c8afdd054529:ecea4eda2c"
       ],
       "labelled": true,
       "n": 2,
@@ -109,8 +109,7 @@
       "paper": "pmc13656753",
       "papers": [
         "5901a57bc6f24c6e9cd0c8afdd054529",
-        "060e663abbf0407093b9152899c25cbe",
-        "52963b83cf16425b94363dc91d78bf66"
+        "843d14be5c074610918e2ee17d6e918c"
       ],
       "question": "Does a probiotic change stool microbial richness and diversity in psoriatic arthritis?",
       "rank": 1
@@ -146,8 +145,7 @@
       "overlap": 0.636,
       "paper": "pmc13656753",
       "papers": [
-        "5901a57bc6f24c6e9cd0c8afdd054529",
-        "843d14be5c074610918e2ee17d6e918c"
+        "5901a57bc6f24c6e9cd0c8afdd054529"
       ],
       "question": "Does the probiotic change the incidence of adverse events over 24 weeks?",
       "rank": 1
@@ -245,7 +243,8 @@
       "exact": true,
       "hits": [
         "65fe1acd44234b308d0f2932ceb322d7:86d765392a",
-        "65fe1acd44234b308d0f2932ceb322d7:2ec09d83d0"
+        "65fe1acd44234b308d0f2932ceb322d7:2ec09d83d0",
+        "65fe1acd44234b308d0f2932ceb322d7:90a0e2c89a"
       ],
       "labelled": true,
       "n": 10,
@@ -253,9 +252,7 @@
       "paper": "pmc11547919",
       "papers": [
         "65fe1acd44234b308d0f2932ceb322d7",
-        "060e663abbf0407093b9152899c25cbe",
-        "5901a57bc6f24c6e9cd0c8afdd054529",
-        "001aa2c3863c4497bff00f11fd1750c6"
+        "060e663abbf0407093b9152899c25cbe"
       ],
       "question": "Does myricetin lower blood glucose and insulin in rodent models of metabolic disease?",
       "rank": 1
@@ -272,8 +269,7 @@
       "overlap": 0.4,
       "paper": "pmc11547919",
       "papers": [
-        "65fe1acd44234b308d0f2932ceb322d7",
-        "060e663abbf0407093b9152899c25cbe"
+        "65fe1acd44234b308d0f2932ceb322d7"
       ],
       "question": "Does myricetin lower triglycerides, total cholesterol and LDL-cholesterol in rodents?",
       "rank": 1
@@ -283,9 +279,9 @@
       "exact": true,
       "hits": [
         "65fe1acd44234b308d0f2932ceb322d7:a9687e8e17",
-        "65fe1acd44234b308d0f2932ceb322d7:bf590eb379",
-        "65fe1acd44234b308d0f2932ceb322d7:1484962c27",
         "65fe1acd44234b308d0f2932ceb322d7:ba7fc087c2",
+        "65fe1acd44234b308d0f2932ceb322d7:1484962c27",
+        "65fe1acd44234b308d0f2932ceb322d7:bf590eb379",
         "65fe1acd44234b308d0f2932ceb322d7:bdad9ee79a"
       ],
       "labelled": true,
@@ -293,9 +289,7 @@
       "overlap": 0.286,
       "paper": "pmc11547919",
       "papers": [
-        "65fe1acd44234b308d0f2932ceb322d7",
-        "5901a57bc6f24c6e9cd0c8afdd054529",
-        "060e663abbf0407093b9152899c25cbe"
+        "65fe1acd44234b308d0f2932ceb322d7"
       ],
       "question": "Does myricetin change HDL-cholesterol in rodents?",
       "rank": 1
@@ -312,11 +306,10 @@
       "overlap": 0.4,
       "paper": "pmc11547919",
       "papers": [
-        "65fe1acd44234b308d0f2932ceb322d7",
-        "060e663abbf0407093b9152899c25cbe"
+        "65fe1acd44234b308d0f2932ceb322d7"
       ],
       "question": "Does the HDL-cholesterol effect of myricetin depend on the dose?",
-      "rank": 1
+      "rank": 2
     },
     {
       "claim": 0,
@@ -329,8 +322,7 @@
       "overlap": 0.583,
       "paper": "pmc13773271",
       "papers": [
-        "060e663abbf0407093b9152899c25cbe",
-        "843d14be5c074610918e2ee17d6e918c"
+        "060e663abbf0407093b9152899c25cbe"
       ],
       "question": "Which murine cancer cell lines deplete beta-hydroxybutyrate from the culture medium?",
       "rank": 1
@@ -346,8 +338,7 @@
       "overlap": 0.5,
       "paper": "pmc13773271",
       "papers": [
-        "060e663abbf0407093b9152899c25cbe",
-        "e2137a1ae85443a6942b7b1a033afae6"
+        "060e663abbf0407093b9152899c25cbe"
       ],
       "question": "Which human cancer cell lines deplete beta-hydroxybutyrate from the culture medium?",
       "rank": 1
@@ -388,7 +379,7 @@
         "65fe1acd44234b308d0f2932ceb322d7"
       ],
       "question": "Does a ketogenic diet lower blood glucose and plasma insulin in tumour-bearing mice?",
-      "rank": 2
+      "rank": 1
     },
     {
       "claim": 4,
@@ -405,7 +396,7 @@
         "e2137a1ae85443a6942b7b1a033afae6"
       ],
       "question": "Do H1299 lung cancer cells produce more lactate than SW480 colon cancer cells?",
-      "rank": 2
+      "rank": 1
     },
     {
       "claim": 0,

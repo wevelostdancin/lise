@@ -1,0 +1,56 @@
+{
+  "date": "2026-11-29",
+  "queries": 8,
+  "rows": [
+    {
+      "query": "type 2 diabetes mellitus",
+      "rank": 1,
+      "rank_without_expansion": null,
+      "returned": 10
+    },
+    {
+      "query": "3-oxoacid CoA-transferase 1",
+      "rank": 1,
+      "rank_without_expansion": null,
+      "returned": 10
+    },
+    {
+      "query": "high-density lipoprotein",
+      "rank": 1,
+      "rank_without_expansion": null,
+      "returned": 10
+    },
+    {
+      "query": "beta-hydroxybutyrate",
+      "rank": 2,
+      "rank_without_expansion": null,
+      "returned": 10
+    },
+    {
+      "query": "β-hydroxybutyrate dehydrogenase",
+      "rank": 1,
+      "rank_without_expansion": null,
+      "returned": 10
+    },
+    {
+      "query": "von Willebrand factor",
+      "rank": 1,
+      "rank_without_expansion": 1,
+      "returned": 4
+    },
+    {
+      "query": "ketogenic diet",
+      "rank": 1,
+      "rank_without_expansion": 1,
+      "returned": 10
+    },
+    {
+      "query": "T2DM",
+      "rank": 1,
+      "rank_without_expansion": 1,
+      "returned": 1
+    }
+  ],
+  "with_expansion": 8,
+  "without_expansion": 3
+}

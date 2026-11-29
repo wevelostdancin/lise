@@ -37,14 +37,18 @@
     {
       "type": "gene",
       "label": "OXCT1",
-      "aliases": [],
+      "aliases": [
+        "3-oxoacid CoA-transferase 1"
+      ],
       "source": "hy4-flash+curation",
       "license": ""
     },
     {
       "type": "gene",
       "label": "BDH1",
-      "aliases": [],
+      "aliases": [
+        "β-hydroxybutyrate dehydrogenase"
+      ],
       "source": "hy4-flash+curation",
       "license": ""
     },
