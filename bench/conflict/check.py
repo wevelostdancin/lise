@@ -27,7 +27,9 @@ from lise.resolve import corpus_conflicts  # noqa: E402
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--db", default="/tmp/lise-real/m6.db")
-    parser.add_argument("--gold", default=str(ROOT / "bench" / "conflict" / "ground_truth_pairs.json"))
+    parser.add_argument(
+        "--gold", default=str(ROOT / "bench" / "conflict" / "ground_truth_pairs.json")
+    )
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
@@ -37,9 +39,15 @@ def main() -> int:
     store = SqliteKernel(args.db)
     try:
         corpus = store.corpus()
-        papers = {node.id: node.payload for node in corpus.page(kind="paper", limit=corpus.count(kind="paper"))}
+        papers = {
+            node.id: node.payload
+            for node in corpus.page(kind="paper", limit=corpus.count(kind="paper"))
+        }
         claims = corpus.page(kind="claim", limit=corpus.count(kind="claim"))
-        paper_of = {claim.id: (papers.get(claim.payload.get("paper_id"), {}) or {}).get("pmcid") for claim in claims}
+        paper_of = {
+            claim.id: (papers.get(claim.payload.get("paper_id"), {}) or {}).get("pmcid")
+            for claim in claims
+        }
         report = corpus_conflicts(store)
     finally:
         store.close()
