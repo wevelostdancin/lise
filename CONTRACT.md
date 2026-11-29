@@ -101,7 +101,9 @@ OUTCOME_CLASSES: frozenset[str]      # tumor_burden, tumor_initiation, cell_grow
                                      # insulin_level, insulin_homeostasis (legacy),
                                      # immune_response, gene_expression,
                                      # protein_activity, histology, microbiome,
-                                     # cognition, clinical_outcome, adverse_event,
+                                     # cognition, symptom_severity,
+                                     # treatment_response, clinical_outcome (legacy),
+                                     # adverse_event,
                                      # coagulation, drug_level, imaging_quality,
                                      # meta_summary, other
 MAX_FACET_CHARS = 200
@@ -258,6 +260,10 @@ def canonical_entity_names(payload: Mapping[str, Any]) -> tuple[str, ...]: ...
   когда его называют оба claim'а (`basis: "outcome_class"`), и свободный
   `outcome` иначе: «tumor incidence» и «tumor growth» — разные классы, и
   склейка дала бы ложное противоречие;
+- `outcome_class` `clinical_outcome` — legacy-ось: новые claim'ы используют
+  `symptom_severity` (`higher_worse`) и `treatment_response`
+  (`higher_better`), потому что тяжесть симптома и доля ответивших — разные
+  концы одной темы;
 - `outcome_class` `insulin_homeostasis` — legacy-ось, только объявляется:
   новые claim'ы используют `insulin_sensitivity` (`higher_better`),
   `insulin_resistance` и `insulin_level` (`higher_worse`), потому что уровень

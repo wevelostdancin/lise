@@ -171,8 +171,13 @@ OUTCOME_CLASSES = frozenset(
         "microbiome",
         #: Cognitive or behavioural performance.
         "cognition",
-        #: Severity, response or course of a disease in the patient or model.
+        #: Legacy axis for the clinical panel, kept for claims written before the
+        #: split: severity, response and course in one class.
         "clinical_outcome",
+        #: How severe the symptoms are: higher is worse.
+        "symptom_severity",
+        #: Whether the patient responded: higher is better.
+        "treatment_response",
         #: Harm: adverse events, toxicity, bleeding.
         "adverse_event",
         #: Clotting: platelets, coagulation factors, thrombosis.
@@ -200,6 +205,8 @@ OUTCOME_POLARITY: dict[str, str] = {
     "insulin_sensitivity": "higher_better",
     "insulin_resistance": "higher_worse",
     "insulin_level": "higher_worse",
+    "symptom_severity": "higher_worse",
+    "treatment_response": "higher_better",
 }
 
 #: What the extraction seam requires of a new claim: the matrix's five facets

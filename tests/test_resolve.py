@@ -1519,3 +1519,38 @@ def test_two_unindexed_combinations_are_a_co_intervention_axis(
 
     assert pair["verdict"] == "conditional_divergence"
     assert pair["axes"] == ["co_intervention"]
+
+
+# --- I2d: the clinical panel is split into severity and response -------------
+
+
+def test_clinical_outcomes_are_classified_apart() -> None:
+    assert classify_outcome("depressive symptoms") == "symptom_severity"
+    assert classify_outcome("HAMD score") == "symptom_severity"
+    assert classify_outcome("improvement on all measures") == "treatment_response"
+    assert classify_outcome("response rate") == "treatment_response"
+    assert classify_outcome("disease activity") == "clinical_outcome"
+
+
+def test_a_symptom_score_and_a_response_are_different_outcomes(
+    kernel: SqliteKernel,
+) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Omega-3 and depression", session_id="s1")
+    facets = {**_BASE_FACETS, "intervention": "omega-3"}
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="One",
+        facets={**facets, "outcome": "depressive symptoms", "direction": "decrease"},
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={**facets, "outcome": "improvement on all measures", "direction": "increase"},
+    )
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "scope_difference"
+    assert pair["differs"] == ["outcome"]
