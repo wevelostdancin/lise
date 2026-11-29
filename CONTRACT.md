@@ -1631,8 +1631,10 @@ def render_markdown(report) -> str: ...
 Кластер — это плечо intervention и то, что claim измеряет: закрытый
 `outcome_class`, если он объявлен, иначе исход, имя которого встречается в
 свободном `outcome` как фраза и однозначно принадлежит одной сущности корпуса.
-Плечо обязано резолвиться всегда; исход — только на свободном пути. Модуль только
-читает: вердикт новизны — вопрос исследователю, а не ребро.
+Плечо обязано резолвиться всегда; исход — только на свободном пути. Prior art
+ищется на трёх уровнях специфичности (точная комбинация и конечная точка →
+плечо и точка → широкий класс), потому что класс исхода и плечо грубее claim'а.
+Модуль только читает: вердикт новизны — вопрос исследователю, а не ребро.
 
 ```python
 NOVELTY_PROMPT_VERSION: str
@@ -1642,8 +1644,10 @@ NOVELTY_SWAPPED_PROMPT: str
 NOVELTY_USER_TEMPLATE: str
 STATUSES = ("known", "contested", "novel")
 COMBINED_STATUSES = ("known", "contested", "novel", "unstable")
+PRIOR_LEVELS = ("exact", "arm_endpoint", "broad")
 @dataclass(frozen=True)
-class PriorClaim: claim_id, citation_token, text, quote, published_at
+class PriorClaim: claim_id, citation_token, text, quote, published_at,
+                  level="broad"
 @dataclass(frozen=True)
 class NoveltyVerdict: status, prior, justification
 @dataclass(frozen=True)
@@ -1651,6 +1655,7 @@ class NoveltyCall: claim_id, claim, variant, priors, prompt
 class NoveltyClient(Protocol):
     def complete(self, prompt: ExtractionPrompt) -> RawExtraction: ...
 def prior_claims(store, claim_id, *, as_of=None, limit=20) -> tuple[PriorClaim, ...]: ...
+def ranked_prior_claims(store, claim_id, *, as_of=None, limit=20) -> tuple[PriorClaim, ...]: ...
 def build_novelty_prompt(claim, priors, *, swapped=False) -> ExtractionPrompt: ...
 def parse_novelty(raw_json, priors) -> NoveltyVerdict: ...
 def prepare_novelty(store, claim_id, *, as_of=None, limit=20,
@@ -1665,7 +1670,15 @@ def combine_novelty(verdicts) -> dict: ...
 
 - **prior art** — claim'ы того же кластера из **других** статей, у которых
   `published_at` строго раньше cutoff; cutoff — `as_of` или день статьи
-  claim'а; порядок — по дате, затем по id;
+  claim'а;
+- **три уровня prior art**: `exact` — та же комбинация плеча (co-intervention)
+  и конечная точка; `arm_endpoint` — то же плечо и точка без комбинации;
+  `broad` — исходный ключ плечо+класс. `ranked_prior_claims` отдаёт каждого
+  prior'а один раз на сильнейшем уровне и сортирует exact → arm_endpoint →
+  broad (внутри уровня — по дате, затем по id); `prepare_novelty` использует
+  именно его. `prior_claims` остаётся широким уровнем для обратной
+  совместимости и census. Уровень — сила prior art, а не вердикт: модели он
+  пока не печатается, но отчёт несёт `level` каждого prior'а;
 - **кластер** — плечо intervention (до «versus») и исход; `cluster_key` отдаёт
   его двумя помеченными строками: `intervention:<node>` и либо
   `outcome_class:<class>`, либо `outcome:<node>`. Плечо обязано однозначно

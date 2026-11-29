@@ -37,6 +37,7 @@ __all__ = [
     "NOVELTY_SWAPPED_PROMPT",
     "NOVELTY_SYSTEM_PROMPT",
     "NOVELTY_USER_TEMPLATE",
+    "PRIOR_LEVELS",
     "STATUSES",
     "NoveltyCall",
     "NoveltyClient",
@@ -49,10 +50,18 @@ __all__ = [
     "parse_novelty",
     "prepare_novelty",
     "prior_claims",
+    "ranked_prior_claims",
     "report_novelty",
 ]
 
 STATUSES = ("known", "contested", "novel")
+
+#: How specifically an earlier claim matches the target: the same combination
+#: and endpoint, the same arm and endpoint without the combination, or only the
+#: broad arm-and-class key. A finer level is a stronger claim about prior art;
+#: the broad level is what the original cluster could see and is kept as a
+#: fallback, not as an equal.
+PRIOR_LEVELS: tuple[str, ...] = ("exact", "arm_endpoint", "broad")
 
 #: What a combined cross-model verdict can say. "unstable" is added on top of
 #: the single-model vocabulary: the models disagree, or a lone "known" has no
@@ -113,13 +122,26 @@ _KEYS = frozenset({"status", "prior", "justification"})
 
 @dataclass(frozen=True)
 class PriorClaim:
-    """One earlier claim of the same cluster, with the date that makes it prior."""
+    """One earlier claim of the same cluster, with the date that makes it prior.
+
+    level says how specifically it matches: exact (same combination and
+    endpoint), arm_endpoint (same arm and endpoint, no combination) or broad
+    (the original arm-and-class cluster). The default keeps every existing
+    constructor honest about the broad key it used before the levels existed.
+    """
 
     claim_id: str
     citation_token: str
     text: str
     quote: str
     published_at: str
+    level: str = "broad"
+
+    def __post_init__(self) -> None:
+        if self.level not in PRIOR_LEVELS:
+            raise ValidationError(
+                f"unknown prior level {self.level!r}: expected one of {list(PRIOR_LEVELS)}"
+            )
 
 
 @dataclass(frozen=True)
@@ -199,6 +221,147 @@ def _cluster_key(
     if outcome_node is None:
         return None
     return (f"intervention:{arm_node}", f"outcome:{outcome_node}")
+
+
+_CO_CONNECTORS = frozenset(
+    {
+        "plus",
+        "and",
+        "with",
+        "vs",
+        "versus",
+        "compared",
+        "to",
+        "supplemented",
+        "enriched",
+        "combined",
+        "alone",
+        "the",
+        "of",
+        "in",
+        "on",
+    }
+)
+_ENDPOINT_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("metastasis", ("metasta", "nodule", "lung/body weight", "lung-to-body weight")),
+    ("bioluminescence", ("bioluminescence",)),
+    ("weight", ("tumor weight", "tumour weight", "organ weight")),
+    ("volume", ("tumor volume", "tumour volume", "tumor size", "tumour size")),
+    ("growth", ("tumor growth", "tumour growth", "tumor burden", "tumour burden")),
+)
+
+
+def _co_intervention(arm: str, names: Sequence[tuple[str, str]]) -> tuple[str, ...]:
+    """The tokens an arm adds after its own entity names are removed.
+
+    "KD" and "ketogenic diet" both leave nothing; "KD + rapamycin" leaves
+    "rapamycin". Connectors are not part of the condition, so they are dropped.
+    """
+    text = normalize_entity_name(arm)
+    for name, _ in names:
+        if name:
+            text = re.sub(r"(?<![a-z0-9])" + re.escape(name) + r"(?![a-z0-9])", " ", text)
+    tokens = re.findall(r"[a-z0-9β-]+", text)
+    return tuple(
+        sorted({token for token in tokens if token not in _CO_CONNECTORS and len(token) > 2})
+    )
+
+
+def _endpoint(facets: Mapping[str, Any]) -> str:
+    """A coarse name for the measured endpoint inside one outcome class."""
+    outcome_class = str(facets.get("outcome_class") or "").strip()
+    if outcome_class != "tumor_burden":
+        return outcome_class or "none"
+    text = str(facets.get("outcome") or "").casefold()
+    for label, needles in _ENDPOINT_RULES:
+        if any(needle in text for needle in needles):
+            return label
+    return "other"
+
+
+def _cluster_levels(
+    corpus: Any, names: Sequence[tuple[str, str]], claim: Any
+) -> dict[str, tuple[str, ...]]:
+    """The three keys of one claim, from the most specific to the broad one."""
+    base = _cluster_key(corpus, names, claim)
+    if base is None:
+        return {}
+    facets = claim.payload.get("facets") or {}
+    arm, _ = split_condition(str(facets.get("intervention") or ""))
+    co = "+".join(_co_intervention(arm, names))
+    endpoint = _endpoint(facets)
+    return {
+        "exact": (base[0], f"co:{co}", base[1], f"endpoint:{endpoint}"),
+        "arm_endpoint": (base[0], base[1], f"endpoint:{endpoint}"),
+        "broad": base,
+    }
+
+
+def ranked_prior_claims(
+    store: LiseStore,
+    claim_id: str,
+    *,
+    as_of: str | None = None,
+    limit: int = 20,
+) -> tuple[PriorClaim, ...]:
+    """Earlier claims of the same cluster, tagged by how specifically they match.
+
+    The exact combination and endpoint are tried first, then the same arm and
+    endpoint without the combination, then the broad arm-and-class key. A claim
+    contributes once, at the strongest level it matches; the order puts exact
+    prior art before the broad fallback, and every item carries its level.
+    """
+    corpus = store.corpus()
+    claim = corpus.get(claim_id)
+    if claim is None:
+        raise ValidationError(f"novelty: unknown claim {claim_id!r}")
+    if claim.kind != "claim":
+        raise ValidationError(f"novelty: {claim_id!r} is not a claim")
+    names = _entity_names(corpus)
+    target = _cluster_levels(corpus, names, claim)
+    if not target:
+        raise ValidationError(
+            f"novelty: claim {claim_id!r} names no condition cluster"
+            " (the intervention or the outcome does not resolve to a corpus entity)"
+        )
+    papers = _payload_of(store, "paper")
+    paper = papers.get(str(claim.payload.get("paper_id") or ""), {})
+    cutoff = as_of or str(paper.get("published_at") or "")
+    own_paper = str(claim.payload.get("paper_id") or "")
+    found: list[PriorClaim] = []
+    for node in corpus.page(kind="claim", limit=100_000):
+        if node.id == claim_id:
+            continue
+        other_paper_id = str(node.payload.get("paper_id") or "")
+        if other_paper_id == own_paper:
+            continue
+        other = papers.get(other_paper_id, {})
+        day = str(other.get("published_at") or "")
+        if not day or not cutoff or day >= cutoff:
+            continue
+        candidate = _cluster_levels(corpus, names, node)
+        level = next(
+            (
+                name
+                for name in PRIOR_LEVELS
+                if candidate.get(name) is not None and candidate[name] == target[name]
+            ),
+            None,
+        )
+        if level is None:
+            continue
+        found.append(
+            PriorClaim(
+                claim_id=node.id,
+                citation_token=str(node.payload.get("citation_token") or ""),
+                text=str(node.payload.get("text") or ""),
+                quote=str(node.payload.get("quote") or ""),
+                published_at=day,
+                level=level,
+            )
+        )
+    found.sort(key=lambda item: (PRIOR_LEVELS.index(item.level), item.published_at, item.claim_id))
+    return tuple(found[: max(0, limit)])
 
 
 def cluster_key(store: LiseStore, claim_id: str) -> tuple[str, ...] | None:
@@ -357,7 +520,7 @@ def prepare_novelty(
     if claim is None or claim.kind != "claim":
         raise ValidationError(f"novelty: {claim_id!r} is not a claim")
     text = str(claim.payload.get("text") or "").strip()
-    priors = prior_claims(store, claim_id, as_of=as_of, limit=limit)
+    priors = ranked_prior_claims(store, claim_id, as_of=as_of, limit=limit)
     plans = [("order", tuple(priors), False)]
     if variants >= 2:
         plans.append(("reversed", tuple(reversed(priors)), False))

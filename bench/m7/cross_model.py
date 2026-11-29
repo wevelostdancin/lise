@@ -121,10 +121,16 @@ def main(argv: list[str] | None = None) -> int:
 
     usable = [row for row in rows if row["combined"]["status"] != "incomplete"]
     for row in rows:
-        own, same = _same_direction_priors(args.db, row["claim_id"])
+        own, same, by_level = _same_direction_priors(args.db, row["claim_id"])
         row["claim_direction"] = own
         row["priors_with_same_direction"] = same
+        row["same_direction_by_level"] = by_level
         row["false_novel"] = row["combined"]["status"] == "novel" and bool(same)
+        row["novel_with_broader_prior"] = (
+            row["combined"]["status"] == "novel"
+            and bool(by_level.get("arm_endpoint") or by_level.get("broad"))
+            and not row["false_novel"]
+        )
     summary = {
         "claims": len(rows),
         "combined": len(usable),
@@ -133,6 +139,7 @@ def main(argv: list[str] | None = None) -> int:
             for status in ("known", "contested", "novel", "unstable")
         },
         "false_novel": sum(1 for row in rows if row.get("false_novel")),
+        "novel_with_broader_prior": sum(1 for row in rows if row.get("novel_with_broader_prior")),
         "false_novel_denominator": sum(1 for row in usable if row["combined"]["status"] == "novel"),
         "false_novel_rate": round(
             sum(1 for row in rows if row.get("false_novel"))
@@ -175,27 +182,36 @@ def main(argv: list[str] | None = None) -> int:
     return 0 if not errors else 1
 
 
-def _same_direction_priors(db: Path, claim_id: str) -> tuple[str, list[str]]:
-    """The claim's direction and the priors that reported the same one.
+def _same_direction_priors(db: Path, claim_id: str) -> tuple[str, list[str], dict[str, int]]:
+    """The claim's direction, exact same-direction priors, and counts by level.
 
-    A "novel" verdict on a claim whose cluster already has an earlier claim in
-    the same direction is a false-novel: the finding was in front of the judge.
+    A "novel" verdict is a false-novel only when an earlier claim at the exact
+    combination-and-endpoint level already reports the same direction. A prior
+    that matches only the arm or the broad class is reported separately: it is
+    context broader than the claim, not the same finding.
     """
     with SqliteKernel(db) as store:
         call = prepare_novelty(store, claim_id, variants=1)[0]
         node = store.corpus().get(claim_id)
         own = str(((node.payload.get("facets") or {}) if node else {}).get("direction") or "")
         if own not in {"increase", "decrease", "no_effect"}:
-            return own, []
+            return own, [], {}
         ids = [prior.claim_id for prior in call.priors]
         nodes = store.corpus().get_many(ids)
-        same = [
-            claim_id
-            for claim_id in ids
-            if claim_id in nodes
-            and str((nodes[claim_id].payload.get("facets") or {}).get("direction") or "") == own
-        ]
-        return own, same
+        by_level: dict[str, int] = {}
+        exact_same: list[str] = []
+        for prior in call.priors:
+            if prior.claim_id not in nodes:
+                continue
+            direction = str(
+                (nodes[prior.claim_id].payload.get("facets") or {}).get("direction") or ""
+            )
+            if direction != own:
+                continue
+            by_level[prior.level] = by_level.get(prior.level, 0) + 1
+            if prior.level == "exact":
+                exact_same.append(prior.claim_id)
+        return own, exact_same, by_level
 
 
 def _has_priors(store: SqliteKernel, claim_id: str) -> bool:

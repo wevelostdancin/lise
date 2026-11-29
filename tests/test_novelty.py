@@ -15,6 +15,7 @@ from lise.novelty import (
     NOVELTY_PROMPT_VERSION,
     NOVELTY_SWAPPED_PROMPT,
     NOVELTY_SYSTEM_PROMPT,
+    PRIOR_LEVELS,
     PriorClaim,
     build_novelty_prompt,
     cluster_key,
@@ -23,6 +24,7 @@ from lise.novelty import (
     parse_novelty,
     prepare_novelty,
     prior_claims,
+    ranked_prior_claims,
 )
 from lise.service import attach_claim, attach_entity, attach_paper
 
@@ -219,6 +221,137 @@ def test_one_endpoint_in_two_wordings_shares_a_cluster(kernel: SqliteKernel) -> 
     assert [item.claim_id for item in prior_claims(kernel, target)] == [prior]
     assert cluster_key(kernel, target) == cluster_key(kernel, prior)
     assert cluster_key(kernel, target)[1] == "outcome_class:tumor_burden"
+
+
+def _claim_with(paper_id: str, text: str, **overrides: str) -> Claim:
+    return _claim(paper_id, text, {**_FACETS, **overrides})
+
+
+def test_ranked_priors_put_the_exact_combination_before_the_broad_arm(
+    kernel: SqliteKernel,
+) -> None:
+    _entities(kernel)
+    old = attach_paper(kernel, _paper("Old", "2016-05-13"), session_id="s1")
+    combo = attach_paper(kernel, _paper("Combo", "2018-05-13"), session_id="s1")
+    new = attach_paper(kernel, _paper("New", "2026-11-16"), session_id="s1")
+    arm_prior = attach_claim(
+        kernel,
+        _claim_with(old, "KD slowed tumor growth"),
+        session_id="s1",
+        require_artifact=False,
+    )
+    combo_prior = attach_claim(
+        kernel,
+        _claim_with(combo, "KD plus rapamycin slowed tumor growth", intervention="KD + rapamycin"),
+        session_id="s1",
+        require_artifact=False,
+    )
+    target = attach_claim(
+        kernel,
+        _claim_with(new, "KD plus rapamycin slowed tumor growth", intervention="KD + rapamycin"),
+        session_id="s1",
+        require_artifact=False,
+    )
+
+    found = ranked_prior_claims(kernel, target)
+
+    assert [item.claim_id for item in found] == [combo_prior, arm_prior]
+    # The plain KD claim has the same arm and endpoint, so it is stronger than
+    # the broad class-only fallback.
+    assert [item.level for item in found] == ["exact", "arm_endpoint"]
+    assert PRIOR_LEVELS == ("exact", "arm_endpoint", "broad")
+
+
+def test_a_different_endpoint_is_not_an_exact_prior(kernel: SqliteKernel) -> None:
+    _entities(kernel)
+    old = attach_paper(kernel, _paper("Old", "2016-05-13"), session_id="s1")
+    new = attach_paper(kernel, _paper("New", "2026-11-16"), session_id="s1")
+    attach_claim(
+        kernel,
+        _claim_with(old, "KD reduced tumor volume", outcome="tumor volume"),
+        session_id="s1",
+        require_artifact=False,
+    )
+    target = attach_claim(
+        kernel,
+        _claim_with(new, "KD changed lung metastases", outcome="lung metastases"),
+        session_id="s1",
+        require_artifact=False,
+    )
+
+    found = ranked_prior_claims(kernel, target)
+
+    assert [item.level for item in found] == ["broad"]
+
+
+def test_the_same_endpoint_without_the_combination_is_an_arm_endpoint_prior(
+    kernel: SqliteKernel,
+) -> None:
+    _entities(kernel)
+    old = attach_paper(kernel, _paper("Old", "2016-05-13"), session_id="s1")
+    new = attach_paper(kernel, _paper("New", "2026-11-16"), session_id="s1")
+    attach_claim(
+        kernel,
+        _claim_with(old, "KD reduced tumor volume", outcome="tumor volume"),
+        session_id="s1",
+        require_artifact=False,
+    )
+    target = attach_claim(
+        kernel,
+        _claim_with(
+            new,
+            "KD plus rapamycin reduced tumor volume",
+            intervention="KD + rapamycin",
+            outcome="tumor volume",
+        ),
+        session_id="s1",
+        require_artifact=False,
+    )
+
+    found = ranked_prior_claims(kernel, target)
+
+    assert [item.level for item in found] == ["arm_endpoint"]
+
+
+def test_prepare_novelty_uses_the_ranked_priors(kernel: SqliteKernel) -> None:
+    _entities(kernel)
+    old = attach_paper(kernel, _paper("Old", "2016-05-13"), session_id="s1")
+    combo = attach_paper(kernel, _paper("Combo", "2018-05-13"), session_id="s1")
+    new = attach_paper(kernel, _paper("New", "2026-11-16"), session_id="s1")
+    attach_claim(
+        kernel,
+        _claim_with(old, "KD slowed tumor growth"),
+        session_id="s1",
+        require_artifact=False,
+    )
+    attach_claim(
+        kernel,
+        _claim_with(combo, "KD plus rapamycin slowed tumor growth", intervention="KD + rapamycin"),
+        session_id="s1",
+        require_artifact=False,
+    )
+    target = attach_claim(
+        kernel,
+        _claim_with(new, "KD plus rapamycin slowed tumor growth", intervention="KD + rapamycin"),
+        session_id="s1",
+        require_artifact=False,
+    )
+
+    (call,) = prepare_novelty(kernel, target, variants=1)
+
+    assert [prior.level for prior in call.priors] == ["exact", "arm_endpoint"]
+
+
+def test_a_prior_level_is_closed() -> None:
+    with pytest.raises(ValidationError, match="prior level"):
+        PriorClaim(
+            claim_id="c1",
+            citation_token="t1",
+            text="one",
+            quote="q",
+            published_at="2016",
+            level="close",
+        )
 
 
 def test_a_legacy_claim_joins_the_class_its_wording_names(
