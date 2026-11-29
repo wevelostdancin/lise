@@ -1,0 +1,253 @@
+{
+  "version": 1,
+  "date": "2026-11-29",
+  "papers": 8,
+  "questions": [
+    {
+      "n": 0,
+      "relevant": [
+        "5901a57bc6f24c6e9cd0c8afdd054529:d1059f62ce",
+        "5901a57bc6f24c6e9cd0c8afdd054529:5c503536e7"
+      ]
+    },
+    {
+      "n": 1,
+      "relevant": [
+        "5901a57bc6f24c6e9cd0c8afdd054529:78068313a8",
+        "5901a57bc6f24c6e9cd0c8afdd054529:97b208ba9c",
+        "5901a57bc6f24c6e9cd0c8afdd054529:f5502f04f4",
+        "5901a57bc6f24c6e9cd0c8afdd054529:5c503536e7"
+      ]
+    },
+    {
+      "n": 2,
+      "relevant": [
+        "5901a57bc6f24c6e9cd0c8afdd054529:9478c47ab1",
+        "5901a57bc6f24c6e9cd0c8afdd054529:ecea4eda2c",
+        "5901a57bc6f24c6e9cd0c8afdd054529:5c503536e7"
+      ]
+    },
+    {
+      "n": 3,
+      "relevant": [
+        "5901a57bc6f24c6e9cd0c8afdd054529:19a09b4ede"
+      ]
+    },
+    {
+      "n": 4,
+      "relevant": [
+        "5901a57bc6f24c6e9cd0c8afdd054529:29398c9c91",
+        "5901a57bc6f24c6e9cd0c8afdd054529:1a8aaaedcc",
+        "5901a57bc6f24c6e9cd0c8afdd054529:f94dcafa37"
+      ]
+    },
+    {
+      "n": 5,
+      "relevant": [
+        "8c6ce7da102049d08b55f9597447969f:92bff3fce7"
+      ]
+    },
+    {
+      "n": 6,
+      "relevant": [
+        "8c6ce7da102049d08b55f9597447969f:f8701c13e2",
+        "8c6ce7da102049d08b55f9597447969f:17f0865ecb"
+      ]
+    },
+    {
+      "n": 7,
+      "relevant": [
+        "8c6ce7da102049d08b55f9597447969f:2ed1e51805",
+        "8c6ce7da102049d08b55f9597447969f:f634d4876d"
+      ]
+    },
+    {
+      "n": 8,
+      "relevant": [
+        "8c6ce7da102049d08b55f9597447969f:8d70d72076"
+      ]
+    },
+    {
+      "n": 9,
+      "relevant": [
+        "8c6ce7da102049d08b55f9597447969f:02a7e66616",
+        "8c6ce7da102049d08b55f9597447969f:f634d4876d"
+      ]
+    },
+    {
+      "n": 10,
+      "relevant": [
+        "65fe1acd44234b308d0f2932ceb322d7:86d765392a",
+        "65fe1acd44234b308d0f2932ceb322d7:2ec09d83d0",
+        "65fe1acd44234b308d0f2932ceb322d7:90a0e2c89a"
+      ]
+    },
+    {
+      "n": 11,
+      "relevant": [
+        "65fe1acd44234b308d0f2932ceb322d7:74f7263e12",
+        "65fe1acd44234b308d0f2932ceb322d7:aa1e0d6ad2"
+      ]
+    },
+    {
+      "n": 12,
+      "relevant": [
+        "65fe1acd44234b308d0f2932ceb322d7:a9687e8e17",
+        "65fe1acd44234b308d0f2932ceb322d7:bdad9ee79a",
+        "65fe1acd44234b308d0f2932ceb322d7:bf590eb379",
+        "65fe1acd44234b308d0f2932ceb322d7:1484962c27",
+        "65fe1acd44234b308d0f2932ceb322d7:ba7fc087c2"
+      ]
+    },
+    {
+      "n": 13,
+      "relevant": [
+        "65fe1acd44234b308d0f2932ceb322d7:bdad9ee79a",
+        "65fe1acd44234b308d0f2932ceb322d7:bf590eb379"
+      ]
+    },
+    {
+      "n": 14,
+      "relevant": [
+        "060e663abbf0407093b9152899c25cbe:cc80076561"
+      ]
+    },
+    {
+      "n": 15,
+      "relevant": [
+        "060e663abbf0407093b9152899c25cbe:115c01ce65"
+      ]
+    },
+    {
+      "n": 16,
+      "relevant": [
+        "060e663abbf0407093b9152899c25cbe:08629dcdae",
+        "060e663abbf0407093b9152899c25cbe:a418ce732f",
+        "060e663abbf0407093b9152899c25cbe:5bc4a27910",
+        "060e663abbf0407093b9152899c25cbe:f84c1a1af9",
+        "060e663abbf0407093b9152899c25cbe:5d707745e8"
+      ]
+    },
+    {
+      "n": 17,
+      "relevant": [
+        "060e663abbf0407093b9152899c25cbe:f46cbb5566",
+        "060e663abbf0407093b9152899c25cbe:044d1856fc"
+      ]
+    },
+    {
+      "n": 18,
+      "relevant": [
+        "060e663abbf0407093b9152899c25cbe:b0ea76c1c7"
+      ]
+    },
+    {
+      "n": 19,
+      "relevant": [
+        "001aa2c3863c4497bff00f11fd1750c6:3d83339e64"
+      ]
+    },
+    {
+      "n": 20,
+      "relevant": [
+        "001aa2c3863c4497bff00f11fd1750c6:f405fe34d8",
+        "001aa2c3863c4497bff00f11fd1750c6:d770155521",
+        "001aa2c3863c4497bff00f11fd1750c6:bdc3003b38",
+        "001aa2c3863c4497bff00f11fd1750c6:a4e86d5af8",
+        "001aa2c3863c4497bff00f11fd1750c6:ba0fa55a3e"
+      ]
+    },
+    {
+      "n": 21,
+      "relevant": [
+        "001aa2c3863c4497bff00f11fd1750c6:bdc3003b38"
+      ]
+    },
+    {
+      "n": 22,
+      "relevant": [
+        "001aa2c3863c4497bff00f11fd1750c6:eee4eccfd2",
+        "001aa2c3863c4497bff00f11fd1750c6:7b101cba15",
+        "001aa2c3863c4497bff00f11fd1750c6:56122665bf"
+      ]
+    },
+    {
+      "n": 23,
+      "relevant": [
+        "843d14be5c074610918e2ee17d6e918c:c3cdfa5b71",
+        "843d14be5c074610918e2ee17d6e918c:c591e63110"
+      ]
+    },
+    {
+      "n": 24,
+      "relevant": [
+        "843d14be5c074610918e2ee17d6e918c:1118c4f24e"
+      ]
+    },
+    {
+      "n": 25,
+      "relevant": [
+        "843d14be5c074610918e2ee17d6e918c:7bfb654a35"
+      ]
+    },
+    {
+      "n": 26,
+      "relevant": [
+        "843d14be5c074610918e2ee17d6e918c:fd2c0f95e1"
+      ]
+    },
+    {
+      "n": 27,
+      "relevant": [
+        "52963b83cf16425b94363dc91d78bf66:312c6a20e1"
+      ]
+    },
+    {
+      "n": 28,
+      "relevant": [
+        "52963b83cf16425b94363dc91d78bf66:0b8039c3a5",
+        "52963b83cf16425b94363dc91d78bf66:efcd8aaf65"
+      ]
+    },
+    {
+      "n": 29,
+      "relevant": [
+        "52963b83cf16425b94363dc91d78bf66:ddcaa7dabd"
+      ]
+    },
+    {
+      "n": 30,
+      "relevant": [
+        "52963b83cf16425b94363dc91d78bf66:c1c0ea004d"
+      ]
+    },
+    {
+      "n": 31,
+      "relevant": [
+        "e2137a1ae85443a6942b7b1a033afae6:df6c52fe35",
+        "e2137a1ae85443a6942b7b1a033afae6:f65d1135a5"
+      ]
+    },
+    {
+      "n": 32,
+      "relevant": [
+        "e2137a1ae85443a6942b7b1a033afae6:f53cb37cea"
+      ]
+    },
+    {
+      "n": 33,
+      "relevant": [
+        "e2137a1ae85443a6942b7b1a033afae6:f00a32a6d7"
+      ]
+    },
+    {
+      "n": 34,
+      "relevant": [
+        "e2137a1ae85443a6942b7b1a033afae6:d7874849bf",
+        "e2137a1ae85443a6942b7b1a033afae6:f65d1135a5"
+      ]
+    }
+  ],
+  "labelled_by": "Hy4 Flash (polza) on all 35 questions; questions 0-8 were also judged by hand independently and the two judges returned identical sets (9/9 questions, 19/19 keys). A 20-pair sample of the Hy4 labels was checked by hand with no disagreement.",
+  "note": "A claim is relevant when it states a fact that answers the question, including the same fact in another sentence, a null or negative result, a contradiction, or a bound (population, dose, design, time). A claim that only mentions the topic is not relevant. Keys are <paper_id>:<sha256(quote)[:10]>; the quote is the extracted, verified sentence."
+}

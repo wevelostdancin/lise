@@ -1,0 +1,696 @@
+{
+  "db": "/tmp/lise-real/relevance.db",
+  "exact": 31,
+  "exact_recall": 0.8857,
+  "labelled": 35,
+  "labelled_by": "bench/golden/real/relevance.json",
+  "labelled_recall": 1.0,
+  "low_overlap": {
+    "hits": 4,
+    "questions": 4,
+    "threshold": 0.25
+  },
+  "mrr_at_10": 0.8536,
+  "paper_top1": 35,
+  "paper_top3": 35,
+  "per_paper": {
+    "pmc11547919": {
+      "exact": 4,
+      "labelled": 4,
+      "questions": 4
+    },
+    "pmc13656753": {
+      "exact": 5,
+      "labelled": 5,
+      "questions": 5
+    },
+    "pmc13661952": {
+      "exact": 3,
+      "labelled": 4,
+      "questions": 4
+    },
+    "pmc13716009": {
+      "exact": 4,
+      "labelled": 4,
+      "questions": 4
+    },
+    "pmc13724396": {
+      "exact": 2,
+      "labelled": 4,
+      "questions": 4
+    },
+    "pmc13773271": {
+      "exact": 5,
+      "labelled": 5,
+      "questions": 5
+    },
+    "pmc13774026": {
+      "exact": 5,
+      "labelled": 5,
+      "questions": 5
+    },
+    "pmc13791180": {
+      "exact": 3,
+      "labelled": 4,
+      "questions": 4
+    }
+  },
+  "precision_at_10": 0.1886,
+  "questions": 35,
+  "rows": [
+    {
+      "claim": 0,
+      "exact": true,
+      "hits": [
+        "5901a57bc6f24c6e9cd0c8afdd054529:5c503536e7",
+        "5901a57bc6f24c6e9cd0c8afdd054529:d1059f62ce"
+      ],
+      "labelled": true,
+      "n": 0,
+      "overlap": 0.167,
+      "paper": "pmc13656753",
+      "papers": [
+        "5901a57bc6f24c6e9cd0c8afdd054529"
+      ],
+      "question": "Does a 12-week multispecies probiotic improve treatment response in psoriatic arthritis?",
+      "rank": 2
+    },
+    {
+      "claim": 1,
+      "exact": true,
+      "hits": [
+        "5901a57bc6f24c6e9cd0c8afdd054529:97b208ba9c",
+        "5901a57bc6f24c6e9cd0c8afdd054529:f5502f04f4",
+        "5901a57bc6f24c6e9cd0c8afdd054529:5c503536e7",
+        "5901a57bc6f24c6e9cd0c8afdd054529:78068313a8"
+      ],
+      "labelled": true,
+      "n": 1,
+      "overlap": 0.267,
+      "paper": "pmc13656753",
+      "papers": [
+        "5901a57bc6f24c6e9cd0c8afdd054529",
+        "65fe1acd44234b308d0f2932ceb322d7"
+      ],
+      "question": "Does probiotic supplementation change gut permeability markers such as zonulin or calprotectin in psoriatic arthritis?",
+      "rank": 1
+    },
+    {
+      "claim": 2,
+      "exact": true,
+      "hits": [
+        "5901a57bc6f24c6e9cd0c8afdd054529:9478c47ab1",
+        "5901a57bc6f24c6e9cd0c8afdd054529:ecea4eda2c",
+        "5901a57bc6f24c6e9cd0c8afdd054529:5c503536e7"
+      ],
+      "labelled": true,
+      "n": 2,
+      "overlap": 0.5,
+      "paper": "pmc13656753",
+      "papers": [
+        "5901a57bc6f24c6e9cd0c8afdd054529",
+        "060e663abbf0407093b9152899c25cbe",
+        "52963b83cf16425b94363dc91d78bf66"
+      ],
+      "question": "Does a probiotic change stool microbial richness and diversity in psoriatic arthritis?",
+      "rank": 1
+    },
+    {
+      "claim": 3,
+      "exact": true,
+      "hits": [
+        "5901a57bc6f24c6e9cd0c8afdd054529:19a09b4ede"
+      ],
+      "labelled": true,
+      "n": 3,
+      "overlap": 0.417,
+      "paper": "pmc13656753",
+      "papers": [
+        "5901a57bc6f24c6e9cd0c8afdd054529",
+        "e2137a1ae85443a6942b7b1a033afae6",
+        "060e663abbf0407093b9152899c25cbe"
+      ],
+      "question": "Does probiotic treatment shift T-cell subsets or phagocytosis in psoriatic arthritis?",
+      "rank": 1
+    },
+    {
+      "claim": 4,
+      "exact": true,
+      "hits": [
+        "5901a57bc6f24c6e9cd0c8afdd054529:29398c9c91",
+        "5901a57bc6f24c6e9cd0c8afdd054529:f94dcafa37",
+        "5901a57bc6f24c6e9cd0c8afdd054529:1a8aaaedcc"
+      ],
+      "labelled": true,
+      "n": 4,
+      "overlap": 0.636,
+      "paper": "pmc13656753",
+      "papers": [
+        "5901a57bc6f24c6e9cd0c8afdd054529",
+        "843d14be5c074610918e2ee17d6e918c"
+      ],
+      "question": "Does the probiotic change the incidence of adverse events over 24 weeks?",
+      "rank": 1
+    },
+    {
+      "claim": 0,
+      "exact": true,
+      "hits": [
+        "8c6ce7da102049d08b55f9597447969f:92bff3fce7"
+      ],
+      "labelled": true,
+      "n": 5,
+      "overlap": 0.385,
+      "paper": "pmc13774026",
+      "papers": [
+        "8c6ce7da102049d08b55f9597447969f"
+      ],
+      "question": "How often is the MMSE used across studies of PSP and corticobasal syndrome?",
+      "rank": 5
+    },
+    {
+      "claim": 1,
+      "exact": true,
+      "hits": [
+        "8c6ce7da102049d08b55f9597447969f:f8701c13e2",
+        "8c6ce7da102049d08b55f9597447969f:17f0865ecb"
+      ],
+      "labelled": true,
+      "n": 6,
+      "overlap": 0.357,
+      "paper": "pmc13774026",
+      "papers": [
+        "8c6ce7da102049d08b55f9597447969f",
+        "52963b83cf16425b94363dc91d78bf66"
+      ],
+      "question": "Do PSP and corticobasal syndrome patients differ in global cognition measured by the MMSE?",
+      "rank": 3
+    },
+    {
+      "claim": 2,
+      "exact": true,
+      "hits": [
+        "8c6ce7da102049d08b55f9597447969f:f634d4876d",
+        "8c6ce7da102049d08b55f9597447969f:2ed1e51805"
+      ],
+      "labelled": true,
+      "n": 7,
+      "overlap": 0.5,
+      "paper": "pmc13774026",
+      "papers": [
+        "8c6ce7da102049d08b55f9597447969f",
+        "5901a57bc6f24c6e9cd0c8afdd054529",
+        "001aa2c3863c4497bff00f11fd1750c6"
+      ],
+      "question": "Which verbal fluency measures differ between PSP and corticobasal syndrome?",
+      "rank": 1
+    },
+    {
+      "claim": 3,
+      "exact": true,
+      "hits": [
+        "8c6ce7da102049d08b55f9597447969f:8d70d72076"
+      ],
+      "labelled": true,
+      "n": 8,
+      "overlap": 0.5,
+      "paper": "pmc13774026",
+      "papers": [
+        "8c6ce7da102049d08b55f9597447969f",
+        "65fe1acd44234b308d0f2932ceb322d7",
+        "5901a57bc6f24c6e9cd0c8afdd054529"
+      ],
+      "question": "Does longer disease duration increase the PSP versus corticobasal syndrome difference in MMSE performance?",
+      "rank": 1
+    },
+    {
+      "claim": 4,
+      "exact": true,
+      "hits": [
+        "8c6ce7da102049d08b55f9597447969f:02a7e66616"
+      ],
+      "labelled": true,
+      "n": 9,
+      "overlap": 0.733,
+      "paper": "pmc13774026",
+      "papers": [
+        "8c6ce7da102049d08b55f9597447969f",
+        "060e663abbf0407093b9152899c25cbe"
+      ],
+      "question": "Is disease burden on clinical and motor severity scales greater in PSP than in corticobasal syndrome?",
+      "rank": 1
+    },
+    {
+      "claim": 0,
+      "exact": true,
+      "hits": [
+        "65fe1acd44234b308d0f2932ceb322d7:86d765392a",
+        "65fe1acd44234b308d0f2932ceb322d7:2ec09d83d0"
+      ],
+      "labelled": true,
+      "n": 10,
+      "overlap": 0.462,
+      "paper": "pmc11547919",
+      "papers": [
+        "65fe1acd44234b308d0f2932ceb322d7",
+        "060e663abbf0407093b9152899c25cbe",
+        "5901a57bc6f24c6e9cd0c8afdd054529",
+        "001aa2c3863c4497bff00f11fd1750c6"
+      ],
+      "question": "Does myricetin lower blood glucose and insulin in rodent models of metabolic disease?",
+      "rank": 1
+    },
+    {
+      "claim": 1,
+      "exact": true,
+      "hits": [
+        "65fe1acd44234b308d0f2932ceb322d7:aa1e0d6ad2",
+        "65fe1acd44234b308d0f2932ceb322d7:74f7263e12"
+      ],
+      "labelled": true,
+      "n": 11,
+      "overlap": 0.4,
+      "paper": "pmc11547919",
+      "papers": [
+        "65fe1acd44234b308d0f2932ceb322d7",
+        "060e663abbf0407093b9152899c25cbe"
+      ],
+      "question": "Does myricetin lower triglycerides, total cholesterol and LDL-cholesterol in rodents?",
+      "rank": 1
+    },
+    {
+      "claim": 2,
+      "exact": true,
+      "hits": [
+        "65fe1acd44234b308d0f2932ceb322d7:a9687e8e17",
+        "65fe1acd44234b308d0f2932ceb322d7:bf590eb379",
+        "65fe1acd44234b308d0f2932ceb322d7:1484962c27",
+        "65fe1acd44234b308d0f2932ceb322d7:ba7fc087c2",
+        "65fe1acd44234b308d0f2932ceb322d7:bdad9ee79a"
+      ],
+      "labelled": true,
+      "n": 12,
+      "overlap": 0.286,
+      "paper": "pmc11547919",
+      "papers": [
+        "65fe1acd44234b308d0f2932ceb322d7",
+        "5901a57bc6f24c6e9cd0c8afdd054529",
+        "060e663abbf0407093b9152899c25cbe"
+      ],
+      "question": "Does myricetin change HDL-cholesterol in rodents?",
+      "rank": 1
+    },
+    {
+      "claim": 3,
+      "exact": true,
+      "hits": [
+        "65fe1acd44234b308d0f2932ceb322d7:bf590eb379",
+        "65fe1acd44234b308d0f2932ceb322d7:bdad9ee79a"
+      ],
+      "labelled": true,
+      "n": 13,
+      "overlap": 0.4,
+      "paper": "pmc11547919",
+      "papers": [
+        "65fe1acd44234b308d0f2932ceb322d7",
+        "060e663abbf0407093b9152899c25cbe"
+      ],
+      "question": "Does the HDL-cholesterol effect of myricetin depend on the dose?",
+      "rank": 1
+    },
+    {
+      "claim": 0,
+      "exact": true,
+      "hits": [
+        "060e663abbf0407093b9152899c25cbe:cc80076561"
+      ],
+      "labelled": true,
+      "n": 14,
+      "overlap": 0.583,
+      "paper": "pmc13773271",
+      "papers": [
+        "060e663abbf0407093b9152899c25cbe",
+        "843d14be5c074610918e2ee17d6e918c"
+      ],
+      "question": "Which murine cancer cell lines deplete beta-hydroxybutyrate from the culture medium?",
+      "rank": 1
+    },
+    {
+      "claim": 1,
+      "exact": true,
+      "hits": [
+        "060e663abbf0407093b9152899c25cbe:115c01ce65"
+      ],
+      "labelled": true,
+      "n": 15,
+      "overlap": 0.5,
+      "paper": "pmc13773271",
+      "papers": [
+        "060e663abbf0407093b9152899c25cbe",
+        "e2137a1ae85443a6942b7b1a033afae6"
+      ],
+      "question": "Which human cancer cell lines deplete beta-hydroxybutyrate from the culture medium?",
+      "rank": 1
+    },
+    {
+      "claim": 2,
+      "exact": true,
+      "hits": [
+        "060e663abbf0407093b9152899c25cbe:5d707745e8",
+        "060e663abbf0407093b9152899c25cbe:5bc4a27910",
+        "060e663abbf0407093b9152899c25cbe:08629dcdae",
+        "060e663abbf0407093b9152899c25cbe:f84c1a1af9",
+        "060e663abbf0407093b9152899c25cbe:a418ce732f"
+      ],
+      "labelled": true,
+      "n": 16,
+      "overlap": 0.357,
+      "paper": "pmc13773271",
+      "papers": [
+        "060e663abbf0407093b9152899c25cbe"
+      ],
+      "question": "Does a ketogenic diet slow tumour growth more in tumours that deplete beta-hydroxybutyrate?",
+      "rank": 1
+    },
+    {
+      "claim": 3,
+      "exact": true,
+      "hits": [
+        "060e663abbf0407093b9152899c25cbe:f46cbb5566",
+        "060e663abbf0407093b9152899c25cbe:044d1856fc"
+      ],
+      "labelled": true,
+      "n": 17,
+      "overlap": 0.643,
+      "paper": "pmc13773271",
+      "papers": [
+        "060e663abbf0407093b9152899c25cbe",
+        "65fe1acd44234b308d0f2932ceb322d7"
+      ],
+      "question": "Does a ketogenic diet lower blood glucose and plasma insulin in tumour-bearing mice?",
+      "rank": 2
+    },
+    {
+      "claim": 4,
+      "exact": true,
+      "hits": [
+        "060e663abbf0407093b9152899c25cbe:b0ea76c1c7"
+      ],
+      "labelled": true,
+      "n": 18,
+      "overlap": 0.636,
+      "paper": "pmc13773271",
+      "papers": [
+        "060e663abbf0407093b9152899c25cbe",
+        "e2137a1ae85443a6942b7b1a033afae6"
+      ],
+      "question": "Do H1299 lung cancer cells produce more lactate than SW480 colon cancer cells?",
+      "rank": 2
+    },
+    {
+      "claim": 0,
+      "exact": false,
+      "hits": [
+        "001aa2c3863c4497bff00f11fd1750c6:3d83339e64"
+      ],
+      "labelled": true,
+      "n": 19,
+      "overlap": 0.214,
+      "paper": "pmc13661952",
+      "papers": [
+        "001aa2c3863c4497bff00f11fd1750c6",
+        "843d14be5c074610918e2ee17d6e918c"
+      ],
+      "question": "What was the incidence of depression in the UK Biobank cohort analysed for residential greenspace?",
+      "rank": 7
+    },
+    {
+      "claim": 1,
+      "exact": true,
+      "hits": [
+        "001aa2c3863c4497bff00f11fd1750c6:a4e86d5af8",
+        "001aa2c3863c4497bff00f11fd1750c6:bdc3003b38",
+        "001aa2c3863c4497bff00f11fd1750c6:f405fe34d8",
+        "001aa2c3863c4497bff00f11fd1750c6:ba0fa55a3e",
+        "001aa2c3863c4497bff00f11fd1750c6:d770155521"
+      ],
+      "labelled": true,
+      "n": 20,
+      "overlap": 0.357,
+      "paper": "pmc13661952",
+      "papers": [
+        "001aa2c3863c4497bff00f11fd1750c6",
+        "843d14be5c074610918e2ee17d6e918c"
+      ],
+      "question": "Is residential greenspace associated with lower incident depression risk in the UK Biobank cohort?",
+      "rank": 1
+    },
+    {
+      "claim": 2,
+      "exact": true,
+      "hits": [
+        "001aa2c3863c4497bff00f11fd1750c6:bdc3003b38"
+      ],
+      "labelled": true,
+      "n": 21,
+      "overlap": 0.545,
+      "paper": "pmc13661952",
+      "papers": [
+        "001aa2c3863c4497bff00f11fd1750c6",
+        "8c6ce7da102049d08b55f9597447969f"
+      ],
+      "question": "Is the association between greenspace and depression linear across continuous exposure?",
+      "rank": 1
+    },
+    {
+      "claim": 3,
+      "exact": true,
+      "hits": [
+        "001aa2c3863c4497bff00f11fd1750c6:eee4eccfd2",
+        "001aa2c3863c4497bff00f11fd1750c6:7b101cba15",
+        "001aa2c3863c4497bff00f11fd1750c6:56122665bf"
+      ],
+      "labelled": true,
+      "n": 22,
+      "overlap": 0.8,
+      "paper": "pmc13661952",
+      "papers": [
+        "001aa2c3863c4497bff00f11fd1750c6",
+        "e2137a1ae85443a6942b7b1a033afae6"
+      ],
+      "question": "Is the protective association of greenspace against depression mediated by sleep duration and nighttime noise?",
+      "rank": 1
+    },
+    {
+      "claim": 0,
+      "exact": true,
+      "hits": [
+        "843d14be5c074610918e2ee17d6e918c:c591e63110",
+        "843d14be5c074610918e2ee17d6e918c:c3cdfa5b71"
+      ],
+      "labelled": true,
+      "n": 23,
+      "overlap": 0.364,
+      "paper": "pmc13724396",
+      "papers": [
+        "843d14be5c074610918e2ee17d6e918c",
+        "5901a57bc6f24c6e9cd0c8afdd054529"
+      ],
+      "question": "What did pathology show in this case of primary splenic angiosarcoma?",
+      "rank": 1
+    },
+    {
+      "claim": 1,
+      "exact": false,
+      "hits": [
+        "843d14be5c074610918e2ee17d6e918c:1118c4f24e"
+      ],
+      "labelled": true,
+      "n": 24,
+      "overlap": 0.308,
+      "paper": "pmc13724396",
+      "papers": [
+        "843d14be5c074610918e2ee17d6e918c",
+        "5901a57bc6f24c6e9cd0c8afdd054529",
+        "060e663abbf0407093b9152899c25cbe",
+        "e2137a1ae85443a6942b7b1a033afae6"
+      ],
+      "question": "Did first-line EIM chemotherapy shrink the hepatic lesions in this angiosarcoma case?",
+      "rank": 1
+    },
+    {
+      "claim": 2,
+      "exact": true,
+      "hits": [
+        "843d14be5c074610918e2ee17d6e918c:7bfb654a35"
+      ],
+      "labelled": true,
+      "n": 25,
+      "overlap": 0.615,
+      "paper": "pmc13724396",
+      "papers": [
+        "843d14be5c074610918e2ee17d6e918c",
+        "060e663abbf0407093b9152899c25cbe",
+        "e2137a1ae85443a6942b7b1a033afae6",
+        "52963b83cf16425b94363dc91d78bf66"
+      ],
+      "question": "Did second-line gemcitabine and nab-paclitaxel plus anlotinib shrink the liver metastases?",
+      "rank": 1
+    },
+    {
+      "claim": 3,
+      "exact": false,
+      "hits": [
+        "843d14be5c074610918e2ee17d6e918c:fd2c0f95e1"
+      ],
+      "labelled": true,
+      "n": 26,
+      "overlap": 0.846,
+      "paper": "pmc13724396",
+      "papers": [
+        "843d14be5c074610918e2ee17d6e918c",
+        "5901a57bc6f24c6e9cd0c8afdd054529",
+        "65fe1acd44234b308d0f2932ceb322d7"
+      ],
+      "question": "Did anlotinib plus sintilimab shrink hepatic lesions in this PD-L1-positive case?",
+      "rank": 1
+    },
+    {
+      "claim": 0,
+      "exact": true,
+      "hits": [
+        "52963b83cf16425b94363dc91d78bf66:312c6a20e1"
+      ],
+      "labelled": true,
+      "n": 27,
+      "overlap": 0.529,
+      "paper": "pmc13716009",
+      "papers": [
+        "52963b83cf16425b94363dc91d78bf66",
+        "060e663abbf0407093b9152899c25cbe",
+        "8c6ce7da102049d08b55f9597447969f"
+      ],
+      "question": "How well does a 3D-printed lithophane test-plate recreate a TAVI scene across different X-ray systems?",
+      "rank": 1
+    },
+    {
+      "claim": 1,
+      "exact": true,
+      "hits": [
+        "52963b83cf16425b94363dc91d78bf66:0b8039c3a5",
+        "52963b83cf16425b94363dc91d78bf66:efcd8aaf65"
+      ],
+      "labelled": true,
+      "n": 28,
+      "overlap": 0.667,
+      "paper": "pmc13716009",
+      "papers": [
+        "52963b83cf16425b94363dc91d78bf66",
+        "843d14be5c074610918e2ee17d6e918c"
+      ],
+      "question": "Can the TAVIPILOT software identify and mark anatomical landmarks on lithophane images?",
+      "rank": 1
+    },
+    {
+      "claim": 2,
+      "exact": true,
+      "hits": [
+        "52963b83cf16425b94363dc91d78bf66:ddcaa7dabd"
+      ],
+      "labelled": true,
+      "n": 29,
+      "overlap": 0.5,
+      "paper": "pmc13716009",
+      "papers": [
+        "52963b83cf16425b94363dc91d78bf66",
+        "8c6ce7da102049d08b55f9597447969f",
+        "e2137a1ae85443a6942b7b1a033afae6"
+      ],
+      "question": "Can TAVIPILOT autonomously align a stent phantom under live fluoroscopy?",
+      "rank": 1
+    },
+    {
+      "claim": 3,
+      "exact": true,
+      "hits": [
+        "52963b83cf16425b94363dc91d78bf66:c1c0ea004d"
+      ],
+      "labelled": true,
+      "n": 30,
+      "overlap": 0.0,
+      "paper": "pmc13716009",
+      "papers": [
+        "52963b83cf16425b94363dc91d78bf66",
+        "843d14be5c074610918e2ee17d6e918c"
+      ],
+      "question": "Can expert volunteers tell fake lithophane images from real patient images?",
+      "rank": 1
+    },
+    {
+      "claim": 0,
+      "exact": false,
+      "hits": [
+        "e2137a1ae85443a6942b7b1a033afae6:df6c52fe35"
+      ],
+      "labelled": true,
+      "n": 31,
+      "overlap": 0.429,
+      "paper": "pmc13791180",
+      "papers": [
+        "e2137a1ae85443a6942b7b1a033afae6"
+      ],
+      "question": "How quickly are platelets cleared during porcine liver cross-circulation in brain-dead decedents?",
+      "rank": 1
+    },
+    {
+      "claim": 1,
+      "exact": true,
+      "hits": [
+        "e2137a1ae85443a6942b7b1a033afae6:f53cb37cea"
+      ],
+      "labelled": true,
+      "n": 32,
+      "overlap": 0.846,
+      "paper": "pmc13791180",
+      "papers": [
+        "e2137a1ae85443a6942b7b1a033afae6"
+      ],
+      "question": "Does porcine von Willebrand factor bind human platelet glycoprotein Ib without shear stress?",
+      "rank": 1
+    },
+    {
+      "claim": 2,
+      "exact": true,
+      "hits": [
+        "e2137a1ae85443a6942b7b1a033afae6:f00a32a6d7"
+      ],
+      "labelled": true,
+      "n": 33,
+      "overlap": 0.625,
+      "paper": "pmc13791180",
+      "papers": [
+        "e2137a1ae85443a6942b7b1a033afae6"
+      ],
+      "question": "Does porcine thrombomodulin activate human protein C efficiently?",
+      "rank": 2
+    },
+    {
+      "claim": 3,
+      "exact": true,
+      "hits": [
+        "e2137a1ae85443a6942b7b1a033afae6:d7874849bf",
+        "e2137a1ae85443a6942b7b1a033afae6:f65d1135a5"
+      ],
+      "labelled": true,
+      "n": 34,
+      "overlap": 0.083,
+      "paper": "pmc13791180",
+      "papers": [
+        "e2137a1ae85443a6942b7b1a033afae6"
+      ],
+      "question": "Do current gene edits prevent early platelet loss during pig liver xenoperfusion?",
+      "rank": 5
+    }
+  ],
+  "run": "/Users/vitalypesnev/Projects/lise/bench/golden/real/runs/deepseek-2026-11-29-b20"
+}

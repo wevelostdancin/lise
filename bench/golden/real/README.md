@@ -11,6 +11,11 @@
 | `papers.json` | PMCID, DOI, лицензия, дата, digest артефакта, длина текста и промпта |
 | `verify.py` | проверяет каждую цитату по артефакту корпуса и по префиксу промпта |
 | `runs/<model>/` | live-прогоны `extract-claims --out`: по батчу на статью |
+| `questions.json` | 35 вопросов, по одному на размеченный claim (WS3-a) |
+| `select_eval.py` | замер селектора под вопрос: один вызов модели на вопрос |
+| `relevance.json` | разметка релевантности claim'ов для лексического индекса (WS3-b) |
+| `relevance-candidates.json` | материал разметки: вопрос + claim'ы статьи + top-10 индекса |
+| `relevance_eval.py` | замер `find_claims`/`find_papers`: recall@10, precision@10, MRR |
 
 ## Почему `paper` пуст
 
@@ -40,6 +45,23 @@ uv run lise score-facets --golden bench/golden/real/facets.json \
   --case pmc13656753 --batch runs/<model>/pmc13656753.json --coverage
 uv run lise eval arena --golden bench/golden/real/facets.json --a runs/<model>
 ```
+
+## Лексический замер (WS3-b, 0 вызовов модели)
+
+```bash
+# корпус одного прогона: статьи и артефакты из real2.db, claim'ы из b20
+uv run python bench/golden/real/relevance_eval.py --build /tmp/lise-real/real2.db \
+  --db /tmp/lise-real/relevance.db --candidates bench/golden/real/relevance-candidates.json
+
+# разметка уже лежит в relevance.json; замер — один проход по 35 вопросам
+uv run python bench/golden/real/relevance_eval.py --db /tmp/lise-real/relevance.db \
+  --labels bench/golden/real/relevance.json --out bench/results-relevance-2026-11-29.json
+```
+
+Меряется закрытый набор: 133 проверенных claim'а одного прогона, 8 статей.
+Случайный уровень для recall@10 — 10/133 ≈ 0.075. Два числа всегда рядом:
+по цитате (31/35, то же правило, что у скорера) и по разметке (35/35), потому
+что один факт живёт в статье 3–4 предложениями и правило цитаты его теряет.
 
 ## Первый live-прогон
 
