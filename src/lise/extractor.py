@@ -49,13 +49,17 @@ RESPONSE_FORMAT: Mapping[str, str] = {"type": "json_object"}
 
 _SHAPE = '{"claims": [{"text": "...", "quote": "...", "locator": "...", "facets": {...}}]}'
 
-#: How many claims one paper may yield. A real paper yields 20-100 atomic
-#: sentences but only 4-5 findings: on the eight-paper real set the unbounded
-#: "atomic claims" instruction produced 418 claims against 35 labelled findings,
-#: and no post-hoc ranking could tell the findings from the rest. The budget is
-#: a prompt instruction, not a compile-time cut: every claim that comes back is
-#: still evidence, and dropping a valid one would weaken it.
-PROMPT_CLAIM_BUDGET = 8
+#: How many claims one paper may yield. A real paper reports 12-18 distinct
+#: findings, not the 4-5 a sample annotation names: at a cap of 8 the same
+#: prompt scored 27/35 and 23/35 on two runs, because "pick 8 of 14 without a
+#: question" is a lottery. At 20 it scored 31/35 and 29/35 with no duplicate
+#: spans, and the ~100 unmatched claims are findings outside the 35-label
+#: sample (53 in Results, none in Methods), not noise. Selection to a short
+#: list belongs to the question, not to ingest: a query-blind selector over the
+#: pool measured 26/35, five below the pool. The budget stays a prompt
+#: instruction, not a compile-time cut: every claim that comes back is still
+#: evidence, and dropping a valid one would weaken it.
+PROMPT_CLAIM_BUDGET = 20
 
 #: The whole task fits in one system message; the user message carries the paper.
 EXTRACTION_SYSTEM_PROMPT = (
@@ -66,16 +70,19 @@ EXTRACTION_SYSTEM_PROMPT = (
     "read from (quote), a citable locator, and optional structured facets.\n"
     "Report at most "
     + str(PROMPT_CLAIM_BUDGET)
-    + " claims. A claim is one outcome or measurement the paper reports: what was "
-    "measured, what the result was, and in which direction it moved. Quote the "
-    "sentence the authors use to state that result, the one that carries the "
-    "comparison, the numbers or the p-value; when they state the outcome of a whole "
-    'analysis in one summary sentence (for example, "taken together, these findings '
-    'confirm ..."), that sentence is a claim too. Do not merge several outcomes into '
-    "one claim, and do not use background or the paper's overall conclusion in place "
-    "of results. Skip methods mechanics, statistics procedure, funding and "
-    "administrative detail, and do not pad the list to reach the budget: fewer real "
-    "findings beat extra claims.\n"
+    + " claims. A claim is one distinct empirical finding the paper reports: a "
+    "quantitative measurement, a cohort incidence or frequency, or a specific "
+    "mechanism or qualitative finding, including a reported null. Quote the sentence "
+    "the authors use to state it; when they state the outcome of a whole analysis in "
+    'one summary sentence (for example, "taken together, these findings confirm ..."), '
+    "that sentence is a claim too. If one sentence reports a panel of measurements "
+    "taken together, quote that sentence once rather than splitting each item into "
+    "its own claim. When the same finding appears more than once (abstract, results, "
+    "discussion), quote it once, in the most complete sentence, and never as two "
+    "claims. Do not use background or the paper's overall conclusion in place of "
+    "results. Skip methods mechanics, statistics procedure, funding and "
+    "administrative detail, and do not pad the list: prefer the findings a careful "
+    "reader of this paper would quote.\n"
     "The quote must be a verbatim substring of the text: copy it character for "
     "character, with no paraphrase, ellipsis, normalization or invented offsets. "
     "You must never return character offsets.\n"

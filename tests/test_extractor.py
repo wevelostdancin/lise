@@ -143,19 +143,29 @@ def test_the_system_prompt_asks_for_string_facet_values() -> None:
 
 
 def test_the_system_prompt_bounds_the_claim_count() -> None:
-    # A real paper yields 20-100 atomic sentences and 4-5 findings: an unbounded
-    # "atomic claims" instruction buried the findings in 389 extra claims.
-    assert PROMPT_CLAIM_BUDGET == 8
+    # A hard cap of 8 read without a question threw away half of a paper's
+    # results: with 14-18 findings per paper the same prompt scored 27/35 on one
+    # run and 23/35 on the next, and a 20-claim read found 31/35. The cap is a
+    # hygiene limit now, not a query-blind shortlist: selection belongs to the
+    # question, not to ingest.
+    assert PROMPT_CLAIM_BUDGET == 20
     assert f"at most {PROMPT_CLAIM_BUDGET} claims" in EXTRACTION_SYSTEM_PROMPT
     assert "do not pad the list" in EXTRACTION_SYSTEM_PROMPT
     assert "main findings" in EXTRACTION_SYSTEM_PROMPT
-    # One claim per reported outcome, not a summary of several: the first
-    # bounded prompt made the model merge three labelled findings into one
-    # sentence and halved recall.
-    assert "A claim is one outcome or measurement" in EXTRACTION_SYSTEM_PROMPT
-    assert "Do not merge several outcomes into one claim" in EXTRACTION_SYSTEM_PROMPT
+    # One claim per distinct finding: a first bounded prompt merged three
+    # labelled findings into one sentence and halved recall.
+    assert "A claim is one distinct empirical finding" in EXTRACTION_SYSTEM_PROMPT
+    # A panel reported in one sentence is one claim, and a finding restated in
+    # the abstract and the results is one claim too: five identical quotes with
+    # five different facets were how the unbudgeted read spent its slots.
+    assert "rather than splitting each item into its own claim" in EXTRACTION_SYSTEM_PROMPT
+    assert "never as two claims" in EXTRACTION_SYSTEM_PROMPT
     # The authors' own summary sentence of one analysis is still a finding.
     assert "that sentence is a claim too" in EXTRACTION_SYSTEM_PROMPT
+    # A qualitative mechanism or a reported frequency is a finding, not
+    # "methods mechanics": a review's key mechanism was never extracted under
+    # the numeric filter.
+    assert "a specific mechanism or qualitative finding" in EXTRACTION_SYSTEM_PROMPT
 
 
 def test_the_system_prompt_asks_for_the_text_wording() -> None:
