@@ -80,13 +80,22 @@ IDENTIFIER_FIELDS: dict[str, str]   # scheme -> payload field; arxiv -> arxiv_id
                                     # local -> local_id
 LOCAL_ID_PATTERN: re.Pattern[str]   # [a-z0-9][a-z0-9._-]{0,63}
 LINEAGE_FIELDS: tuple[str, ...]      # agent, model, prompt_version, tool, query, run_id
-FACET_KEYS: frozenset[str]           # system, intervention, outcome, direction,
-                                     # study_type, sample_size
+FACET_KEYS: frozenset[str]           # system, intervention, outcome, outcome_class,
+                                     # direction, study_type, sample_size
 REQUIRED_FACETS: frozenset[str]      # system, intervention, outcome, direction,
                                      # study_type — the set the matrix compares
+EXTRACTION_FACETS: frozenset[str]    # REQUIRED_FACETS + outcome_class — the set the
+                                     # extraction seam refuses a claim without
 EFFECT_DIRECTIONS: frozenset[str]    # increase, decrease, no_effect, mixed, unclear
 STUDY_TYPES: frozenset[str]          # rct, in_vivo, in_vitro, ex_vivo, observational,
                                      # case_report, meta_analysis, review, modeling
+OUTCOME_CLASSES: frozenset[str]      # tumor_burden, survival, body_weight, glucose,
+                                     # ketones, tumor_metabolism, lipids,
+                                     # insulin_sensitivity, immune_response,
+                                     # gene_expression, protein_activity, histology,
+                                     # microbiome, cognition, clinical_outcome,
+                                     # adverse_event, coagulation, drug_level,
+                                     # imaging_quality, meta_summary, other
 MAX_FACET_CHARS = 200
 ENTITY_TYPES: frozenset[str]         # gene, protein, chemical, disease, phenotype,
                                      # pathway, cell_type, anatomy, organism, dataset, concept
@@ -227,13 +236,19 @@ def canonical_entity_names(payload: Mapping[str, Any]) -> tuple[str, ...]: ...
 - `lineage` — отображение полей из `LINEAGE_FIELDS` со строковыми значениями;
   неизвестное поле — отказ; пустые значения не сохраняются, пустой lineage
   превращается в `None`;
-- `facets` — закрытые ключи `FACET_KEYS`; `direction` и `study_type` проверяются по
-  своим словарям и приводятся к нижнему регистру, остальные значения — свободный
-  текст до `MAX_FACET_CHARS`; неизвестный ключ или значение — отказ. У уже
-  сохранённого claim фасеты остаются необязательными: исторический корпус не
-  переписывается. Шов извлечения (`lise.extractor`) требует `REQUIRED_FACETS`,
-  потому что без них матрица не может сравнить claim; `sample_size` в набор не
-  входит — он меняет мощность, а не условия эффекта;
+- `facets` — закрытые ключи `FACET_KEYS`; `direction`, `study_type` и
+  `outcome_class` проверяются по своим словарям и приводятся к нижнему регистру,
+  остальные значения — свободный текст до `MAX_FACET_CHARS`; неизвестный ключ или
+  значение — отказ. У уже сохранённого claim фасеты остаются необязательными:
+  исторический корпус не переписывается. Шов извлечения (`lise.extractor`) требует
+  `EXTRACTION_FACETS` — пять фасетов матрицы и `outcome_class`, — потому что без
+  первых матрица не может сравнить claim, а без класса `lise.novelty` не может
+  собрать кластер; `sample_size` в набор не входит — он меняет мощность, а не
+  условия эффекта. `outcome_class` — грубый закрытый класс исхода (как
+  `study_type` для дизайна): он говорит, что именно измерено, а свободный `outcome`
+  рядом сохраняет формулировку авторов. Матрица противоречий сравнивает свободный
+  `outcome`, а не класс: «tumor incidence» и «tumor growth» — не одно и то же
+  условие, и склейка дала бы ложное противоречие;
 - entity называет `type` из закрытого словаря `ENTITY_TYPES` (регистр не важен),
   непустой `label` до `MAX_ENTITY_NAME_CHARS`, до `MAX_ENTITY_ALIASES` алиасов,
   канонический `curie` и непустой `source` до `MAX_ENTITY_SOURCE_CHARS`;
@@ -1272,8 +1287,8 @@ def score_report(cases: Sequence[GoldenCase],
 `cases` непустой, у каждого кейса непустое `name`, строка `paper` и непустой
 список `claims`. У каждого claim непустая `quote` и `facets` из закрытых ключей
 `FACET_KEYS`, проверенные правилами `lise.models._facets`: неизвестный ключ,
-неизвестное значение `direction`/`study_type` или слишком длинное значение —
-отказ `ValidationError`. Пустой список кейсов тоже отказ: отчёт по нулю — не
+неизвестное значение `direction`/`study_type`/`outcome_class` или слишком
+длинное значение — отказ `ValidationError`. Пустой список кейсов тоже отказ: отчёт по нулю — не
 измерение.
 
 Реальный набор (`bench/golden/real/`) держит тексты в артефактах, а не в git:
@@ -1347,9 +1362,9 @@ F1 вознаграждал бы угадывание; раздельные ме
 округляются до четырёх знаков. Один и тот же вход даёт равный отчёт: порядок
 ключей в `facets` отсортирован, порядок кейсов — как в файле.
 
-Сравнение значений фасетов — точное: `direction` и `study_type` проверяются по
-закрытым словарям, а свободные (`system`, `intervention`, `outcome`,
-`sample_size`) сравниваются символ в символ. Значит `exact` измеряет
+Сравнение значений фасетов — точное: `direction`, `study_type` и `outcome_class`
+проверяются по закрытым словарям, а свободные (`system`, `intervention`,
+`outcome`, `sample_size`) сравниваются символ в символ. Значит `exact` измеряет
 каноничность формулировки, а не только смысл: «24 rats» и «24 adult albino rats» —
 разные значения. Семантическое сглаживание (opt-in token-F1) сознательно не
 включено: пока нет двух реальных прогонов, которые надо ранжировать, любой порог
@@ -1485,13 +1500,16 @@ def render_markdown(report) -> str: ...
 ## lise.novelty
 
 Проверка новизны claim'а по более ранним claim'ам того же кластера условий.
-Кластер — это плечо intervention и исход, имена которых встречаются в значениях
-фасетов как фразы и однозначно принадлежат одной сущности корпуса. Модуль только
+Кластер — это плечо intervention и то, что claim измеряет: закрытый
+`outcome_class`, если он объявлен, иначе исход, имя которого встречается в
+свободном `outcome` как фраза и однозначно принадлежит одной сущности корпуса.
+Плечо обязано резолвиться всегда; исход — только на свободном пути. Модуль только
 читает: вердикт новизны — вопрос исследователю, а не ребро.
 
 ```python
 NOVELTY_PROMPT_VERSION: str
 NOVELTY_SYSTEM_PROMPT: str
+def cluster_key(store, claim_id) -> tuple[str, ...] | None: ...
 NOVELTY_SWAPPED_PROMPT: str
 NOVELTY_USER_TEMPLATE: str
 STATUSES = ("known", "contested", "novel")
@@ -1518,9 +1536,18 @@ def judge_novelty(store, claim_id, client, *, as_of=None, limit=20,
 - **prior art** — claim'ы того же кластера из **других** статей, у которых
   `published_at` строго раньше cutoff; cutoff — `as_of` или день статьи
   claim'а; порядок — по дате, затем по id;
-- **кластер** — плечо intervention (до «versus») и исход; каждое значение обязано
-  однозначно называть одну сущность по вхождению имени, иначе
-  `ValidationError` «names no condition cluster», а не догадка;
+- **кластер** — плечо intervention (до «versus») и исход; `cluster_key` отдаёт
+  его двумя помеченными строками: `intervention:<node>` и либо
+  `outcome_class:<class>`, либо `outcome:<node>`. Плечо обязано однозначно
+  называть одну сущность по вхождению имени, иначе `ValidationError` «names no
+  condition cluster», а не догадка;
+- **класс исхода сильнее свободного текста**, потому что текст не держится:
+  «tumor growth», «tumor weight» и «tumour bioluminescence» — один класс
+  `tumor_burden`, и без него каждый вариант формулировки держит собственный
+  кластер из одного claim'а. Класс — объявленная эквивалентность, поэтому claim
+  без класса (написанный до словаря) и claim с `other` (модель говорит, что
+  список не назвал величину) остаются на свободном пути: `outcome:<node>`.
+  Класс со свободным путём не смешивается — это разные пространства имён ключа;
 - **три варианта** одного вопроса: прямой порядок, обратный и другая
   формулировка; `variants` их урезает. `stability` — доля вариантов, согласных
   с большинством; вердикт, зависящий от порядка, виден, а не усредняется;

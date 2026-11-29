@@ -240,6 +240,7 @@ def test_claim_facets_are_stored_and_lowercased() -> None:
                 "system": "mouse RPE",
                 "direction": "INCREASE",
                 "study_type": "In_Vivo",
+                "outcome_class": "Tumor_Burden",
                 "sample_size": "n=24",
             }
         ),
@@ -248,6 +249,7 @@ def test_claim_facets_are_stored_and_lowercased() -> None:
         "system": "mouse RPE",
         "direction": "increase",
         "study_type": "in_vivo",
+        "outcome_class": "tumor_burden",
         "sample_size": "n=24",
     }
 
@@ -267,6 +269,8 @@ def test_facet_vocabularies_are_closed() -> None:
         canonical_payload("claim", claim_payload(facets={"direction": "up"}))
     with pytest.raises(ValidationError, match="unknown study_type"):
         canonical_payload("claim", claim_payload(facets={"study_type": "wet_lab"}))
+    with pytest.raises(ValidationError, match="unknown outcome_class"):
+        canonical_payload("claim", claim_payload(facets={"outcome_class": "vibes"}))
 
 
 def test_identifier_urls_are_normalised_to_bare_values() -> None:

@@ -20,8 +20,9 @@ from lise.ingest.offsets import Block, OffsetMap
 from lise.kernel import LiseStore
 from lise.models import (
     EFFECT_DIRECTIONS,
+    EXTRACTION_FACETS,
     FACET_KEYS,
-    REQUIRED_FACETS,
+    OUTCOME_CLASSES,
     STUDY_TYPES,
     Lineage,
     ValidationError,
@@ -87,12 +88,13 @@ EXTRACTION_SYSTEM_PROMPT = (
     "The quote must be a verbatim substring of the text: copy it character for "
     "character, with no paraphrase, ellipsis, normalization or invented offsets. "
     "You must never return character offsets.\n"
-    "Every claim carries closed facets: system, intervention, outcome, direction "
-    "and study_type are required, sample_size is optional; every facet value must "
-    'be a non-empty string (for example, "sample_size": "24 rats", never a bare number). '
+    "Every claim carries closed facets: system, intervention, outcome, "
+    "outcome_class, direction and study_type are required, sample_size is optional; "
+    "every facet value must be a non-empty string (for example, "
+    '"sample_size": "24 rats", never a bare number). '
     "Use only these keys: "
     + ", ".join(sorted(FACET_KEYS))
-    + ". A finding you cannot place in all five required facets is not a claim: "
+    + ". A finding you cannot place in all required facets is not a claim: "
     "leave it out rather than invent a value, because the comparison matrix "
     "cannot use it. Copy a facet value in the words of the text rather than "
     "rewording it. Name the actual system, not its class: the species or strain "
@@ -105,7 +107,26 @@ EXTRACTION_SYSTEM_PROMPT = (
     "(no_effect only when the text reports no difference, unclear when it does "
     "not say) and must be one of: "
     + ", ".join(sorted(EFFECT_DIRECTIONS))
-    + ". The study_type facet classifies how the data were produced: rct for a "
+    + ". The outcome_class facet says what kind of quantity the outcome is, from "
+    "this closed list: "
+    + ", ".join(sorted(OUTCOME_CLASSES))
+    + ". Choose the class the claim's direction refers to when one sentence mixes "
+    "endpoints. tumor_burden is how much tumour there is and where it goes: growth, "
+    "volume, weight, burden, incidence, multiplicity, latency, regression, spread; "
+    "survival is how long the host or graft lived; body_weight is the host's mass; "
+    "glucose and ketones are their concentrations in blood, plasma or tissue; "
+    "tumor_metabolism is what the tumour consumes or exports; lipids and "
+    "insulin_sensitivity complete the metabolic panel; immune_response covers immune "
+    "cells, cytokines and their markers; gene_expression is a gene or pathway "
+    "programme; protein_activity is phosphorylation, enzyme kinetics or "
+    "localisation; histology is what the tissue looks like; microbiome is the gut "
+    "community; cognition is performance on a cognitive or behavioural test; "
+    "clinical_outcome is disease severity, response or course; adverse_event is "
+    "harm; coagulation is clotting; drug_level is how much of the compound reached "
+    "the tissue; imaging_quality is how well a measurement or device performed; "
+    "meta_summary is heterogeneity or publication bias; other is a quantity none of "
+    "these names, and the free-text outcome still says what it is. "
+    "The study_type facet classifies how the data were produced: rct for a "
     "randomized controlled trial, in_vivo for whole-animal experiments, ex_vivo for "
     "isolated organ or tissue experiments, in_vitro for cell culture, observational "
     "for cohort, cross-sectional and registry analyses, case_report for "
@@ -140,6 +161,7 @@ _SCHEMA_MATERIAL = json.dumps(
     {
         "effect_directions": sorted(EFFECT_DIRECTIONS),
         "facet_keys": sorted(FACET_KEYS),
+        "outcome_classes": sorted(OUTCOME_CLASSES),
         "study_types": sorted(STUDY_TYPES),
     },
     sort_keys=True,
@@ -433,11 +455,9 @@ def _compile_claim(item: object, prompt: ExtractionPrompt) -> dict[str, Any]:
         "facets": item.get("facets"),
     }
     claim = canonical_payload("claim", body)
-    missing = sorted(REQUIRED_FACETS - set(claim.get("facets") or {}))
+    missing = sorted(EXTRACTION_FACETS - set(claim.get("facets") or {}))
     if missing:
-        raise ValidationError(
-            "a claim needs the five comparison facets; missing: " + ", ".join(missing)
-        )
+        raise ValidationError("a claim needs the extraction facets; missing: " + ", ".join(missing))
     return claim
 
 

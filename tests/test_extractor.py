@@ -25,8 +25,9 @@ from lise.ingest.offsets import NORMALIZER, SCHEMA, Block, OffsetMap
 from lise.kernel import SqliteKernel
 from lise.models import (
     EFFECT_DIRECTIONS,
+    EXTRACTION_FACETS,
     FACET_KEYS,
-    REQUIRED_FACETS,
+    OUTCOME_CLASSES,
     STUDY_TYPES,
     Paper,
     ValidationError,
@@ -52,6 +53,7 @@ FACETS = {
     "system": "RPE cells",
     "intervention": "ROCK inhibition",
     "outcome": "phagocytosis",
+    "outcome_class": "immune_response",
     "direction": "increase",
     "study_type": "in_vitro",
 }
@@ -121,6 +123,7 @@ def test_prompt_carries_title_text_and_stable_versions(
             {
                 "effect_directions": sorted(EFFECT_DIRECTIONS),
                 "facet_keys": sorted(FACET_KEYS),
+                "outcome_classes": sorted(OUTCOME_CLASSES),
                 "study_types": sorted(STUDY_TYPES),
             },
             sort_keys=True,
@@ -183,6 +186,15 @@ def test_the_system_prompt_names_the_system_not_its_class() -> None:
     # differences once each claim named its model.
     assert "Name the actual system, not its class" in EXTRACTION_SYSTEM_PROMPT
     assert "too general" in EXTRACTION_SYSTEM_PROMPT
+
+
+def test_the_system_prompt_defines_the_closed_outcome_classes() -> None:
+    # The class is what lets two wordings of one endpoint share a cluster; a
+    # list of bare labels lets "tumor weight" land in "survival".
+    for name in OUTCOME_CLASSES:
+        assert name in EXTRACTION_SYSTEM_PROMPT
+    assert "what kind of quantity the outcome is" in EXTRACTION_SYSTEM_PROMPT
+    assert "Choose the class the claim's direction refers to" in EXTRACTION_SYSTEM_PROMPT
 
 
 def test_the_system_prompt_defines_the_closed_study_types() -> None:
@@ -333,9 +345,9 @@ def test_compile_builds_a_claim_with_verified_offsets(
     assert batch.mentions == ()
 
 
-def test_prompt_requires_the_five_comparison_facets() -> None:
+def test_prompt_requires_the_extraction_facets() -> None:
     assert "are required, sample_size is optional" in EXTRACTION_SYSTEM_PROMPT
-    for key in REQUIRED_FACETS:
+    for key in EXTRACTION_FACETS:
         assert key in EXTRACTION_SYSTEM_PROMPT
     assert "leave it out rather than invent a value" in EXTRACTION_SYSTEM_PROMPT
 
@@ -351,9 +363,7 @@ def test_compile_refuses_a_claim_without_required_facets(
         "facets": {"sample_size": "24 rats"},
     }
 
-    with pytest.raises(
-        ValidationError, match=r"claim\[0\]: a claim needs the five comparison facets"
-    ):
+    with pytest.raises(ValidationError, match=r"claim\[0\]: a claim needs the extraction facets"):
         compile_extract_batch(prompt, _raw([claim]), session_id="s1", salvage=False)
 
 
@@ -375,7 +385,7 @@ def test_salvage_keeps_faceted_claims_and_rejects_facetless_ones(
     assert len(batch.claims) == 1
     assert batch.claims[0]["facets"] == FACETS
     assert [item.index for item in batch.rejected] == [1]
-    assert "missing: direction, intervention, outcome, study_type, system" in (
+    assert "missing: direction, intervention, outcome, outcome_class, study_type, system" in (
         batch.rejected[0].reason
     )
 

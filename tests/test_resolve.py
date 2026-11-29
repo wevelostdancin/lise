@@ -21,6 +21,7 @@ _BASE_FACETS: dict[str, str] = {
     "system": "rat",
     "intervention": "ROCK inhibition",
     "outcome": "phagocytosis",
+    "outcome_class": "immune_response",
     "direction": "increase",
     "study_type": "in_vivo",
     "sample_size": "12",

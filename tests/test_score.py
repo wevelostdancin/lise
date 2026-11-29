@@ -63,6 +63,7 @@ def test_score_case_exact_match_counts_every_facet_correct() -> None:
         "system": "gut",
         "intervention": "fmt",
         "outcome": "alpha diversity",
+        "outcome_class": "microbiome",
         "direction": "increase",
         "study_type": "rct",
         "sample_size": "30",

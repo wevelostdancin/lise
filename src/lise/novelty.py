@@ -1,10 +1,14 @@
 """Is a claim new against earlier claims of the same condition cluster?
 
 The corpus groups claims by the conditions they test: the arm entity of the
-intervention and the outcome entity named by the facets. A claim's prior art is
-the claims of that cluster from earlier papers. This module retrieves them, asks
-a model whether the finding is known, contested or novel, and repeats the
-question under three variants so an unstable answer is visible.
+intervention and what the claim measures. What it measures is the closed
+outcome class when the claim carries one, so "tumor growth", "tumor weight" and
+"tumour bioluminescence" share a cluster instead of each holding one claim; a
+claim written before the class existed, or one whose outcome the list does not
+name, falls back to the outcome entity its free text mentions. A claim's prior
+art is the claims of that cluster from earlier papers. This module retrieves
+them, asks a model whether the finding is known, contested or novel, and
+repeats the question under three variants so an unstable answer is visible.
 
 Read-only: a novelty verdict is a question to a researcher, never an edge, and
 the corpus is not touched. The caller supplies the model client; with no client
@@ -24,7 +28,7 @@ from typing import Any, Protocol
 
 from lise.extractor import RESPONSE_FORMAT, SCHEMA_SHA256, ExtractionPrompt, RawExtraction
 from lise.kernel import LiseStore
-from lise.models import ValidationError, normalize_entity_name
+from lise.models import OUTCOME_CLASSES, ValidationError, normalize_entity_name
 from lise.resolve import split_condition
 
 __all__ = [
@@ -38,6 +42,7 @@ __all__ = [
     "NoveltyVerdict",
     "PriorClaim",
     "build_novelty_prompt",
+    "cluster_key",
     "judge_novelty",
     "parse_novelty",
     "prepare_novelty",
@@ -46,6 +51,10 @@ __all__ = [
 ]
 
 STATUSES = ("known", "contested", "novel")
+
+#: The one class that does not group on its own: it says the list does not name
+#: the quantity, so the cluster stays on the free-text outcome.
+_OTHER_OUTCOME = "other"
 
 _SHAPE = '{"status": "known", "prior": [0], "justification": "one sentence"}'
 
@@ -154,12 +163,45 @@ def _entity_in(names: Sequence[tuple[str, str]], value: str) -> str | None:
 
 def _cluster_key(
     corpus: Any, names: Sequence[tuple[str, str]], claim: Any
-) -> tuple[str, str] | None:
+) -> tuple[str, ...] | None:
+    """What a claim tests: the arm, and what it measures.
+
+    The outcome side is the closed class when the claim declares one, because
+    the free text does not hold still and a cluster of one claim is no prior
+    art. "other" is the model saying the list does not name this quantity; the
+    claim then groups by the outcome entity its text mentions, exactly as a
+    claim written before the class existed does. A claimed class is never
+    guessed at: an unknown value is refused when the claim is written.
+    """
     facets = claim.payload.get("facets") or {}
     arm, _ = split_condition(str(facets.get("intervention") or ""))
     arm_node = _entity_in(names, arm)
+    if arm_node is None:
+        return None
+    outcome_class = str(facets.get("outcome_class") or "").strip()
+    if outcome_class in OUTCOME_CLASSES and outcome_class != _OTHER_OUTCOME:
+        return (f"intervention:{arm_node}", f"outcome_class:{outcome_class}")
     outcome_node = _entity_in(names, str(facets.get("outcome") or ""))
-    return (arm_node, outcome_node) if arm_node and outcome_node else None
+    if outcome_node is None:
+        return None
+    return (f"intervention:{arm_node}", f"outcome:{outcome_node}")
+
+
+def cluster_key(store: LiseStore, claim_id: str) -> tuple[str, ...] | None:
+    """The condition cluster one claim belongs to, or None when it names none.
+
+    Read-only and deterministic: the same corpus always yields the same key, so
+    a measurement can be repeated. The key is two tagged strings rather than a
+    pair of node ids, because the outcome side may be a class instead of an
+    entity.
+    """
+    corpus = store.corpus()
+    claim = corpus.get(claim_id)
+    if claim is None:
+        raise ValidationError(f"novelty: unknown claim {claim_id!r}")
+    if claim.kind != "claim":
+        raise ValidationError(f"novelty: {claim_id!r} is not a claim")
+    return _cluster_key(corpus, _entity_names(corpus), claim)
 
 
 def _payload_of(store: LiseStore, kind: str) -> dict[str, Any]:

@@ -33,6 +33,7 @@ __all__ = [
     "ENTITY_MODELS",
     "ENTITY_TYPES",
     "EVIDENCE_RELATIONS",
+    "EXTRACTION_FACETS",
     "FACET_KEYS",
     "HYPOTHESIS_STATUSES",
     "IDENTIFIER_FIELDS",
@@ -47,6 +48,7 @@ __all__ = [
     "MAX_FACET_CHARS",
     "MAX_PAYLOAD_BYTES",
     "MAX_QUOTE_CHARS",
+    "OUTCOME_CLASSES",
     "RESOLVE_METHODS",
     "SOURCE_KINDS",
     "STUDY_TYPES",
@@ -86,7 +88,15 @@ MAX_ABSTRACT_CHARS = 3000
 #: The Contradiction & Scope Resolver and the blind facet judge read these, so
 #: the keys are closed and the two vocabularies are enforced.
 FACET_KEYS = frozenset(
-    {"system", "intervention", "outcome", "direction", "study_type", "sample_size"}
+    {
+        "system",
+        "intervention",
+        "outcome",
+        "outcome_class",
+        "direction",
+        "study_type",
+        "sample_size",
+    }
 )
 
 #: The facets the contradiction matrix must have before it can compare a claim.
@@ -94,6 +104,69 @@ FACET_KEYS = frozenset(
 #: the effect. These five are required at the extraction seam, so a new claim
 #: cannot be written without the context the matrix needs.
 REQUIRED_FACETS = frozenset({"system", "intervention", "outcome", "direction", "study_type"})
+
+#: How the outcome is measured, from a closed list, because the free text does
+#: not hold still: "tumor growth", "tumor weight", "tumour bioluminescence" and
+#: "overall tumor burden" are one kind of endpoint in four wordings, and the
+#: novelty cluster cannot find the prior art of a finding it cannot group. The
+#: class is the coarser, comparable kind; the free-text outcome stays next to it
+#: so a reader keeps the authors' words. "other" is an honest escape hatch: the
+#: cluster then falls back to the free text instead of lumping unlike endpoints.
+OUTCOME_CLASSES = frozenset(
+    {
+        #: How much tumour there is and where it goes: growth, volume, weight,
+        #: burden, incidence, multiplicity, latency, regression, spread.
+        "tumor_burden",
+        #: How long the host (or a graft) lived.
+        "survival",
+        #: Body mass of the host, including fat and organ weight.
+        "body_weight",
+        #: Glucose in blood or medium.
+        "glucose",
+        #: Ketone bodies in blood, plasma or tissue.
+        "ketones",
+        #: What the tumour consumes, exports or burns: ketone utilisation,
+        #: lactate, intratumoral metabolites.
+        "tumor_metabolism",
+        #: Lipids and lipoproteins in blood.
+        "lipids",
+        #: Insulin and the response to it: levels, resistance, sensitivity.
+        "insulin_sensitivity",
+        #: Cells, populations, cytokines and markers of the immune response.
+        "immune_response",
+        #: Expression of a gene or a pathway programme (mRNA, protein level).
+        "gene_expression",
+        #: Activity of a protein: phosphorylation, enzyme kinetics, localisation.
+        "protein_activity",
+        #: What the tissue looks like: morphology, density, invasion, damage.
+        "histology",
+        #: Composition or richness of the gut microbial community.
+        "microbiome",
+        #: Cognitive or behavioural performance.
+        "cognition",
+        #: Severity, response or course of a disease in the patient or model.
+        "clinical_outcome",
+        #: Harm: adverse events, toxicity, bleeding.
+        "adverse_event",
+        #: Clotting: platelets, coagulation factors, thrombosis.
+        "coagulation",
+        #: Concentration of the compound under study where it acts (dose that
+        #: reached the tumour), not its effect.
+        "drug_level",
+        #: How well a measurement, device or image performed.
+        "imaging_quality",
+        #: A meta-analytic summary: heterogeneity, publication bias.
+        "meta_summary",
+        #: A quantity the list does not name; the free text carries it.
+        "other",
+    }
+)
+
+#: What the extraction seam requires of a new claim: the matrix's five facets
+#: plus the closed outcome class the novelty cluster groups on. Kept apart from
+#: REQUIRED_FACETS because the matrix compares claims by free text, and a claim
+#: written before the class existed must still be comparable there.
+EXTRACTION_FACETS = REQUIRED_FACETS | {"outcome_class"}
 
 #: How the outcome moved. "unclear" is honest, not a synonym for "no_effect".
 EFFECT_DIRECTIONS = frozenset({"increase", "decrease", "no_effect", "mixed", "unclear"})
@@ -400,7 +473,7 @@ def _facets(value: object) -> dict[str, str] | None:
         text = item.strip()
         if not text:
             continue
-        if key in {"direction", "study_type"}:
+        if key in {"direction", "study_type", "outcome_class"}:
             text = text.lower()
         if len(text) > MAX_FACET_CHARS:
             raise ValidationError(
@@ -414,6 +487,11 @@ def _facets(value: object) -> dict[str, str] | None:
     if "study_type" in clean and clean["study_type"] not in STUDY_TYPES:
         raise ValidationError(
             f"unknown study_type {clean['study_type']!r}: expected one of {sorted(STUDY_TYPES)}"
+        )
+    if "outcome_class" in clean and clean["outcome_class"] not in OUTCOME_CLASSES:
+        raise ValidationError(
+            "unknown outcome_class"
+            f" {clean['outcome_class']!r}: expected one of {sorted(OUTCOME_CLASSES)}"
         )
     return clean or None
 

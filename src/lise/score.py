@@ -139,7 +139,11 @@ def _counters() -> dict[str, int]:
 #: and "24 adult albino rats" are the same finding in different words, and an
 #: exact comparison calls both a miss and an invention without saying which.
 TOKEN_F1_THRESHOLD = 0.5
-FREE_FACETS: frozenset[str] = frozenset(FACET_KEYS) - {"direction", "study_type"}
+FREE_FACETS: frozenset[str] = frozenset(FACET_KEYS) - {
+    "direction",
+    "study_type",
+    "outcome_class",
+}
 
 
 def _tokens(value: str) -> list[str]:

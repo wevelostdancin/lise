@@ -16,6 +16,7 @@ from lise.novelty import (
     NOVELTY_SYSTEM_PROMPT,
     PriorClaim,
     build_novelty_prompt,
+    cluster_key,
     judge_novelty,
     parse_novelty,
     prepare_novelty,
@@ -27,9 +28,13 @@ _FACETS = {
     "system": "syngeneic mice",
     "intervention": "KD",
     "outcome": "tumor growth",
+    "outcome_class": "tumor_burden",
     "direction": "decrease",
     "study_type": "in_vivo",
 }
+#: A claim written before outcome_class existed: the free-text outcome is the
+#: only thing that can group it.
+_LEGACY_FACETS = {key: value for key, value in _FACETS.items() if key != "outcome_class"}
 
 
 def _paper(title: str, published_at: str) -> Paper:
@@ -115,6 +120,86 @@ def test_as_of_moves_the_cutoff(kernel: SqliteKernel) -> None:
 
     assert prior_claims(kernel, target, as_of="2015-01-01") == ()
     assert len(prior_claims(kernel, target, as_of="2026-01-01")) == 1
+
+
+def test_one_endpoint_in_two_wordings_shares_a_cluster(kernel: SqliteKernel) -> None:
+    # The corpus says "tumor weight" in one paper and "tumor growth" in another;
+    # the class is what makes them prior art of each other.
+    _entities(kernel)
+    old = attach_paper(kernel, _paper("Old", "2016-05-13"), session_id="s1")
+    new = attach_paper(kernel, _paper("New", "2026-11-16"), session_id="s1")
+    prior = attach_claim(
+        kernel,
+        _claim(old, "KD reduced tumor weight", {**_FACETS, "outcome": "tumor weight"}),
+        session_id="s1",
+        require_artifact=False,
+    )
+    target = attach_claim(
+        kernel,
+        _claim(new, "KD reduced tumor growth", {**_FACETS, "outcome": "tumor growth"}),
+        session_id="s1",
+        require_artifact=False,
+    )
+
+    assert [item.claim_id for item in prior_claims(kernel, target)] == [prior]
+    assert cluster_key(kernel, target) == cluster_key(kernel, prior)
+    assert cluster_key(kernel, target)[1] == "outcome_class:tumor_burden"
+
+
+def test_a_claim_without_the_class_stays_on_the_free_text_cluster(
+    kernel: SqliteKernel,
+) -> None:
+    # A class is a declared equivalence, so a claim that never declared one is
+    # not silently comparable to a claim that did.
+    _entities(kernel)
+    old = attach_paper(kernel, _paper("Old", "2016-05-13"), session_id="s1")
+    new = attach_paper(kernel, _paper("New", "2026-11-16"), session_id="s1")
+    attach_claim(
+        kernel,
+        _claim(old, "KD reduced tumor growth", _LEGACY_FACETS),
+        session_id="s1",
+        require_artifact=False,
+    )
+    target = attach_claim(
+        kernel,
+        _claim(new, "KD reduced tumor growth"),
+        session_id="s1",
+        require_artifact=False,
+    )
+
+    assert prior_claims(kernel, target) == ()
+    assert cluster_key(kernel, target)[1] == "outcome_class:tumor_burden"
+
+
+def test_an_unnamed_outcome_falls_back_to_its_free_text(kernel: SqliteKernel) -> None:
+    # "other" is the model saying the list does not name the quantity: grouping
+    # by the text keeps unlike endpoints apart.
+    _entities(kernel)
+    old = attach_paper(kernel, _paper("Old", "2016-05-13"), session_id="s1")
+    new = attach_paper(kernel, _paper("New", "2026-11-16"), session_id="s1")
+    prior = attach_claim(
+        kernel,
+        _claim(
+            old,
+            "KD reduced tumor growth",
+            {**_FACETS, "outcome_class": "other"},
+        ),
+        session_id="s1",
+        require_artifact=False,
+    )
+    target = attach_claim(
+        kernel,
+        _claim(
+            new,
+            "KD reduced tumor growth",
+            {**_FACETS, "outcome_class": "other"},
+        ),
+        session_id="s1",
+        require_artifact=False,
+    )
+
+    assert [item.claim_id for item in prior_claims(kernel, target)] == [prior]
+    assert cluster_key(kernel, target)[1].startswith("outcome:")
 
 
 def test_a_claim_outside_a_cluster_is_refused(kernel: SqliteKernel) -> None:
