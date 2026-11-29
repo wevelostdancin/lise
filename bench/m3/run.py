@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Rebuild the M3 live contradiction matrix and its controls.
+"""Rebuild the M3 live contradiction matrices and their controls.
 
 The corpus must already hold the eight golden papers and their claims (the
 relevance fixture, or a copy of the real corpus): nothing here reads a paper.
-The script attaches a small curated entity vocabulary, runs the deterministic
-mention extractor, opens the HDL hypothesis and writes the evidence relations a
-selector produced -- then prints the matrix and two controls:
+For each case the script attaches a curated entity vocabulary, runs the
+deterministic mention extractor, opens the hypothesis and writes the evidence
+relations a selector produced, then prints the matrix. The HDL case also runs
+two controls:
 
-  live           the corpus as it is;
   no-alias       a copy where the "HDL-cholesterol levels" alias is removed, so
                  the outcome cannot be canonicalized and the pairs fall back to
                  text ("scope_difference", not "contradiction");
@@ -20,7 +20,9 @@ Usage:
 Entity provenance: candidate records were proposed by Hy4 Flash from title,
 abstract and facet values and curated by hand before any matrix was run (long
 descriptions that name conditions rather than synonyms were dropped, and the
-abbreviated forms the papers actually define were kept).
+abbreviated forms the papers actually define were kept). The relation
+judgements came from a harness subagent; each run is recorded as a manifest
+with payload.kind = "selection".
 """
 
 from __future__ import annotations
@@ -41,19 +43,43 @@ from lise.models import EntityNode, canonical_payload
 from lise.resolve import contradiction_matrix
 
 ROOT = Path(__file__).parent
-PMCID = "PMC11547919"
 ALIAS = "hdl-cholesterol levels"
 
+CASES: tuple[dict[str, Any], ...] = (
+    {
+        "name": "hdl",
+        "pmcid": "PMC11547919",
+        "entities": "entities.json",
+        "relations": "relations.json",
+        "run": "m3-select-hdl",
+        "controls": True,
+    },
+    {
+        "name": "probiotic",
+        "pmcid": "PMC13656753",
+        "entities": "entities-probio.json",
+        "relations": "relations-probio.json",
+        "run": "m3-select-probio",
+    },
+    {
+        "name": "keto",
+        "pmcid": "PMC13773271",
+        "entities": "entities-keto.json",
+        "relations": "relations-keto.json",
+        "run": "m3-select-keto",
+    },
+)
 
-def _paper(corpus: Any) -> str:
-    paper_id = corpus.resolve_paper({"pmcid": PMCID})
+
+def _paper(corpus: Any, pmcid: str) -> str:
+    paper_id = corpus.resolve_paper({"pmcid": pmcid})
     if paper_id is None:
-        raise SystemExit(f"paper {PMCID} is not in this corpus")
+        raise SystemExit(f"paper {pmcid} is not in this corpus")
     return str(paper_id)
 
 
-def _attach_entities(kernel: SqliteKernel) -> None:
-    records = json.loads((ROOT / "entities.json").read_text("utf-8"))["entities"]
+def _attach_entities(kernel: SqliteKernel, filename: str) -> None:
+    records = json.loads((ROOT / filename).read_text("utf-8"))["entities"]
     for record in records:
         service.attach_entity(
             kernel,
@@ -68,22 +94,23 @@ def _attach_entities(kernel: SqliteKernel) -> None:
         )
 
 
-def _hypothesis(kernel: SqliteKernel, text: str) -> str:
+def _hypothesis(kernel: SqliteKernel, text: str, run_id: str) -> str:
     corpus = kernel.corpus()
     for entity in corpus.page(kind="hypothesis", limit=500):
         if str(entity.payload.get("text") or "").strip() == text:
             return entity.id
-    return service.create_hypothesis(kernel, text, session_id="m3", run_id="m3-select")
+    return service.create_hypothesis(kernel, text, session_id="m3", run_id=run_id)
 
 
-def _evidence(kernel: SqliteKernel, hypothesis_id: str, paper_id: str) -> int:
-    doc = json.loads((ROOT / "relations.json").read_text("utf-8"))
+def _evidence(
+    kernel: SqliteKernel, hypothesis_id: str, paper_id: str, filename: str, run_id: str
+) -> int:
+    doc = json.loads((ROOT / filename).read_text("utf-8"))
     corpus = kernel.corpus()
     claims = {
         str(entity.payload.get("text") or "").strip(): entity.id
         for entity in corpus.claims_of(paper_id)
     }
-    written = 0
     for item in doc["selections"]:
         claim_id = claims.get(item["text"].strip())
         if claim_id is None:
@@ -95,10 +122,9 @@ def _evidence(kernel: SqliteKernel, hypothesis_id: str, paper_id: str) -> int:
             relation=item["relation"],
             justification=item["justification"],
             session_id="m3",
-            run_id="m3-select",
+            run_id=run_id,
         )
-        written += 1
-    return written
+    return len(doc["selections"])
 
 
 def _copy(source: Path, target: Path) -> None:
@@ -112,11 +138,7 @@ def _summary(path: Path, hypothesis_id: str) -> dict[str, Any]:
     with SqliteKernel(path) as kernel:
         matrix = contradiction_matrix(kernel, hypothesis_id)
     notable = [
-        {
-            "verdict": pair["verdict"],
-            "differs": pair["differs"],
-            "reason": pair["reason"],
-        }
+        {"verdict": pair["verdict"], "differs": pair["differs"], "reason": pair["reason"]}
         for pair in matrix["pairs"]
         if pair["verdict"] != "agree"
     ]
@@ -129,24 +151,9 @@ def _summary(path: Path, hypothesis_id: str) -> dict[str, Any]:
     }
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--db", type=Path, required=True)
-    parser.add_argument("--json", type=Path)
-    args = parser.parse_args(argv)
-
-    with SqliteKernel(args.db) as kernel:
-        paper_id = _paper(kernel.corpus())
-        _attach_entities(kernel)
-        report = extract_mentions(kernel, MentionScope(paper_id=paper_id), run_id="m3-mentions")
-        doc = json.loads((ROOT / "relations.json").read_text("utf-8"))
-        hypothesis_id = _hypothesis(kernel, doc["hypothesis"])
-        edges = _evidence(kernel, hypothesis_id, paper_id)
-
-    live = _summary(args.db, hypothesis_id)
-
-    baseline = Path(f"{args.db}.no-alias.db")
-    _copy(args.db, baseline)
+def _controls(db: Path, hypothesis_id: str) -> dict[str, Any]:
+    baseline = Path(f"{db}.no-alias.db")
+    _copy(db, baseline)
     with SqliteKernel(baseline) as kernel:
         corpus = kernel.corpus()
         node = next(
@@ -159,10 +166,9 @@ def main(argv: list[str] | None = None) -> int:
             alias for alias in payload.get("aliases", []) if alias.strip().lower() != ALIAS
         ]
         corpus.update_payload(node.id, payload)
-    no_alias = _summary(baseline, hypothesis_id)
 
-    ambiguous = Path(f"{args.db}.ambiguous.db")
-    _copy(args.db, ambiguous)
+    ambiguous = Path(f"{db}.ambiguous.db")
+    _copy(db, ambiguous)
     with SqliteKernel(ambiguous) as kernel:
         corpus = kernel.corpus()
         twice = corpus.add_entity(
@@ -175,19 +181,69 @@ def main(argv: list[str] | None = None) -> int:
             service.link_mention(
                 kernel, supports[0].dst_id, twice, resolve_method="manual", session_id="m3"
             )
-    ambiguous_report = _summary(ambiguous, hypothesis_id)
-
-    result = {
-        "hypothesis": doc["hypothesis"],
-        "hypothesis_id": hypothesis_id,
-        "paper": PMCID,
-        "evidence_edges": edges,
-        "mentions_written": report.mentions_written,
-        "mentions_existing": report.mentions_existing,
-        "live": live,
-        "no_alias": no_alias,
-        "ambiguous": ambiguous_report,
+    return {
+        "no_alias": _summary(baseline, hypothesis_id),
+        "ambiguous": _summary(ambiguous, hypothesis_id),
     }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--db", type=Path, required=True)
+    parser.add_argument("--json", type=Path)
+    args = parser.parse_args(argv)
+
+    results: list[dict[str, Any]] = []
+    controls: dict[str, Any] = {}
+    for case in CASES:
+        with SqliteKernel(args.db) as kernel:
+            corpus = kernel.corpus()
+            paper_id = _paper(corpus, case["pmcid"])
+            _attach_entities(kernel, case["entities"])
+            mentions = extract_mentions(
+                kernel, MentionScope(paper_id=paper_id), run_id=f"m3-mentions-{case['name']}"
+            )
+            hypothesis_id = None
+            edges = 0
+            if case["relations"] is not None:
+                doc = json.loads((ROOT / case["relations"]).read_text("utf-8"))
+                hypothesis_id = _hypothesis(kernel, doc["hypothesis"], case["run"])
+                edges = _evidence(kernel, hypothesis_id, paper_id, case["relations"], case["run"])
+        entry = {
+            "name": case["name"],
+            "pmcid": case["pmcid"],
+            "paper_id": paper_id,
+            "mentions_written": mentions.mentions_written,
+            "mentions_existing": mentions.mentions_existing,
+            "evidence_edges": edges,
+        }
+        if hypothesis_id is not None:
+            entry["hypothesis"] = hypothesis_id
+            entry.update(_summary(args.db, hypothesis_id))
+            if case.get("controls"):
+                controls = _controls(args.db, hypothesis_id)
+        results.append(entry)
+
+    with SqliteKernel(args.db) as kernel, kernel.locked() as conn:
+        corpus_counts = {
+            "entities": conn.execute(
+                "SELECT COUNT(*) FROM corpus_entities WHERE kind = 'entity'"
+            ).fetchone()[0],
+            "claims": conn.execute(
+                "SELECT COUNT(*) FROM corpus_entities WHERE kind = 'claim'"
+            ).fetchone()[0],
+            "mentions": conn.execute(
+                "SELECT COUNT(*) FROM corpus_links WHERE rel = 'mentions'"
+            ).fetchone()[0],
+            "refutes": conn.execute(
+                "SELECT COUNT(*) FROM corpus_links WHERE rel = 'refutes'"
+            ).fetchone()[0],
+            "supports": conn.execute(
+                "SELECT COUNT(*) FROM corpus_links WHERE rel = 'supports'"
+            ).fetchone()[0],
+        }
+
+    result = {"corpus": corpus_counts, "cases": results, "controls": controls}
     text = json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True)
     if args.json:
         args.json.write_text(text + "\n", encoding="utf-8")

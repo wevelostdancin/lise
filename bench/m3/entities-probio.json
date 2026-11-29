@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "session_id": "m3",
+  "run_id": "m3-entities-probio",
+  "lineage": {
+    "agent": "agent",
+    "model": "tencent/hy4-flash",
+    "tool": "dsh-subagent"
+  },
+  "claims": [],
+  "entities": [
+    {
+      "type": "disease",
+      "label": "psoriatic arthritis",
+      "aliases": [
+        "PsA"
+      ],
+      "source": "hy4-flash+curation",
+      "license": ""
+    },
+    {
+      "type": "concept",
+      "label": "multispecies probiotic",
+      "aliases": [
+        "probiotic supplementation",
+        "probiotic"
+      ],
+      "source": "hy4-flash+curation",
+      "license": ""
+    },
+    {
+      "type": "concept",
+      "label": "treatment response",
+      "aliases": [
+        "primary outcome"
+      ],
+      "source": "hy4-flash+curation",
+      "license": ""
+    },
+    {
+      "type": "concept",
+      "label": "gut permeability markers",
+      "aliases": [
+        "zonulin",
+        "calprotectin"
+      ],
+      "source": "hy4-flash+curation",
+      "license": ""
+    },
+    {
+      "type": "concept",
+      "label": "gut microbiome",
+      "aliases": [
+        "microbial community richness or diversity",
+        "microbial community structure"
+      ],
+      "source": "hy4-flash+curation",
+      "license": ""
+    },
+    {
+      "type": "concept",
+      "label": "adverse events",
+      "aliases": [
+        "serious adverse event"
+      ],
+      "source": "hy4-flash+curation",
+      "license": ""
+    },
+    {
+      "type": "cell_type",
+      "label": "T-cell subsets",
+      "aliases": [],
+      "source": "hy4-flash+curation",
+      "license": ""
+    }
+  ],
+  "mentions": []
+}

@@ -1,0 +1,86 @@
+{
+  "hypothesis": "Does a 12-week multispecies probiotic improve treatment response in psoriatic arthritis?",
+  "paper": "PMC13656753",
+  "selections": [
+    {
+      "text": "Probiotic supplementation did not significantly increase treatment response compared with placebo at week 12 (43% vs 65%; P = 0.167; OR 0.4, 95% CI 0.13–1.18).",
+      "relation": "refutes",
+      "justification": "The primary endpoint went numerically the other way — 43% response on probiotic versus 65% on placebo, with a non-significant OR of 0.4 — so the 12-week probiotic did not improve treatment response."
+    },
+    {
+      "text": "Placebo showed lower PASDAS scores than probiotic in univariable analysis, but the difference was not statistically significant after covariate adjustment.",
+      "relation": "neutral",
+      "justification": "PASDAS is a continuous disease-activity score rather than the treatment-response endpoint, and the difference disappeared after covariate adjustment."
+    },
+    {
+      "text": "Exploratory analyses of DAPSA, MDA, swollen joint count and CRP showed no clear probiotic benefit, consistent with the primary result.",
+      "relation": "neutral",
+      "justification": "DAPSA, MDA, swollen joint count and CRP are disease-activity measures distinct from the treatment-response endpoint."
+    },
+    {
+      "text": "No secondary clinical outcomes differed between probiotic and placebo from baseline to week 12.",
+      "relation": "neutral",
+      "justification": "The claim pools secondary clinical outcomes instead of the treatment-response endpoint."
+    },
+    {
+      "text": "No relevant clinical outcome changes occurred from week 12 to week 24 in participants receiving probiotic in the open-label phase.",
+      "relation": "neutral",
+      "justification": "The open-label extension after week 12 has no concurrent placebo arm, so it speaks to durability rather than the randomized comparison."
+    },
+    {
+      "text": "At baseline, zonulin was elevated in about half of participants and calprotectin/alpha-1 antitrypsin in 30–47%.",
+      "relation": "neutral",
+      "justification": "Baseline prevalence of zonulin, calprotectin and alpha-1 antitrypsin describes gut-barrier status before any treatment."
+    },
+    {
+      "text": "At week 12, gut permeability markers remained similar, with slightly lower zonulin in both groups and no between-group differences.",
+      "relation": "neutral",
+      "justification": "Gut permeability markers are a mechanistic outcome, not treatment response."
+    },
+    {
+      "text": "No changes in gut permeability markers were observed in participants who received placebo followed by probiotics from week 12 to week 24.",
+      "relation": "neutral",
+      "justification": "Permeability markers in the placebo-then-probiotic segment are an uncontrolled mechanistic readout."
+    },
+    {
+      "text": "No significant between-group differences in microbial community richness or diversity were detected at baseline or week 12.",
+      "relation": "neutral",
+      "justification": "Microbial richness and diversity are mechanistic microbiome measures unrelated to clinical response."
+    },
+    {
+      "text": "Microbial community structure did not differ significantly between probiotic and placebo groups.",
+      "relation": "neutral",
+      "justification": "Microbial community structure is a mechanistic outcome and does not address treatment response."
+    },
+    {
+      "text": "Relative abundance of Bifidobacterium, Lactobacillus, Akkermansia and Ruminococcus was similar between groups at baseline and week 12.",
+      "relation": "neutral",
+      "justification": "Abundance of Bifidobacterium, Lactobacillus, Akkermansia and Ruminococcus is a mechanistic readout."
+    },
+    {
+      "text": "T-cell subsets and phagocytosis tests were similar between groups, with no relevant changes over 12 weeks or during open-label follow-up.",
+      "relation": "neutral",
+      "justification": "T-cell subsets and phagocytosis tests are immunological mechanism measures."
+    },
+    {
+      "text": "Adverse events were evenly distributed over 24 weeks (21% placebo vs 19% probiotic among 65 treated participants).",
+      "relation": "neutral",
+      "justification": "Evenly distributed adverse events describe tolerability and carry no information about efficacy."
+    },
+    {
+      "text": "No serious adverse events related to the study product were reported.",
+      "relation": "neutral",
+      "justification": "The absence of product-related serious adverse events is a safety finding."
+    },
+    {
+      "text": "One serious adverse event, pancreatitis, was recorded in the probiotic group.",
+      "relation": "neutral",
+      "justification": "One case of pancreatitis in the probiotic arm is a safety observation."
+    },
+    {
+      "text": "Overall, probiotic treatment did not show superiority over placebo for treatment response, gut microbiome alteration or permeability.",
+      "relation": "refutes",
+      "justification": "The authors' overall conclusion explicitly states the probiotic was not superior to placebo for treatment response."
+    }
+  ]
+}

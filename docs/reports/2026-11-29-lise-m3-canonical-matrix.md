@@ -14,7 +14,7 @@
 |---|---|---|
 | сравнение | фасет сравнивается по сущности: имя из индекса корпуса → id узла; при неоднозначности решают `mentions` claim'а, иначе сравнение падает обратно на нормализованный текст | [src/lise/resolve.py](../../src/lise/resolve.py) |
 | выход | у каждого claim'а в матрице появился `mentions` — id сущностей, на которые он ссылается | там же, [CONTRACT.md](../../CONTRACT.md) |
-| живой корпус | 8 курируемых сущностей (myricetin, HDL-cholesterol, …), 25 `mentions` на 16 claim'ах, гипотеза про HDL и 16 evidence-рёбер | `/tmp/lise-real/relevance.db` |
+| живой корпус | 22 курируемые сущности (мирицетин, пробиотик, кетогенная диета), 77 `mentions` на 133 claim'ах, 3 гипотезы и 64 evidence-ребра | `/tmp/lise-real/relevance.db` |
 | воспроизведение | `bench/m3/run.py`: сущности → `mentions` → гипотеза → рёбра → матрица и два контроля | [bench/m3/run.py](../../bench/m3/run.py) |
 | квитанция | сводки live / no-alias / ambiguous | [bench/results-m3-2026-11-29.json](../../bench/results-m3-2026-11-29.json) |
 
@@ -77,6 +77,39 @@
   неразрешённой → `scope_difference`; `insufficient_scope` сохранён
   (существующие тесты не менялись).
 
+
+### 2.1 Расширение покрытия (тот же инкремент)
+
+Первый замер был на одном кластере (мирицетин). Словарь расширен до трёх
+статей, меншены прогнаны детерминированно по всем claim'ам этих статей:
+
+| | было | стало |
+|---|---:|---:|
+| сущности | 8 | **22** |
+| mentions | 25 | **77** (на 133 claim'ах) |
+| гипотезы с evidence | 1 | **3** |
+| refutes / supports / neutral | 3 / 1 / 12 | **8 / 3 / 53** |
+
+Две новые матрицы добавлены в тот же прогон:
+
+- **пробиотик** (PMC13656753, «Does a 12-week multispecies probiotic improve
+  treatment response in psoriatic arthritis?»): 16 claim'ов, 23 mentions, 120
+  пар — 0 противоречий, 120 `agree`. Корпус не даёт противоположных
+  доказательств при одинаковых условиях: 2 refutes относятся к одному и тому же
+  нулевому результату и согласны между собой;
+- **кетогенная диета** (PMC13773271, «Does a ketogenic diet slow tumour growth in
+  mice?»): 20 claim'ов, 29 mentions, 190 пар — **0 противоречий, 8
+  `scope_difference`**. Это тот случай, где строковое сравнение фасетов
+  ошибается в другую сторону: у пары «замедлила рост CL-13» (supports) против
+  «не замедлила рост B16-F10/MyC-CaP» (refutes) различается исход — разные
+  линии опухолей, — и матрица честно называет это разницей условий, а не
+  противоречием.
+
+Веха M3 по-прежнему не закрыта: на демонстрационном корпусе 133 claim'а
+(≥150 — на полном, 1220), зато 77 mentions (≥50 ✓) и 8 refutes (≥5 ✓);
+третьего противоречия корпус не даёт — в восьми несвязанных статьях нет второй
+пары противоположных доказательств при одинаковых условиях.
+
 ## 3. Честность замера
 
 - **рёбра доказательства ставил не CLI.** Ключа провайдера в среде не было,
@@ -120,7 +153,7 @@ UV_CACHE_DIR="$PWD/.uv-cache" uv run python -m pytest bench/audit -q  # 30 passe
 UV_CACHE_DIR="$PWD/.uv-cache" uv run python bench/golden/real/verify.py \
   --db /tmp/lise-real/real2.db                                   # 35/35, exit 0
 UV_CACHE_DIR="$PWD/.uv-cache" uv run python bench/m3/run.py \
-  --db /tmp/lise-real/relevance.db --json bench/results-m3-2026-11-29.json  # 2 / 0 / 0
+  --db /tmp/lise-real/relevance.db --json bench/results-m3-2026-11-29.json  # hdl 2, probiotic 0, keto 0
 ```
 
 ## 6. Где смотреть

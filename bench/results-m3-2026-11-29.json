@@ -1,88 +1,197 @@
 {
-  "ambiguous": {
-    "claims": 16,
-    "claims_with_mentions": 13,
-    "mentions": 26,
-    "notable_pairs": [
-      {
-        "differs": [
-          "outcome"
-        ],
-        "reason": "outcome differs: HDL-cholesterol vs HDL-cholesterol levels",
-        "verdict": "scope_difference"
-      },
-      {
-        "differs": [
-          "outcome"
-        ],
-        "reason": "outcome differs: HDL-cholesterol vs HDL-cholesterol levels",
-        "verdict": "scope_difference"
+  "cases": [
+    {
+      "claims": 16,
+      "claims_with_mentions": 13,
+      "evidence_edges": 16,
+      "hypothesis": "e4592874be5044178e912488eee57212",
+      "mentions": 25,
+      "mentions_existing": 0,
+      "mentions_written": 25,
+      "name": "hdl",
+      "notable_pairs": [
+        {
+          "differs": [],
+          "reason": "same conditions, direction decrease vs increase",
+          "verdict": "contradiction"
+        },
+        {
+          "differs": [],
+          "reason": "same conditions, direction increase vs no_effect",
+          "verdict": "contradiction"
+        }
+      ],
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "pmcid": "PMC11547919",
+      "summary": {
+        "agree": 118,
+        "contradiction": 2,
+        "insufficient_scope": 0,
+        "scope_difference": 0,
+        "supersession": 0
       }
-    ],
-    "summary": {
-      "agree": 118,
-      "contradiction": 0,
-      "insufficient_scope": 0,
-      "scope_difference": 2,
-      "supersession": 0
+    },
+    {
+      "claims": 16,
+      "claims_with_mentions": 13,
+      "evidence_edges": 16,
+      "hypothesis": "211a6bee492f4efaa9cedfcedcf17d9f",
+      "mentions": 23,
+      "mentions_existing": 0,
+      "mentions_written": 23,
+      "name": "probiotic",
+      "notable_pairs": [],
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "pmcid": "PMC13656753",
+      "summary": {
+        "agree": 120,
+        "contradiction": 0,
+        "insufficient_scope": 0,
+        "scope_difference": 0,
+        "supersession": 0
+      }
+    },
+    {
+      "claims": 20,
+      "claims_with_mentions": 19,
+      "evidence_edges": 20,
+      "hypothesis": "35eb59890c3d47f5b95cb5e3d0db23fc",
+      "mentions": 29,
+      "mentions_existing": 0,
+      "mentions_written": 29,
+      "name": "keto",
+      "notable_pairs": [
+        {
+          "differs": [
+            "outcome"
+          ],
+          "reason": "outcome differs: CT-26 and EO771 tumor growth vs CL-13 tumor growth",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "outcome"
+          ],
+          "reason": "outcome differs: CT-26 and EO771 tumor growth vs human cancer cell line tumor growth",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "outcome"
+          ],
+          "reason": "outcome differs: tumor growth vs CL-13 tumor growth",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "outcome"
+          ],
+          "reason": "outcome differs: tumor growth vs human cancer cell line tumor growth",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "outcome"
+          ],
+          "reason": "outcome differs: CL-13 tumor growth vs tumor growth",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "outcome"
+          ],
+          "reason": "outcome differs: CL-13 tumor growth vs MyC-CaP tumor growth",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "outcome"
+          ],
+          "reason": "outcome differs: human cancer cell line tumor growth vs tumor growth",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "outcome"
+          ],
+          "reason": "outcome differs: human cancer cell line tumor growth vs MyC-CaP tumor growth",
+          "verdict": "scope_difference"
+        }
+      ],
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "pmcid": "PMC13773271",
+      "summary": {
+        "agree": 182,
+        "contradiction": 0,
+        "insufficient_scope": 0,
+        "scope_difference": 8,
+        "supersession": 0
+      }
+    }
+  ],
+  "controls": {
+    "ambiguous": {
+      "claims": 16,
+      "claims_with_mentions": 13,
+      "mentions": 26,
+      "notable_pairs": [
+        {
+          "differs": [
+            "outcome"
+          ],
+          "reason": "outcome differs: HDL-cholesterol vs HDL-cholesterol levels",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "outcome"
+          ],
+          "reason": "outcome differs: HDL-cholesterol levels vs HDL-cholesterol",
+          "verdict": "scope_difference"
+        }
+      ],
+      "summary": {
+        "agree": 118,
+        "contradiction": 0,
+        "insufficient_scope": 0,
+        "scope_difference": 2,
+        "supersession": 0
+      }
+    },
+    "no_alias": {
+      "claims": 16,
+      "claims_with_mentions": 13,
+      "mentions": 25,
+      "notable_pairs": [
+        {
+          "differs": [
+            "outcome"
+          ],
+          "reason": "outcome differs: HDL-cholesterol vs HDL-cholesterol levels",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "outcome"
+          ],
+          "reason": "outcome differs: HDL-cholesterol levels vs HDL-cholesterol",
+          "verdict": "scope_difference"
+        }
+      ],
+      "summary": {
+        "agree": 118,
+        "contradiction": 0,
+        "insufficient_scope": 0,
+        "scope_difference": 2,
+        "supersession": 0
+      }
     }
   },
-  "evidence_edges": 16,
-  "hypothesis": "Does myricetin supplementation improve HDL-cholesterol in mice?",
-  "hypothesis_id": "df0b43ca6b5f41819a187990ec412d37",
-  "live": {
-    "claims": 16,
-    "claims_with_mentions": 13,
-    "mentions": 25,
-    "notable_pairs": [
-      {
-        "differs": [],
-        "reason": "same conditions, direction no_effect vs increase",
-        "verdict": "contradiction"
-      },
-      {
-        "differs": [],
-        "reason": "same conditions, direction decrease vs increase",
-        "verdict": "contradiction"
-      }
-    ],
-    "summary": {
-      "agree": 118,
-      "contradiction": 2,
-      "insufficient_scope": 0,
-      "scope_difference": 0,
-      "supersession": 0
-    }
-  },
-  "mentions_existing": 25,
-  "mentions_written": 0,
-  "no_alias": {
-    "claims": 16,
-    "claims_with_mentions": 13,
-    "mentions": 25,
-    "notable_pairs": [
-      {
-        "differs": [
-          "outcome"
-        ],
-        "reason": "outcome differs: HDL-cholesterol vs HDL-cholesterol levels",
-        "verdict": "scope_difference"
-      },
-      {
-        "differs": [
-          "outcome"
-        ],
-        "reason": "outcome differs: HDL-cholesterol vs HDL-cholesterol levels",
-        "verdict": "scope_difference"
-      }
-    ],
-    "summary": {
-      "agree": 118,
-      "contradiction": 0,
-      "insufficient_scope": 0,
-      "scope_difference": 2,
-      "supersession": 0
-    }
-  },
-  "paper": "PMC11547919"
+  "corpus": {
+    "claims": 133,
+    "entities": 22,
+    "mentions": 77,
+    "refutes": 8,
+    "supports": 3
+  }
 }

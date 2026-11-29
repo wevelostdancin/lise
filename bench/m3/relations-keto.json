@@ -1,0 +1,106 @@
+{
+  "hypothesis": "Does a ketogenic diet slow tumour growth in mice?",
+  "paper": "PMC13773271",
+  "selections": [
+    {
+      "text": "OXCT1 and BDH1 expression varies between cancer cell lines and does not always correspond to functional ketone utilization.",
+      "relation": "neutral",
+      "justification": "This describes how OXCT1 and BDH1 expression varies across cell lines in vitro and says nothing about whether a ketogenic diet slows tumour growth in mice."
+    },
+    {
+      "text": "Among seven murine cancer cell lines, B16-F10 and MyC-CaP significantly depleted βHB, whereas CL-13, CT-26, and EO771 did not.",
+      "relation": "neutral",
+      "justification": "Differential βHB depletion among seven cultured cell lines is an in vitro metabolic phenotype, not an in vivo tumour-growth result."
+    },
+    {
+      "text": "OXCT1 and BDH1 expression profiles showed no clear correlation with βHB depletion patterns.",
+      "relation": "neutral",
+      "justification": "The lack of correlation between transporter-enzyme expression and βHB depletion concerns a mechanistic marker relationship rather than diet effects on tumour growth."
+    },
+    {
+      "text": "B16-F10 and MyC-CaP grew relatively well in βHB, while CL13, CT-26, and EO771 did not.",
+      "relation": "neutral",
+      "justification": "Growth of cell lines in βHB-containing medium is a cell-autonomous in vitro observation and does not test a ketogenic diet in mice."
+    },
+    {
+      "text": "Among human cancer cell lines, MCF-7, SW480, and COLO-205 significantly depleted βHB, whereas H1299 did not.",
+      "relation": "neutral",
+      "justification": "βHB depletion by human cancer cell lines is measured in culture and bears on ketone handling, not on diet-induced tumour growth in mice."
+    },
+    {
+      "text": "βHB depletion did not reliably predict the ability of cancer cells to rely on βHB for survival.",
+      "relation": "neutral",
+      "justification": "The claim only states that βHB depletion fails to predict survival reliance in vitro."
+    },
+    {
+      "text": "A ketogenic diet did not slow the growth of B16-F10 or MyC-CaP tumors in syngeneic mice.",
+      "relation": "refutes",
+      "justification": "A direct null in vivo result: the ketogenic diet failed to slow B16-F10 and MyC-CaP tumour growth in syngeneic mice."
+    },
+    {
+      "text": "MyC-CaP tumors appeared to grow faster when mice were fed a ketogenic diet.",
+      "relation": "refutes",
+      "justification": "The opposite-direction finding that MyC-CaP tumours grew faster on the ketogenic diet contradicts the hypothesis."
+    },
+    {
+      "text": "A ketogenic diet modestly slowed the growth of CL-13 tumors in syngeneic A/J mice.",
+      "relation": "supports",
+      "justification": "A modest but real slowing of CL-13 tumour growth on the ketogenic diet is direct in vivo evidence for the hypothesis."
+    },
+    {
+      "text": "CT-26 and EO771 tumors grew as well on a ketogenic diet as on a Western diet.",
+      "relation": "refutes",
+      "justification": "CT-26 and EO771 tumours growing equally well on ketogenic and Western diets is an explicit absence of effect."
+    },
+    {
+      "text": "Both tested human cancer cell lines grew slower on a ketogenic diet than on a Western diet.",
+      "relation": "supports",
+      "justification": "Both tested human cell line xenograft tumours grew more slowly on the ketogenic diet than on a Western diet."
+    },
+    {
+      "text": "The ketogenic diet was more effective at slowing SW480 tumor growth than H1299 tumor growth.",
+      "relation": "neutral",
+      "justification": "The claim is a relative comparison of effect magnitude between two xenograft models, qualifying the answer."
+    },
+    {
+      "text": "The ketogenic diet significantly induced ketogenesis in five mouse models but not in B16-F10- or MyC-CaP-implanted mice.",
+      "relation": "neutral",
+      "justification": "Whether the diet actually induced ketogenesis across models is a treatment-fidelity check, not a tumour-growth outcome."
+    },
+    {
+      "text": "Intratumoral βHB was significantly increased only in SW480-implanted mice on the ketogenic diet.",
+      "relation": "neutral",
+      "justification": "Intratumoral βHB rising only in SW480-implanted mice is a biomarker of ketone delivery."
+    },
+    {
+      "text": "Inducing ketosis alone was unlikely to be sufficient to slow tumor growth, as two of five ketosis-induced models showed no significant slowing.",
+      "relation": "refutes",
+      "justification": "The authors conclude ketosis alone is unlikely to be sufficient, citing ketosis-induced models with no significant slowing."
+    },
+    {
+      "text": "The ketogenic diet lowered blood glucose in both SW480- and H1299-implanted mice, but SW480-implanted mice had significantly lower blood glucose than H1299-implanted mice on the same diet.",
+      "relation": "neutral",
+      "justification": "Blood glucose lowering is a host metabolic readout and a proposed mediator, not a measure of tumour growth."
+    },
+    {
+      "text": "The ketogenic diet lowered insulin levels only in SW480-implanted mice, not in H1299-implanted mice.",
+      "relation": "neutral",
+      "justification": "Insulin was lowered only in SW480-implanted mice, a metabolic mechanism detail."
+    },
+    {
+      "text": "Ketogenic diet-fed SW480 tumor-bearing mice had significantly lower plasma lactate levels than H1299 tumor-bearing mice.",
+      "relation": "neutral",
+      "justification": "Lower plasma lactate in SW480- versus H1299-bearing mice describes a metabolic difference between models."
+    },
+    {
+      "text": "H1299 cells produced more lactate than SW480 cells in vitro.",
+      "relation": "neutral",
+      "justification": "Higher lactate production by H1299 cells in vitro is a cell-line metabolic property."
+    },
+    {
+      "text": "The proposed mechanism is that SW480 is less glycolytic than H1299, leading to lower plasma lactate, less gluconeogenesis, lower blood glucose and insulin, and therefore less support for H1299 tumor growth.",
+      "relation": "neutral",
+      "justification": "This is the paper's proposed explanatory mechanism, not a direct measurement of diet-driven growth slowing."
+    }
+  ]
+}

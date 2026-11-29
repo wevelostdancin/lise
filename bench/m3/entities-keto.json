@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "session_id": "m3",
+  "run_id": "m3-entities-keto",
+  "lineage": {
+    "agent": "agent",
+    "model": "tencent/hy4-flash",
+    "tool": "dsh-subagent"
+  },
+  "claims": [],
+  "entities": [
+    {
+      "type": "chemical",
+      "label": "ketogenic diet",
+      "aliases": [
+        "KD"
+      ],
+      "source": "hy4-flash+curation",
+      "license": ""
+    },
+    {
+      "type": "chemical",
+      "label": "β-hydroxybutyrate",
+      "aliases": [
+        "βHB"
+      ],
+      "source": "hy4-flash+curation",
+      "license": ""
+    },
+    {
+      "type": "phenotype",
+      "label": "tumor growth",
+      "aliases": [],
+      "source": "hy4-flash+curation",
+      "license": ""
+    },
+    {
+      "type": "gene",
+      "label": "OXCT1",
+      "aliases": [],
+      "source": "hy4-flash+curation",
+      "license": ""
+    },
+    {
+      "type": "gene",
+      "label": "BDH1",
+      "aliases": [],
+      "source": "hy4-flash+curation",
+      "license": ""
+    },
+    {
+      "type": "chemical",
+      "label": "glucose",
+      "aliases": [
+        "blood glucose"
+      ],
+      "source": "hy4-flash+curation",
+      "license": ""
+    },
+    {
+      "type": "chemical",
+      "label": "lactate",
+      "aliases": [
+        "plasma lactate"
+      ],
+      "source": "hy4-flash+curation",
+      "license": ""
+    }
+  ],
+  "mentions": []
+}
