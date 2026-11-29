@@ -1,0 +1,496 @@
+{
+  "caveat": "derived label, not expert annotation; a paper with mixed claims is reduced to its majority",
+  "pairs": [
+    {
+      "a": "PMC3673985",
+      "axis": "population",
+      "b": "PMC11213782",
+      "note": "decrease in 'VM/Dk mice implanted subcutaneously with VM-M3/Fluc metastat' against no_effect in 'female MMTV-PyMT mice on an FVB background with autochthonou'"
+    },
+    {
+      "a": "PMC3673985",
+      "axis": "population",
+      "b": "PMC10221628",
+      "note": "decrease in 'VM/Dk mice implanted subcutaneously with VM-M3/Fluc metastat' against no_effect in '48-year-old woman with RAS-mutant colon cancer and multiple '"
+    },
+    {
+      "a": "PMC3673985",
+      "axis": "population",
+      "b": "PMC4507880",
+      "note": "decrease in 'VM/Dk mice implanted subcutaneously with VM-M3/Fluc metastat' against no_effect in 'NOD SCID mice with flank medulloblastoma allografts'"
+    },
+    {
+      "a": "PMC4866042",
+      "axis": "population",
+      "b": "PMC11213782",
+      "note": "decrease in 'GL261-Luc2 intracranial mouse model of glioma in albino C57B' against no_effect in 'female MMTV-PyMT mice on an FVB background with autochthonou'"
+    },
+    {
+      "a": "PMC4866042",
+      "axis": "population",
+      "b": "PMC10221628",
+      "note": "decrease in 'GL261-Luc2 intracranial mouse model of glioma in albino C57B' against no_effect in '48-year-old woman with RAS-mutant colon cancer and multiple '"
+    },
+    {
+      "a": "PMC4866042",
+      "axis": "population",
+      "b": "PMC4507880",
+      "note": "decrease in 'GL261-Luc2 intracranial mouse model of glioma in albino C57B' against no_effect in 'NOD SCID mice with flank medulloblastoma allografts'"
+    },
+    {
+      "a": "PMC1819381",
+      "axis": "population",
+      "b": "PMC11213782",
+      "note": "decrease in 'C57BL/6J mice bearing orthotopic CT-2A mouse astrocytoma and' against no_effect in 'female MMTV-PyMT mice on an FVB background with autochthonou'"
+    },
+    {
+      "a": "PMC1819381",
+      "axis": "population",
+      "b": "PMC10221628",
+      "note": "decrease in 'C57BL/6J mice bearing orthotopic CT-2A mouse astrocytoma and' against no_effect in '48-year-old woman with RAS-mutant colon cancer and multiple '"
+    },
+    {
+      "a": "PMC1819381",
+      "axis": "population",
+      "b": "PMC4507880",
+      "note": "decrease in 'C57BL/6J mice bearing orthotopic CT-2A mouse astrocytoma and' against no_effect in 'NOD SCID mice with flank medulloblastoma allografts'"
+    },
+    {
+      "a": "PMC2607273",
+      "axis": "population",
+      "b": "PMC11213782",
+      "note": "decrease in 'adult male C57BL/6J mice bearing orthotopically implanted sy' against no_effect in 'female MMTV-PyMT mice on an FVB background with autochthonou'"
+    },
+    {
+      "a": "PMC2607273",
+      "axis": "population",
+      "b": "PMC10221628",
+      "note": "decrease in 'adult male C57BL/6J mice bearing orthotopically implanted sy' against no_effect in '48-year-old woman with RAS-mutant colon cancer and multiple '"
+    },
+    {
+      "a": "PMC2607273",
+      "axis": "population",
+      "b": "PMC4507880",
+      "note": "decrease in 'adult male C57BL/6J mice bearing orthotopically implanted sy' against no_effect in 'NOD SCID mice with flank medulloblastoma allografts'"
+    },
+    {
+      "a": "PMC4063533",
+      "axis": "population",
+      "b": "PMC11213782",
+      "note": "decrease in 'athymic nude mice with orthotopic U87MG glioblastoma xenogra' against no_effect in 'female MMTV-PyMT mice on an FVB background with autochthonou'"
+    },
+    {
+      "a": "PMC4063533",
+      "axis": "population",
+      "b": "PMC10221628",
+      "note": "decrease in 'athymic nude mice with orthotopic U87MG glioblastoma xenogra' against no_effect in '48-year-old woman with RAS-mutant colon cancer and multiple '"
+    },
+    {
+      "a": "PMC4063533",
+      "axis": "population",
+      "b": "PMC4507880",
+      "note": "decrease in 'athymic nude mice with orthotopic U87MG glioblastoma xenogra' against no_effect in 'NOD SCID mice with flank medulloblastoma allografts'"
+    },
+    {
+      "a": "PMC4459995",
+      "axis": "population",
+      "b": "PMC11213782",
+      "note": "decrease in 'CD-1 nude mice bearing SK-N-BE(2) neuroblastoma xenografts' against no_effect in 'female MMTV-PyMT mice on an FVB background with autochthonou'"
+    },
+    {
+      "a": "PMC4459995",
+      "axis": "population",
+      "b": "PMC10221628",
+      "note": "decrease in 'CD-1 nude mice bearing SK-N-BE(2) neuroblastoma xenografts' against no_effect in '48-year-old woman with RAS-mutant colon cancer and multiple '"
+    },
+    {
+      "a": "PMC4459995",
+      "axis": "population",
+      "b": "PMC4507880",
+      "note": "decrease in 'CD-1 nude mice bearing SK-N-BE(2) neuroblastoma xenografts' against no_effect in 'NOD SCID mice with flank medulloblastoma allografts'"
+    },
+    {
+      "a": "PMC9648418",
+      "axis": "population",
+      "b": "PMC11213782",
+      "note": "decrease in 'female pancreatic tumor-bearing KPC mice' against no_effect in 'female MMTV-PyMT mice on an FVB background with autochthonou'"
+    },
+    {
+      "a": "PMC9648418",
+      "axis": "population",
+      "b": "PMC10221628",
+      "note": "decrease in 'female pancreatic tumor-bearing KPC mice' against no_effect in '48-year-old woman with RAS-mutant colon cancer and multiple '"
+    },
+    {
+      "a": "PMC9648418",
+      "axis": "population",
+      "b": "PMC4507880",
+      "note": "decrease in 'female pancreatic tumor-bearing KPC mice' against no_effect in 'NOD SCID mice with flank medulloblastoma allografts'"
+    },
+    {
+      "a": "PMC10456943",
+      "axis": "population",
+      "b": "PMC11213782",
+      "note": "decrease in 'female CD-1 nude mice bearing MYCN-amplified SKNBE(2) and KE' against no_effect in 'female MMTV-PyMT mice on an FVB background with autochthonou'"
+    },
+    {
+      "a": "PMC10456943",
+      "axis": "population",
+      "b": "PMC10221628",
+      "note": "decrease in 'female CD-1 nude mice bearing MYCN-amplified SKNBE(2) and KE' against no_effect in '48-year-old woman with RAS-mutant colon cancer and multiple '"
+    },
+    {
+      "a": "PMC10456943",
+      "axis": "population",
+      "b": "PMC4507880",
+      "note": "decrease in 'female CD-1 nude mice bearing MYCN-amplified SKNBE(2) and KE' against no_effect in 'NOD SCID mice with flank medulloblastoma allografts'"
+    },
+    {
+      "a": "PMC6541653",
+      "axis": "population",
+      "b": "PMC11213782",
+      "note": "decrease in 'VM/Dk inbred mice implanted orthotopically with a VM-M3 tumo' against no_effect in 'female MMTV-PyMT mice on an FVB background with autochthonou'"
+    },
+    {
+      "a": "PMC6541653",
+      "axis": "population",
+      "b": "PMC10221628",
+      "note": "decrease in 'VM/Dk inbred mice implanted orthotopically with a VM-M3 tumo' against no_effect in '48-year-old woman with RAS-mutant colon cancer and multiple '"
+    },
+    {
+      "a": "PMC6541653",
+      "axis": "population",
+      "b": "PMC4507880",
+      "note": "decrease in 'VM/Dk inbred mice implanted orthotopically with a VM-M3 tumo' against no_effect in 'NOD SCID mice with flank medulloblastoma allografts'"
+    },
+    {
+      "a": "PMC2949862",
+      "axis": "population",
+      "b": "PMC11213782",
+      "note": "decrease in 'female C57BL/6 mice implanted intracranially with GL261-luc ' against no_effect in 'female MMTV-PyMT mice on an FVB background with autochthonou'"
+    },
+    {
+      "a": "PMC2949862",
+      "axis": "population",
+      "b": "PMC10221628",
+      "note": "decrease in 'female C57BL/6 mice implanted intracranially with GL261-luc ' against no_effect in '48-year-old woman with RAS-mutant colon cancer and multiple '"
+    },
+    {
+      "a": "PMC2949862",
+      "axis": "population",
+      "b": "PMC4507880",
+      "note": "decrease in 'female C57BL/6 mice implanted intracranially with GL261-luc ' against no_effect in 'NOD SCID mice with flank medulloblastoma allografts'"
+    },
+    {
+      "a": "PMC11213782",
+      "axis": "population",
+      "b": "PMC2408928",
+      "note": "no_effect in 'female MMTV-PyMT mice on an FVB background with autochthonou' against decrease in 'female NMRI nude mice subcutaneously implanted with human ga'"
+    },
+    {
+      "a": "PMC11213782",
+      "axis": "population",
+      "b": "PMC7714189",
+      "note": "no_effect in 'female MMTV-PyMT mice on an FVB background with autochthonou' against decrease in 'female FVB/N-Tg(MMTV-PyVT)634Mul/J mice in a spontaneous bre'"
+    },
+    {
+      "a": "PMC11213782",
+      "axis": "population",
+      "b": "PMC7408319",
+      "note": "no_effect in 'female MMTV-PyMT mice on an FVB background with autochthonou' against decrease in 'NOD/SCID mice subcutaneously implanted with Huh-7 and Hep3B '"
+    },
+    {
+      "a": "PMC11213782",
+      "axis": "population",
+      "b": "PMC11154604",
+      "note": "no_effect in 'female MMTV-PyMT mice on an FVB background with autochthonou' against decrease in 'BALB/c mice subcutaneously grafted with Renca renal carcinom'"
+    },
+    {
+      "a": "PMC11213782",
+      "axis": "population",
+      "b": "PMC5630289",
+      "note": "no_effect in 'female MMTV-PyMT mice on an FVB background with autochthonou' against decrease in 'CD1-nu mice bearing SH-SY5Y or SK-N-BE(2) neuroblastoma xeno'"
+    },
+    {
+      "a": "PMC11213782",
+      "axis": "population",
+      "b": "PMC13394661",
+      "note": "no_effect in 'female MMTV-PyMT mice on an FVB background with autochthonou' against decrease in 'C57BL/6J mice bearing subcutaneous MB49 tumors'"
+    },
+    {
+      "a": "PMC11213782",
+      "axis": "population",
+      "b": "PMC7284721",
+      "note": "no_effect in 'female MMTV-PyMT mice on an FVB background with autochthonou' against decrease in '37 patients with stage IV advanced cancer'"
+    },
+    {
+      "a": "PMC2408928",
+      "axis": "population",
+      "b": "PMC10221628",
+      "note": "decrease in 'female NMRI nude mice subcutaneously implanted with human ga' against no_effect in '48-year-old woman with RAS-mutant colon cancer and multiple '"
+    },
+    {
+      "a": "PMC2408928",
+      "axis": "population",
+      "b": "PMC4507880",
+      "note": "decrease in 'female NMRI nude mice subcutaneously implanted with human ga' against no_effect in 'NOD SCID mice with flank medulloblastoma allografts'"
+    },
+    {
+      "a": "PMC7714189",
+      "axis": "population",
+      "b": "PMC10221628",
+      "note": "decrease in 'female FVB/N-Tg(MMTV-PyVT)634Mul/J mice in a spontaneous bre' against no_effect in '48-year-old woman with RAS-mutant colon cancer and multiple '"
+    },
+    {
+      "a": "PMC7714189",
+      "axis": "population",
+      "b": "PMC4507880",
+      "note": "decrease in 'female FVB/N-Tg(MMTV-PyVT)634Mul/J mice in a spontaneous bre' against no_effect in 'NOD SCID mice with flank medulloblastoma allografts'"
+    },
+    {
+      "a": "PMC7408319",
+      "axis": "population",
+      "b": "PMC10221628",
+      "note": "decrease in 'NOD/SCID mice subcutaneously implanted with Huh-7 and Hep3B ' against no_effect in '48-year-old woman with RAS-mutant colon cancer and multiple '"
+    },
+    {
+      "a": "PMC7408319",
+      "axis": "population",
+      "b": "PMC4507880",
+      "note": "decrease in 'NOD/SCID mice subcutaneously implanted with Huh-7 and Hep3B ' against no_effect in 'NOD SCID mice with flank medulloblastoma allografts'"
+    },
+    {
+      "a": "PMC11154604",
+      "axis": "population",
+      "b": "PMC10221628",
+      "note": "decrease in 'BALB/c mice subcutaneously grafted with Renca renal carcinom' against no_effect in '48-year-old woman with RAS-mutant colon cancer and multiple '"
+    },
+    {
+      "a": "PMC11154604",
+      "axis": "population",
+      "b": "PMC4507880",
+      "note": "decrease in 'BALB/c mice subcutaneously grafted with Renca renal carcinom' against no_effect in 'NOD SCID mice with flank medulloblastoma allografts'"
+    },
+    {
+      "a": "PMC10221628",
+      "axis": "population",
+      "b": "PMC5630289",
+      "note": "no_effect in '48-year-old woman with RAS-mutant colon cancer and multiple ' against decrease in 'CD1-nu mice bearing SH-SY5Y or SK-N-BE(2) neuroblastoma xeno'"
+    },
+    {
+      "a": "PMC10221628",
+      "axis": "population",
+      "b": "PMC13394661",
+      "note": "no_effect in '48-year-old woman with RAS-mutant colon cancer and multiple ' against decrease in 'C57BL/6J mice bearing subcutaneous MB49 tumors'"
+    },
+    {
+      "a": "PMC10221628",
+      "axis": "population",
+      "b": "PMC7284721",
+      "note": "no_effect in '48-year-old woman with RAS-mutant colon cancer and multiple ' against decrease in '37 patients with stage IV advanced cancer'"
+    },
+    {
+      "a": "PMC5630289",
+      "axis": "population",
+      "b": "PMC4507880",
+      "note": "decrease in 'CD1-nu mice bearing SH-SY5Y or SK-N-BE(2) neuroblastoma xeno' against no_effect in 'NOD SCID mice with flank medulloblastoma allografts'"
+    },
+    {
+      "a": "PMC13394661",
+      "axis": "population",
+      "b": "PMC4507880",
+      "note": "decrease in 'C57BL/6J mice bearing subcutaneous MB49 tumors' against no_effect in 'NOD SCID mice with flank medulloblastoma allografts'"
+    },
+    {
+      "a": "PMC7284721",
+      "axis": "population",
+      "b": "PMC4507880",
+      "note": "decrease in '37 patients with stage IV advanced cancer' against no_effect in 'NOD SCID mice with flank medulloblastoma allografts'"
+    }
+  ],
+  "rule": "per-paper majority direction over tumour-burden claims whose arm resolves to a corpus entity; opposite majorities form a gold divergence pair with the population axis",
+  "source": "/tmp/lise-real/m6.db",
+  "studies": [
+    {
+      "claims": 4,
+      "direction": "decrease",
+      "doi": "10.1371/journal.pone.0065522",
+      "paper_id": "17b0dd723c044961b826cc74265ba696",
+      "pmcid": "PMC3673985",
+      "system": "VM/Dk mice implanted subcutaneously with VM-M3/Fluc metastatic cancer cells",
+      "title": "The ketogenic diet and hyperbaric oxygen therapy prolong survival in mice with systemic metastatic cancer."
+    },
+    {
+      "claims": 1,
+      "direction": "decrease",
+      "doi": "10.1186/s12885-016-2337-7",
+      "paper_id": "3c41d5a4dabf43f2a50824ca39e0a821",
+      "pmcid": "PMC4866042",
+      "system": "GL261-Luc2 intracranial mouse model of glioma in albino C57BL/6 mice",
+      "title": "Enhanced immunity in a mouse model of malignant glioma is mediated by a therapeutic ketogenic diet."
+    },
+    {
+      "claims": 1,
+      "direction": "decrease",
+      "doi": "10.1186/1743-7075-4-5",
+      "paper_id": "5165fa6cfc464899a9268bcca568f3d2",
+      "pmcid": "PMC1819381",
+      "system": "C57BL/6J mice bearing orthotopic CT-2A mouse astrocytoma and BALBc/J-SCID mice bearing orthotopic human U87-MG glioma",
+      "title": "The calorically restricted ketogenic diet, an effective alternative therapy for malignant brain cancer."
+    },
+    {
+      "claims": 2,
+      "direction": "decrease",
+      "doi": "10.1186/1743-7075-5-33",
+      "paper_id": "5c154d1abdcd4f3ba2bd3da7bc52617e",
+      "pmcid": "PMC2607273",
+      "system": "adult male C57BL/6J mice bearing orthotopically implanted syngeneic CT-2A malignant astrocytoma",
+      "title": "Drug/diet synergy for managing malignant astrocytoma in mice: 2-deoxy-D-glucose and the restricted ketogenic diet."
+    },
+    {
+      "claims": 1,
+      "direction": "decrease",
+      "doi": "10.3892/ijo.2014.2382",
+      "paper_id": "63a6688c8b074b4296667a9d1179757a",
+      "pmcid": "PMC4063533",
+      "system": "athymic nude mice with orthotopic U87MG glioblastoma xenografts",
+      "title": "ERGO: a pilot study of ketogenic diet in recurrent glioblastoma."
+    },
+    {
+      "claims": 3,
+      "direction": "decrease",
+      "doi": "10.1371/journal.pone.0129802",
+      "paper_id": "8bf5c9698cd643408569d781436f8bef",
+      "pmcid": "PMC4459995",
+      "system": "CD-1 nude mice bearing SK-N-BE(2) neuroblastoma xenografts",
+      "title": "Inhibition of Neuroblastoma Tumor Growth by Ketogenic Diet and/or Calorie Restriction in a CD1-Nu Mouse Model."
+    },
+    {
+      "claims": 1,
+      "direction": "decrease",
+      "doi": "10.1158/2767-9764.crc-22-0256",
+      "paper_id": "8eedcb7a13c44fe4942fdd0c3bf2ead5",
+      "pmcid": "PMC9648418",
+      "system": "female pancreatic tumor-bearing KPC mice",
+      "title": "A ketogenic diet in combination with gemcitabine increases survival in pancreatic cancer KPC mice."
+    },
+    {
+      "claims": 1,
+      "direction": "decrease",
+      "doi": "10.3390/metabo13080910",
+      "paper_id": "9254830d9be7432392acad4b56fe1f0e",
+      "pmcid": "PMC10456943",
+      "system": "female CD-1 nude mice bearing MYCN-amplified SKNBE(2) and KELLY neuroblastoma xenografts",
+      "title": "Triple Therapy with Metformin, Ketogenic Diet, and Metronomic Cyclophosphamide Reduced Tumor Growth in MYCN-Amplified Neuroblastoma Xenografts."
+    },
+    {
+      "claims": 4,
+      "direction": "decrease",
+      "doi": "10.1038/s42003-019-0455-x",
+      "paper_id": "94b2479822bd4ae38b43894ef2c425cf",
+      "pmcid": "PMC6541653",
+      "system": "VM/Dk inbred mice implanted orthotopically with a VM-M3 tumour",
+      "title": "Therapeutic benefit of combining calorie-restricted ketogenic diet and glutamine targeting in late-stage experimental glioblastoma."
+    },
+    {
+      "claims": 1,
+      "direction": "decrease",
+      "doi": "10.1186/1743-7075-7-74",
+      "paper_id": "a52dcd3f116245819231cd2cbc260224",
+      "pmcid": "PMC2949862",
+      "system": "female C57BL/6 mice implanted intracranially with GL261-luc glioma cells",
+      "title": "The ketogenic diet reverses gene expression patterns and reduces reactive oxygen species levels when used as an adjuvant therapy for glioma."
+    },
+    {
+      "claims": 5,
+      "direction": "no_effect",
+      "doi": "10.1007/s10585-023-10249-z",
+      "paper_id": "ad99f82f9593485bb5048ed1c42b8379",
+      "pmcid": "PMC11213782",
+      "system": "female MMTV-PyMT mice on an FVB background with autochthonous luminal mammary tumors",
+      "title": "Ketogenic diet does not promote triple-negative and luminal mammary tumor growth and metastasis in experimental mice."
+    },
+    {
+      "claims": 5,
+      "direction": "decrease",
+      "doi": "10.1186/1471-2407-8-122",
+      "paper_id": "ae40b25b4ca0411383eda5fc1304eef8",
+      "pmcid": "PMC2408928",
+      "system": "female NMRI nude mice subcutaneously implanted with human gastric adenocarcinoma 23132/87 cells",
+      "title": "Growth of human gastric cancer cells in nude mice is delayed by a ketogenic diet supplemented with omega-3 fatty acids and medium-chain triglycerides."
+    },
+    {
+      "claims": 6,
+      "direction": "decrease",
+      "doi": "10.1371/journal.pone.0233662",
+      "paper_id": "b4a6f9d62aa9495d9e306589d9196a40",
+      "pmcid": "PMC7714189",
+      "system": "female FVB/N-Tg(MMTV-PyVT)634Mul/J mice in a spontaneous breast cancer model",
+      "title": "The effect of a ketogenic diet and synergy with rapamycin in a mouse model of breast cancer."
+    },
+    {
+      "claims": 1,
+      "direction": "decrease",
+      "doi": "10.3390/cancers12071797",
+      "paper_id": "cc1d7083cb0c43adabee9f398bcb4540",
+      "pmcid": "PMC7408319",
+      "system": "NOD/SCID mice subcutaneously implanted with Huh-7 and Hep3B HCC cells",
+      "title": "Loss of HMGCS2 Enhances Lipogenesis and Attenuates the Protective Effect of the Ketogenic Diet in Liver Cancer."
+    },
+    {
+      "claims": 2,
+      "direction": "decrease",
+      "doi": "10.3389/fendo.2024.1344891",
+      "paper_id": "cf701c63d8a844719cebc881026c8ef5",
+      "pmcid": "PMC11154604",
+      "system": "BALB/c mice subcutaneously grafted with Renca renal carcinoma cells",
+      "title": "Ketogenic diet enhances the anti-cancer effects of PD-L1 blockade in renal cell carcinoma."
+    },
+    {
+      "claims": 1,
+      "direction": "no_effect",
+      "doi": "10.3390/nu15102334",
+      "paper_id": "d5905e90bc3746ea834d55abf3f687d5",
+      "pmcid": "PMC10221628",
+      "system": "48-year-old woman with RAS-mutant colon cancer and multiple bilateral lung metastases",
+      "title": "Long-Term Effects of a Ketogenic Diet for Cancer."
+    },
+    {
+      "claims": 1,
+      "direction": "decrease",
+      "doi": "10.18632/oncotarget.20041",
+      "paper_id": "d79ec5d3ec6c4de482d7e97d4bd1ae7e",
+      "pmcid": "PMC5630289",
+      "system": "CD1-nu mice bearing SH-SY5Y or SK-N-BE(2) neuroblastoma xenografts",
+      "title": "A ketogenic diet supplemented with medium-chain triglycerides enhances the anti-tumor and anti-angiogenic efficacy of chemotherapy on neuroblastoma xenografts in a CD1-nu mouse model."
+    },
+    {
+      "claims": 3,
+      "direction": "decrease",
+      "doi": "10.1111/cas.70447",
+      "paper_id": "ef4a125491334623892ce251396a7c5b",
+      "pmcid": "PMC13394661",
+      "system": "C57BL/6J mice bearing subcutaneous MB49 tumors",
+      "title": "Ketogenic Diet and β-Hydroxybutyrate Suppress Bladder Cancer Growth and Enhance Anti-PD-L1 Immunotherapy Efficacy."
+    },
+    {
+      "claims": 2,
+      "direction": "decrease",
+      "doi": "10.3390/nu12051473",
+      "paper_id": "f8ccc5bf9cbd4572bbc07eea68469fb4",
+      "pmcid": "PMC7284721",
+      "system": "37 patients with stage IV advanced cancer",
+      "title": "Promising Effect of a New Ketogenic Diet Regimen in Patients with Advanced Cancer."
+    },
+    {
+      "claims": 2,
+      "direction": "no_effect",
+      "doi": "10.1371/journal.pone.0133633",
+      "paper_id": "fa0b8e70455247b6b9ff92a34018e419",
+      "pmcid": "PMC4507880",
+      "system": "NOD SCID mice with flank medulloblastoma allografts",
+      "title": "The Ketogenic Diet Does Not Affect Growth of Hedgehog Pathway Medulloblastoma in Mice."
+    }
+  ],
+  "topic": "ketogenic diet and tumour burden"
+}
