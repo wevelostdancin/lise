@@ -1,0 +1,94 @@
+{
+  "selections": [
+    {
+      "text": "Ketolytic enzyme expression varies among cancer cell lines and does not always correspond to functional ketone utilization.",
+      "relation": "neutral",
+      "justification": "The claim concerns in vitro ketolytic enzyme expression across cell lines and does not address the effect of a ketogenic diet on tumour growth in mice."
+    },
+    {
+      "text": "Among 7 murine cancer cell lines, B16-F10 and MyC-CaP significantly depleted βHB from the medium while CL-13, CT-26 and EO771 did not.",
+      "relation": "neutral",
+      "justification": "This is an in vitro βHB depletion screening result about cell-line metabolism, not evidence about the diet's effect on tumour growth."
+    },
+    {
+      "text": "OXCT1 and BDH1 expression profiles showed no clear correlation with βHB depletion patterns.",
+      "relation": "neutral",
+      "justification": "The claim reports a correlation analysis between enzyme expression and βHB depletion in vitro and does not bear on the ketogenic diet's effect on tumour growth."
+    },
+    {
+      "text": "B16-F10 and MyC-CaP cells grew relatively well in βHB while CL13, CT-26 and EO771 cells did not.",
+      "relation": "neutral",
+      "justification": "The claim describes in vitro cell growth in βHB-supplemented medium rather than any effect of a ketogenic diet on tumours in mice."
+    },
+    {
+      "text": "Among human cancer cell lines, MCF-7, SW480 and COLO-205 significantly depleted βHB while H1299 did not.",
+      "relation": "neutral",
+      "justification": "This in vitro βHB depletion finding concerns human cell-line metabolism and not the ketogenic diet's effect on tumour growth in mice."
+    },
+    {
+      "text": "βHB depletion did not reliably predict the ability of cells to rely on βHB to survive.",
+      "relation": "neutral",
+      "justification": "The claim concerns the predictive value of an in vitro depletion assay for ketone reliance, a methodological/mechanistic point unrelated to the diet's effect on tumour growth."
+    },
+    {
+      "text": "A ketogenic diet did not slow B16-F10 growth in syngeneic C57BL/6 mice or MyC-CaP growth in syngeneic FVB mice, and MyC-CaP appeared to grow faster on the diet.",
+      "relation": "refutes",
+      "justification": "In vivo in mice the ketogenic diet failed to slow B16-F10 or MyC-CaP tumour growth and MyC-CaP tumours even appeared to grow faster on the diet."
+    },
+    {
+      "text": "A ketogenic diet modestly slowed CL-13 growth in syngeneic A/J mice, while CT-26 in BALB/c mice and EO771 in C57BL/6 mice grew as well on a ketogenic diet as on a Western diet.",
+      "relation": "supports",
+      "justification": "The claim reports that the ketogenic diet modestly slowed CL-13 tumour growth in syngeneic mice, although CT-26 and EO771 tumours showed no effect."
+    },
+    {
+      "text": "Both human cancer cell lines implanted in NRG mice grew slower on a ketogenic diet than a Western diet.",
+      "relation": "supports",
+      "justification": "Both human tumour models grew slower on the ketogenic diet than on the Western diet in NRG mice, directly supporting a growth-slowing effect."
+    },
+    {
+      "text": "The ketogenic diet was more effective at slowing SW480 colon cancer growth than H1299 lung cancer growth in NRG mice.",
+      "relation": "supports",
+      "justification": "The ketogenic diet slowed tumour growth in NRG mice, with a larger effect on SW480 than on H1299 tumours."
+    },
+    {
+      "text": "The ketogenic diet significantly induced ketogenesis in five tumor-implanted mouse models but not in B16-F10-implanted C57BL/6 or MyC-CaP-implanted FVB mice.",
+      "relation": "neutral",
+      "justification": "This is a physiological measurement of diet-induced ketogenesis (plasma βHB) and does not report tumour growth."
+    },
+    {
+      "text": "The ketogenic diet significantly increased intratumoral βHB only in SW480-implanted NRG mice.",
+      "relation": "neutral",
+      "justification": "The claim reports a measurement of intratumoral βHB levels rather than the diet's effect on tumour growth."
+    },
+    {
+      "text": "Inducing a ketogenic state alone is unlikely to be sufficient to slow tumor growth.",
+      "relation": "refutes",
+      "justification": "The claim concludes that a diet-induced ketogenic state is not sufficient to slow tumour growth across the mouse models tested, evidence against a growth-slowing effect."
+    },
+    {
+      "text": "The ketogenic diet lowered blood glucose in both SW480- and H1299-implanted mice, with significantly lower blood glucose in SW480-implanted mice on the diet.",
+      "relation": "neutral",
+      "justification": "Blood glucose lowering is a metabolic measurement and does not itself bear on whether tumour growth slows."
+    },
+    {
+      "text": "The ketogenic diet lowered insulin levels only in SW480-implanted mice, not in H1299-implanted mice.",
+      "relation": "neutral",
+      "justification": "Insulin levels are a metabolic measurement and the claim says nothing about tumour growth."
+    },
+    {
+      "text": "Ketogenic diet-fed SW480-implanted mice had significantly reduced plasma lactate levels.",
+      "relation": "neutral",
+      "justification": "Plasma lactate is a metabolic measurement and does not report the diet's effect on tumour growth."
+    },
+    {
+      "text": "H1299 cells produce more lactate into the supernatants than SW480 cells in vitro.",
+      "relation": "neutral",
+      "justification": "This is an in vitro comparison of lactate production between two cell lines and involves neither the diet nor tumour growth in mice."
+    },
+    {
+      "text": "Ketogenic diets are more effective slowing SW480 than H1299 tumors because SW480 is inherently less glycolytic, producing less lactate that can be converted back to glucose via gluconeogenesis.",
+      "relation": "supports",
+      "justification": "The claim asserts that ketogenic diets slow SW480 tumour growth in mice (more effectively than H1299), offering a glycolysis/lactate mechanism for that effect."
+    }
+  ]
+}

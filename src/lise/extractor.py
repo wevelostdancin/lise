@@ -95,7 +95,12 @@ EXTRACTION_SYSTEM_PROMPT = (
     + ". A finding you cannot place in all five required facets is not a claim: "
     "leave it out rather than invent a value, because the comparison matrix "
     "cannot use it. Copy a facet value in the words of the text rather than "
-    "rewording it. study_type and system describe the whole paper: repeat them "
+    "rewording it. Name the actual system, not its class: the species or strain "
+    'and the model or tissue ("syngeneic A/J mice implanted with CL-13 lung '
+    'cancer cells", never "mice" or "tumour-implanted mouse models"), the '
+    "intervention arm and its comparator, and the quantity measured. A value that "
+    "would fit a different claim of the paper is too general. "
+    "study_type and system describe the whole paper: repeat them "
     "on every claim they apply to. The direction facet names how the outcome moved "
     "(no_effect only when the text reports no difference, unclear when it does "
     "not say) and must be one of: "

@@ -1,0 +1,99 @@
+{
+  "selections": [
+    {
+      "text": "Cancer cells have variable expression of OXCT1 and BDH1.",
+      "relation": "neutral",
+      "justification": "This is an in vitro expression observation about cancer cell lines, not evidence about whether a ketogenic diet affects tumour growth."
+    },
+    {
+      "text": "B16-F10 and MyC-CaP significantly depleted βHB from the medium, while CL-13, CT-26 and EO771 did not.",
+      "relation": "neutral",
+      "justification": "This is an in vitro βHB depletion assay in cell lines and does not measure the effect of a ketogenic diet on tumour growth."
+    },
+    {
+      "text": "OXCT1 and BDH1 expression profiles showed no clear correlation with βHB depletion patterns.",
+      "relation": "neutral",
+      "justification": "This is a mechanistic in vitro correlation finding about βHB depletion and enzyme expression, not about diet effects on tumour growth."
+    },
+    {
+      "text": "B16-F10 and MyC-CaP grew relatively well in βHB while CL13, CT-26 and EO771 did not.",
+      "relation": "neutral",
+      "justification": "This is an in vitro growth measurement in βHB-containing medium, not an in vivo test of a ketogenic diet on tumour growth."
+    },
+    {
+      "text": "MCF-7, SW480 and COLO-205 significantly depleted βHB from the medium, while H1299 did not.",
+      "relation": "neutral",
+      "justification": "This is an in vitro βHB depletion assay in human cell lines and does not address the effect of a ketogenic diet on tumour growth."
+    },
+    {
+      "text": "βHB depletion may not reliably predict the ability of cells to rely on βHB to survive.",
+      "relation": "neutral",
+      "justification": "This is a mechanistic in vitro statement about the predictive value of βHB depletion, not a measurement of diet effect on tumour growth."
+    },
+    {
+      "text": "A ketogenic diet did not slow the growth of B16-F10 or MyC-CaP cells in syngeneic mice.",
+      "relation": "refutes",
+      "justification": "This directly reports that a ketogenic diet did not slow tumour growth in two syngeneic mouse models, which is evidence it does not slow growth."
+    },
+    {
+      "text": "MyC-CaP cells appeared to grow faster when mice were fed a ketogenic diet.",
+      "relation": "refutes",
+      "justification": "This reports faster tumour growth under a ketogenic diet in MyC-CaP-implanted mice, which is evidence the diet does not slow tumour growth."
+    },
+    {
+      "text": "A ketogenic diet modestly slowed the growth of CL-13 cells in syngeneic A/J mice.",
+      "relation": "supports",
+      "justification": "This reports that a ketogenic diet slowed tumour growth (modestly) in CL-13-implanted syngeneic mice."
+    },
+    {
+      "text": "A ketogenic diet did not slow the growth of CT-26 and EO771 cells in syngeneic mice.",
+      "relation": "refutes",
+      "justification": "This reports that a ketogenic diet did not slow tumour growth in CT-26 and EO771 syngeneic mouse models."
+    },
+    {
+      "text": "Both human cell lines grew slower on a ketogenic diet than a Western diet.",
+      "relation": "supports",
+      "justification": "This reports that human tumour cells grew slower in mice fed a ketogenic diet than a Western diet, i.e. slowed tumour growth in mice."
+    },
+    {
+      "text": "The ketogenic diet was more effective at slowing SW480 tumor growth than H1299 tumor growth.",
+      "relation": "supports",
+      "justification": "This reports the ketogenic diet slowed tumour growth in mice (at least for SW480 implants), with a stronger effect than for H1299."
+    },
+    {
+      "text": "The ketogenic diet induced ketogenesis in five mouse models but not in B16-F10 or MyC-CaP implanted mice.",
+      "relation": "neutral",
+      "justification": "This is a metabolic measurement (ketogenesis induction) and does not state the effect of the diet on tumour growth."
+    },
+    {
+      "text": "The ketogenic diet significantly increased intratumoral βHB only in SW480-implanted NRG mice.",
+      "relation": "neutral",
+      "justification": "This measures intratumoral βHB levels, a pharmacokinetic/metabolic outcome rather than tumour growth."
+    },
+    {
+      "text": "Inducing a ketogenic state alone is unlikely to be sufficient to slow tumor growth.",
+      "relation": "refutes",
+      "justification": "This asserts that a ketogenic state is unlikely sufficient to slow tumour growth and cites no significant slowing in models, evidence against the diet slowing growth."
+    },
+    {
+      "text": "The ketogenic diet lowered blood glucose more in SW480-implanted than H1299-implanted mice.",
+      "relation": "neutral",
+      "justification": "This reports a blood glucose change under the ketogenic diet, a metabolic measurement not about tumour growth."
+    },
+    {
+      "text": "The ketogenic diet lowered insulin levels only in SW480-implanted mice, not H1299-implanted mice.",
+      "relation": "neutral",
+      "justification": "This reports insulin level changes under the ketogenic diet, a metabolic measurement not about tumour growth."
+    },
+    {
+      "text": "The ketogenic diet significantly reduced plasma lactate levels in SW480-implanted mice.",
+      "relation": "neutral",
+      "justification": "This reports plasma lactate changes under the ketogenic diet, a metabolic measurement not about tumour growth."
+    },
+    {
+      "text": "H1299 cells produce more lactate into the supernatants than SW480 cells in vitro.",
+      "relation": "neutral",
+      "justification": "This is an in vitro lactate production comparison between cell lines with no diet or tumour growth outcome."
+    }
+  ]
+}

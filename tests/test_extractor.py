@@ -176,6 +176,15 @@ def test_the_system_prompt_asks_for_the_text_wording() -> None:
     assert "study_type and system describe the whole paper" in EXTRACTION_SYSTEM_PROMPT
 
 
+def test_the_system_prompt_names_the_system_not_its_class() -> None:
+    # Presence without specificity is worse than silence: the same paper and
+    # hypothesis produced 8 contradictions when every claim said
+    # "tumor-implanted mouse models", and 0 contradictions with 117 scope
+    # differences once each claim named its model.
+    assert "Name the actual system, not its class" in EXTRACTION_SYSTEM_PROMPT
+    assert "too general" in EXTRACTION_SYSTEM_PROMPT
+
+
 def test_the_system_prompt_defines_the_closed_study_types() -> None:
     # A closed vocabulary without meanings let an ex vivo paper come back as
     # "review"; the definition is what keeps the label comparable to a label.
