@@ -1,0 +1,18 @@
+{
+  "date": "2026-11-29",
+  "db": "/tmp/lise-real/m6.db",
+  "corpus": {
+    "papers": 50,
+    "claims": 816
+  },
+  "hypothesis_id": "a95e1a1189db4911a537684e99ada4fd",
+  "evidence_claims": 145,
+  "command": "lise investigate --db /tmp/lise-real/m6.db --hypothesis a95e1a1189db4911a537684e99ada4fd --falsification bench/results-m6-falsify-2026-11-29.json --artifacts /tmp/lise-real/m6.db.artifacts --out /tmp/investigate-keto.md",
+  "citecheck": "ok",
+  "elapsed_seconds": 2.6,
+  "max_rss_bytes": 49954816,
+  "max_rss_mib": 47.6,
+  "threshold_mib": 100,
+  "pass": true,
+  "note": "macOS /usr/bin/time -l; investigate composes the class-aware matrix, the recorded falsification and citecheck; RSS is the peak of that process"
+}
