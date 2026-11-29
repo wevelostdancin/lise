@@ -28,7 +28,14 @@ def _entity(kernel: SqliteKernel, label: str, aliases: tuple[str, ...] = ()) -> 
 def test_load_terms_folds_names(tmp_path: Path) -> None:
     path = _artifact(
         tmp_path / "terms.json",
-        [{"name": "High-Density Lipoprotein", "curie": "CHEBI:39025", "label": "high-density lipoprotein", "ontology": "chebi"}],
+        [
+            {
+                "name": "High-Density Lipoprotein",
+                "curie": "CHEBI:39025",
+                "label": "high-density lipoprotein",
+                "ontology": "chebi",
+            }
+        ],
     )
 
     terms = load_terms(path)
@@ -60,9 +67,24 @@ def test_propose_needs_one_term(tmp_path: Path) -> None:
     path = _artifact(
         tmp_path / "terms.json",
         [
-            {"name": "HDL-cholesterol", "curie": "CHEBI:39025", "label": "high-density lipoprotein", "ontology": "chebi"},
-            {"name": "high density lipoprotein", "curie": "CHEBI:39025", "label": "high-density lipoprotein", "ontology": "chebi"},
-            {"name": "ketogenic diet", "curie": "FOODON:1", "label": "ketogenic diet", "ontology": "foodon"},
+            {
+                "name": "HDL-cholesterol",
+                "curie": "CHEBI:39025",
+                "label": "high-density lipoprotein",
+                "ontology": "chebi",
+            },
+            {
+                "name": "high density lipoprotein",
+                "curie": "CHEBI:39025",
+                "label": "high-density lipoprotein",
+                "ontology": "chebi",
+            },
+            {
+                "name": "ketogenic diet",
+                "curie": "FOODON:1",
+                "label": "ketogenic diet",
+                "ontology": "foodon",
+            },
         ],
     )
     terms = load_terms(path)

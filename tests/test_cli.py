@@ -1285,9 +1285,7 @@ def _ontology(tmp_path: Path) -> Path:
     return path
 
 
-def test_ground_dry_run_writes_nothing(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_ground_dry_run_writes_nothing(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     db = tmp_path / "cli.db"
     with SqliteKernel(db) as kernel:
         entity_id, _ = attach_entity(
@@ -1295,8 +1293,12 @@ def test_ground_dry_run_writes_nothing(
         )
     ontology = _ontology(tmp_path)
 
-    assert main(["ground", "--db", str(db), "--ontology", str(ontology),
-                 "--session", "s1", "--dry-run"]) == 0
+    assert (
+        main(
+            ["ground", "--db", str(db), "--ontology", str(ontology), "--session", "s1", "--dry-run"]
+        )
+        == 0
+    )
 
     report = json.loads(capsys.readouterr().out)
     assert report["counts"]["would_ground"] == 1
@@ -1319,4 +1321,3 @@ def test_ground_applies_the_curie(tmp_path: Path, capsys: pytest.CaptureFixture[
     assert report["rows"][0]["curie"] == "CHEBI:39025"
     with SqliteKernel(db) as kernel:
         assert kernel.corpus().get(entity_id).payload["curie"] == "CHEBI:39025"
-

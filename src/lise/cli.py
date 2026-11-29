@@ -494,13 +494,22 @@ def _cmd_ground(args: argparse.Namespace) -> int:
 
     terms = load_terms(args.ontology)
     rows: list[dict[str, Any]] = []
-    counts = {"grounded": 0, "would_ground": 0, "already": 0, "unmatched": 0, "ambiguous": 0, "conflict": 0}
+    counts = {
+        "grounded": 0,
+        "would_ground": 0,
+        "already": 0,
+        "unmatched": 0,
+        "ambiguous": 0,
+        "conflict": 0,
+    }
     with SqliteKernel(args.db) as kernel:
         corpus = kernel.corpus()
         if args.paper is not None:
             claims = corpus.claims_of(args.paper)
             targets = {
-                link.dst_id for claim in claims for link in corpus.links_of(claim.id, rel="mentions")
+                link.dst_id
+                for claim in claims
+                for link in corpus.links_of(claim.id, rel="mentions")
             }
             found = [corpus.get(entity_id) for entity_id in sorted(targets)]
             entities = [
