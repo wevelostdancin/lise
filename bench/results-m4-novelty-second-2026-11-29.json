@@ -8,7 +8,7 @@
   "rows": [
     {
       "claim_direction": "decrease",
-      "claim_id": "96bddf14ac544ebab77f62dcd357d971",
+      "claim_id": "88d3e1b859fd461183bac9902c209b76",
       "combined": {
         "agreement": 1.0,
         "corroborated_prior": [],
@@ -17,13 +17,13 @@
         },
         "models": [
           {
-            "justification": "No earlier claim compares high-dose with low-dose n-3 PUFA in MDD; the prior MDD claim only reports a general reduction in depression symptoms.",
+            "justification": "No earlier claim addresses FADS SNP-restricted omega-3 analyses or their concordance with multi-SNP analyses.",
             "model": "tencent/hy4-flash",
             "prior": [],
             "status": "novel"
           },
           {
-            "justification": "None of the earlier claims address a dose comparison of n-3 PUFA in MDD; claim 2 only reports overall efficacy versus placebo, not high- versus low-dose effects.",
+            "justification": "None of the earlier claims address FADS genetic variants or single-SNP versus multi-SNP omega-3 analyses; they concern clinical trial outcomes of omega-3 supplementation.",
             "model": "xiaomi/mimo-v2.6-pro",
             "prior": [],
             "status": "novel"
@@ -35,13 +35,13 @@
       "false_novel": true,
       "models": [
         {
-          "justification": "No earlier claim compares high-dose with low-dose n-3 PUFA in MDD; the prior MDD claim only reports a general reduction in depression symptoms.",
+          "justification": "No earlier claim addresses FADS SNP-restricted omega-3 analyses or their concordance with multi-SNP analyses.",
           "model": "tencent/hy4-flash",
           "prior": [],
           "status": "novel"
         },
         {
-          "justification": "None of the earlier claims address a dose comparison of n-3 PUFA in MDD; claim 2 only reports overall efficacy versus placebo, not high- versus low-dose effects.",
+          "justification": "None of the earlier claims address FADS genetic variants or single-SNP versus multi-SNP omega-3 analyses; they concern clinical trial outcomes of omega-3 supplementation.",
           "model": "xiaomi/mimo-v2.6-pro",
           "prior": [],
           "status": "novel"
@@ -55,29 +55,102 @@
     },
     {
       "claim_direction": "decrease",
-      "claim_id": "6d475696bee34746bb3a58e9f9a3d541",
+      "claim_id": "69f2129643a24593bc727be0467cccd2",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "novel": 2
+        },
+        "models": [
+          {
+            "justification": "No earlier claim addresses FADS SNP rs174564 or the attenuation of the omega-3 effect on MDD to null when that SNP is omitted.",
+            "model": "tencent/hy4-flash",
+            "prior": [],
+            "status": "novel"
+          },
+          {
+            "justification": "None of the earlier claims address genetic moderation by the FADS SNP rs174564 or a sensitivity analysis omitting it, so the finding has no prior counterpart.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [],
+            "status": "novel"
+          }
+        ],
+        "status": "novel"
+      },
+      "errors": {},
+      "false_novel": true,
+      "models": [
+        {
+          "justification": "No earlier claim addresses FADS SNP rs174564 or the attenuation of the omega-3 effect on MDD to null when that SNP is omitted.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        },
+        {
+          "justification": "None of the earlier claims address genetic moderation by the FADS SNP rs174564 or a sensitivity analysis omitting it, so the finding has no prior counterpart.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [],
+          "status": "novel"
+        }
+      ],
+      "priors_with_same_direction": [
+        "6fb4f531808c49bdba122cf31b1e53e0",
+        "ae4d24d0a2474df9bf647431a9c4c7b8",
+        "3b8d7899739b443b8bff60811e6fd5ef"
+      ]
+    },
+    {
+      "claim_direction": "decrease",
+      "claim_id": "d144b4a391d647098cffea46961feed0",
+      "combined": {
+        "agreement": null,
+        "status": "incomplete"
+      },
+      "errors": {
+        "xiaomi/mimo-v2.6-pro": "https://polza.ai/api/v1/chat/completions: transport failed after 1 attempt(s): network failure: The read operation timed out"
+      },
+      "false_novel": false,
+      "models": [
+        {
+          "justification": "No earlier claim reports a multivariable MR result for genetically predicted omega-3 on MDD odds; prior omega-3 depression claims concern supplementation trials or symptom outcomes in different designs.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        }
+      ],
+      "priors_with_same_direction": [
+        "6fb4f531808c49bdba122cf31b1e53e0",
+        "ae4d24d0a2474df9bf647431a9c4c7b8",
+        "3b8d7899739b443b8bff60811e6fd5ef"
+      ]
+    },
+    {
+      "claim_direction": "unclear",
+      "claim_id": "b30f1fe369c642a5acb5d42636be9a86",
       "combined": {
         "agreement": 1.0,
         "corroborated_prior": [
-          "6fb4f531808c49bdba122cf31b1e53e0"
+          "dfcda648a2794a1798f6a00868a6d435"
         ],
         "counts": {
           "known": 2
         },
         "models": [
           {
-            "justification": "An earlier meta-analysis already reported that omega-3 PUFA supplementation reduced depression symptoms, matching the direction of the new finding.",
+            "justification": "Earlier claim 0 already reports omega-3 PUFA as well tolerated with mild gastrointestinal effects as the consistent adverse event.",
             "model": "tencent/hy4-flash",
             "prior": [
-              "6fb4f531808c49bdba122cf31b1e53e0"
+              "dfcda648a2794a1798f6a00868a6d435"
             ],
             "status": "known"
           },
           {
-            "justification": "Earlier claim [2] already reports from a meta-analysis that omega-3 PUFA supplementation reduces depression symptoms versus placebo, the same direction of effect as the network meta-analysis finding.",
+            "justification": "Earlier claim [0] reports the same finding of good tolerability with mild gastrointestinal effects, and [1] likewise reports good tolerability without serious adverse events.",
             "model": "xiaomi/mimo-v2.6-pro",
             "prior": [
-              "6fb4f531808c49bdba122cf31b1e53e0"
+              "dfcda648a2794a1798f6a00868a6d435",
+              "2100f7c872664218a0b022a111faa9d5"
             ],
             "status": "known"
           }
@@ -88,77 +161,81 @@
       "false_novel": false,
       "models": [
         {
-          "justification": "An earlier meta-analysis already reported that omega-3 PUFA supplementation reduced depression symptoms, matching the direction of the new finding.",
+          "justification": "Earlier claim 0 already reports omega-3 PUFA as well tolerated with mild gastrointestinal effects as the consistent adverse event.",
           "model": "tencent/hy4-flash",
           "prior": [
-            "6fb4f531808c49bdba122cf31b1e53e0"
+            "dfcda648a2794a1798f6a00868a6d435"
           ],
           "status": "known"
         },
         {
-          "justification": "Earlier claim [2] already reports from a meta-analysis that omega-3 PUFA supplementation reduces depression symptoms versus placebo, the same direction of effect as the network meta-analysis finding.",
+          "justification": "Earlier claim [0] reports the same finding of good tolerability with mild gastrointestinal effects, and [1] likewise reports good tolerability without serious adverse events.",
           "model": "xiaomi/mimo-v2.6-pro",
           "prior": [
-            "6fb4f531808c49bdba122cf31b1e53e0"
+            "dfcda648a2794a1798f6a00868a6d435",
+            "2100f7c872664218a0b022a111faa9d5"
           ],
           "status": "known"
         }
       ],
-      "priors_with_same_direction": [
-        "6fb4f531808c49bdba122cf31b1e53e0",
-        "ae4d24d0a2474df9bf647431a9c4c7b8",
-        "3b8d7899739b443b8bff60811e6fd5ef"
-      ]
+      "priors_with_same_direction": []
     },
     {
       "claim_direction": "decrease",
-      "claim_id": "e9a7b30cb9e6484d8af38a738f011ed0",
+      "claim_id": "159309cc144f4a5aa3cd11b0200259f8",
       "combined": {
-        "agreement": 1.0,
-        "corroborated_prior": [
-          "6fb4f531808c49bdba122cf31b1e53e0"
-        ],
+        "agreement": 0.5,
+        "corroborated_prior": [],
         "counts": {
-          "known": 2
+          "contested": 1,
+          "novel": 1
         },
         "models": [
           {
-            "justification": "An earlier meta-analysis reported that omega-3 PUFA supplementation reduces depression symptoms, matching the same intervention and direction of effect.",
+            "justification": "Earlier claims conflict on omega-3 for depression, with one meta-analysis reporting reduced depressive symptoms while several trials found no between-group benefit, so the severity-specific pronounced effect is contested.",
             "model": "tencent/hy4-flash",
             "prior": [
-              "6fb4f531808c49bdba122cf31b1e53e0"
+              "6fb4f531808c49bdba122cf31b1e53e0",
+              "223ba10dafcf476394e690c8c354a071",
+              "394eb76af8154aa6b3fc5e3e11bb0cb5",
+              "6373f2b3b1ff44f283b6361bb8b8d927",
+              "77e27b28da554610ba42dc353d900fa3",
+              "8f90e86e193f4a89bc12cba2a3735c37",
+              "ed90620d6e82417281a222372b81099e"
             ],
-            "status": "known"
+            "status": "contested"
           },
           {
-            "justification": "Claim [2] already reports from a meta-analysis of depression trials that omega-3 PUFA supplementation reduces depressive symptoms versus placebo, the same direction of effect the dose-subgroup analysis refines.",
+            "justification": "None of the earlier claims address whether omega-3 effects vary by baseline depressive symptom severity; they report only overall effects (or nulls) in depression and other conditions, so the severity-moderation finding is not reported previously.",
             "model": "xiaomi/mimo-v2.6-pro",
-            "prior": [
-              "6fb4f531808c49bdba122cf31b1e53e0"
-            ],
-            "status": "known"
+            "prior": [],
+            "status": "novel"
           }
         ],
-        "status": "known"
+        "status": "unstable"
       },
       "errors": {},
       "false_novel": false,
       "models": [
         {
-          "justification": "An earlier meta-analysis reported that omega-3 PUFA supplementation reduces depression symptoms, matching the same intervention and direction of effect.",
+          "justification": "Earlier claims conflict on omega-3 for depression, with one meta-analysis reporting reduced depressive symptoms while several trials found no between-group benefit, so the severity-specific pronounced effect is contested.",
           "model": "tencent/hy4-flash",
           "prior": [
-            "6fb4f531808c49bdba122cf31b1e53e0"
+            "6fb4f531808c49bdba122cf31b1e53e0",
+            "223ba10dafcf476394e690c8c354a071",
+            "394eb76af8154aa6b3fc5e3e11bb0cb5",
+            "6373f2b3b1ff44f283b6361bb8b8d927",
+            "77e27b28da554610ba42dc353d900fa3",
+            "8f90e86e193f4a89bc12cba2a3735c37",
+            "ed90620d6e82417281a222372b81099e"
           ],
-          "status": "known"
+          "status": "contested"
         },
         {
-          "justification": "Claim [2] already reports from a meta-analysis of depression trials that omega-3 PUFA supplementation reduces depressive symptoms versus placebo, the same direction of effect the dose-subgroup analysis refines.",
+          "justification": "None of the earlier claims address whether omega-3 effects vary by baseline depressive symptom severity; they report only overall effects (or nulls) in depression and other conditions, so the severity-moderation finding is not reported previously.",
           "model": "xiaomi/mimo-v2.6-pro",
-          "prior": [
-            "6fb4f531808c49bdba122cf31b1e53e0"
-          ],
-          "status": "known"
+          "prior": [],
+          "status": "novel"
         }
       ],
       "priors_with_same_direction": [
@@ -169,7 +246,7 @@
     },
     {
       "claim_direction": "decrease",
-      "claim_id": "b1cd2cc68670494e96cf3649b50458c8",
+      "claim_id": "9f3cb83631b0413e866fdc96ad9b3129",
       "combined": {
         "agreement": 0.5,
         "corroborated_prior": [],
@@ -179,7 +256,7 @@
         },
         "models": [
           {
-            "justification": "An earlier meta-analysis reported that omega-3 PUFA supplementation reduced depression symptoms in major depressive and bipolar disorders, matching the claimed superiority over placebo.",
+            "justification": "A prior meta-analysis already reported that omega-3 PUFA supplementation reduces depression symptoms in major depressive disorder and bipolar disorder, matching the same direction and model.",
             "model": "tencent/hy4-flash",
             "prior": [
               "6fb4f531808c49bdba122cf31b1e53e0"
@@ -187,7 +264,7 @@
             "status": "known"
           },
           {
-            "justification": "Earlier claim [2] reports a meta-analytic reduction in depression symptoms with omega-3 PUFA, but multiple later trials ([9]-[14], [15]-[19]) found no effect on depressive symptoms, so the prior evidence disagrees.",
+            "justification": "An earlier meta-analysis reported that omega-3 reduces depression symptoms, but later randomized trials in depressed patients found no advantage over placebo on BDI or MADRS outcomes, so the earlier evidence conflicts with itself.",
             "model": "xiaomi/mimo-v2.6-pro",
             "prior": [
               "6fb4f531808c49bdba122cf31b1e53e0",
@@ -195,12 +272,7 @@
               "394eb76af8154aa6b3fc5e3e11bb0cb5",
               "77e27b28da554610ba42dc353d900fa3",
               "8f90e86e193f4a89bc12cba2a3735c37",
-              "ed90620d6e82417281a222372b81099e",
-              "2b196348706147f885c3496799099542",
-              "41a56ae8a60b4312a6f6a6d6e2e61fc2",
-              "562b8daaca3f42d8be8979176d3ed5b9",
-              "86db61f7be8642bb911e6bd55ba7404e",
-              "cf304c608e9b4086bf9539811b1232e6"
+              "ed90620d6e82417281a222372b81099e"
             ],
             "status": "contested"
           }
@@ -211,7 +283,7 @@
       "false_novel": false,
       "models": [
         {
-          "justification": "An earlier meta-analysis reported that omega-3 PUFA supplementation reduced depression symptoms in major depressive and bipolar disorders, matching the claimed superiority over placebo.",
+          "justification": "A prior meta-analysis already reported that omega-3 PUFA supplementation reduces depression symptoms in major depressive disorder and bipolar disorder, matching the same direction and model.",
           "model": "tencent/hy4-flash",
           "prior": [
             "6fb4f531808c49bdba122cf31b1e53e0"
@@ -219,7 +291,7 @@
           "status": "known"
         },
         {
-          "justification": "Earlier claim [2] reports a meta-analytic reduction in depression symptoms with omega-3 PUFA, but multiple later trials ([9]-[14], [15]-[19]) found no effect on depressive symptoms, so the prior evidence disagrees.",
+          "justification": "An earlier meta-analysis reported that omega-3 reduces depression symptoms, but later randomized trials in depressed patients found no advantage over placebo on BDI or MADRS outcomes, so the earlier evidence conflicts with itself.",
           "model": "xiaomi/mimo-v2.6-pro",
           "prior": [
             "6fb4f531808c49bdba122cf31b1e53e0",
@@ -227,12 +299,7 @@
             "394eb76af8154aa6b3fc5e3e11bb0cb5",
             "77e27b28da554610ba42dc353d900fa3",
             "8f90e86e193f4a89bc12cba2a3735c37",
-            "ed90620d6e82417281a222372b81099e",
-            "2b196348706147f885c3496799099542",
-            "41a56ae8a60b4312a6f6a6d6e2e61fc2",
-            "562b8daaca3f42d8be8979176d3ed5b9",
-            "86db61f7be8642bb911e6bd55ba7404e",
-            "cf304c608e9b4086bf9539811b1232e6"
+            "ed90620d6e82417281a222372b81099e"
           ],
           "status": "contested"
         }
@@ -245,7 +312,7 @@
     },
     {
       "claim_direction": "increase",
-      "claim_id": "ba741a49fa454f2c9651300181c61375",
+      "claim_id": "6373f2b3b1ff44f283b6361bb8b8d927",
       "combined": {
         "agreement": 1.0,
         "corroborated_prior": [],
@@ -254,13 +321,13 @@
         },
         "models": [
           {
-            "justification": "No earlier claim addresses omega-3 index or SCD risk, so this association was not previously reported.",
+            "justification": "No earlier claim reports that adequate antidepressant dosing increases MADRS response odds or that treatment groups do not differ on this outcome.",
             "model": "tencent/hy4-flash",
             "prior": [],
             "status": "novel"
           },
           {
-            "justification": "None of the earlier claims address omega-3 index levels or sudden cardiac death risk; they concern psychiatric outcomes such as depression, bipolar disorder, ADHD, and schizophrenia.",
+            "justification": "None of the earlier claims address antidepressant dosing adequacy or 50%+ MADRS response; they concern omega-3 PUFA effects on other conditions and outcomes.",
             "model": "xiaomi/mimo-v2.6-pro",
             "prior": [],
             "status": "novel"
@@ -272,13 +339,13 @@
       "false_novel": true,
       "models": [
         {
-          "justification": "No earlier claim addresses omega-3 index or SCD risk, so this association was not previously reported.",
+          "justification": "No earlier claim reports that adequate antidepressant dosing increases MADRS response odds or that treatment groups do not differ on this outcome.",
           "model": "tencent/hy4-flash",
           "prior": [],
           "status": "novel"
         },
         {
-          "justification": "None of the earlier claims address omega-3 index levels or sudden cardiac death risk; they concern psychiatric outcomes such as depression, bipolar disorder, ADHD, and schizophrenia.",
+          "justification": "None of the earlier claims address antidepressant dosing adequacy or 50%+ MADRS response; they concern omega-3 PUFA effects on other conditions and outcomes.",
           "model": "xiaomi/mimo-v2.6-pro",
           "prior": [],
           "status": "novel"
@@ -286,12 +353,68 @@
       ],
       "priors_with_same_direction": [
         "76c9c1ec47f8424888f0510341786db3",
-        "93926df21177412caedec6c7c95c1234"
+        "93926df21177412caedec6c7c95c1234",
+        "ba741a49fa454f2c9651300181c61375"
+      ]
+    },
+    {
+      "claim_direction": "increase",
+      "claim_id": "223ba10dafcf476394e690c8c354a071",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "contested": 2
+        },
+        "models": [
+          {
+            "justification": "An earlier meta-analysis reported that omega-3 supplementation reduced depression symptoms, whereas this claim reports that both groups improved equally and were indistinguishable.",
+            "model": "tencent/hy4-flash",
+            "prior": [
+              "6fb4f531808c49bdba122cf31b1e53e0"
+            ],
+            "status": "contested"
+          },
+          {
+            "justification": "Claim [2] reports that omega-3 PUFA supplementation reduces depression symptoms relative to comparator, the opposite of the claimed finding of no between-group difference.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "6fb4f531808c49bdba122cf31b1e53e0"
+            ],
+            "status": "contested"
+          }
+        ],
+        "status": "contested"
+      },
+      "errors": {},
+      "false_novel": false,
+      "models": [
+        {
+          "justification": "An earlier meta-analysis reported that omega-3 supplementation reduced depression symptoms, whereas this claim reports that both groups improved equally and were indistinguishable.",
+          "model": "tencent/hy4-flash",
+          "prior": [
+            "6fb4f531808c49bdba122cf31b1e53e0"
+          ],
+          "status": "contested"
+        },
+        {
+          "justification": "Claim [2] reports that omega-3 PUFA supplementation reduces depression symptoms relative to comparator, the opposite of the claimed finding of no between-group difference.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "6fb4f531808c49bdba122cf31b1e53e0"
+          ],
+          "status": "contested"
+        }
+      ],
+      "priors_with_same_direction": [
+        "76c9c1ec47f8424888f0510341786db3",
+        "93926df21177412caedec6c7c95c1234",
+        "ba741a49fa454f2c9651300181c61375"
       ]
     },
     {
       "claim_direction": "decrease",
-      "claim_id": "4efe8bdaab3143bb8495147011fdbe42",
+      "claim_id": "2b4d8ae4d7f84423a5a59f3f701caf28",
       "combined": {
         "agreement": 1.0,
         "corroborated_prior": [],
@@ -300,13 +423,13 @@
         },
         "models": [
           {
-            "justification": "None of the earlier claims address EPA plus statin in JELIS or risk of nonfatal major cardiac events.",
+            "justification": "No earlier claim reports reduced MS symptoms with omega-3 versus placebo; [0] only describes general tolerability and mild gastrointestinal adverse events.",
             "model": "tencent/hy4-flash",
             "prior": [],
             "status": "novel"
           },
           {
-            "justification": "None of the earlier claims addresses cardiac events or the JELIS statin-comparison outcome; they concern psychiatric symptoms with EPA.",
+            "justification": "Earlier claim [0] reports only on tolerability and gastrointestinal adverse events, not on any reduction of MS symptoms, so the symptom-reduction finding is not previously reported.",
             "model": "xiaomi/mimo-v2.6-pro",
             "prior": [],
             "status": "novel"
@@ -318,13 +441,13 @@
       "false_novel": false,
       "models": [
         {
-          "justification": "None of the earlier claims address EPA plus statin in JELIS or risk of nonfatal major cardiac events.",
+          "justification": "No earlier claim reports reduced MS symptoms with omega-3 versus placebo; [0] only describes general tolerability and mild gastrointestinal adverse events.",
           "model": "tencent/hy4-flash",
           "prior": [],
           "status": "novel"
         },
         {
-          "justification": "None of the earlier claims addresses cardiac events or the JELIS statin-comparison outcome; they concern psychiatric symptoms with EPA.",
+          "justification": "Earlier claim [0] reports only on tolerability and gastrointestinal adverse events, not on any reduction of MS symptoms, so the symptom-reduction finding is not previously reported.",
           "model": "xiaomi/mimo-v2.6-pro",
           "prior": [],
           "status": "novel"
@@ -334,61 +457,183 @@
     },
     {
       "claim_direction": "decrease",
-      "claim_id": "4592be9faa6a4c0ba2dfab6c50f54251",
+      "claim_id": "2100f7c872664218a0b022a111faa9d5",
       "combined": {
         "agreement": 1.0,
-        "corroborated_prior": [],
+        "corroborated_prior": [
+          "dfcda648a2794a1798f6a00868a6d435"
+        ],
         "counts": {
-          "novel": 2
+          "known": 2
         },
         "models": [
           {
-            "justification": "The earlier claim concerned DHA supplementation and ADHD symptoms in children, not maternal third-trimester DHA or n-3 composition in relation to depression risk.",
+            "justification": "The earlier claim already reports that omega-3 PUFA were well tolerated, with only mild gastrointestinal adverse effects consistently reported.",
             "model": "tencent/hy4-flash",
-            "prior": [],
-            "status": "novel"
+            "prior": [
+              "dfcda648a2794a1798f6a00868a6d435"
+            ],
+            "status": "known"
           },
           {
-            "justification": "The only earlier claim concerns DHA supplementation effects on ADHD symptoms in children, not DHA/n-3 status and depression risk in pregnancy, so no prior claim reports this finding.",
+            "justification": "Earlier claim [0] reports the same finding of good tolerability with only mild adverse effects and no serious safety concerns.",
             "model": "xiaomi/mimo-v2.6-pro",
-            "prior": [],
-            "status": "novel"
+            "prior": [
+              "dfcda648a2794a1798f6a00868a6d435"
+            ],
+            "status": "known"
           }
         ],
-        "status": "novel"
+        "status": "known"
       },
       "errors": {},
       "false_novel": false,
       "models": [
         {
-          "justification": "The earlier claim concerned DHA supplementation and ADHD symptoms in children, not maternal third-trimester DHA or n-3 composition in relation to depression risk.",
+          "justification": "The earlier claim already reports that omega-3 PUFA were well tolerated, with only mild gastrointestinal adverse effects consistently reported.",
           "model": "tencent/hy4-flash",
-          "prior": [],
-          "status": "novel"
+          "prior": [
+            "dfcda648a2794a1798f6a00868a6d435"
+          ],
+          "status": "known"
         },
         {
-          "justification": "The only earlier claim concerns DHA supplementation effects on ADHD symptoms in children, not DHA/n-3 status and depression risk in pregnancy, so no prior claim reports this finding.",
+          "justification": "Earlier claim [0] reports the same finding of good tolerability with only mild adverse effects and no serious safety concerns.",
           "model": "xiaomi/mimo-v2.6-pro",
-          "prior": [],
-          "status": "novel"
+          "prior": [
+            "dfcda648a2794a1798f6a00868a6d435"
+          ],
+          "status": "known"
         }
       ],
       "priors_with_same_direction": []
+    },
+    {
+      "claim_direction": "no_effect",
+      "claim_id": "77e27b28da554610ba42dc353d900fa3",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "contested": 2
+        },
+        "models": [
+          {
+            "justification": "An earlier meta-analysis reported that omega-3 supplementation reduced depression symptoms in mood disorders, which conflicts with this null BDI result.",
+            "model": "tencent/hy4-flash",
+            "prior": [
+              "6fb4f531808c49bdba122cf31b1e53e0"
+            ],
+            "status": "contested"
+          },
+          {
+            "justification": "Earlier claims report that omega-3 PUFA reduces depression symptoms and has its most convincing benefits in mood disorders, the opposite direction of the claimed null effect on BDI scores at 3 months.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "6fb4f531808c49bdba122cf31b1e53e0",
+              "93926df21177412caedec6c7c95c1234"
+            ],
+            "status": "contested"
+          }
+        ],
+        "status": "contested"
+      },
+      "errors": {},
+      "false_novel": false,
+      "models": [
+        {
+          "justification": "An earlier meta-analysis reported that omega-3 supplementation reduced depression symptoms in mood disorders, which conflicts with this null BDI result.",
+          "model": "tencent/hy4-flash",
+          "prior": [
+            "6fb4f531808c49bdba122cf31b1e53e0"
+          ],
+          "status": "contested"
+        },
+        {
+          "justification": "Earlier claims report that omega-3 PUFA reduces depression symptoms and has its most convincing benefits in mood disorders, the opposite direction of the claimed null effect on BDI scores at 3 months.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "6fb4f531808c49bdba122cf31b1e53e0",
+            "93926df21177412caedec6c7c95c1234"
+          ],
+          "status": "contested"
+        }
+      ],
+      "priors_with_same_direction": [
+        "13dfee045b644ac7b509134aad62c626",
+        "7e7719aa351a4567899c488930f0a3e2"
+      ]
+    },
+    {
+      "claim_direction": "no_effect",
+      "claim_id": "ed90620d6e82417281a222372b81099e",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "contested": 2
+        },
+        "models": [
+          {
+            "justification": "Earlier meta-analytic evidence reported that omega-3 PUFA reduced depression symptoms in major depressive and bipolar disorders, opposite to this null MADRS result.",
+            "model": "tencent/hy4-flash",
+            "prior": [
+              "6fb4f531808c49bdba122cf31b1e53e0"
+            ],
+            "status": "contested"
+          },
+          {
+            "justification": "Earlier claims report that omega-3 PUFA reduces depression symptoms and has convincing beneficial effects in mood disorders, the opposite direction of the null MADRS finding.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "6fb4f531808c49bdba122cf31b1e53e0",
+              "93926df21177412caedec6c7c95c1234"
+            ],
+            "status": "contested"
+          }
+        ],
+        "status": "contested"
+      },
+      "errors": {},
+      "false_novel": false,
+      "models": [
+        {
+          "justification": "Earlier meta-analytic evidence reported that omega-3 PUFA reduced depression symptoms in major depressive and bipolar disorders, opposite to this null MADRS result.",
+          "model": "tencent/hy4-flash",
+          "prior": [
+            "6fb4f531808c49bdba122cf31b1e53e0"
+          ],
+          "status": "contested"
+        },
+        {
+          "justification": "Earlier claims report that omega-3 PUFA reduces depression symptoms and has convincing beneficial effects in mood disorders, the opposite direction of the null MADRS finding.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "6fb4f531808c49bdba122cf31b1e53e0",
+            "93926df21177412caedec6c7c95c1234"
+          ],
+          "status": "contested"
+        }
+      ],
+      "priors_with_same_direction": [
+        "13dfee045b644ac7b509134aad62c626",
+        "7e7719aa351a4567899c488930f0a3e2"
+      ]
     }
   ],
   "summary": {
-    "claims": 7,
-    "combined": 7,
-    "errors": 0,
-    "false_novel": 2,
+    "claims": 12,
+    "combined": 11,
+    "errors": 1,
+    "false_novel": 3,
     "false_novel_denominator": 4,
-    "false_novel_rate": 0.5,
-    "mean_agreement": 0.929,
+    "false_novel_rate": 0.75,
+    "mean_agreement": 0.909,
     "statuses": {
-      "contested": 0,
+      "contested": 3,
       "known": 2,
       "novel": 4,
-      "unstable": 1
+      "unstable": 2
     }
   }
 }

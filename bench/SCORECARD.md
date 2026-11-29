@@ -54,7 +54,7 @@
 | батч-верификатор 29.11 | 35 claim'ов: поштучно 11 overstates (31.4 %), батч-7 **17 (48.6 %)**, согласие **27/35 (77 %)**; батч-20 на 3 статьях 5/59 (8.5 %), согласие 17/21; 5 вызовов вместо 35, 40 463 completion против 59 022 | `bench/results-verify-batch-2026-11-29.json` |
 | RSS investigate 29.11 | **47.6 MiB** (порог 100), 2.6 с, 145 evidence, citecheck ok | `bench/results-m6-rss-2026-11-29.json` |
 | M4 novelty пилот 29.11 | 24 claim'а с prior, hy4+mimo (**max**): known 7, contested 2, novel 10, unstable 2, ошибки 3, согласие **0.952**; false-novel **10/10** (все — новые комбинации/конечные точки при известном KD-эффекте); low-прогон — 9/9, 0.935; stability не измерена (`variants=1`) | `bench/results-m4-novelty-24-2026-11-29.json` |
-| вторая тема 29.11 | omega-3/депрессия: **16 статей, 160 claim'ов**, 0 отказов; 9 сущностей → 54 claim'а с кластером, **5 ключей пересекают статьи**, 32 с prior; novelty 7: novel 4, known 2, unstable 1, **false-novel 2/4** | `bench/results-second-clusters-2026-11-29.json`, `bench/results-m4-novelty-second-2026-11-29.json` |
+| вторая тема 29.11 | omega-3/депрессия: **16 статей, 160 claim'ов**, 0 отказов; 9 сущностей → 54 claim'а с кластером, **5 ключей пересекают статьи**, 32 с prior; novelty 12: novel 4, known 2, contested 3, unstable 2, ошибка 1, **false-novel 3/4** | `bench/results-second-clusters-2026-11-29.json`, `bench/results-m4-novelty-second-2026-11-29.json` |
 | ключ v2, проверка 29.11 | 24 claim'а: текущий ключ 43/22/24/**10**; +co 205/10/**4**/1; +endpoint 65/35/20/9; +оба 226/13/**0**/0 (ключи / кросс-статейные / с prior / false-novel) | `bench/results-novelty-key-variants-2026-11-29.json` |
 | LOC `src/` | 18 101, 0 runtime-зависимостей | `wc -l` |
 
