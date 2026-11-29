@@ -81,7 +81,12 @@ IDENTIFIER_FIELDS: dict[str, str]   # scheme -> payload field; arxiv -> arxiv_id
 LOCAL_ID_PATTERN: re.Pattern[str]   # [a-z0-9][a-z0-9._-]{0,63}
 LINEAGE_FIELDS: tuple[str, ...]      # agent, model, prompt_version, tool, query, run_id
 FACET_KEYS: frozenset[str]           # system, intervention, outcome, outcome_class,
-                                     # direction, study_type, sample_size
+                                     # direction, study_type, sample_size,
+                                     # analysis_scope, timepoint
+ANALYSIS_SCOPES: frozenset[str]      # primary, subgroup, sensitivity, secondary,
+                                     # unspecified; analysis_scope is lowercased
+OUTCOME_POLARITY: dict[str, str]     # outcome class -> higher_better | higher_worse | axis
+def effect_of(facets: Mapping[str, Any]) -> str | None  # better | worse | none | None
 REQUIRED_FACETS: frozenset[str]      # system, intervention, outcome, direction,
                                      # study_type — the set the matrix compares
 EXTRACTION_FACETS: frozenset[str]    # REQUIRED_FACETS + outcome_class — the set the
@@ -250,6 +255,11 @@ def canonical_entity_names(payload: Mapping[str, Any]) -> tuple[str, ...]: ...
   рядом сохраняет формулировку авторов. Матрица противоречий сравнивает свободный
   `outcome`, а не класс: «tumor incidence» и «tumor growth» — не одно и то же
   условие, и склейка дала бы ложное противоречие;
+- `analysis_scope` — закрытый словарь `ANALYSIS_SCOPES` (`primary`, `subgroup`,
+  `sensitivity`, `secondary`, `unspecified`), нижний регистр; `timepoint` —
+  свободная строка до `MAX_FACET_CHARS` с сохранением регистра. Оба необязательны
+  и не входят в `EXTRACTION_FACETS`. Полярность живёт в коде: `OUTCOME_POLARITY`
+  и `effect_of` дают `better | worse | none` или `None` для `axis`/`mixed`/`unclear`.
 - entity называет `type` из закрытого словаря `ENTITY_TYPES` (регистр не важен),
   непустой `label` до `MAX_ENTITY_NAME_CHARS`, до `MAX_ENTITY_ALIASES` алиасов,
   канонический `curie` и непустой `source` до `MAX_ENTITY_SOURCE_CHARS`;

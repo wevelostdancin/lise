@@ -8,14 +8,19 @@ from typing import Any
 import pytest
 
 from lise.models import (
+    ANALYSIS_SCOPES,
     MAX_ENTITY_ALIASES,
+    MAX_FACET_CHARS,
     MAX_PAYLOAD_BYTES,
     MAX_QUOTE_CHARS,
+    OUTCOME_CLASSES,
+    OUTCOME_POLARITY,
     CorpusEntity,
     ValidationError,
     canonical_entity_names,
     canonical_payload,
     citation_token,
+    effect_of,
     identity_key,
     normalize_curie,
     normalize_entity_name,
@@ -271,6 +276,41 @@ def test_facet_vocabularies_are_closed() -> None:
         canonical_payload("claim", claim_payload(facets={"study_type": "wet_lab"}))
     with pytest.raises(ValidationError, match="unknown outcome_class"):
         canonical_payload("claim", claim_payload(facets={"outcome_class": "vibes"}))
+
+
+def test_analysis_scope_is_closed_and_lowercased() -> None:
+    body = canonical_payload("claim", claim_payload(facets={"analysis_scope": "Subgroup"}))
+    assert body["facets"]["analysis_scope"] == "subgroup"
+    with pytest.raises(ValidationError, match="unknown analysis_scope"):
+        canonical_payload("claim", claim_payload(facets={"analysis_scope": "exploratory"}))
+
+
+def test_timepoint_keeps_case_and_obeys_the_facet_limit() -> None:
+    body = canonical_payload("claim", claim_payload(facets={"timepoint": "  Day 20  "}))
+    assert body["facets"]["timepoint"] == "Day 20"
+    canonical_payload("claim", claim_payload(facets={"timepoint": "x" * MAX_FACET_CHARS}))
+    with pytest.raises(ValidationError, match="limit is 200"):
+        canonical_payload("claim", claim_payload(facets={"timepoint": "x" * (MAX_FACET_CHARS + 1)}))
+
+
+def test_legacy_claim_without_the_new_facets_is_valid() -> None:
+    body = canonical_payload("claim", claim_payload(facets={"system": "mouse RPE"}))
+    assert body["facets"] == {"system": "mouse RPE"}
+
+
+def test_outcome_polarity_covers_every_class() -> None:
+    assert set(OUTCOME_POLARITY) == set(OUTCOME_CLASSES)
+    assert "unspecified" in ANALYSIS_SCOPES
+
+
+def test_effect_of_folds_direction_by_polarity() -> None:
+    assert effect_of({"direction": "increase", "outcome_class": "survival"}) == "better"
+    assert effect_of({"direction": "decrease", "outcome_class": "survival"}) == "worse"
+    assert effect_of({"direction": "decrease", "outcome_class": "adverse_event"}) == "better"
+    assert effect_of({"direction": "increase", "outcome_class": "tumor_burden"}) == "worse"
+    assert effect_of({"direction": "no_effect", "outcome_class": "insulin_homeostasis"}) == "none"
+    assert effect_of({"direction": "increase", "outcome_class": "insulin_homeostasis"}) is None
+    assert effect_of({"direction": "mixed", "outcome_class": "survival"}) is None
 
 
 def test_identifier_urls_are_normalised_to_bare_values() -> None:

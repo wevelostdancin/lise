@@ -741,6 +741,8 @@ def _score_facets_fixtures(tmp_path: Path) -> tuple[Path, Path]:
         "direction": "increase",
         "study_type": "in_vitro",
         "sample_size": "24 wells",
+        "analysis_scope": "primary",
+        "timepoint": "day 20",
     }
     golden = tmp_path / "golden.json"
     golden.write_text(

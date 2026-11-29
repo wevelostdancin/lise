@@ -25,6 +25,8 @@ _BASE_FACETS: dict[str, str] = {
     "direction": "increase",
     "study_type": "in_vivo",
     "sample_size": "12",
+    "analysis_scope": "primary",
+    "timepoint": "day 20",
 }
 
 

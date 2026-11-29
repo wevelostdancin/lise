@@ -315,6 +315,8 @@ _FACETS_A = {
     "direction": "increase",
     "study_type": "in_vitro",
     "sample_size": "24",
+    "analysis_scope": "primary",
+    "timepoint": "day 20",
 }
 _FACETS_B = {
     "system": "blood",
@@ -324,6 +326,8 @@ _FACETS_B = {
     "direction": "increase",
     "study_type": "observational",
     "sample_size": "100",
+    "analysis_scope": "subgroup",
+    "timepoint": "week 12",
 }
 
 

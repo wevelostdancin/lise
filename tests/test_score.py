@@ -83,6 +83,8 @@ def test_score_case_exact_match_counts_every_facet_correct() -> None:
         "direction": "increase",
         "study_type": "rct",
         "sample_size": "30",
+        "analysis_scope": "primary",
+        "timepoint": "day 20",
     }
     case = _case(claims=(_claim(_QUOTE_A, facets),))
 

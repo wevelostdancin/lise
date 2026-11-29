@@ -29,6 +29,7 @@ from typing import Any, Literal
 
 __all__ = [
     "ALLOWED_USE",
+    "ANALYSIS_SCOPES",
     "EFFECT_DIRECTIONS",
     "ENTITY_MODELS",
     "ENTITY_TYPES",
@@ -49,6 +50,7 @@ __all__ = [
     "MAX_PAYLOAD_BYTES",
     "MAX_QUOTE_CHARS",
     "OUTCOME_CLASSES",
+    "OUTCOME_POLARITY",
     "RESOLVE_METHODS",
     "SOURCE_KINDS",
     "STUDY_TYPES",
@@ -65,6 +67,7 @@ __all__ = [
     "canonical_identifiers",
     "canonical_payload",
     "citation_token",
+    "effect_of",
     "identity_key",
     "normalize_curie",
     "normalize_entity_name",
@@ -96,8 +99,14 @@ FACET_KEYS = frozenset(
         "direction",
         "study_type",
         "sample_size",
+        "analysis_scope",
+        "timepoint",
     }
 )
+
+#: The closed vocabulary of analysis_scope. "unspecified" is the honest value
+#: for a claim written before the field existed, not a claim about the analysis.
+ANALYSIS_SCOPES = frozenset({"primary", "subgroup", "sensitivity", "secondary", "unspecified"})
 
 #: The facets the contradiction matrix must have before it can compare a claim.
 #: sample_size is deliberately absent: it changes power, not the conditions of
@@ -171,6 +180,16 @@ OUTCOME_CLASSES = frozenset(
         "other",
     }
 )
+
+#: Which end of each outcome class is the good one. A class on the "axis" has
+#: no inherent good direction: its raw direction is comparable only within itself.
+OUTCOME_POLARITY: dict[str, str] = {
+    **dict.fromkeys(OUTCOME_CLASSES, "axis"),
+    **dict.fromkeys({"survival", "cognition", "imaging_quality"}, "higher_better"),
+    **dict.fromkeys(
+        {"tumor_burden", "tumor_initiation", "adverse_event", "glucose"}, "higher_worse"
+    ),
+}
 
 #: What the extraction seam requires of a new claim: the matrix's five facets
 #: plus the closed outcome class the novelty cluster groups on. Kept apart from
@@ -483,7 +502,7 @@ def _facets(value: object) -> dict[str, str] | None:
         text = item.strip()
         if not text:
             continue
-        if key in {"direction", "study_type", "outcome_class"}:
+        if key in {"direction", "study_type", "outcome_class", "analysis_scope"}:
             text = text.lower()
         if len(text) > MAX_FACET_CHARS:
             raise ValidationError(
@@ -503,7 +522,26 @@ def _facets(value: object) -> dict[str, str] | None:
             "unknown outcome_class"
             f" {clean['outcome_class']!r}: expected one of {sorted(OUTCOME_CLASSES)}"
         )
+    if "analysis_scope" in clean and clean["analysis_scope"] not in ANALYSIS_SCOPES:
+        raise ValidationError(
+            "unknown analysis_scope"
+            f" {clean['analysis_scope']!r}: expected one of {sorted(ANALYSIS_SCOPES)}"
+        )
     return clean or None
+
+
+def effect_of(facets: Mapping[str, Any]) -> str | None:
+    """Fold direction and outcome polarity into better | worse | none, or None."""
+    direction = facets.get("direction")
+    if direction == "no_effect":
+        return "none"
+    if direction not in ("increase", "decrease"):
+        return None
+    polarity = OUTCOME_POLARITY.get(str(facets.get("outcome_class") or ""))
+    if polarity not in ("higher_better", "higher_worse"):
+        return None
+    good = "increase" if polarity == "higher_better" else "decrease"
+    return "better" if direction == good else "worse"
 
 
 def _lineage(value: object) -> dict[str, str] | None:
