@@ -6,7 +6,7 @@ import pytest
 
 from lise.kernel import SqliteKernel
 from lise.models import FACET_KEYS, Claim, EntityNode, Paper, ValidationError
-from lise.resolve import contradiction_matrix, split_condition
+from lise.resolve import classify_outcome, contradiction_matrix, split_condition
 from lise.service import (
     add_evidence,
     attach_claim,
@@ -551,6 +551,25 @@ def test_a_resolved_and_an_unresolved_value_are_not_equal(kernel: SqliteKernel) 
 
     assert pair["verdict"] == "scope_difference"
     assert pair["differs"] == ["intervention"]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("growth of transgenic melanoma (RET)", "tumor_burden"),
+        ("bioluminescence photon score", "tumor_burden"),
+        ("survival", "survival"),
+        ("blood glucose", "glucose"),
+        ("body weight", "body_weight"),
+        ("TAG, TC, and LDL-cholesterol levels", "lipids"),
+        ("proliferation of Ki-67 positive cells", "cell_growth"),
+        ("Iba-1 expression", None),  # immune marker and expression: two classes, refuse
+        ("tumor incidence", "tumor_initiation"),
+        ("", None),
+    ],
+)
+def test_classify_outcome_names_one_class_or_refuses(text: str, expected: str | None) -> None:
+    assert classify_outcome(text) == expected
 
 
 def test_split_condition_reads_the_arm_and_the_comparator() -> None:

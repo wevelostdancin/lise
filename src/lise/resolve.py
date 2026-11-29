@@ -9,6 +9,7 @@ module names those cases; it does not write a verdict back to the corpus.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from itertools import combinations
 from typing import Any
@@ -17,6 +18,7 @@ from lise.kernel import LiseStore
 from lise.models import (
     EVIDENCE_RELATIONS,
     FACET_KEYS,
+    OUTCOME_CLASSES,
     REQUIRED_FACETS,
     CorpusEntity,
     ValidationError,
@@ -25,7 +27,7 @@ from lise.models import (
 )
 from lise.store import Link
 
-__all__ = ["contradiction_matrix", "split_condition"]
+__all__ = ["classify_outcome", "contradiction_matrix", "split_condition"]
 
 _DIRECTION = "direction"
 #: Facets whose difference explains a disagreement. sample_size is reported but
@@ -118,6 +120,164 @@ _COMPARATOR_MARKERS: tuple[str, ...] = (
     " relative to ",
     " against ",
 )
+
+
+#: Words that name an outcome class without an entity match. Conservative on
+#: purpose: a claim whose outcome hits two classes is not classified, because a
+#: wrong merge makes a later novelty verdict look factual. Bare "tumor" is NOT a
+#: keyword: "tumor incidence" must stay initiation, not burden.
+_OUTCOME_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "tumor_burden": (
+        "tumor growth",
+        "tumour growth",
+        "tumor volume",
+        "tumour volume",
+        "tumor weight",
+        "tumour weight",
+        "tumor burden",
+        "tumour burden",
+        "tumor size",
+        "tumour size",
+        "tumor mass",
+        "bioluminescence",
+        "metastasis",
+        "metastases",
+        "melanoma",
+        "carcinoma",
+        "glioma",
+        "neoplasm",
+    ),
+    "tumor_initiation": (
+        "tumor incidence",
+        "tumour incidence",
+        "tumor multiplicity",
+        "tumour multiplicity",
+        "incidence",
+        "initiation",
+        "latency",
+    ),
+    "cell_growth": (
+        "proliferation",
+        "viability",
+        "ki-67",
+        "ki67",
+        "apoptosis",
+        "cell growth",
+        "colony formation",
+    ),
+    "survival": ("survival", "lifespan", "life span", "mortality"),
+    "body_weight": ("body weight", "bodyweight", "body mass", "weight gain"),
+    "glucose": ("blood glucose", "glucose", "glycemia", "glycaemia", "fasting glucose"),
+    "ketones": (
+        "β-hydroxybutyrate",
+        "beta-hydroxybutyrate",
+        "βhb",
+        "ketone bodies",
+        "ketones",
+        "acetoacetate",
+    ),
+    "tumor_metabolism": (
+        "lactate",
+        "oxphos",
+        "oxidative phosphorylation",
+        "metabolic flux",
+        "glycolysis",
+        "atp",
+        "metabolite",
+        "metabolites",
+    ),
+    "lipids": (
+        "cholesterol",
+        "hdl",
+        "ldl",
+        "triglyceride",
+        "triglycerides",
+        "tag",
+        "lipid",
+        "lipids",
+        "fatty acid",
+    ),
+    "insulin_homeostasis": ("insulin", "homa-ir", "glucose tolerance", "insulin resistance"),
+    "immune_response": (
+        "immune",
+        "cd8",
+        "cd4",
+        "t-cell",
+        "t cells",
+        "macrophage",
+        "cytokine",
+        "iba-1",
+        "infiltration",
+        "foxp3",
+        "lymphocyte",
+    ),
+    "gene_expression": ("expression", "mrna", "transcript", "transcription"),
+    "protein_activity": (
+        "phosphorylation",
+        "enzyme activity",
+        "kinase activity",
+        "protein level",
+        "protein levels",
+    ),
+    "histology": (
+        "histology",
+        "histological",
+        "morphology",
+        "staining",
+        "necrosis",
+        "fibrosis",
+        "invasion",
+        "density",
+    ),
+    "microbiome": ("microbiome", "microbiota", "diversity", "richness"),
+    "cognition": ("cognition", "cognitive", "memory", "behavior", "behaviour", "learning"),
+    "clinical_outcome": (
+        "disease activity",
+        "pasdas",
+        "remission",
+        "response rate",
+        "clinical response",
+        "symptom",
+        "symptoms",
+    ),
+    "adverse_event": ("adverse", "toxicity", "side effect", "side effects", "safety"),
+    "coagulation": ("platelet", "platelets", "coagulation", "thrombosis", "clotting"),
+    "drug_level": (
+        "plasma concentration",
+        "serum concentration",
+        "plasma level",
+        "serum level",
+        "bioavailability",
+        "drug level",
+        "concentration",
+    ),
+    "meta_summary": ("heterogeneity", "publication bias", "meta-analysis", "pooled"),
+}
+
+
+def classify_outcome(text: str) -> str | None:
+    """Name one outcome class from a free-text outcome, or refuse.
+
+    A legacy claim written before the closed vocabulary carries no
+    outcome_class; the novelty cluster cannot group it, so prior art never
+    crosses papers. The classifier fills that gap only when the wording names
+    exactly one class. Two classes, or none, return None: the claim then stays on
+    the entity path, which is honest about not knowing rather than merging by a
+    guess.
+    """
+    folded = " ".join(str(text or "").split()).casefold()
+    if not folded:
+        return None
+    hits: set[str] = set()
+    for outcome_class, phrases in _OUTCOME_KEYWORDS.items():
+        if outcome_class not in OUTCOME_CLASSES:
+            continue
+        for phrase in phrases:
+            pattern = r"(?<![a-z0-9])" + re.escape(phrase) + r"(?![a-z0-9])"
+            if re.search(pattern, folded):
+                hits.add(outcome_class)
+                break
+    return next(iter(hits)) if len(hits) == 1 else None
 
 
 def split_condition(value: str) -> tuple[str, str | None]:

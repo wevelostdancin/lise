@@ -221,15 +221,16 @@ def test_one_endpoint_in_two_wordings_shares_a_cluster(kernel: SqliteKernel) -> 
     assert cluster_key(kernel, target)[1] == "outcome_class:tumor_burden"
 
 
-def test_a_claim_without_the_class_stays_on_the_free_text_cluster(
+def test_a_legacy_claim_joins_the_class_its_wording_names(
     kernel: SqliteKernel,
 ) -> None:
-    # A class is a declared equivalence, so a claim that never declared one is
-    # not silently comparable to a claim that did.
+    # A claim written before the closed vocabulary has no outcome_class. Its
+    # wording may still name exactly one class; then it joins that class instead
+    # of holding a cluster of one. Ambiguous wording is refused, not guessed.
     _entities(kernel)
     old = attach_paper(kernel, _paper("Old", "2016-05-13"), session_id="s1")
     new = attach_paper(kernel, _paper("New", "2026-11-16"), session_id="s1")
-    attach_claim(
+    prior = attach_claim(
         kernel,
         _claim(old, "KD reduced tumor growth", _LEGACY_FACETS),
         session_id="s1",
@@ -242,8 +243,25 @@ def test_a_claim_without_the_class_stays_on_the_free_text_cluster(
         require_artifact=False,
     )
 
-    assert prior_claims(kernel, target) == ()
+    assert [item.claim_id for item in prior_claims(kernel, target)] == [prior]
     assert cluster_key(kernel, target)[1] == "outcome_class:tumor_burden"
+
+
+def test_an_ambiguous_legacy_outcome_is_not_guessed(kernel: SqliteKernel) -> None:
+    _entities(kernel)
+    paper = attach_paper(kernel, _paper("Old", "2016-05-13"), session_id="s1")
+    ambiguous = attach_claim(
+        kernel,
+        _claim(
+            paper,
+            "KD changed Iba-1 expression",
+            {**_LEGACY_FACETS, "outcome": "Iba-1 expression"},
+        ),
+        session_id="s1",
+        require_artifact=False,
+    )
+
+    assert cluster_key(kernel, ambiguous) is None
 
 
 def test_an_unnamed_outcome_falls_back_to_its_free_text(kernel: SqliteKernel) -> None:

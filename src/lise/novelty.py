@@ -29,7 +29,7 @@ from typing import Any, Protocol
 from lise.extractor import RESPONSE_FORMAT, SCHEMA_SHA256, ExtractionPrompt, RawExtraction
 from lise.kernel import LiseStore
 from lise.models import OUTCOME_CLASSES, ValidationError, normalize_entity_name
-from lise.resolve import split_condition
+from lise.resolve import classify_outcome, split_condition
 
 __all__ = [
     "COMBINED_STATUSES",
@@ -176,10 +176,10 @@ def _cluster_key(
 
     The outcome side is the closed class when the claim declares one, because
     the free text does not hold still and a cluster of one claim is no prior
-    art. "other" is the model saying the list does not name this quantity; the
-    claim then groups by the outcome entity its text mentions, exactly as a
-    claim written before the class existed does. A claimed class is never
-    guessed at: an unknown value is refused when the claim is written.
+    art. A legacy claim with no class may still name exactly one class in its
+    wording; classify_outcome fills that gap and refuses an ambiguous phrase,
+    so the claim either joins a real class or stays on its entity path. A
+    declared class, including "other", is never second-guessed.
     """
     facets = claim.payload.get("facets") or {}
     arm, _ = split_condition(str(facets.get("intervention") or ""))
@@ -187,6 +187,12 @@ def _cluster_key(
     if arm_node is None:
         return None
     outcome_class = str(facets.get("outcome_class") or "").strip()
+    if not outcome_class:
+        # A claim written before the closed vocabulary has no class. Its wording
+        # may still name exactly one; joining it is what lets prior art cross
+        # papers. "other" is the model saying the list does not name the
+        # quantity, so that declaration is kept and not second-guessed.
+        outcome_class = classify_outcome(str(facets.get("outcome") or "")) or ""
     if outcome_class in OUTCOME_CLASSES and outcome_class != _OTHER_OUTCOME:
         return (f"intervention:{arm_node}", f"outcome_class:{outcome_class}")
     outcome_node = _entity_in(names, str(facets.get("outcome") or ""))
