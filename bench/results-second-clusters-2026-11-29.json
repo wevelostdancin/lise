@@ -1,0 +1,43 @@
+{
+  "claims": 160,
+  "claims_dated": 54,
+  "claims_with_cluster": 54,
+  "claims_with_earlier_prior": 32,
+  "claims_without_cluster": 106,
+  "db": "/tmp/lise-real/second.db",
+  "keys": 9,
+  "keys_crossing_papers": 5,
+  "papers": 16,
+  "top_clusters": [
+    {
+      "arm": "bf75494f39ec",
+      "claims": 33,
+      "outcome": "clinical_outcome",
+      "papers": 8
+    },
+    {
+      "arm": "bf75494f39ec",
+      "claims": 4,
+      "outcome": "adverse_event",
+      "papers": 3
+    },
+    {
+      "arm": "7cfef2cb0461",
+      "claims": 7,
+      "outcome": "clinical_outcome",
+      "papers": 2
+    },
+    {
+      "arm": "d15b245980cb",
+      "claims": 2,
+      "outcome": "clinical_outcome",
+      "papers": 2
+    },
+    {
+      "arm": "bf75494f39ec",
+      "claims": 2,
+      "outcome": "drug_level",
+      "papers": 2
+    }
+  ]
+}

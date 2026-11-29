@@ -1,0 +1,83 @@
+{
+  "entities": [
+    {
+      "type": "chemical",
+      "label": "omega-3 fatty acids",
+      "aliases": [
+        "omega-3",
+        "n-3 PUFA",
+        "n-3 PUFAs",
+        "ω-3",
+        "omega-3 fatty acid",
+        "fish oil",
+        "long-chain n-3 polyunsaturated fatty acids"
+      ]
+    },
+    {
+      "type": "chemical",
+      "label": "eicosapentaenoic acid",
+      "aliases": [
+        "EPA"
+      ]
+    },
+    {
+      "type": "chemical",
+      "label": "docosahexaenoic acid",
+      "aliases": [
+        "DHA"
+      ]
+    },
+    {
+      "type": "disease",
+      "label": "major depressive disorder",
+      "aliases": [
+        "MDD",
+        "major depression",
+        "depressive disorder",
+        "unipolar depression"
+      ]
+    },
+    {
+      "type": "phenotype",
+      "label": "depressive symptoms",
+      "aliases": [
+        "depression symptoms",
+        "depressive symptomatology",
+        "depressive symptom severity",
+        "depressive symptoms severity"
+      ]
+    },
+    {
+      "type": "chemical",
+      "label": "placebo",
+      "aliases": [
+        "placebo control"
+      ]
+    },
+    {
+      "type": "chemical",
+      "label": "antidepressant",
+      "aliases": [
+        "antidepressants",
+        "SSRI",
+        "SSRIs",
+        "selective serotonin reuptake inhibitor"
+      ]
+    },
+    {
+      "type": "phenotype",
+      "label": "remission",
+      "aliases": [
+        "remission rate"
+      ]
+    },
+    {
+      "type": "phenotype",
+      "label": "treatment response",
+      "aliases": [
+        "response rate",
+        "clinical response"
+      ]
+    }
+  ]
+}
