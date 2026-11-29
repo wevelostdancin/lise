@@ -1,0 +1,86 @@
+{
+  "hypothesis": "Does myricetin supplementation improve HDL-cholesterol in mice?",
+  "paper": "PMC11547919",
+  "selections": [
+    {
+      "text": "The meta-analysis included 21 studies with 514 mice.",
+      "relation": "neutral",
+      "justification": "It only reports the size of the meta-analysis (21 studies, 514 mice) and says nothing about the direction of any HDL-cholesterol effect."
+    },
+    {
+      "text": "Myricetin supplementation significantly reduced blood glucose and insulin levels in mice.",
+      "relation": "neutral",
+      "justification": "It concerns glycaemic outcomes (blood glucose and insulin), not HDL-cholesterol, so it does not bear on the hypothesis."
+    },
+    {
+      "text": "Myricetin supplementation significantly reduced TAG, TC, and LDL-cholesterol levels.",
+      "relation": "neutral",
+      "justification": "Lowering TAG, total cholesterol and LDL-cholesterol is a different lipid outcome from raising HDL-cholesterol."
+    },
+    {
+      "text": "Myricetin supplementation did not significantly affect HDL-cholesterol levels.",
+      "relation": "refutes",
+      "justification": "A pooled null result showing myricetin did not significantly change HDL-cholesterol is direct evidence against the claim that it improves HDL."
+    },
+    {
+      "text": "Myricetin supplementation positively affected blood glucose levels regardless of dose or duration, with no significant differences between subgroups.",
+      "relation": "neutral",
+      "justification": "The dose- and duration-independence described applies to blood glucose, an outcome unrelated to HDL-cholesterol."
+    },
+    {
+      "text": "For insulin levels, doses below 100 mg/kg were more effective at reducing insulin than doses of 100–200 mg/kg.",
+      "relation": "neutral",
+      "justification": "It compares doses for insulin lowering, which is not the HDL-cholesterol outcome under test."
+    },
+    {
+      "text": "Longer myricetin supplementation durations (>10 wk) were more effective at enhancing insulin sensitivity.",
+      "relation": "neutral",
+      "justification": "The duration effect on insulin sensitivity addresses insulin action rather than HDL-cholesterol levels."
+    },
+    {
+      "text": "Myricetin supplementation improved TAG, TC, and LDL-cholesterol levels regardless of dose or duration, with no significant subgroup differences.",
+      "relation": "neutral",
+      "justification": "Consistent improvements in TAG, total cholesterol and LDL under all doses and durations say nothing about HDL-cholesterol."
+    },
+    {
+      "text": "Only myricetin doses of 100–200 mg/kg significantly improved HDL-cholesterol, whereas doses above 200 mg/kg did not significantly improve it.",
+      "relation": "neutral",
+      "justification": "It qualifies the HDL answer by dose, since benefit appears only at 100-200 mg/kg and disappears above 200 mg/kg."
+    },
+    {
+      "text": "Myricetin doses below 100 mg/kg significantly reduced HDL-cholesterol.",
+      "relation": "refutes",
+      "justification": "A significant HDL-cholesterol reduction at doses below 100 mg/kg is an opposite-direction result, contradicting the idea that myricetin improves HDL."
+    },
+    {
+      "text": "Myricetin supplementation for longer than 10 wk significantly improved HDL-cholesterol, unlike interventions lasting 10 wk or less.",
+      "relation": "neutral",
+      "justification": "It conditions the HDL finding on treatment duration, with benefit only beyond 10 weeks, so it qualifies rather than confirms the hypothesis."
+    },
+    {
+      "text": "Excluding the first arm of the Nallappan et al. (2023) study led to a significant improvement in HDL-cholesterol levels.",
+      "relation": "supports",
+      "justification": "Removing one outlying arm of the Nallappan et al. study yields a significant HDL-cholesterol improvement, which is evidence for the hypothesised benefit."
+    },
+    {
+      "text": "Publication bias was identified for BG, TAG, TC, and LDL-cholesterol, suggesting the observed effects may be weaker than reported.",
+      "relation": "neutral",
+      "justification": "The detected publication bias concerns glucose, TAG, total cholesterol and LDL, not HDL-cholesterol, so it does not bear on the HDL question."
+    },
+    {
+      "text": "Most included studies had a moderate-to-high risk of bias due to incomplete reporting and methodological deficiencies.",
+      "relation": "neutral",
+      "justification": "It is a general appraisal of study quality across all outcomes and does not speak to the direction of the HDL-cholesterol effect."
+    },
+    {
+      "text": "The included studies exhibited high heterogeneity for outcomes including BG, insulin, TAG, and cholesterol levels.",
+      "relation": "neutral",
+      "justification": "High heterogeneity across glucose, insulin, TAG and cholesterol outcomes is a methodological caveat rather than evidence on HDL direction."
+    },
+    {
+      "text": "Taken together, the findings highlight potential benefits of myricetin supplementation for key T2DM risk factors.",
+      "relation": "neutral",
+      "justification": "The concluding endorsement refers broadly to T2DM risk factors such as hyperglycaemia, insulin resistance and dyslipidaemia, not specifically to HDL-cholesterol."
+    }
+  ]
+}

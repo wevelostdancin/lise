@@ -1,0 +1,82 @@
+{
+  "papers": [
+    "PMC11547919"
+  ],
+  "entities": [
+    {
+      "type": "chemical",
+      "label": "myricetin",
+      "aliases": [
+        "myricetin supplementation"
+      ],
+      "source": "hy4-flash",
+      "license": ""
+    },
+    {
+      "type": "concept",
+      "label": "blood glucose",
+      "aliases": [
+        "blood glucose levels",
+        "BG"
+      ],
+      "source": "hy4-flash",
+      "license": ""
+    },
+    {
+      "type": "protein",
+      "label": "insulin",
+      "aliases": [
+        "insulin levels"
+      ],
+      "source": "hy4-flash",
+      "license": ""
+    },
+    {
+      "type": "concept",
+      "label": "HDL-cholesterol",
+      "aliases": [
+        "HDL-cholesterol levels",
+        "high-density lipoprotein"
+      ],
+      "source": "hy4-flash",
+      "license": ""
+    },
+    {
+      "type": "concept",
+      "label": "LDL-cholesterol",
+      "aliases": [
+        "LDL-cholesterol levels",
+        "low-density lipoprotein"
+      ],
+      "source": "hy4-flash",
+      "license": ""
+    },
+    {
+      "type": "concept",
+      "label": "total cholesterol",
+      "aliases": [
+        "TC"
+      ],
+      "source": "hy4-flash",
+      "license": ""
+    },
+    {
+      "type": "concept",
+      "label": "triacylglycerol",
+      "aliases": [
+        "TAG"
+      ],
+      "source": "hy4-flash",
+      "license": ""
+    },
+    {
+      "type": "disease",
+      "label": "type 2 diabetes mellitus",
+      "aliases": [
+        "T2DM"
+      ],
+      "source": "hy4-flash",
+      "license": ""
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "ambiguous": {
+    "claims": 16,
+    "claims_with_mentions": 13,
+    "mentions": 26,
+    "notable_pairs": [
+      {
+        "differs": [
+          "outcome"
+        ],
+        "reason": "outcome differs: HDL-cholesterol vs HDL-cholesterol levels",
+        "verdict": "scope_difference"
+      },
+      {
+        "differs": [
+          "outcome"
+        ],
+        "reason": "outcome differs: HDL-cholesterol vs HDL-cholesterol levels",
+        "verdict": "scope_difference"
+      }
+    ],
+    "summary": {
+      "agree": 118,
+      "contradiction": 0,
+      "insufficient_scope": 0,
+      "scope_difference": 2,
+      "supersession": 0
+    }
+  },
+  "evidence_edges": 16,
+  "hypothesis": "Does myricetin supplementation improve HDL-cholesterol in mice?",
+  "hypothesis_id": "df0b43ca6b5f41819a187990ec412d37",
+  "live": {
+    "claims": 16,
+    "claims_with_mentions": 13,
+    "mentions": 25,
+    "notable_pairs": [
+      {
+        "differs": [],
+        "reason": "same conditions, direction no_effect vs increase",
+        "verdict": "contradiction"
+      },
+      {
+        "differs": [],
+        "reason": "same conditions, direction decrease vs increase",
+        "verdict": "contradiction"
+      }
+    ],
+    "summary": {
+      "agree": 118,
+      "contradiction": 2,
+      "insufficient_scope": 0,
+      "scope_difference": 0,
+      "supersession": 0
+    }
+  },
+  "mentions_existing": 25,
+  "mentions_written": 0,
+  "no_alias": {
+    "claims": 16,
+    "claims_with_mentions": 13,
+    "mentions": 25,
+    "notable_pairs": [
+      {
+        "differs": [
+          "outcome"
+        ],
+        "reason": "outcome differs: HDL-cholesterol vs HDL-cholesterol levels",
+        "verdict": "scope_difference"
+      },
+      {
+        "differs": [
+          "outcome"
+        ],
+        "reason": "outcome differs: HDL-cholesterol vs HDL-cholesterol levels",
+        "verdict": "scope_difference"
+      }
+    ],
+    "summary": {
+      "agree": 118,
+      "contradiction": 0,
+      "insufficient_scope": 0,
+      "scope_difference": 2,
+      "supersession": 0
+    }
+  },
+  "paper": "PMC11547919"
+}
