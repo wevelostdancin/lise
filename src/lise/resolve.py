@@ -662,29 +662,28 @@ def _facet_key(
     return ("text", normalize_entity_name(value))
 
 
-def _system_key(
-    index: Mapping[str, frozenset[str]],
-    mentions: Mapping[str, frozenset[str]],
-    value: str,
-) -> tuple[Any, ...]:
-    """Group systems by entities *and* by their distinctive words.
-
-    Entities alone are too coarse here: "patients with epilepsy" and "patients
-    with glioma" can share a generic entity and would then be paired as if they
-    studied one population.  The word signature keeps that pair apart; a system
-    reworded with an extra qualifier is missed, which is the safe direction.
-    """
+def _system_words(value: str) -> frozenset[str]:
+    """The distinctive words of a system phrase, for a similarity check."""
     text = normalize_entity_name(value)
-    words = tuple(
-        sorted(
-            {
-                word
-                for word in re.findall(r"[a-z0-9β-]+", text)
-                if len(word) > 2 and word not in _SYSTEM_STOPWORDS
-            }
-        )
+    return frozenset(
+        word
+        for word in re.findall(r"[a-z0-9β-]+", text)
+        if len(word) > 2 and word not in _SYSTEM_STOPWORDS
     )
-    return (_facet_key(index, mentions, value), words)
+
+
+def _system_compatible(a_value: str, b_value: str) -> bool:
+    """Whether two system phrases describe the same population.
+
+    Entities alone are too coarse: "patients with epilepsy" and "patients with
+    glioma" can share a generic entity and would be paired as one population.
+    Half of the distinctive words must agree; a system reworded past that is
+    missed, which is the safe direction for a conflict report.
+    """
+    first, second = _system_words(a_value), _system_words(b_value)
+    if not first or not second:
+        return normalize_entity_name(a_value) == normalize_entity_name(b_value)
+    return len(first & second) / len(first | second) >= 0.5
 
 
 def corpus_conflicts(
@@ -728,7 +727,7 @@ def corpus_conflicts(
         )
         key = (
             _facet_key(index, mentions, arm),
-            _system_key(index, mentions, str(facets.get("system") or "")),
+            _facet_key(index, mentions, str(facets.get("system") or "")),
             outcome_key,
             str(facets.get("study_type") or ""),
         )
@@ -753,6 +752,11 @@ def corpus_conflicts(
     for group in groups.values():
         for first, second in combinations(group, 2):
             if first["paper_id"] == second["paper_id"]:
+                continue
+            if not _system_compatible(
+                str(first["facets"].get("system") or ""),
+                str(second["facets"].get("system") or ""),
+            ):
                 continue
             pair = _classify(first, second, index, first["mentions"], second["mentions"])
             if pair["verdict"] not in _CONFLICT_VERDICTS:
