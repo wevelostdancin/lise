@@ -45,7 +45,11 @@ _DIRECTION = "direction"
 #: Facets whose difference explains a disagreement. sample_size is reported but
 #: does not turn a pair into a scope difference on its own: it changes power,
 #: not the conditions of the effect.
-_COMPARABLE_FACETS = frozenset({"system", "intervention", "outcome", "study_type"})
+#: Facets whose difference means the two claims tested different conditions.
+#: The system is deliberately absent: a different model or population is the
+#: classic explanation of a disagreement, not a reason to call the claims
+#: incomparable.  It travels as the population axis instead.
+_COMPARABLE_FACETS = frozenset({"intervention", "outcome", "study_type"})
 #: A verdict needs these. An unknown condition is never guessed, so a missing
 #: one is "insufficient_scope" rather than a contradiction. The extraction seam
 #: requires the same set, so the two cannot drift.
@@ -771,7 +775,6 @@ def corpus_conflicts(
         )
         key = (
             _facet_key(index, mentions, arm),
-            _facet_key(index, mentions, str(facets.get("system") or "")),
             outcome_key,
             str(facets.get("study_type") or ""),
         )

@@ -291,14 +291,18 @@ def test_two_differing_facets_are_listed_sorted(kernel: SqliteKernel) -> None:
         kernel,
         hypothesis_id,
         title="Two",
-        facets={**_BASE_FACETS, "study_type": "in_vitro", "system": "human organoid"},
+        facets={
+            **_BASE_FACETS,
+            "study_type": "in_vitro",
+            "intervention": "a different inhibitor",
+        },
         relation="refutes",
     )
 
     (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
 
     assert pair["verdict"] == "scope_difference"
-    assert pair["differs"] == ["study_type", "system"]
+    assert pair["differs"] == ["intervention", "study_type"]
     assert "facets differ" in pair["reason"]
 
 
