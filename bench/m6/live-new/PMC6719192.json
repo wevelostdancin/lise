@@ -1,0 +1,235 @@
+{
+  "claims": [
+    {
+      "citation_token": "cc28827e5b36e",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "LCT-MCT8 diet plus cyclophosphamide 30 mg/kg/day vs cyclophosphamide plus control diet",
+        "outcome": "tumor volume",
+        "outcome_class": "tumor_burden",
+        "study_type": "in_vivo",
+        "system": "female CD-1 nu/nu mice bearing MDA-MB-468 breast cancer xenografts"
+      },
+      "lineage": null,
+      "locator": "Results 2.2, Supplementary Figure S1a",
+      "paper_id": "dea80048afe04a78a0587e7ea9185d59",
+      "quote": "LCT-MCT8 diet (ratio of fat:carbohydrate + protein = 8:1; LCTs enriched with 25% 8-carbon MCTs; Supplementary Table S2) and cyclophosphamide (CPA) 30 mg/kg/day treatments significantly decreased tumor volume in MDA-MB-468 xenografts bearing mice already after the first 20 days of treatment, compared to the mice treated with CPA and control (CTRL) diet (Supplementary Figure S1a).",
+      "quote_offsets": [
+        10643,
+        11024
+      ],
+      "text": "LCT-MCT8 diet plus cyclophosphamide decreased tumor volume in MDA-MB-468 xenograft-bearing mice after the first 20 days compared with cyclophosphamide plus control diet."
+    },
+    {
+      "citation_token": "ccd5d207bbe2b",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "LCT-MCT8 diet",
+        "outcome": "body weight",
+        "outcome_class": "body_weight",
+        "study_type": "in_vivo",
+        "system": "female CD-1 nu/nu mice bearing MDA-MB-468 breast cancer xenografts"
+      },
+      "lineage": null,
+      "locator": "Results 2.2, Supplementary Figure S1b",
+      "paper_id": "dea80048afe04a78a0587e7ea9185d59",
+      "quote": "KD was well tolerated, after an initial slight weight loss, due to adaptation to the different taste and palatability of the new diets, the mice body weight stabilized and remained quite constant throughout the experiment (Supplementary Figure S1b).",
+      "quote_offsets": [
+        11025,
+        11274
+      ],
+      "text": "KD was well tolerated; after an initial slight weight loss, body weight stabilized and remained nearly constant."
+    },
+    {
+      "citation_token": "c1c48e5273eaa",
+      "facets": {
+        "direction": "increase",
+        "intervention": "LCT-MCT8 diet",
+        "outcome": "blood ketone body concentration",
+        "outcome_class": "ketones",
+        "study_type": "in_vivo",
+        "system": "female CD-1 nu/nu mice, healthy and bearing MDA-MB-468 breast cancer xenografts"
+      },
+      "lineage": null,
+      "locator": "Results 2.2, Supplementary Figure S1c/S1d",
+      "paper_id": "dea80048afe04a78a0587e7ea9185d59",
+      "quote": "LCT-MCT8 diet significantly increased the concentration of blood ketone bodies in the mice already after five days of treatment (for breast cancer bearing mice see Supplementary Figure S1c; for healthy mice see Supplementary Figure S1d in [42]).",
+      "quote_offsets": [
+        11276,
+        11521
+      ],
+      "text": "LCT-MCT8 diet significantly increased blood ketone body concentration after five days in both tumor-bearing and healthy mice."
+    },
+    {
+      "citation_token": "cc3992011c686",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "LCT-MCT8 diet vs control diet",
+        "outcome": "average blood glucose levels",
+        "outcome_class": "glucose",
+        "study_type": "in_vivo",
+        "system": "female CD-1 nu/nu mice bearing MDA-MB-468 breast cancer xenografts"
+      },
+      "lineage": null,
+      "locator": "Results 2.2, Supplementary Figure S1d",
+      "paper_id": "dea80048afe04a78a0587e7ea9185d59",
+      "quote": "In contrast, average blood glucose levels did not show any diet specific change and remained mostly unchanged until termination of the experiment after 80 days (Supplementary Figure S1d).",
+      "quote_offsets": [
+        11522,
+        11709
+      ],
+      "text": "Average blood glucose levels showed no diet-specific change and remained mostly unchanged through the 80-day experiment."
+    },
+    {
+      "citation_token": "c27c7e7572be9",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "LCT-MCT8 diet vs control diet",
+        "outcome": "number of significantly regulated metabolite features",
+        "outcome_class": "other",
+        "study_type": "in_vivo",
+        "system": "plasma of female CD-1 nu/nu mice bearing MDA-MB-468 breast cancer xenografts under chemotherapy vs healthy female CD-1 nu/nu mice"
+      },
+      "lineage": null,
+      "locator": "Results 2.3, Figure 2a/2b",
+      "paper_id": "dea80048afe04a78a0587e7ea9185d59",
+      "quote": "Comparing plasma of mice with breast cancer xenografts under chemotherapy with healthy mice, both receiving a control diet showed 103 significantly regulated features (Figure 2a), either induced by the tumor or the chemotherapy. This number decreased drastically when feeding a KD, revealing only one significantly regulated feature (Figure 2b).",
+      "quote_offsets": [
+        13104,
+        13449
+      ],
+      "text": "Plasma metabolomics showed 103 significantly regulated features between tumor-bearing/chemotherapy mice and healthy mice on control diet, but only one such feature after LCT-MCT8 diet."
+    },
+    {
+      "citation_token": "c1aeaf161a1b7",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "LCT-MCT8 diet vs control diet",
+        "outcome": "number and overlap of significantly regulated metabolite features",
+        "outcome_class": "other",
+        "study_type": "in_vivo",
+        "system": "plasma of female CD-1 nu/nu mice bearing MDA-MB-468 breast cancer xenografts under CPA and healthy female CD-1 nu/nu mice"
+      },
+      "lineage": null,
+      "locator": "Results 2.4, Figure 4a",
+      "paper_id": "dea80048afe04a78a0587e7ea9185d59",
+      "quote": "Comparison of the mice bearing breast cancer xenografts under CPA treatment and receiving LCT-MCT8 diet with the ones fed with control diet revealed 375 significantly regulated features (Figure 4a, right circle of the Venn diagram). In healthy mice, the LCT-MCT8 diet induced 597 significant alterations (Figure 4a, left circle of the Venn diagram). The overlap between the two sets of regulated metabolite features was only 16.5% (138 features), whereas the bulk of regulated features differed between the two groups.",
+      "quote_offsets": [
+        16995,
+        17513
+      ],
+      "text": "LCT-MCT8 diet regulated 375 plasma features in tumor-bearing/CPA mice and 597 in healthy mice, with only 16.5% overlap."
+    },
+    {
+      "citation_token": "c9a6ebd9966bd",
+      "facets": {
+        "direction": "increase",
+        "intervention": "LCT-MCT8 diet vs control diet",
+        "outcome": "levels of nine amino acids and five acetylated amino acids",
+        "outcome_class": "other",
+        "study_type": "in_vivo",
+        "system": "plasma of healthy female CD-1 nu/nu mice and female CD-1 nu/nu mice bearing MDA-MB-468 xenografts"
+      },
+      "lineage": null,
+      "locator": "Results 2.5, Figure 5a",
+      "paper_id": "dea80048afe04a78a0587e7ea9185d59",
+      "quote": "The heatmap presented in Figure 5a illustrates the regulations of nine amino acids as well as five acetylated amino acids. The application of LCT-MCT8 diet generally led to an upregulation of the 14 metabolites in healthy mice (column 1 in Figure 5a). Moreover, in breast cancer bearing mice, the diet led to a rather moderate increase of most levels of the nine amino acids, while upregulation of N-acetylated amino acids was significantly more pronounced (column 2), which indicates a prominent role of acetylation in the context of KD in tumor bearing mice (see below).",
+      "quote_offsets": [
+        18965,
+        19537
+      ],
+      "text": "LCT-MCT8 diet upregulated 14 amino acid and acetylated amino acid metabolites in healthy mice and moderately increased nine amino acids with stronger N-acetylated amino acid upregulation in tumor-bearing mice."
+    },
+    {
+      "citation_token": "ccb5f5d7d38ce",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "LCT-MCT8 diet vs control diet",
+        "outcome": "N(5)-acetylornithine levels",
+        "outcome_class": "other",
+        "study_type": "in_vivo",
+        "system": "plasma of female CD-1 nu/nu mice bearing MDA-MB-468 xenografts under CPA vs healthy female CD-1 nu/nu mice"
+      },
+      "lineage": null,
+      "locator": "Results 2.6, Figure 6a",
+      "paper_id": "dea80048afe04a78a0587e7ea9185d59",
+      "quote": "Compared to healthy/control diet, N(5)-acetylornithine is significantly down-regulated in the CPA-treated breast cancer mice (Figure 6a). KD inverts this into significant up-regulation, albeit total levels remain lower than in healthy, LCT-MCT8 treated mice.",
+      "quote_offsets": [
+        21361,
+        21619
+      ],
+      "text": "N(5)-acetylornithine was downregulated in CPA-treated tumor-bearing mice on control diet, and KD inverted this to significant upregulation."
+    },
+    {
+      "citation_token": "c3f191180bee6",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "LCT-MCT8 diet vs control diet",
+        "outcome": "5,6-dihydrouridine levels",
+        "outcome_class": "other",
+        "study_type": "in_vivo",
+        "system": "plasma of female CD-1 nu/nu mice bearing MDA-MB-468 xenografts and healthy female CD-1 nu/nu mice"
+      },
+      "lineage": null,
+      "locator": "Results 2.6, Figure 6b",
+      "paper_id": "dea80048afe04a78a0587e7ea9185d59",
+      "quote": "Moreover, in mice bearing breast cancer xenografts and receiving an adjuvant LCT-MCT8 diet, levels of 5,6-dihydrouridine were restored to the range of healthy mice receiving control diet, which again corroborated the effect of KD to support homeostasis. Interestingly, in healthy mice LCT-MCT8 diet also caused decreased concentrations of 5,6-dihydrouridine compared to the control diet.",
+      "quote_offsets": [
+        24297,
+        24684
+      ],
+      "text": "KD restored 5,6-dihydrouridine in tumor-bearing mice to the healthy-control range, while decreasing it in healthy mice."
+    },
+    {
+      "citation_token": "c178ccf12ae85",
+      "facets": {
+        "direction": "increase",
+        "intervention": "LCT-MCT8 diet",
+        "outcome": "stearoylcarnitine, O-adipoylcarnitine and 2-methylbutyrylcarnitine levels",
+        "outcome_class": "lipids",
+        "study_type": "in_vivo",
+        "system": "plasma of female CD-1 nu/nu mice, healthy and bearing MDA-MB-468 xenografts"
+      },
+      "lineage": null,
+      "locator": "Results 2.7, Figure 6c–e",
+      "paper_id": "dea80048afe04a78a0587e7ea9185d59",
+      "quote": "Along that line, stearoylcarnitine O-adipoylcarnitine and 2-methylbutyrylcarnitine levels were elevated by the LCT-MCT8 diet (Figure 6c–e).",
+      "quote_offsets": [
+        25080,
+        25219
+      ],
+      "text": "LCT-MCT8 diet elevated stearoylcarnitine, O-adipoylcarnitine and 2-methylbutyrylcarnitine levels."
+    },
+    {
+      "citation_token": "c9702270e0192",
+      "facets": {
+        "direction": "increase",
+        "intervention": "LCT-MCT8 diet with chemotherapy in tumor-bearing mice vs control diet",
+        "outcome": "tetradecanoylcarnitine and stearoylcarnitine levels",
+        "outcome_class": "lipids",
+        "study_type": "in_vivo",
+        "system": "plasma of healthy female CD-1 nu/nu mice and female CD-1 nu/nu mice bearing MDA-MB-468 xenografts"
+      },
+      "lineage": null,
+      "locator": "Results 2.7",
+      "paper_id": "dea80048afe04a78a0587e7ea9185d59",
+      "quote": "In this respect, our data suggests that the downregulation of tetradecanoylcarnitine and stearoylcarnitine induced by the tumor under chemotherapy is balanced or even reversed by KD, since both metabolites trend towards increased concentrations in healthy as well as in breast cancer bearing mice when treated with chemotherapy and an LCT-MCT8 diet.",
+      "quote_offsets": [
+        26052,
+        26401
+      ],
+      "text": "Tumor/chemotherapy-induced downregulation of tetradecanoylcarnitine and stearoylcarnitine was balanced or reversed by KD."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-93bf0942c6a3"
+  },
+  "mentions": [],
+  "run_id": "run-93bf0942c6a3",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

@@ -1,0 +1,388 @@
+{
+  "db": "/tmp/lise-real/m6.db",
+  "models": [
+    "tencent/hy4-flash",
+    "xiaomi/mimo-v2.6-pro"
+  ],
+  "note": "combined novelty is corroboration, not truth",
+  "rows": [
+    {
+      "claim_id": "2ee9b209f4df4b979871fc61d8c5deca",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "novel": 2
+        },
+        "models": [
+          {
+            "justification": "No earlier claim reports that KD alone failed to significantly change pulmonary metastatic nodule number in MMTV-PyMT mice.",
+            "model": "tencent/hy4-flash",
+            "prior": [],
+            "status": "novel"
+          },
+          {
+            "justification": "None of the earlier claims address pulmonary metastatic nodule counts in the MMTV-PyMT breast cancer model under ketogenic diet alone; the closest, claim 12, concerns metastatic burden with KD plus hyperbaric oxygen in a different model.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [],
+            "status": "novel"
+          }
+        ],
+        "status": "novel"
+      },
+      "errors": {},
+      "models": [
+        {
+          "justification": "No earlier claim reports that KD alone failed to significantly change pulmonary metastatic nodule number in MMTV-PyMT mice.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        },
+        {
+          "justification": "None of the earlier claims address pulmonary metastatic nodule counts in the MMTV-PyMT breast cancer model under ketogenic diet alone; the closest, claim 12, concerns metastatic burden with KD plus hyperbaric oxygen in a different model.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [],
+          "status": "novel"
+        }
+      ]
+    },
+    {
+      "claim_id": "f0e93e94b59b4e688383c2b4157634f7",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [
+          "3d77d62d4b494dcdb58dd32fb0a77b43"
+        ],
+        "counts": {
+          "known": 2
+        },
+        "models": [
+          {
+            "justification": "An earlier mouse tumor study already found no significant endpoint tumor-volume difference with ketogenic diet versus standard diet, matching the slight nonsignificant reduction reported here.",
+            "model": "tencent/hy4-flash",
+            "prior": [
+              "3d77d62d4b494dcdb58dd32fb0a77b43"
+            ],
+            "status": "known"
+          },
+          {
+            "justification": "Earlier claims already report that ketogenic diet alone produced no significant difference in endpoint tumor volume/growth versus standard diet, matching the claim's non-significant slight reduction.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "3d77d62d4b494dcdb58dd32fb0a77b43",
+              "e54f137e5b95451ab133d3b2f2f7b751"
+            ],
+            "status": "known"
+          }
+        ],
+        "status": "known"
+      },
+      "errors": {},
+      "models": [
+        {
+          "justification": "An earlier mouse tumor study already found no significant endpoint tumor-volume difference with ketogenic diet versus standard diet, matching the slight nonsignificant reduction reported here.",
+          "model": "tencent/hy4-flash",
+          "prior": [
+            "3d77d62d4b494dcdb58dd32fb0a77b43"
+          ],
+          "status": "known"
+        },
+        {
+          "justification": "Earlier claims already report that ketogenic diet alone produced no significant difference in endpoint tumor volume/growth versus standard diet, matching the claim's non-significant slight reduction.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "3d77d62d4b494dcdb58dd32fb0a77b43",
+            "e54f137e5b95451ab133d3b2f2f7b751"
+          ],
+          "status": "known"
+        }
+      ]
+    },
+    {
+      "claim_id": "20b2df1b7d2a4d35a9a2e757f31437d1",
+      "combined": {
+        "agreement": 0.5,
+        "corroborated_prior": [],
+        "counts": {
+          "contested": 1,
+          "known": 1
+        },
+        "models": [
+          {
+            "justification": "Earlier claims include null KD tumor-growth findings but also reports that KD delayed or slowed tumor growth, so the direction is contested.",
+            "model": "tencent/hy4-flash",
+            "prior": [
+              "3d77d62d4b494dcdb58dd32fb0a77b43",
+              "71012b98d7084aa49bd7c0136b4c2170",
+              "29ca0af311664f1b91dd0dc7b1b63f72",
+              "e54f137e5b95451ab133d3b2f2f7b751"
+            ],
+            "status": "contested"
+          },
+          {
+            "justification": "Claim 19 already reported that ketogenic diet alone did not significantly alter tumor growth in an in vivo mouse tumor model, matching the null effect reported for MMTV-PyMT primary tumors.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "e54f137e5b95451ab133d3b2f2f7b751"
+            ],
+            "status": "known"
+          }
+        ],
+        "status": "unstable"
+      },
+      "errors": {},
+      "models": [
+        {
+          "justification": "Earlier claims include null KD tumor-growth findings but also reports that KD delayed or slowed tumor growth, so the direction is contested.",
+          "model": "tencent/hy4-flash",
+          "prior": [
+            "3d77d62d4b494dcdb58dd32fb0a77b43",
+            "71012b98d7084aa49bd7c0136b4c2170",
+            "29ca0af311664f1b91dd0dc7b1b63f72",
+            "e54f137e5b95451ab133d3b2f2f7b751"
+          ],
+          "status": "contested"
+        },
+        {
+          "justification": "Claim 19 already reported that ketogenic diet alone did not significantly alter tumor growth in an in vivo mouse tumor model, matching the null effect reported for MMTV-PyMT primary tumors.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "e54f137e5b95451ab133d3b2f2f7b751"
+          ],
+          "status": "known"
+        }
+      ]
+    },
+    {
+      "claim_id": "f20916b273274980936d537a769b7072",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "novel": 2
+        },
+        "models": [
+          {
+            "justification": "No earlier claim reports that KD alone leaves 4T1 lung metastasis number unchanged; the no-effect claims concern other tumor-growth models and the metastasis-related claim involves KD plus HBO2T with a trend toward reduced burden.",
+            "model": "tencent/hy4-flash",
+            "prior": [],
+            "status": "novel"
+          },
+          {
+            "justification": "No earlier claim reports the effect of ketogenic diet alone on lung metastasis counts in a 4T1 experimental metastasis assay; the closest prior claim ([12]) involves KD combined with hyperbaric oxygen and reports only a trend of reduced metastatic burden, a different intervention and outcome.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [],
+            "status": "novel"
+          }
+        ],
+        "status": "novel"
+      },
+      "errors": {},
+      "models": [
+        {
+          "justification": "No earlier claim reports that KD alone leaves 4T1 lung metastasis number unchanged; the no-effect claims concern other tumor-growth models and the metastasis-related claim involves KD plus HBO2T with a trend toward reduced burden.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        },
+        {
+          "justification": "No earlier claim reports the effect of ketogenic diet alone on lung metastasis counts in a 4T1 experimental metastasis assay; the closest prior claim ([12]) involves KD combined with hyperbaric oxygen and reports only a trend of reduced metastatic burden, a different intervention and outcome.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [],
+          "status": "novel"
+        }
+      ]
+    },
+    {
+      "claim_id": "2696d33da5a94c049095d7f40925a523",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [
+          "2fbe2d48bab145d191af2f713c3aaaf7",
+          "3d77d62d4b494dcdb58dd32fb0a77b43"
+        ],
+        "counts": {
+          "known": 2
+        },
+        "models": [
+          {
+            "justification": "Earlier claims in a comparable mouse tumor model reported a significant early KD-associated growth delay, no significant endpoint tumor volume/weight difference, and faster post-day-20 growth, matching the transient early reduction described.",
+            "model": "tencent/hy4-flash",
+            "prior": [
+              "2fbe2d48bab145d191af2f713c3aaaf7",
+              "3d77d62d4b494dcdb58dd32fb0a77b43",
+              "bd04ab94ed314ab78be855b14059ffa7"
+            ],
+            "status": "known"
+          },
+          {
+            "justification": "Earlier claims from the same ketogenic-diet tumor-growth cluster report significant early growth delay (more small tumors at day 20, significantly delayed growth) with no significant difference in tumor volume or weight at the endpoint, matching the pattern of an early effect that disappears later.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "2fbe2d48bab145d191af2f713c3aaaf7",
+              "3d77d62d4b494dcdb58dd32fb0a77b43",
+              "71012b98d7084aa49bd7c0136b4c2170"
+            ],
+            "status": "known"
+          }
+        ],
+        "status": "known"
+      },
+      "errors": {},
+      "models": [
+        {
+          "justification": "Earlier claims in a comparable mouse tumor model reported a significant early KD-associated growth delay, no significant endpoint tumor volume/weight difference, and faster post-day-20 growth, matching the transient early reduction described.",
+          "model": "tencent/hy4-flash",
+          "prior": [
+            "2fbe2d48bab145d191af2f713c3aaaf7",
+            "3d77d62d4b494dcdb58dd32fb0a77b43",
+            "bd04ab94ed314ab78be855b14059ffa7"
+          ],
+          "status": "known"
+        },
+        {
+          "justification": "Earlier claims from the same ketogenic-diet tumor-growth cluster report significant early growth delay (more small tumors at day 20, significantly delayed growth) with no significant difference in tumor volume or weight at the endpoint, matching the pattern of an early effect that disappears later.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "2fbe2d48bab145d191af2f713c3aaaf7",
+            "3d77d62d4b494dcdb58dd32fb0a77b43",
+            "71012b98d7084aa49bd7c0136b4c2170"
+          ],
+          "status": "known"
+        }
+      ]
+    },
+    {
+      "claim_id": "b9d0129ea4264648b0d8ed1ee9e5cac6",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "novel": 2
+        },
+        "models": [
+          {
+            "justification": "No earlier claim reports metformin plus cyclophosphamide or KD/CP/MET triple therapy effects on tumor growth in xenograft models.",
+            "model": "tencent/hy4-flash",
+            "prior": [],
+            "status": "novel"
+          },
+          {
+            "justification": "None of the earlier claims involve metformin or cyclophosphamide combinations, so no prior claim reports the effect of MET+CP or the KD+CP+MET triple therapy on tumor growth.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [],
+            "status": "novel"
+          }
+        ],
+        "status": "novel"
+      },
+      "errors": {},
+      "models": [
+        {
+          "justification": "No earlier claim reports metformin plus cyclophosphamide or KD/CP/MET triple therapy effects on tumor growth in xenograft models.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        },
+        {
+          "justification": "None of the earlier claims involve metformin or cyclophosphamide combinations, so no prior claim reports the effect of MET+CP or the KD+CP+MET triple therapy on tumor growth.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [],
+          "status": "novel"
+        }
+      ]
+    },
+    {
+      "claim_id": "33b4b52f81c1415ab2448221f811cb65",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "novel": 2
+        },
+        "models": [
+          {
+            "justification": "No earlier claim reports decreased spleen bioluminescence with KD plus HBO2T; prior claims concern tumor growth or weight in glioma models under ketogenic dietary interventions.",
+            "model": "tencent/hy4-flash",
+            "prior": [],
+            "status": "novel"
+          },
+          {
+            "justification": "None of the earlier claims report spleen bioluminescence or the KD plus HBO2T combination, as they concern tumor growth under ketogenic diet alone or with 2-DG.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [],
+            "status": "novel"
+          }
+        ],
+        "status": "novel"
+      },
+      "errors": {},
+      "models": [
+        {
+          "justification": "No earlier claim reports decreased spleen bioluminescence with KD plus HBO2T; prior claims concern tumor growth or weight in glioma models under ketogenic dietary interventions.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        },
+        {
+          "justification": "None of the earlier claims report spleen bioluminescence or the KD plus HBO2T combination, as they concern tumor growth under ketogenic diet alone or with 2-DG.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [],
+          "status": "novel"
+        }
+      ]
+    },
+    {
+      "claim_id": "3d7ecd595d714019b65f9661c7a6f6ec",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "novel": 2
+        },
+        "models": [
+          {
+            "justification": "Earlier claims report ketogenic-diet-related reductions in primary glioma/astrocytoma growth, but none report reduced metastatic organ tumor burden with KD plus HBO2T versus standard diet.",
+            "model": "tencent/hy4-flash",
+            "prior": [],
+            "status": "novel"
+          },
+          {
+            "justification": "None of the earlier claims involve KD combined with hyperbaric oxygen or report metastatic tumor burden by ex vivo organ bioluminescence; they concern primary intracerebral or subcutaneous tumor growth under ketogenic diets alone.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [],
+            "status": "novel"
+          }
+        ],
+        "status": "novel"
+      },
+      "errors": {},
+      "models": [
+        {
+          "justification": "Earlier claims report ketogenic-diet-related reductions in primary glioma/astrocytoma growth, but none report reduced metastatic organ tumor burden with KD plus HBO2T versus standard diet.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        },
+        {
+          "justification": "None of the earlier claims involve KD combined with hyperbaric oxygen or report metastatic tumor burden by ex vivo organ bioluminescence; they concern primary intracerebral or subcutaneous tumor growth under ketogenic diets alone.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [],
+          "status": "novel"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "claims": 8,
+    "combined": 8,
+    "errors": 0,
+    "mean_agreement": 0.938,
+    "statuses": {
+      "contested": 0,
+      "known": 2,
+      "novel": 5,
+      "unstable": 1
+    }
+  }
+}

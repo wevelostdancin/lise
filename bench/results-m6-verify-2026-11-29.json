@@ -1,0 +1,56 @@
+{
+  "claims": 6,
+  "model": "tencent/hy4-flash",
+  "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+  "rejected": 3,
+  "results": [
+    {
+      "citation_token": "cd8b20bb68078",
+      "claim_id": "8b0ce93a78384e9fac17a1fc8a6691b3",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "reason": "The quote directly states that ketogenic diets reduced tumor growth in the specified mouse xenograft model.",
+      "verdict": "follows"
+    },
+    {
+      "citation_token": "c6b060e7d791f",
+      "claim_id": "de2fc152255a4a3da47d6f574d82287a",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "reason": "The quote directly states that both KDs increased necrosis in A375 and WM3000 tumors relative to CTRL.",
+      "verdict": "follows"
+    },
+    {
+      "citation_token": "c3d6ed10da592",
+      "claim_id": "88a692a244fb4847ad26698c9e1e1166",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "reason": "The quote reports no significant correlation between tumor volume and body weight, but it does not establish that the antitumor effect itself was independent of body-weight change.",
+      "verdict": "overstates"
+    },
+    {
+      "citation_token": "cf7218ea479bf",
+      "claim_id": "e872c97039f740b7ae29708cc87ca47d",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "reason": "The quote directly states that the LCT-based KD prolonged survival in weight-stable A375- and WM3000-bearing mice.",
+      "verdict": "follows"
+    },
+    {
+      "citation_token": "c359741f899f8",
+      "claim_id": "9d065fd4b32c4b7ead7ef3fca210f38e",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "reason": "The quote reports the average 31% blood glucose reduction but does not say it occurred in melanoma-bearing mice, so the claim adds an unsupported condition.",
+      "verdict": "overstates"
+    },
+    {
+      "citation_token": "c5e9561eeb5da",
+      "claim_id": "c9dd5989c70547bebef159f7ea2fdf34",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "reason": "The quote reports a 525% increase in BHB in melanoma-bearing mice but does not specify that the increase was in blood.",
+      "verdict": "overstates"
+    }
+  ],
+  "verdicts": {
+    "follows": 3,
+    "overstates": 3,
+    "summary": 0,
+    "unsupported": 0
+  }
+}

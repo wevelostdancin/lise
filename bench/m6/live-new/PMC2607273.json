@@ -1,0 +1,141 @@
+{
+  "claims": [
+    {
+      "citation_token": "c9f4ebdd9e784",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "SD-UR+2-DG (25 mg/kg) vs SD-UR",
+        "outcome": "energy intake, body weights, and CT-2A tumor weights",
+        "outcome_class": "other",
+        "sample_size": "5–11 mice/group",
+        "study_type": "in_vivo",
+        "system": "adult male C57BL/6J mice bearing orthotopically implanted syngeneic CT-2A malignant astrocytoma"
+      },
+      "lineage": null,
+      "locator": "Results, first paragraph",
+      "paper_id": "5c154d1abdcd4f3ba2bd3da7bc52617e",
+      "quote": "Energy intake, body weights, and CT-2A tumor weights were similar in the SD-UR and the SD-UR+2-2DG mouse groups over the dietary treatment period (days 3–13).",
+      "quote_offsets": [
+        1564,
+        1722
+      ],
+      "text": "Low-dose 2-DG did not change energy intake, body weight, or CT-2A tumor weight in mice fed the standard unrestricted diet."
+    },
+    {
+      "citation_token": "c3e693125fc99",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KD-R or KD-R+2-DG (25 mg/kg) vs SD-UR",
+        "outcome": "average CT-2A tumor weights",
+        "outcome_class": "tumor_burden",
+        "sample_size": "5–11 mice/group",
+        "study_type": "in_vivo",
+        "system": "adult male C57BL/6J mice bearing orthotopically implanted syngeneic CT-2A malignant astrocytoma"
+      },
+      "lineage": null,
+      "locator": "Results and discussion, paragraph 3",
+      "paper_id": "5c154d1abdcd4f3ba2bd3da7bc52617e",
+      "quote": "We found that the average tumor weights for both the KD-R and KD-R+2-DG groups were significantly lower than those for the SD-UR group (48% and 80%, respectively) (Fig. 1C).",
+      "quote_offsets": [
+        12277,
+        12450
+      ],
+      "text": "Both KD-R and KD-R plus 2-DG reduced average CT-2A tumor weight versus the standard unrestricted diet, by 48% and 80% respectively."
+    },
+    {
+      "citation_token": "c63ccee514a75",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KD-R and KD-R+2-DG (25 mg/kg) vs pre-diet body weight",
+        "outcome": "body weight",
+        "outcome_class": "body_weight",
+        "sample_size": "5–11 mice/group",
+        "study_type": "in_vivo",
+        "system": "adult male C57BL/6J mice bearing orthotopically implanted syngeneic CT-2A malignant astrocytoma"
+      },
+      "lineage": null,
+      "locator": "Results and discussion, paragraph 2",
+      "paper_id": "5c154d1abdcd4f3ba2bd3da7bc52617e",
+      "quote": "Body weights were reduced to a similar degree (~20%) in the two groups fed the KD-R (Fig. 1A & Fig. 1B).",
+      "quote_offsets": [
+        11431,
+        11535
+      ],
+      "text": "The restricted ketogenic diet groups lost about 20% of body weight to a similar degree with or without 2-DG."
+    },
+    {
+      "citation_token": "c1ac8d0892329",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "KD-R+2-DG (25 mg/kg) vs KD-R",
+        "outcome": "energy intake",
+        "outcome_class": "other",
+        "sample_size": "5–11 mice/group",
+        "study_type": "in_vivo",
+        "system": "adult male C57BL/6J mice bearing orthotopically implanted syngeneic CT-2A malignant astrocytoma"
+      },
+      "lineage": null,
+      "locator": "Results and discussion, paragraph 2",
+      "paper_id": "5c154d1abdcd4f3ba2bd3da7bc52617e",
+      "quote": "Energy intake was similar between the KD-R and KD-R+2-DG groups over the dietary treatment period.",
+      "quote_offsets": [
+        11332,
+        11430
+      ],
+      "text": "Adding 2-DG did not change energy intake in mice fed the restricted ketogenic diet."
+    },
+    {
+      "citation_token": "cb59324dc4a05",
+      "facets": {
+        "direction": "increase",
+        "intervention": "KD-R+2-DG (25 mg/kg) vs KD-R",
+        "outcome": "mice died and survivors appeared more lethargic",
+        "outcome_class": "adverse_event",
+        "sample_size": "5–11 mice/group",
+        "study_type": "in_vivo",
+        "system": "adult male C57BL/6J mice bearing orthotopically implanted syngeneic CT-2A malignant astrocytoma"
+      },
+      "lineage": null,
+      "locator": "Results and discussion, paragraph 3",
+      "paper_id": "5c154d1abdcd4f3ba2bd3da7bc52617e",
+      "quote": "It is necessary to mention, however, that the combined therapy produced adverse effects on mouse health and vitality. Several mice in the KD-R+2-DG group died while the survivors appeared more lethargic than the mice in the KD-R group (Fig. 1D).",
+      "quote_offsets": [
+        13085,
+        13330
+      ],
+      "text": "Combining KD-R with 2-DG produced adverse health effects, including deaths and greater lethargy, compared with KD-R alone."
+    },
+    {
+      "citation_token": "c7604bf95100e",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KD-R+2-DG (25 mg/kg) vs KD-R or 2-DG alone",
+        "outcome": "astrocytoma growth",
+        "outcome_class": "tumor_burden",
+        "sample_size": "5–11 mice/group",
+        "study_type": "in_vivo",
+        "system": "adult male C57BL/6J mice bearing orthotopically implanted syngeneic CT-2A malignant astrocytoma"
+      },
+      "lineage": null,
+      "locator": "Abstract, Conclusion",
+      "paper_id": "5c154d1abdcd4f3ba2bd3da7bc52617e",
+      "quote": "Astrocytoma growth was reduced more in the KD-R mouse group supplemented with 2-DG than in the mouse groups receiving either dietary restriction or 2-DG alone, indicating a synergistic interaction between the drug and the diet.",
+      "quote_offsets": [
+        1943,
+        2170
+      ],
+      "text": "Astrocytoma growth was reduced more by KD-R plus 2-DG than by either dietary restriction or 2-DG alone, indicating drug-diet synergy."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-ac698e1077f0"
+  },
+  "mentions": [],
+  "run_id": "run-ac698e1077f0",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

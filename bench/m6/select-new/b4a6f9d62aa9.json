@@ -1,0 +1,30 @@
+{
+  "cached": false,
+  "claims_shown": 14,
+  "completion_tokens": 619,
+  "hypothesis_id": "a95e1a1189db4911a537684e99ada4fd",
+  "linked": [
+    "de3fe8f578cf4b7899989e7bace633fe",
+    "5a2a6ea03c454e1398789a09bb8a429f",
+    "ec0505e2b3a2446db78f936ef56b84c6",
+    "09adc14fc3274a9a89584d9d18aa6861"
+  ],
+  "model": "xiaomi/mimo-v2.6-pro",
+  "paper_id": "b4a6f9d62aa9495d9e306589d9196a40",
+  "prompt_tokens": 2500,
+  "prompt_version": "185dd3260e6f",
+  "question": "Does a ketogenic diet slow tumour growth in mice?",
+  "relations": {
+    "09adc14fc3274a9a89584d9d18aa6861": "neutral",
+    "5a2a6ea03c454e1398789a09bb8a429f": "supports",
+    "de3fe8f578cf4b7899989e7bace633fe": "supports",
+    "ec0505e2b3a2446db78f936ef56b84c6": "supports"
+  },
+  "run_id": "select-661001977604",
+  "selected": [
+    "de3fe8f578cf4b7899989e7bace633fe",
+    "5a2a6ea03c454e1398789a09bb8a429f",
+    "ec0505e2b3a2446db78f936ef56b84c6",
+    "09adc14fc3274a9a89584d9d18aa6861"
+  ]
+}

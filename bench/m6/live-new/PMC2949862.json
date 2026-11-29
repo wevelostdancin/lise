@@ -1,0 +1,265 @@
+{
+  "claims": [
+    {
+      "citation_token": "ce49c8222e420",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic Bio-Serv F3666 diet versus standard rodent chow",
+        "outcome": "blood BHB levels",
+        "outcome_class": "ketones",
+        "sample_size": "five animals per condition",
+        "study_type": "in_vivo",
+        "system": "female C57BL/6 mice implanted intracranially with GL261 glioma cells"
+      },
+      "lineage": null,
+      "locator": "Results, 'The ketogenic diet prolongs survival and inhibits the growth of gliomas in vivo', paragraph 1; Figure 2",
+      "paper_id": "a52dcd3f116245819231cd2cbc260224",
+      "quote": "Animals fed the KD did show a statistically significant (p = 0.0067) increase in BHB levels (Figure 2) as expected.",
+      "quote_offsets": [
+        11583,
+        11698
+      ],
+      "text": "Ketogenic diet increased blood BHB levels in glioma-bearing mice."
+    },
+    {
+      "citation_token": "c2c336c148073",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic Bio-Serv F3666 diet versus standard rodent chow",
+        "outcome": "survival",
+        "outcome_class": "survival",
+        "study_type": "in_vivo",
+        "system": "female C57BL/6 mice implanted intracranially with GL261 glioma cells"
+      },
+      "lineage": null,
+      "locator": "Results, 'The ketogenic diet prolongs survival and inhibits the growth of gliomas in vivo', paragraph 1; Figure 3",
+      "paper_id": "a52dcd3f116245819231cd2cbc260224",
+      "quote": "Kaplan-Meier analysis of the survival data using a Gehan-Breslow-Wilcoxon test demonstrated a statistically significant increase (P value of .0196) in survival of animals fed the KD (Figure 3).",
+      "quote_offsets": [
+        11699,
+        11892
+      ],
+      "text": "Ketogenic diet prolonged survival in the GL261 mouse glioma model."
+    },
+    {
+      "citation_token": "cf6f7acd0f89e",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet versus standard diet",
+        "outcome": "rate of tumor growth (bioluminescence photon count)",
+        "outcome_class": "tumor_burden",
+        "sample_size": "5 animals for each diet",
+        "study_type": "in_vivo",
+        "system": "female C57BL/6 mice implanted intracranially with GL261-luc glioma cells"
+      },
+      "lineage": null,
+      "locator": "Results, paragraph 2; Figure 4",
+      "paper_id": "a52dcd3f116245819231cd2cbc260224",
+      "quote": "Figure 4 demonstrates that the rate of tumor growth was slowed in animals fed the KD.",
+      "quote_offsets": [
+        13416,
+        13501
+      ],
+      "text": "Ketogenic diet slowed the rate of tumor growth in the GL261-luc glioma model."
+    },
+    {
+      "citation_token": "c732faa7b07d4",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "standard diet or ketogenic diet",
+        "outcome": "rate of weight gain",
+        "outcome_class": "body_weight",
+        "study_type": "in_vivo",
+        "system": "C57BL/6 mice with or without intracranial GL261 glioma"
+      },
+      "lineage": null,
+      "locator": "Results, 'The ketogenic diet prolongs survival and inhibits the growth of gliomas in vivo', paragraph 1",
+      "paper_id": "a52dcd3f116245819231cd2cbc260224",
+      "quote": "There was no significant difference in the rate of weight gain between the control animals and the tumor bearing animals regardless of diet SD or KD (data not shown).",
+      "quote_offsets": [
+        11416,
+        11582
+      ],
+      "text": "No significant difference in the rate of weight gain occurred between control and tumor-bearing animals regardless of standard or ketogenic diet."
+    },
+    {
+      "citation_token": "c7b4c034e168a",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "2 mM or 10 mM BHB/ACA ketones",
+        "outcome": "DCF fluorescence ROS signal",
+        "outcome_class": "other",
+        "sample_size": "6 cell line experiments",
+        "study_type": "in_vitro",
+        "system": "cultured GL261 mouse glioma cells"
+      },
+      "lineage": null,
+      "locator": "Results, 'Ketones reduce reactive oxygen species in tumor cells in vitro and in vivo', paragraph 1; Figure 5A",
+      "paper_id": "a52dcd3f116245819231cd2cbc260224",
+      "quote": "Tumor cells had high levels of ROS as determined by DCF fluorescence, and the application of either 2 mM or 10 mM ketones resulted in a statistically significant (p ≤ 0.001) decrease in the DCF signal, demonstrating the quantitative reduction of ROS in these cells (Figure 5A).",
+      "quote_offsets": [
+        14246,
+        14523
+      ],
+      "text": "Ketone bodies reduced ROS levels in cultured GL261 glioma cells."
+    },
+    {
+      "citation_token": "c4335cbc5e18f",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet versus standard diet",
+        "outcome": "ROS levels in tumor core and invading front",
+        "outcome_class": "other",
+        "sample_size": "10 brain slices",
+        "study_type": "ex_vivo",
+        "system": "brain slices containing GL261-luc tumors from C57BL/6 mice"
+      },
+      "lineage": null,
+      "locator": "Results, 'Ketones reduce reactive oxygen species in tumor cells in vitro and in vivo', paragraph 3; Figure 5C",
+      "paper_id": "a52dcd3f116245819231cd2cbc260224",
+      "quote": "There is a statistically significant (p ≤ 0.05) reduction of ROS levels in tumors from animals fed a KD relative to those fed a SD in both the core and the invading front of the tumor.",
+      "quote_offsets": [
+        16665,
+        16849
+      ],
+      "text": "Ketogenic diet reduced ROS levels in both the tumor core and invading front relative to standard diet."
+    },
+    {
+      "citation_token": "c1b7466c1fcec",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "ketogenic diet versus standard rodent chow",
+        "outcome": "number of genes differentially expressed between tumor and normal brain",
+        "outcome_class": "gene_expression",
+        "sample_size": "2 animals fed a KD and 2 animals maintained on standard rodent chow",
+        "study_type": "ex_vivo",
+        "system": "tumor and contralateral normal brain from C57BL/6 mice implanted with GL261-luc cells"
+      },
+      "lineage": null,
+      "locator": "Results, 'Expression profiling analysis', paragraph 1",
+      "paper_id": "a52dcd3f116245819231cd2cbc260224",
+      "quote": "A comparison of tumor and normal brain from animals fed a KD demonstrated differential expression of 1129 genes out of the 43,972 transcripts represented on the GeneChip® Mouse Genome 430 2.0 array.",
+      "quote_offsets": [
+        17596,
+        17794
+      ],
+      "text": "The ketogenic diet condition showed differential expression of 1129 genes between tumor and normal brain."
+    },
+    {
+      "citation_token": "ccd54ad495925",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet versus standard rodent chow",
+        "outcome": "overall tumor gene expression resemblance to non-tumor containing tissue",
+        "outcome_class": "gene_expression",
+        "sample_size": "2 animals fed a KD and 2 animals maintained on standard rodent chow",
+        "study_type": "ex_vivo",
+        "system": "GL261-luc glioma tumor and contralateral normal brain from C57BL/6 mice"
+      },
+      "lineage": null,
+      "locator": "Results, 'Expression profiling analysis', paragraph 1",
+      "paper_id": "a52dcd3f116245819231cd2cbc260224",
+      "quote": "This analysis implies that the KD is driving the overall gene expression in the tumor to be more normal, that is, to be more like gene expression seen in the non-tumor containing tissue.",
+      "quote_offsets": [
+        18113,
+        18299
+      ],
+      "text": "Ketogenic diet shifted overall tumor gene expression toward the non-tumor brain pattern."
+    },
+    {
+      "citation_token": "cb92f7bcaffe4",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet versus standard rodent chow",
+        "outcome": "expression of 9 genes meeting 2-fold cutoff",
+        "outcome_class": "gene_expression",
+        "sample_size": "2 animals fed a KD and 2 animals maintained on standard rodent chow",
+        "study_type": "ex_vivo",
+        "system": "GL261-luc glioma tumor and contralateral normal brain from C57BL/6 mice"
+      },
+      "lineage": null,
+      "locator": "Results, 'Expression profiling analysis', paragraph 2; Figure 7A; Table 1",
+      "paper_id": "a52dcd3f116245819231cd2cbc260224",
+      "quote": "A 2-fold difference in expression for at least one of the diets was used as a cutoff, and 9 genes satisfied these criteria. In all cases the effect of the diet was opposite in animals fed SD versus KD.",
+      "quote_offsets": [
+        19509,
+        19710
+      ],
+      "text": "For the 9 genes meeting the 2-fold cutoff, the diet effect on tumor-versus-normal expression was opposite in SD versus KD animals."
+    },
+    {
+      "citation_token": "c19c47cb4da81",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet versus standard rodent chow",
+        "outcome": "Cox2 expression in tumor",
+        "outcome_class": "gene_expression",
+        "sample_size": "2 animals fed a KD and 2 animals maintained on standard rodent chow",
+        "study_type": "ex_vivo",
+        "system": "GL261-luc glioma tumor and contralateral normal brain from C57BL/6 mice"
+      },
+      "lineage": null,
+      "locator": "Discussion, paragraph 7; Figure 7B",
+      "paper_id": "a52dcd3f116245819231cd2cbc260224",
+      "quote": "We found that Cox2 expression was reduced to non-tumor levels when animals are fed a KD (Figure 7B).",
+      "quote_offsets": [
+        29083,
+        29183
+      ],
+      "text": "Ketogenic diet reduced tumor Cox2 expression to non-tumor levels."
+    },
+    {
+      "citation_token": "cfd428e71ebf0",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet versus standard rodent chow",
+        "outcome": "magnitude of diet effect on gene expression",
+        "outcome_class": "gene_expression",
+        "sample_size": "2 animals fed a KD and 2 animals maintained on standard rodent chow",
+        "study_type": "ex_vivo",
+        "system": "normal brain and GL261-luc glioma tumor from C57BL/6 mice"
+      },
+      "lineage": null,
+      "locator": "Results, 'Expression profiling analysis', paragraph 3; Figure 7B",
+      "paper_id": "a52dcd3f116245819231cd2cbc260224",
+      "quote": "The effect of diet appears to be more pronounced in normal tissue versus tumor tissue.",
+      "quote_offsets": [
+        22392,
+        22478
+      ],
+      "text": "Diet-induced gene expression changes were more pronounced in normal brain tissue than in tumor tissue."
+    },
+    {
+      "citation_token": "c39831117dcc8",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet versus standard rodent chow",
+        "outcome": "expression of 10 genes in normal brain",
+        "outcome_class": "gene_expression",
+        "sample_size": "2 animals fed a KD and 2 animals maintained on standard rodent chow",
+        "study_type": "ex_vivo",
+        "system": "normal brain from C57BL/6 mice implanted with GL261-luc cells"
+      },
+      "lineage": null,
+      "locator": "Results, 'Expression profiling analysis', paragraph 3; Figure 7B; Table 1",
+      "paper_id": "a52dcd3f116245819231cd2cbc260224",
+      "quote": "In normal tissue the KD led to the over-expression of 10 genes (Ptgs2, Serpinb1b, Cygb, Ngb, Srxn1, Nqo1, Prnp, Mpp4, Gpx3 and Scd1) relative to SD.",
+      "quote_offsets": [
+        22479,
+        22627
+      ],
+      "text": "Ketogenic diet increased expression of 10 genes in normal brain relative to standard diet."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-5c6c7a8de537"
+  },
+  "mentions": [],
+  "run_id": "run-5c6c7a8de537",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

@@ -1,0 +1,419 @@
+{
+  "claims": [
+    {
+      "citation_token": "cad248fed3ed0",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "modified high fat ketogenic diet (HFKD) for 4, 6, or 8 months vs standard rodent fodder",
+        "outcome": "mean β-hydroxybutyrate plasma level and mean glucose concentration",
+        "outcome_class": "other",
+        "sample_size": "93 adult (52 males and 41 females) Eker rats",
+        "study_type": "in_vivo",
+        "system": "Eker rats (Long Evans Tsc2+/−)"
+      },
+      "lineage": null,
+      "locator": "Results, The ketogenic properties of modified HFKD, Fig. 1A-B",
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "quote": "The obtained results showed a rise in the mean β-hydroxybutyrate plasma level (ST, 0.68 ± 0.1 mM; KD4, 3.2 ± 0.2 mM, KD6, 3.8 ± 0.2 mM; KD8, 3.4 ± 0.4 mM, Fig. 1A) with a concomitant decline in the mean glucose concentration (ST, 7.1 ± 0.5 mM; KD4, 4.8 ± 0.5 mM; KD6, 4.5 ± 0.2 mM; KD8, 4 ± 0.4 mM; Fig. 1B), which confirmed the ketogenic properties of the applied diet.",
+      "quote_offsets": [
+        15512,
+        15882
+      ],
+      "text": "Modified HFKD produced a rise in plasma β-hydroxybutyrate and a decline in blood glucose, confirming ketosis."
+    },
+    {
+      "citation_token": "c03d1e5fb06dd",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "modified high fat ketogenic diet (HFKD) for 4, 6, or 8 months vs standard rodent fodder",
+        "outcome": "median blood triglycerides",
+        "outcome_class": "lipids",
+        "sample_size": "93 adult (52 males and 41 females) Eker rats",
+        "study_type": "in_vivo",
+        "system": "Eker rats (Long Evans Tsc2+/−)"
+      },
+      "lineage": null,
+      "locator": "Results, The ketogenic properties of modified HFKD, Fig. 1C",
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "quote": "Although there was an abundant fat supply, the median blood triglycerides were unchanged between the groups (ST, 1 mM [0.6–4.8]; KD4, 1mM [0.7–4.7]; KD6 1.1 mM [0.6–5.4]; KD8, 1 mM [0.6–5.7]; Fig. 1C).",
+      "quote_offsets": [
+        15883,
+        16084
+      ],
+      "text": "Median blood triglycerides were unchanged across HFKD and control groups."
+    },
+    {
+      "citation_token": "c6ea914555602",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "HFKD for 4 or 6 months (KD4 or KD6) vs standard rodent fodder (ST)",
+        "outcome": "median renal tumor volume",
+        "outcome_class": "tumor_burden",
+        "study_type": "in_vivo",
+        "system": "Eker rat (Long Evans Tsc2+/−) renal tumors"
+      },
+      "lineage": null,
+      "locator": "Results, Long-term treatment with HFKD increases renal tumor growth in Eker rats, Fig. 2A",
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "quote": "We did not observe any influence of HFKD on tumor size between the KD4, KD6 and ST groups, where the median tumor volume was 568 [5–7084], 206 [5–22268] and 188 [7–3572] mm3, respectively (Fig. 2A).",
+      "quote_offsets": [
+        16273,
+        16471
+      ],
+      "text": "HFKD for 4 or 6 months did not change median renal tumor volume compared with control."
+    },
+    {
+      "citation_token": "c54fe347ab98b",
+      "facets": {
+        "direction": "increase",
+        "intervention": "HFKD for 8 months (KD8) vs standard rodent fodder (ST)",
+        "outcome": "median renal tumor volume",
+        "outcome_class": "tumor_burden",
+        "sample_size": "17 animals (9 males and 8 females) in KD8 and 34 animals (19 males and 15 females) in ST",
+        "study_type": "in_vivo",
+        "system": "Eker rat (Long Evans Tsc2+/−) renal tumors"
+      },
+      "lineage": null,
+      "locator": "Results, Long-term treatment with HFKD increases renal tumor growth in Eker rats, Fig. 2A",
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "quote": "However, sustained treatment with HFKD led to an excessive growth of tumors in the KD8 group when compared to the control group (p = 0.018), with a median volume of 2377 [148–67256] mm3 (Fig. 2A).",
+      "quote_offsets": [
+        16472,
+        16668
+      ],
+      "text": "HFKD for 8 months led to excessive renal tumor growth compared with control."
+    },
+    {
+      "citation_token": "c0e907403a3dd",
+      "facets": {
+        "direction": "increase",
+        "intervention": "HFKD for 4, 6, or 8 months (KD4, KD6, KD8) vs standard rodent fodder",
+        "outcome": "incidence of tumors with a diameter >2 mm",
+        "outcome_class": "tumor_initiation",
+        "sample_size": "93 adult (52 males and 41 females) Eker rats",
+        "study_type": "in_vivo",
+        "system": "Eker rat (Long Evans Tsc2+/−) renal tumors"
+      },
+      "lineage": null,
+      "locator": "Results, Long-term treatment with HFKD increases renal tumor growth in Eker rats",
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "quote": "The incidence of tumors with a diameter >2 mm was higher in the groups where the rats were fed with HFKD (53% in KD4, 65% in KD6 and 84% in KD8) when compared with the control animals (48%).",
+      "quote_offsets": [
+        16669,
+        16859
+      ],
+      "text": "Incidence of renal tumors >2 mm was higher in all HFKD groups than in controls."
+    },
+    {
+      "citation_token": "c136dfcfcf036",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "HFKD for 6 months (KD6) vs standard rodent fodder (ST)",
+        "outcome": "median total renal tumor volume",
+        "outcome_class": "tumor_burden",
+        "study_type": "in_vivo",
+        "system": "Eker rat (Long Evans Tsc2+/−) renal tumors"
+      },
+      "lineage": null,
+      "locator": "Results, Long-term treatment with HFKD increases renal tumor growth in Eker rats, Fig. 2B",
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "quote": "The results of a microscopic analysis of all lesions confirmed a lack of a differences between ST and KD6 groups with a median total tumor volume of 99 [0.01–6488] and 137 [1–3795] mm3, respectively (p = 0.55, Fig. 2B).",
+      "quote_offsets": [
+        16860,
+        17079
+      ],
+      "text": "Microscopic total renal tumor volume did not differ between KD6 and control."
+    },
+    {
+      "citation_token": "cb809b57c3fc0",
+      "facets": {
+        "direction": "increase",
+        "intervention": "HFKD for 6 months (KD6) vs standard rodent fodder (ST)",
+        "outcome": "incidence of all renal lesions",
+        "outcome_class": "tumor_initiation",
+        "study_type": "in_vivo",
+        "system": "Eker rat (Long Evans Tsc2+/−) renal tumors"
+      },
+      "lineage": null,
+      "locator": "Results, Long-term treatment with HFKD increases renal tumor growth in Eker rats",
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "quote": "The incidence of all renal lesions was 92% in KD6 and 80% in the ST group.",
+      "quote_offsets": [
+        17080,
+        17154
+      ],
+      "text": "Incidence of all renal lesions was higher in KD6 than in control."
+    },
+    {
+      "citation_token": "c8c99ab9e97ef",
+      "facets": {
+        "direction": "increase",
+        "intervention": "HFKD for 8 months (KD8) vs other HFKD groups and standard fodder",
+        "outcome": "malignant phenotype by extending to adjacent organs",
+        "outcome_class": "tumor_burden",
+        "study_type": "in_vivo",
+        "system": "Eker rat (Long Evans Tsc2+/−) renal tumors"
+      },
+      "lineage": null,
+      "locator": "Results, Long-term treatment with HFKD increases renal tumor growth in Eker rats",
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "quote": "Tumors from the KD8 group often showed a malignant phenotype by extending to adjacent organs (see also Supplementary Information Fig. S1). Within the other groups, a similar observation was made only in one female from the KD6 group.",
+      "quote_offsets": [
+        17156,
+        17389
+      ],
+      "text": "KD8 tumors often extended to adjacent organs, with a similar observation in only one KD6 female."
+    },
+    {
+      "citation_token": "c57ce9c7d775d",
+      "facets": {
+        "direction": "increase",
+        "intervention": "HFKD duration gradient across KD4, KD6 and KD8 groups",
+        "outcome": "mean tumor volume per group",
+        "outcome_class": "tumor_burden",
+        "study_type": "in_vivo",
+        "system": "Eker rat (Long Evans Tsc2+/−) renal tumors"
+      },
+      "lineage": null,
+      "locator": "Results, Long-term treatment with HFKD increases renal tumor growth in Eker rats, Fig. 2C",
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "quote": "Although we did not find any significant differences of median tumor volume per animal between the KD4 and KD6 groups, we noticed an exponential growth of mean tumor volume per group within the ketogenic groups (R2 = 0.97, Fig. 2C).",
+      "quote_offsets": [
+        17390,
+        17622
+      ],
+      "text": "Mean renal tumor volume grew exponentially across ketogenic groups."
+    },
+    {
+      "citation_token": "c8ef7cf2c2e5d",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "HFKD for 4, 6, or 8 months (KD4, KD6, KD8) vs standard rodent fodder",
+        "outcome": "median plasma insulin",
+        "outcome_class": "insulin_homeostasis",
+        "study_type": "in_vivo",
+        "system": "Eker rats (Long Evans Tsc2+/−) plasma"
+      },
+      "lineage": null,
+      "locator": "Results, HFKD caused a drop in plasma insulin but a rise of growth hormone secretion, whereas concentrations of IGF-1 varied with the time of treatment, Fig. 3A",
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "quote": "Median plasma insulin was reduced in the KD6 (0.28 [0.3–0.5] ng/ml, p = 0.001) and KD8 (0.27 [0.3–0.5] ng/ml, p = 0.0003) but not in KD4 (0.42 [0.3–0.5] ng/ml) groups, in comparison to the control group (0.44 [0.4–0.7] ng/ml) (Fig. 3A).",
+      "quote_offsets": [
+        17984,
+        18220
+      ],
+      "text": "Plasma insulin was reduced after 6 and 8 months of HFKD but not after 4 months."
+    },
+    {
+      "citation_token": "caf73c7f31d26",
+      "facets": {
+        "direction": "increase",
+        "intervention": "HFKD for 4, 6, or 8 months (KD4, KD6, KD8) vs standard rodent fodder",
+        "outcome": "mean plasma growth hormone concentration",
+        "outcome_class": "other",
+        "study_type": "in_vivo",
+        "system": "Eker rats (Long Evans Tsc2+/−) plasma"
+      },
+      "lineage": null,
+      "locator": "Results, HFKD caused a drop in plasma insulin but a rise of growth hormone secretion, whereas concentrations of IGF-1 varied with the time of treatment, Fig. 3B",
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "quote": "The insulin drop might be due to an antagonistic action of the growth hormone27, whose mean concentration was elevated in the rats treated with HFKD (KD4, 5.3 ± 1.3 ng/ml; KD6, 9 ± 1.3 ng/ml, p = 0.004; KD8, 9.5 ± 2.9 ng/ml, p = 0.02; Fig. 3B) as compared to control (ST, 3.2 ± 0.5 ng/ml).",
+      "quote_offsets": [
+        18221,
+        18510
+      ],
+      "text": "Mean plasma growth hormone was elevated in HFKD-treated rats compared with controls."
+    },
+    {
+      "citation_token": "cdc5ed5d3ada3",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "HFKD for 4, 6, or 8 months (KD4, KD6, KD8) vs standard rodent fodder",
+        "outcome": "median plasma IGF-1 concentration",
+        "outcome_class": "other",
+        "study_type": "in_vivo",
+        "system": "Eker rats (Long Evans Tsc2+/−) plasma"
+      },
+      "lineage": null,
+      "locator": "Results, HFKD caused a drop in plasma insulin but a rise of growth hormone secretion, whereas concentrations of IGF-1 varied with the time of treatment, Fig. 3C",
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "quote": "Initially, after four months of treatment, median IGF-1 level has declined (123 [36–243] ng/ml, p = 0.005) as compared to control (249 [150–440] ng/ml), which is in line with reports demonstrating that HFKD induces growth hormone resistance in the liver29. After six and eight months, the median IGF-1 concentrations returned to their normal values (240 [150–435] ng/ml in KD6 and 226 [139–476] ng/ml in KD8; p = 0.004 and p = 0.02 as compared to KD4, respectively; Fig. 3C).",
+      "quote_offsets": [
+        18732,
+        19207
+      ],
+      "text": "Plasma IGF-1 initially declined after 4 months of HFKD, then returned to control values at 6 and 8 months."
+    },
+    {
+      "citation_token": "c42f43149ca59",
+      "facets": {
+        "direction": "increase",
+        "intervention": "HFKD-treated groups (KD4, KD6, KD8)",
+        "outcome": "positive correlation between growth hormone levels and renal tumor size",
+        "outcome_class": "other",
+        "study_type": "in_vivo",
+        "system": "Eker rats (Long Evans Tsc2+/−)"
+      },
+      "lineage": null,
+      "locator": "Results, HFKD caused a drop in plasma insulin but a rise of growth hormone secretion, whereas concentrations of IGF-1 varied with the time of treatment",
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "quote": "Moreover, the growth hormone levels were positively correlated with tumor size within the HFKD-treated groups (r = 0.69, p < 0.001), which indicates an additional influence of HFKD on renal tumorigenesis.",
+      "quote_offsets": [
+        19564,
+        19768
+      ],
+      "text": "Growth hormone levels positively correlated with renal tumor size within HFKD-treated groups."
+    },
+    {
+      "citation_token": "ce4aa6e380d43",
+      "facets": {
+        "direction": "increase",
+        "intervention": "HFKD for 6 or 8 months (KD6 or KD8) vs standard rodent fodder",
+        "outcome": "MAPK pathway activation",
+        "outcome_class": "protein_activity",
+        "study_type": "in_vivo",
+        "system": "renal tissue of Eker rats (Long Evans Tsc2+/−)"
+      },
+      "lineage": null,
+      "locator": "Results, HFKD activates ERK1/2 and mTOR kinases in the kidneys of Eker rats, leading to extensive growth of MAPK- and mTOR- dependent tumors, Fig. 5B",
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "quote": "The results showed that the MAPK pathway was highly activated in the renal tissue of HFKD-treated rats from the KD6 (p = 0.004) and KD8 (p = 0.006) groups (Fig. 5B).",
+      "quote_offsets": [
+        20306,
+        20471
+      ],
+      "text": "MAPK pathway was highly activated in renal tissue of KD6 and KD8 rats."
+    },
+    {
+      "citation_token": "c3a86f33919a3",
+      "facets": {
+        "direction": "increase",
+        "intervention": "HFKD for 6 or 8 months (KD6 or KD8) vs standard rodent fodder",
+        "outcome": "mTOR phosphorylation",
+        "outcome_class": "protein_activity",
+        "study_type": "in_vivo",
+        "system": "renal tissue of Eker rats (Long Evans Tsc2+/−)"
+      },
+      "lineage": null,
+      "locator": "Results, HFKD activates ERK1/2 and mTOR kinases in the kidneys of Eker rats, leading to extensive growth of MAPK- and mTOR- dependent tumors, Fig. 5C",
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "quote": "Subsequent immunoblotting analysis of renal tissue showed higher mTOR phosphorylation in the KD6 (p = 0.011) and KD8 (p = 0.027) groups (Fig. 5C).",
+      "quote_offsets": [
+        20608,
+        20754
+      ],
+      "text": "mTOR phosphorylation was higher in renal tissue of KD6 and KD8 rats."
+    },
+    {
+      "citation_token": "ca983a0bd8e74",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "HFKD for 4, 6, or 8 months (KD4, KD6, KD8) vs standard rodent fodder",
+        "outcome": "total p53 concentration",
+        "outcome_class": "other",
+        "study_type": "in_vivo",
+        "system": "kidney homogenates from Eker rats (Long Evans Tsc2+/−)"
+      },
+      "lineage": null,
+      "locator": "Results, HFKD may prevent early tumor growth by the induction of adaptive mechanisms related to Nrf2, p53 and 8-oxoguanine glycosylase α up-regulation, Fig. 6B",
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "quote": "Immunoblotting data revealed that the concentration of total p53 had been increasing with the duration of the HFKD treatment (p = 0.025 KD4 vs. ST), reaching a peak in the KD6 (p = 0.0007) group (Fig.6B). In the KD8 group, p53 levels had declined (p = 0.025 vs. KD6) but still remained higher in comparison to the control group (p = 0.032).",
+      "quote_offsets": [
+        21229,
+        21569
+      ],
+      "text": "Total p53 concentration rose with HFKD duration to a peak at 6 months and declined at 8 months but remained above control."
+    },
+    {
+      "citation_token": "c8df067c2596a",
+      "facets": {
+        "direction": "increase",
+        "intervention": "HFKD for 4, 6, or 8 months (KD4, KD6, KD8) vs standard rodent fodder",
+        "outcome": "Nrf2 level",
+        "outcome_class": "other",
+        "study_type": "in_vivo",
+        "system": "kidney homogenates from Eker rats (Long Evans Tsc2+/−)"
+      },
+      "lineage": null,
+      "locator": "Results, HFKD may prevent early tumor growth by the induction of adaptive mechanisms related to Nrf2, p53 and 8-oxoguanine glycosylase α up-regulation, Fig. 6C",
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "quote": "Our analysis confirmed this data by showing that in rats fed by HFKD, the level of Nrf2 was increased (p = 0.019, p = 0.016 and p = 0.009 for KD4, KD6 and KD8 groups, respectively as compared to ST, Fig.6C).",
+      "quote_offsets": [
+        21896,
+        22103
+      ],
+      "text": "Nrf2 level was increased in all HFKD groups compared with controls."
+    },
+    {
+      "citation_token": "c99c03bf6a5ca",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "HFKD for 4, 6, or 8 months (KD4, KD6, KD8) vs standard rodent fodder",
+        "outcome": "mature 8-oxoguanine glycosylase α level",
+        "outcome_class": "other",
+        "study_type": "in_vivo",
+        "system": "kidney lysates from Eker rats (Long Evans Tsc2+/−)"
+      },
+      "lineage": null,
+      "locator": "Results, HFKD may prevent early tumor growth by the induction of adaptive mechanisms related to Nrf2, p53 and 8-oxoguanine glycosylase α up-regulation, Fig. 6D",
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "quote": "In the ketogenic groups, only the active form of 8-oxoguanine glycosylase α was detected (Fig. 6D). Moreover, the level of mature 8-oxoguanine glycosylase α was elevated in the kidney lysates from the KD4 (p = 0.008) and KD6 (p = 0.046) groups, but not in KD8 (p = 0.008 for KD8 vs. KD4 and p = 0.028 for KD8 vs. KD6 Fig. 6D).",
+      "quote_offsets": [
+        22502,
+        22828
+      ],
+      "text": "Mature 8-oxoguanine glycosylase α was elevated in KD4 and KD6 but not KD8 kidney lysates."
+    },
+    {
+      "citation_token": "c168ec8ac6a6f",
+      "facets": {
+        "direction": "increase",
+        "intervention": "HFKD for 4, 6, or 8 months (KD4, KD6, KD8) vs standard rodent fodder",
+        "outcome": "renal oleic acid accumulation",
+        "outcome_class": "lipids",
+        "study_type": "in_vivo",
+        "system": "kidney tissue of Eker rats (Long Evans Tsc2+/−)"
+      },
+      "lineage": null,
+      "locator": "Results, HFKD increases the renal oleic acid level and affects the amino acid pool of renal tissue, Table 1",
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "quote": "We observed an increased accumulation of oleic acid in rats treated with HFKD.",
+      "quote_offsets": [
+        24184,
+        24262
+      ],
+      "text": "Renal oleic acid accumulation increased in HFKD-treated rats."
+    },
+    {
+      "citation_token": "c891fb1466399",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "HFKD for 8 months (KD8) vs HFKD for 4 or 6 months (KD4 or KD6)",
+        "outcome": "amino acid pool",
+        "outcome_class": "other",
+        "study_type": "in_vivo",
+        "system": "kidney tissue of Eker rats (Long Evans Tsc2+/−)"
+      },
+      "lineage": null,
+      "locator": "Results, HFKD increases the renal oleic acid level and affects the amino acid pool of renal tissue, Fig. 7",
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "quote": "The amino acid pool was significantly lower in KD8 as compared to KD4 and KD6 (p < 0.001 for both, ANOVA with Tukey post hoc test, Fig. 7).",
+      "quote_offsets": [
+        24803,
+        24942
+      ],
+      "text": "Renal amino acid pool was lower in KD8 than in KD4 and KD6."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-daa4086c06d4"
+  },
+  "mentions": [],
+  "run_id": "run-daa4086c06d4",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

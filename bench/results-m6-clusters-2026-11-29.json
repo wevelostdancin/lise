@@ -1,0 +1,73 @@
+{
+  "claims": 816,
+  "claims_dated": 363,
+  "claims_with_cluster": 363,
+  "claims_with_earlier_prior": 281,
+  "claims_without_cluster": 453,
+  "db": "/tmp/lise-real/m6.db",
+  "keys": 43,
+  "keys_crossing_papers": 22,
+  "papers": 50,
+  "top_clusters": [
+    {
+      "arm": "a1621210a260",
+      "claims": 72,
+      "outcome": "tumor_burden",
+      "papers": 27
+    },
+    {
+      "arm": "a1621210a260",
+      "claims": 47,
+      "outcome": "survival",
+      "papers": 20
+    },
+    {
+      "arm": "a1621210a260",
+      "claims": 27,
+      "outcome": "ketones",
+      "papers": 19
+    },
+    {
+      "arm": "a1621210a260",
+      "claims": 19,
+      "outcome": "glucose",
+      "papers": 16
+    },
+    {
+      "arm": "a1621210a260",
+      "claims": 16,
+      "outcome": "body_weight",
+      "papers": 15
+    },
+    {
+      "arm": "a1621210a260",
+      "claims": 31,
+      "outcome": "gene_expression",
+      "papers": 15
+    },
+    {
+      "arm": "a1621210a260",
+      "claims": 15,
+      "outcome": "histology",
+      "papers": 8
+    },
+    {
+      "arm": "a1621210a260",
+      "claims": 15,
+      "outcome": "adverse_event",
+      "papers": 7
+    },
+    {
+      "arm": "a1621210a260",
+      "claims": 7,
+      "outcome": "cell_growth",
+      "papers": 7
+    },
+    {
+      "arm": "a1621210a260",
+      "claims": 13,
+      "outcome": "immune_response",
+      "papers": 7
+    }
+  ]
+}

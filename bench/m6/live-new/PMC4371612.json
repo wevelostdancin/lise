@@ -1,0 +1,414 @@
+{
+  "claims": [
+    {
+      "citation_token": "c7516981a9383",
+      "facets": {
+        "direction": "increase",
+        "intervention": "IRB-approved energy-restricted ketogenic diet (ERKD) protocol as monotherapy",
+        "outcome": "tumor progression",
+        "outcome_class": "tumor_burden",
+        "sample_size": "2 glioma patients",
+        "study_type": "case_report",
+        "system": "two adult patients with recurrent glioblastoma (patient no. 1 and patient no. 2)"
+      },
+      "lineage": null,
+      "locator": "Abstract, Case presentation, sentence 6",
+      "paper_id": "a4643b6e89184ff98cda103eb58ee427",
+      "quote": "However, both patients showed tumor progression while on the ERKD therapy.",
+      "quote_offsets": [
+        1219,
+        1293
+      ],
+      "text": "Both glioma patients treated with the energy-restricted ketogenic diet protocol as monotherapy showed tumor progression while on therapy."
+    },
+    {
+      "citation_token": "c7a583dd9e1a9",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "immunohistochemical evaluation of OXCT-1 and BDH-1",
+        "outcome": "tissue expression of mitochondrial ketolytic enzymes OXCT-1 and BDH-1",
+        "outcome_class": "protein_activity",
+        "sample_size": "2 glioma patients",
+        "study_type": "case_report",
+        "system": "two adult patients with recurrent glioblastoma (patient no. 1 and patient no. 2) tumor specimens"
+      },
+      "lineage": null,
+      "locator": "Abstract, Case presentation, sentence 7",
+      "paper_id": "a4643b6e89184ff98cda103eb58ee427",
+      "quote": "Immunohistochemistry reactions showed that their tumors had tissue expression of at least one of the two critical mitochondrial ketolytic enzymes (succinyl CoA: 3-oxoacid CoA transferase, beta-3-hydroxybutyrate dehydrogenase 1).",
+      "quote_offsets": [
+        1294,
+        1522
+      ],
+      "text": "Immunohistochemistry showed that both patients' tumors expressed at least one of the two critical mitochondrial ketolytic enzymes OXCT-1 and BDH-1."
+    },
+    {
+      "citation_token": "c1e03f544dc34",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "12-week ERKD protocol as monotherapy",
+        "outcome": "tumor response by RECIST (progression, stable disease)",
+        "outcome_class": "tumor_burden",
+        "sample_size": "2 glioma patients",
+        "study_type": "case_report",
+        "system": "two adult patients with recurrent glioblastoma (patient no. 1 and patient no. 2)"
+      },
+      "lineage": null,
+      "locator": "ERKD protocol patients, summary paragraph",
+      "paper_id": "a4643b6e89184ff98cda103eb58ee427",
+      "quote": "Patient no. 1 progressed after 4 weeks of treatment with the ERKD, and patient no. 2 had stable disease after 6 weeks but had progressed after 12 weeks of diet therapy.",
+      "quote_offsets": [
+        15976,
+        16144
+      ],
+      "text": "Patient no. 1 progressed after 4 weeks of ERKD, whereas patient no. 2 had stable disease at 6 weeks but had progressed by 12 weeks of diet therapy."
+    },
+    {
+      "citation_token": "c3c5aa880fd3d",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "Ketocal-based ERKD at 20 to 25 Kcal/kg body weight",
+        "outcome": "body weight",
+        "outcome_class": "body_weight",
+        "sample_size": "1 patient (patient no. 1)",
+        "study_type": "case_report",
+        "system": "55-year-old male with recurrent glioblastoma (patient no. 1)"
+      },
+      "lineage": null,
+      "locator": "ERKD protocol patients, patient no. 1",
+      "paper_id": "a4643b6e89184ff98cda103eb58ee427",
+      "quote": "After an initial weight loss of 6% (188 to 176 lbs), the patient’s weight stabilized (Figure 3).",
+      "quote_offsets": [
+        12253,
+        12349
+      ],
+      "text": "Patient no. 1 lost 6% of body weight initially (188 to 176 lbs) and then his weight stabilized."
+    },
+    {
+      "citation_token": "cde8bb5c876d7",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "Ketocal® formula ERKD",
+        "outcome": "AM and PM blood glucose",
+        "outcome_class": "glucose",
+        "sample_size": "1 patient (patient no. 1)",
+        "study_type": "case_report",
+        "system": "55-year-old male with recurrent glioblastoma (patient no. 1)"
+      },
+      "lineage": null,
+      "locator": "ERKD protocol patients, patient no. 1",
+      "paper_id": "a4643b6e89184ff98cda103eb58ee427",
+      "quote": "Initial treatment with Ketocal® decreased his blood glucose, so that his AM and PM glucoses were <80 mg/dl and increased his AM and PM ketones to >3 mM, meeting the target concentrations stipulated in our study protocol (Figure 3).",
+      "quote_offsets": [
+        12350,
+        12581
+      ],
+      "text": "Initial treatment with Ketocal decreased patient no. 1's blood glucose to <80 mg/dl and increased blood ketones to >3 mM, meeting protocol targets."
+    },
+    {
+      "citation_token": "c2eeebfd2365b",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic regular food diet with 3:1 fat to protein plus carbohydrate ratio",
+        "outcome": "AM and PM blood glucose",
+        "outcome_class": "glucose",
+        "sample_size": "1 patient (patient no. 1)",
+        "study_type": "case_report",
+        "system": "55-year-old male with recurrent glioblastoma (patient no. 1)"
+      },
+      "lineage": null,
+      "locator": "ERKD protocol patients, patient no. 1",
+      "paper_id": "a4643b6e89184ff98cda103eb58ee427",
+      "quote": "After hospital discharge on this diet, his PM ketones remained >3 mM and his AM >2 mM (Figure 3), but his AM and PM blood glucose increased to >80 mg/dl most of the time (61% of time) (Figure 3).",
+      "quote_offsets": [
+        12821,
+        13016
+      ],
+      "text": "After switching from Ketocal to a ketogenic food diet, patient no. 1's blood glucose rose above 80 mg/dl most of the time (61%) while ketones remained above 2 to 3 mM."
+    },
+    {
+      "citation_token": "cbfc87e065d43",
+      "facets": {
+        "direction": "increase",
+        "intervention": "12-week ERKD protocol",
+        "outcome": "serum cholesterol",
+        "outcome_class": "lipids",
+        "sample_size": "1 patient (patient no. 2)",
+        "study_type": "case_report",
+        "system": "52-year-old male with recurrent glioblastoma (patient no. 2)"
+      },
+      "lineage": null,
+      "locator": "ERKD protocol patients, patient no. 2",
+      "paper_id": "a4643b6e89184ff98cda103eb58ee427",
+      "quote": "Blood studies showed that the serum cholesterol increased from 206 at initiation to 281 at 6 weeks and 252 after 12 weeks.",
+      "quote_offsets": [
+        15400,
+        15522
+      ],
+      "text": "In patient no. 2, serum cholesterol rose from 206 mg/dl at initiation to 281 at 6 weeks and 252 after 12 weeks of ERKD."
+    },
+    {
+      "citation_token": "c572efdd05055",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "12-week ERKD protocol",
+        "outcome": "significant adverse effects (headaches)",
+        "outcome_class": "adverse_event",
+        "sample_size": "1 patient (patient no. 2)",
+        "study_type": "case_report",
+        "system": "52-year-old male with recurrent glioblastoma (patient no. 2)"
+      },
+      "lineage": null,
+      "locator": "ERKD protocol patients, patient no. 2",
+      "paper_id": "a4643b6e89184ff98cda103eb58ee427",
+      "quote": "The patient and his wife reported no significant adverse effects from treatment with the ERKD, except for headaches that occurred between weeks 6 and 8 that were relieved by rest and over the counter headache medication.",
+      "quote_offsets": [
+        15629,
+        15849
+      ],
+      "text": "Patient no. 2 and his wife reported no significant adverse effects from ERKD other than headaches between weeks 6 and 8 relieved by rest and over-the-counter medication."
+    },
+    {
+      "citation_token": "c88e9f9150626",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "energy-restricted ketogenic diet combined with radiation and chemotherapy",
+        "outcome": "complete remission duration",
+        "outcome_class": "tumor_burden",
+        "sample_size": "5 previously reported glioma patients",
+        "study_type": "case_report",
+        "system": "3-year-old girl with anaplastic astrocytoma stage IV (patient no. 3)"
+      },
+      "lineage": null,
+      "locator": "Review of five previously published patient reports, paragraph 1",
+      "paper_id": "a4643b6e89184ff98cda103eb58ee427",
+      "quote": "The best response was a 3-year-old girl who remained in complete remission 5 years after treatment with a ERKD [16].",
+      "quote_offsets": [
+        17529,
+        17645
+      ],
+      "text": "Among the five previously reported patients, the best response was a 3-year-old girl who remained in complete remission 5 years after ERKD."
+    },
+    {
+      "citation_token": "c5883665e00e5",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ERKD alone or combined with radiation or chemotherapy",
+        "outcome": "complete remission versus disease progression",
+        "outcome_class": "tumor_burden",
+        "sample_size": "5 previously reported glioma patients",
+        "study_type": "case_report",
+        "system": "five previously reported patients with advanced brain tumors (patients no. 3 to 7)"
+      },
+      "lineage": null,
+      "locator": "Review of five previously published patient reports, paragraph 1",
+      "paper_id": "a4643b6e89184ff98cda103eb58ee427",
+      "quote": "The most recent report showed that three of the five patients were in complete remission and two of the five had documented disease progression after stopping the ERKD.",
+      "quote_offsets": [
+        17778,
+        17946
+      ],
+      "text": "In the most recent case report series, three of five patients were in complete remission and two of five had documented disease progression after stopping the ERKD."
+    },
+    {
+      "citation_token": "cc8f7933e876e",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ERKD as monotherapy",
+        "outcome": "alive with no evidence of tumor progression at 5 years",
+        "outcome_class": "tumor_burden",
+        "sample_size": "3 glioma patients treated with ERKD as monotherapy",
+        "study_type": "case_report",
+        "system": "glioma patients treated with ERKD as monotherapy (patients no. 3 to 7 series)"
+      },
+      "lineage": null,
+      "locator": "Review of five previously published patient reports, duration of response paragraph",
+      "paper_id": "a4643b6e89184ff98cda103eb58ee427",
+      "quote": "One of the 3 patients treated with ERKD as monotherapy responded and was alive with no evidence of tumor progression 5 years later [16].",
+      "quote_offsets": [
+        25003,
+        25139
+      ],
+      "text": "One of the three patients treated with ERKD as monotherapy responded and was alive without evidence of tumor progression 5 years later."
+    },
+    {
+      "citation_token": "c12c0b42130fe",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ERKD with or without multimodal therapy",
+        "outcome": "serum glucose in the 50 to 70 mg/dl target range",
+        "outcome_class": "glucose",
+        "sample_size": "5 previously reported glioma patients",
+        "study_type": "case_report",
+        "system": "seven individually described glioma patients (patients no. 3 to 7 previously reported)"
+      },
+      "lineage": null,
+      "locator": "Review of five previously published patient reports, metabolic changes paragraph",
+      "paper_id": "a4643b6e89184ff98cda103eb58ee427",
+      "quote": "However, a target serum glucose ranging between 50 and 70 mg/dl was not always achieved and did not appear to be absolutely required in patients 3, 4, and 5 who achieved long-term disease free survival.",
+      "quote_offsets": [
+        24137,
+        24339
+      ],
+      "text": "A target serum glucose of 50 to 70 mg/dl was not always achieved and did not appear absolutely required in patients 3, 4 and 5, who achieved long-term disease-free survival."
+    },
+    {
+      "citation_token": "c97863394ce2a",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ERKD treatment",
+        "outcome": "tumor glucose uptake on FDG PET",
+        "outcome_class": "tumor_metabolism",
+        "sample_size": "2 glioma patients",
+        "study_type": "case_report",
+        "system": "two previously reported glioma patients imaged with serial PET"
+      },
+      "lineage": null,
+      "locator": "Review of five previously published patient reports, paragraph 3",
+      "paper_id": "a4643b6e89184ff98cda103eb58ee427",
+      "quote": "Serial PET scans obtained on two patients showed a 21% decrease in tumor glucose uptake during treatment with ERKD.",
+      "quote_offsets": [
+        25457,
+        25572
+      ],
+      "text": "Serial PET scans in two patients showed a 21% decrease in tumor glucose uptake during ERKD treatment."
+    },
+    {
+      "citation_token": "cd79f21f3c8e7",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet without calorie restriction",
+        "outcome": "serious adverse effects and feasibility",
+        "outcome_class": "adverse_event",
+        "sample_size": "19 patients with recurrent glioblastoma",
+        "study_type": "observational",
+        "system": "19 patients with recurrent glioblastoma in a German pilot study"
+      },
+      "lineage": null,
+      "locator": "Ketogenic diet treatment of patients, two clinical studies, paragraph 1",
+      "paper_id": "a4643b6e89184ff98cda103eb58ee427",
+      "quote": "They observed no serious adverse effects directly related to the diet and showed that the study was feasible which was their primary endpoint.",
+      "quote_offsets": [
+        25980,
+        26122
+      ],
+      "text": "Rieger and co-workers observed no serious adverse effects directly related to the ketogenic diet and showed the study was feasible."
+    },
+    {
+      "citation_token": "caae54f6564ae",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet without calorie restriction",
+        "outcome": "tumor response (stable disease, minor response)",
+        "outcome_class": "tumor_burden",
+        "sample_size": "16 patients with recurrent glioblastoma",
+        "study_type": "observational",
+        "system": "16 patients with recurrent glioblastoma who continued the ketogenic diet"
+      },
+      "lineage": null,
+      "locator": "Ketogenic diet treatment of patients, two clinical studies, paragraph 1",
+      "paper_id": "a4643b6e89184ff98cda103eb58ee427",
+      "quote": "Of the 16 remaining patients, two had stable disease and one had a minor response.",
+      "quote_offsets": [
+        26868,
+        26950
+      ],
+      "text": "Of the 16 patients who continued the diet in Rieger's series, two had stable disease and one had a minor response."
+    },
+    {
+      "citation_token": "ce4725a284cdf",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet with stable ketosis",
+        "outcome": "progression-free survival",
+        "outcome_class": "survival",
+        "sample_size": "19 patients with recurrent glioblastoma",
+        "study_type": "observational",
+        "system": "19 patients with recurrent glioblastoma in a German pilot study"
+      },
+      "lineage": null,
+      "locator": "Ketogenic diet treatment of patients, two clinical studies, paragraph 1",
+      "paper_id": "a4643b6e89184ff98cda103eb58ee427",
+      "quote": "A trend towards an increase in progression-free survival was reported in patients with stable ketosis.",
+      "quote_offsets": [
+        26951,
+        27053
+      ],
+      "text": "A trend towards increased progression-free survival was reported in patients with stable ketosis."
+    },
+    {
+      "citation_token": "cc733fef76538",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "non-standardized Atkins/low carbohydrate ketogenic diet during standard treatment",
+        "outcome": "symptomatic hypoglycemic episodes and grade III toxicity",
+        "outcome_class": "adverse_event",
+        "sample_size": "6 patients on ketogenic diet among 53 high-grade glioma patients",
+        "study_type": "observational",
+        "system": "53 patients with high-grade glioma treated with chemo radiotherapy, six of whom underwent a ketogenic diet"
+      },
+      "lineage": null,
+      "locator": "Ketogenic diet treatment of patients, two clinical studies, paragraph 2",
+      "paper_id": "a4643b6e89184ff98cda103eb58ee427",
+      "quote": "The non-standardized Atkins/low carbohydrate diets were well tolerated with no documented symptomatic hypoglycemic episodes or grade III toxicity.",
+      "quote_offsets": [
+        27490,
+        27636
+      ],
+      "text": "In the retrospective series of 53 high-grade glioma patients, the non-standardized Atkins/low carbohydrate diets were well tolerated with no documented symptomatic hypoglycemic episodes or grade III toxicity."
+    },
+    {
+      "citation_token": "c42581a6ed2e6",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet adherence versus unspecified/standard diet",
+        "outcome": "mean blood glucose",
+        "outcome_class": "glucose",
+        "sample_size": "6 patients on ketogenic diet among 53 high-grade glioma patients",
+        "study_type": "observational",
+        "system": "53 patients with high-grade glioma treated with chemo radiotherapy and adjuvant chemotherapy"
+      },
+      "lineage": null,
+      "locator": "Ketogenic diet treatment of patients, two clinical studies, paragraph 2",
+      "paper_id": "a4643b6e89184ff98cda103eb58ee427",
+      "quote": "Investigators reported that the mean blood glucose of patients on a regular, non-controlled diet was 122 versus 84 mg/dl for those reporting adherence to a KD.",
+      "quote_offsets": [
+        27901,
+        28060
+      ],
+      "text": "Mean blood glucose was 122 mg/dl in patients on a regular non-controlled diet versus 84 mg/dl in those reporting adherence to a ketogenic diet."
+    },
+    {
+      "citation_token": "c73512a0e64a2",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "several different ketogenic diet protocols as adjunctive/complementary therapy",
+        "outcome": "major side effects",
+        "outcome_class": "adverse_event",
+        "sample_size": "30 glioma patients",
+        "study_type": "case_report",
+        "system": "30 glioma patients reported in the literature (5 case reports, 19 trial patients, 6 Champ patients)"
+      },
+      "lineage": null,
+      "locator": "Abstract, Case presentation, final sentence",
+      "paper_id": "a4643b6e89184ff98cda103eb58ee427",
+      "quote": "No major side effects due to KD have been reported in any of these patients.",
+      "quote_offsets": [
+        1915,
+        1991
+      ],
+      "text": "No major side effects due to the ketogenic diet were reported in any of the 30 glioma patients described in the literature."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-34018b28214b"
+  },
+  "mentions": [],
+  "run_id": "run-34018b28214b",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

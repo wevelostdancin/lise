@@ -1,0 +1,408 @@
+{
+  "claims": [
+    {
+      "citation_token": "c76862698fb3c",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet vs normal diet",
+        "outcome": "serum ketone body level, body weight and serum ALT",
+        "outcome_class": "ketones",
+        "sample_size": "5–7 mice for each group",
+        "study_type": "in_vivo",
+        "system": "NOD/SCID mice subcutaneously implanted with Huh-7 and Hep3B HCC cells"
+      },
+      "lineage": null,
+      "locator": "Results 2.1",
+      "paper_id": "cc1d7083cb0c43adabee9f398bcb4540",
+      "quote": "The results showed that the serum level of the ketone body was significantly elevated in the KD group without inducing any side effects, such as body weight and serum alanine aminotransferase (ALT) level changes (Figure S1A–C).",
+      "quote_offsets": [
+        6197,
+        6424
+      ],
+      "text": "Ketogenic diet feeding significantly elevated the serum ketone body level without changing body weight or serum ALT."
+    },
+    {
+      "citation_token": "c967631fa6e88",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet vs normal diet",
+        "outcome": "tumor size, tumor growth rate and tumor weight",
+        "outcome_class": "tumor_burden",
+        "sample_size": "5–7 mice for each group",
+        "study_type": "in_vivo",
+        "system": "NOD/SCID mice subcutaneously implanted with Huh-7 and Hep3B HCC cells"
+      },
+      "lineage": null,
+      "locator": "Results 2.1",
+      "paper_id": "cc1d7083cb0c43adabee9f398bcb4540",
+      "quote": "In addition, we found that the tumor size (Figure 1A), tumor growth rate (Figure 1B), and tumor weight (Figure 1C) of the subcutaneously implanted Huh-7 cells were lower in KD fed mice.",
+      "quote_offsets": [
+        6425,
+        6610
+      ],
+      "text": "Ketogenic diet feeding lowered tumor size, tumor growth rate and tumor weight of subcutaneously implanted Huh-7 xenografts, and the result was replicated with Hep3B cells."
+    },
+    {
+      "citation_token": "c2921b9a5720b",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet vs normal diet",
+        "outcome": "tumorous HMGCS2 protein expression",
+        "outcome_class": "gene_expression",
+        "sample_size": "5–7 mice for each group",
+        "study_type": "in_vivo",
+        "system": "NOD/SCID mice subcutaneously implanted with Huh-7 and Hep3B HCC cells"
+      },
+      "lineage": null,
+      "locator": "Results 2.1",
+      "paper_id": "cc1d7083cb0c43adabee9f398bcb4540",
+      "quote": "The results showed that tumors from KD-fed mice expressed higher protein levels of HMGCS2 (Figure 1G,I).",
+      "quote_offsets": [
+        6940,
+        7044
+      ],
+      "text": "Tumors from ketogenic-diet-fed mice expressed higher HMGCS2 protein levels than tumors from normal-diet-fed mice."
+    },
+    {
+      "citation_token": "c78e61e686e4d",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet vs normal diet",
+        "outcome": "correlation between tumor size and HMGCS2 protein expression",
+        "outcome_class": "other",
+        "sample_size": "5–7 mice for each group",
+        "study_type": "in_vivo",
+        "system": "NOD/SCID mice subcutaneously implanted with Huh-7 and Hep3B HCC cells"
+      },
+      "lineage": null,
+      "locator": "Results 2.1",
+      "paper_id": "cc1d7083cb0c43adabee9f398bcb4540",
+      "quote": "Surprisingly, we found a reverse correlation between tumor size and HMGCS2 protein expression in the KD-fed mouse group (Figure 1K).",
+      "quote_offsets": [
+        7358,
+        7490
+      ],
+      "text": "Among tumors from ketogenic-diet-fed mice, tumor size was inversely correlated with HMGCS2 protein expression."
+    },
+    {
+      "citation_token": "cf47500fca2c8",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet vs normal diet",
+        "outcome": "mRNA expression of IL-1, IL-1b, IL-8 and TNF-α in tumors",
+        "outcome_class": "immune_response",
+        "sample_size": "5–7 mice for each group",
+        "study_type": "in_vivo",
+        "system": "NOD/SCID mice subcutaneously implanted with Huh-7 and Hep3B HCC cells"
+      },
+      "lineage": null,
+      "locator": "Results 2.1",
+      "paper_id": "cc1d7083cb0c43adabee9f398bcb4540",
+      "quote": "The result showed that the mice fed with the KD did not affect the mRNA expression levels of interleukin-1 (IL-1), interleukin-1b (IL-1b), interleukin-8 (IL-8), and tumor necrosis factor-α (TNF-α) (Figure S1D).",
+      "quote_offsets": [
+        7749,
+        7959
+      ],
+      "text": "Ketogenic diet feeding did not change tumor mRNA levels of IL-1, IL-1b, IL-8 and TNF-α."
+    },
+    {
+      "citation_token": "c59c67e43edb2",
+      "facets": {
+        "direction": "increase",
+        "intervention": "HMGCS2 knockdown vs shlacZ control",
+        "outcome": "mRNA and protein levels of ACC and FASN",
+        "outcome_class": "gene_expression",
+        "study_type": "in_vitro",
+        "system": "Huh-7 and Hep3B human HCC cells with lentiviral HMGCS2 knockdown"
+      },
+      "lineage": null,
+      "locator": "Results 2.3",
+      "paper_id": "cc1d7083cb0c43adabee9f398bcb4540",
+      "quote": "We demonstrated that the knockdown of HMGCS2 significantly increased the mRNA expression levels of ACC and FASN (Figure 3B) and the protein expression levels of phosphorylated ACC and total FASN (Figure 3C).",
+      "quote_offsets": [
+        10091,
+        10298
+      ],
+      "text": "HMGCS2 knockdown in Huh-7 and Hep3B cells increased ACC and FASN mRNA and increased phosphorylated ACC and total FASN protein."
+    },
+    {
+      "citation_token": "c6e255ed939c0",
+      "facets": {
+        "direction": "increase",
+        "intervention": "HMGCS2 knockdown vs shlacZ control",
+        "outcome": "intracellular fatty acid amount",
+        "outcome_class": "lipids",
+        "study_type": "in_vitro",
+        "system": "Huh-7 and Hep3B human HCC cells with lentiviral HMGCS2 knockdown"
+      },
+      "lineage": null,
+      "locator": "Results 2.3",
+      "paper_id": "cc1d7083cb0c43adabee9f398bcb4540",
+      "quote": "The results of intracellular fatty acid quantification showed that the knockdown of HMGCS2 in both Huh-7 and Hep3B cells significantly increased the fatty acid amount (Figure 3D).",
+      "quote_offsets": [
+        10299,
+        10478
+      ],
+      "text": "HMGCS2 knockdown significantly increased intracellular fatty acid amount in both Huh-7 and Hep3B cells."
+    },
+    {
+      "citation_token": "c6c0a9aa8bb94",
+      "facets": {
+        "direction": "increase",
+        "intervention": "HMGCS2 knockdown vs shlacZ control",
+        "outcome": "triglyceride levels",
+        "outcome_class": "lipids",
+        "study_type": "in_vitro",
+        "system": "Hep3B human HCC cells with lentiviral HMGCS2 knockdown"
+      },
+      "lineage": null,
+      "locator": "Results 2.3",
+      "paper_id": "cc1d7083cb0c43adabee9f398bcb4540",
+      "quote": "Triglyceride quantification assays showed that Hep3B shHMGCS2 cells possessed higher triglyceride levels than the control (Figure 3H).",
+      "quote_offsets": [
+        11032,
+        11166
+      ],
+      "text": "Hep3B cells with HMGCS2 knockdown had higher triglyceride levels than control cells."
+    },
+    {
+      "citation_token": "c8a4146815b78",
+      "facets": {
+        "direction": "increase",
+        "intervention": "HMGCS2 knockdown vs shlacZ control",
+        "outcome": "cholesterol amount",
+        "outcome_class": "lipids",
+        "study_type": "in_vitro",
+        "system": "Huh-7 and Hep3B human HCC cells with lentiviral HMGCS2 knockdown"
+      },
+      "lineage": null,
+      "locator": "Results 2.3",
+      "paper_id": "cc1d7083cb0c43adabee9f398bcb4540",
+      "quote": "The cholesterol quantification results showed that the knockdown of HMGCS2 enhanced the cholesterol amount in both Huh-7 and Hep3B cells (Figure 3L).",
+      "quote_offsets": [
+        11697,
+        11846
+      ],
+      "text": "HMGCS2 knockdown enhanced cholesterol amount in both Huh-7 and Hep3B cells."
+    },
+    {
+      "citation_token": "cc5febb5da210",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "HMGCS2 overexpression vs eGFP control",
+        "outcome": "fatty acid, triglyceride and cholesterol synthesis",
+        "outcome_class": "lipids",
+        "study_type": "in_vitro",
+        "system": "Huh-7 and Hep3B human HCC cells with HMGCS2 overexpression"
+      },
+      "lineage": null,
+      "locator": "Results 2.3",
+      "paper_id": "cc1d7083cb0c43adabee9f398bcb4540",
+      "quote": "On the other hand, HMGCS2 overexpression did not affect fatty acid, triglyceride, and cholesterol synthesis in either Huh-7 or Hep3B cells (Figure S4).",
+      "quote_offsets": [
+        11953,
+        12104
+      ],
+      "text": "HMGCS2 overexpression did not affect fatty acid, triglyceride or cholesterol synthesis in Huh-7 or Hep3B cells."
+    },
+    {
+      "citation_token": "c9ae74ad2312d",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "HMGCS2 knockdown or overexpression vs relative control",
+        "outcome": "mRNA expression of PFK, PK and LDH",
+        "outcome_class": "gene_expression",
+        "study_type": "in_vitro",
+        "system": "Huh-7 and Hep3B human HCC cells with HMGCS2 knockdown or overexpression"
+      },
+      "lineage": null,
+      "locator": "Results 2.3",
+      "paper_id": "cc1d7083cb0c43adabee9f398bcb4540",
+      "quote": "The results showed that the mRNA expression of glycolysis pathway-related markers (phosphofructokinase (PFK), pyruvate kinase (PK), and lactate dehydrogenase (LDH)) were not significantly changed in the HMGCS2-downregulated and HMGCS2-upregulated cells compared with the relative control (Figure S5A).",
+      "quote_offsets": [
+        12347,
+        12648
+      ],
+      "text": "Glycolysis pathway marker mRNA (PFK, PK, LDH) was not significantly changed in HMGCS2-downregulated or HMGCS2-upregulated cells."
+    },
+    {
+      "citation_token": "c1e461916a738",
+      "facets": {
+        "direction": "increase",
+        "intervention": "HMGCS2 knockdown vs shlacZ control under ketogenic diet",
+        "outcome": "tumor growth, tumor weight and tumor size",
+        "outcome_class": "tumor_burden",
+        "sample_size": "5–7 mice for each group",
+        "study_type": "in_vivo",
+        "system": "NOD/SCID mice subcutaneously implanted with Huh-7 or Hep3B shHMGCS2 cells"
+      },
+      "lineage": null,
+      "locator": "Results 2.4",
+      "paper_id": "cc1d7083cb0c43adabee9f398bcb4540",
+      "quote": "We observed that HMGCS2 knockdown cells possessed significantly greater tumor growth (Figure 4A,E) and enhanced tumor weight and tumor size (Figure 4B,C,F,G) compared with the control group.",
+      "quote_offsets": [
+        13465,
+        13655
+      ],
+      "text": "Under ketogenic diet feeding, HMGCS2 knockdown tumors showed significantly greater tumor growth, tumor weight and tumor size than shlacZ control tumors."
+    },
+    {
+      "citation_token": "cd749dd0287fb",
+      "facets": {
+        "direction": "increase",
+        "intervention": "HMGCS2 knockdown vs shlacZ control under ketogenic diet",
+        "outcome": "nuclear signal of PCNA and Ki-67",
+        "outcome_class": "cell_growth",
+        "sample_size": "5–7 mice for each group",
+        "study_type": "in_vivo",
+        "system": "NOD/SCID mice subcutaneously implanted with Huh-7 or Hep3B shHMGCS2 cells"
+      },
+      "lineage": null,
+      "locator": "Results 2.4",
+      "paper_id": "cc1d7083cb0c43adabee9f398bcb4540",
+      "quote": "The histological analysis identified that under KD feeding, HMGCS2 knockdown tumors expressed a higher nuclear signal level of proliferation markers, both PCNA and Ki-67, compared with that of the shlacZ control tumors (Figure 4D,H).",
+      "quote_offsets": [
+        13656,
+        13889
+      ],
+      "text": "Under ketogenic diet feeding, HMGCS2 knockdown tumors had higher nuclear PCNA and Ki-67 proliferation marker signal than shlacZ control tumors."
+    },
+    {
+      "citation_token": "c261103bdd7e1",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "HMGCS2 knockdown vs shlacZ control under ketogenic diet",
+        "outcome": "mRNA expression of IL-1, IL-1b, IL-8 and TNF-α in tumors",
+        "outcome_class": "immune_response",
+        "sample_size": "5–7 mice for each group",
+        "study_type": "in_vivo",
+        "system": "NOD/SCID mice subcutaneously implanted with Huh-7 shHMGCS2 and shlacZ cells"
+      },
+      "lineage": null,
+      "locator": "Results 2.4",
+      "paper_id": "cc1d7083cb0c43adabee9f398bcb4540",
+      "quote": "The result showed that the mRNA expression levels of IL-1, IL-1b, IL-8, and TNF-α were not significantly changed between Huh-7 HMGCS2 knockdown and shlacZ control tumors.",
+      "quote_offsets": [
+        14010,
+        14180
+      ],
+      "text": "In Huh-7 tumors under ketogenic diet feeding, mRNA levels of IL-1, IL-1b, IL-8 and TNF-α were not significantly changed by HMGCS2 knockdown."
+    },
+    {
+      "citation_token": "cdd7ac0333dae",
+      "facets": {
+        "direction": "increase",
+        "intervention": "HMGCS2 knockdown vs shlacZ control under ketogenic diet",
+        "outcome": "mRNA levels of ACC, FASN, SCD1, DGAT1, DGAT2, SREBP2 and HMGCR",
+        "outcome_class": "gene_expression",
+        "sample_size": "5–7 mice for each group",
+        "study_type": "in_vivo",
+        "system": "NOD/SCID mice subcutaneously implanted with Huh-7 or Hep3B shHMGCS2 cells"
+      },
+      "lineage": null,
+      "locator": "Results 2.5",
+      "paper_id": "cc1d7083cb0c43adabee9f398bcb4540",
+      "quote": "Impressively, loss of tumorous HMGCS2 expression significantly increased the mRNA levels of key genes involved in fatty acid synthesis (ACC, FASN, and SCD1), triglyceride synthesis (DGAT1 and DGAT2), and cholesterol synthesis (SREBP2 and HMGCR) (Figure 5A).",
+      "quote_offsets": [
+        15494,
+        15751
+      ],
+      "text": "In tumors under ketogenic diet feeding, loss of HMGCS2 increased mRNA levels of fatty acid synthesis genes (ACC, FASN, SCD1), triglyceride synthesis genes (DGAT1, DGAT2) and cholesterol synthesis genes (SREBP2, HMGCR)."
+    },
+    {
+      "citation_token": "c659dc7a4342b",
+      "facets": {
+        "direction": "increase",
+        "intervention": "HMGCS2 knockdown vs shlacZ control under ketogenic diet",
+        "outcome": "protein levels of ACSL1, FASN, Lipin1 and SREBP2",
+        "outcome_class": "gene_expression",
+        "sample_size": "5–7 mice for each group",
+        "study_type": "in_vivo",
+        "system": "NOD/SCID mice subcutaneously implanted with Huh-7 or Hep3B shHMGCS2 cells"
+      },
+      "lineage": null,
+      "locator": "Results 2.5",
+      "paper_id": "cc1d7083cb0c43adabee9f398bcb4540",
+      "quote": "Similarly, lipid synthesis-related proteins, such as ACSL1, FASN, Lipin1, and SREBP2, were increased in both Huh-7 and Hep3B shHMGCS2 tumors (Figure 5B).",
+      "quote_offsets": [
+        15752,
+        15905
+      ],
+      "text": "Under ketogenic diet feeding, lipid synthesis-related proteins ACSL1, FASN, Lipin1 and SREBP2 were increased in both Huh-7 and Hep3B shHMGCS2 tumors."
+    },
+    {
+      "citation_token": "c90e1c20afa44",
+      "facets": {
+        "direction": "increase",
+        "intervention": "HMGCS2 knockdown vs shlacZ control under ketogenic diet",
+        "outcome": "tumorous fatty acid, triglyceride and cholesterol levels",
+        "outcome_class": "lipids",
+        "sample_size": "5–7 mice for each group",
+        "study_type": "in_vivo",
+        "system": "NOD/SCID mice subcutaneously implanted with Huh-7 or Hep3B shHMGCS2 cells"
+      },
+      "lineage": null,
+      "locator": "Results 2.6",
+      "paper_id": "cc1d7083cb0c43adabee9f398bcb4540",
+      "quote": "The results showed that HMGCS2-downregulated HCC tumors expressed higher levels of fatty acids, triglycerides, and cholesterol than shlacZ control tumors under KD feeding (Figure 6A–C).",
+      "quote_offsets": [
+        16753,
+        16938
+      ],
+      "text": "HMGCS2-downregulated tumors contained higher levels of fatty acids, triglycerides and cholesterol than shlacZ control tumors under ketogenic diet feeding."
+    },
+    {
+      "citation_token": "c7e57ea3765b8",
+      "facets": {
+        "direction": "increase",
+        "intervention": "HMGCS2 knockdown vs shlacZ control under ketogenic diet",
+        "outcome": "correlation between tumorous fatty acids and tumor weight",
+        "outcome_class": "lipids",
+        "sample_size": "5–7 mice for each group",
+        "study_type": "in_vivo",
+        "system": "NOD/SCID mice subcutaneously implanted with Huh-7 or Hep3B shHMGCS2 cells"
+      },
+      "lineage": null,
+      "locator": "Results 2.6",
+      "paper_id": "cc1d7083cb0c43adabee9f398bcb4540",
+      "quote": "As shown in Figure 6D, a positive correlation was detected between tumorous fatty acids and tumor weight in Huh-7 (Pearson correlation: R = 0.5413; p = 0.086), Hep3B (Pearson correlation: R = 0.8735; p = 0.023), and both cell lines (Pearson correlation: R = 0.7064; p = 0.001).",
+      "quote_offsets": [
+        17253,
+        17530
+      ],
+      "text": "Among HMGCS2 knockdown tumors, tumorous fatty acid amount was positively correlated with tumor weight in Huh-7, Hep3B and the combined cell lines."
+    },
+    {
+      "citation_token": "c8a53ba7a5bf1",
+      "facets": {
+        "direction": "increase",
+        "intervention": "HMGCS2 knockdown vs shlacZ control under ketogenic diet",
+        "outcome": "resistance to the antitumor effect of the ketogenic diet",
+        "outcome_class": "tumor_burden",
+        "sample_size": "5–7 mice for each group",
+        "study_type": "in_vivo",
+        "system": "NOD/SCID mice subcutaneously implanted with Huh-7 or Hep3B shHMGCS2 cells"
+      },
+      "lineage": null,
+      "locator": "Results 2.4",
+      "paper_id": "cc1d7083cb0c43adabee9f398bcb4540",
+      "quote": "Collectively, HMGCS2 downregulated tumors are resistant to the antitumor effect of the KD.",
+      "quote_offsets": [
+        15148,
+        15238
+      ],
+      "text": "HMGCS2-downregulated tumors are resistant to the antitumor effect of the ketogenic diet."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-3a9de382ccfc"
+  },
+  "mentions": [],
+  "run_id": "run-3a9de382ccfc",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

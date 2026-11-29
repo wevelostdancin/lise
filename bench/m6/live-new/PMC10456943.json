@@ -1,0 +1,426 @@
+{
+  "claims": [
+    {
+      "citation_token": "c872c89957ccd",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "metformin (1–10 mM) versus standard medium vehicle",
+        "outcome": "basal and maximal mitochondrial respiration (oxygen consumption rate)",
+        "outcome_class": "tumor_metabolism",
+        "study_type": "in_vitro",
+        "system": "MYCN-amplified neuroblastoma SKNBE(2) and KELLY cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, Section 3.1, Figure 1",
+      "paper_id": "9254830d9be7432392acad4b56fe1f0e",
+      "quote": "MET reduced both the basal (Figure 1B,E) and maximal respiration (Figure 1C,F) in a concentration-dependent manner.",
+      "quote_offsets": [
+        17113,
+        17228
+      ],
+      "text": "Metformin reduced both basal and maximal mitochondrial respiration of MYCN-amplified neuroblastoma cells in a concentration-dependent manner."
+    },
+    {
+      "citation_token": "c9689ea64693c",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "1 mM metformin versus vehicle",
+        "outcome": "basal and maximal respiration (% of control)",
+        "outcome_class": "tumor_metabolism",
+        "study_type": "in_vitro",
+        "system": "MYCN-amplified neuroblastoma KELLY cell line"
+      },
+      "lineage": null,
+      "locator": "Results, Section 3.1, Figure 1",
+      "paper_id": "9254830d9be7432392acad4b56fe1f0e",
+      "quote": "In the KELLY cells, 1 mM MET reduced the basal and maximal respiration to 31.4% and 38%, respectively.",
+      "quote_offsets": [
+        17229,
+        17331
+      ],
+      "text": "At 1 mM, metformin reduced basal and maximal respiration of KELLY cells to 31.4% and 38% of control, respectively."
+    },
+    {
+      "citation_token": "c85b6b7fd02a8",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "1 mM metformin versus vehicle",
+        "outcome": "basal and maximal respiration (% of control)",
+        "outcome_class": "tumor_metabolism",
+        "study_type": "in_vitro",
+        "system": "MYCN-amplified neuroblastoma SKNBE(2) cell line"
+      },
+      "lineage": null,
+      "locator": "Results, Section 3.1, Figure 1",
+      "paper_id": "9254830d9be7432392acad4b56fe1f0e",
+      "quote": "In the SKNBE(2) cells, however, the same concentration of MET reduced the basal and maximal respiration to 58.2% and to 51.4%, respectively, suggesting a higher sensitivity of the KELLY cells to MET.",
+      "quote_offsets": [
+        17332,
+        17531
+      ],
+      "text": "At the same 1 mM concentration metformin reduced SKNBE(2) basal and maximal respiration only to 58.2% and 51.4%, indicating higher sensitivity of KELLY cells to metformin."
+    },
+    {
+      "citation_token": "c7380b0f9a757",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "metformin (1–20 mM) for 72 h versus standard medium vehicle",
+        "outcome": "cell proliferation (crystal violet viability assay)",
+        "outcome_class": "cell_growth",
+        "study_type": "in_vitro",
+        "system": "MYCN-amplified neuroblastoma SKNBE(2) and KELLY cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, Section 3.1, Figure 2",
+      "paper_id": "9254830d9be7432392acad4b56fe1f0e",
+      "quote": "The anti-proliferative effect of MET was more pronounced in the KELLY (3 mM) versus the SKNBE(2) cells (20 mM) (Figure 2).",
+      "quote_offsets": [
+        17671,
+        17793
+      ],
+      "text": "The anti-proliferative effect of metformin was more pronounced in KELLY cells (effective at 3 mM) than in SKNBE(2) cells (20 mM)."
+    },
+    {
+      "citation_token": "cea1fc05b8880",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "triple therapy with ketogenic diet, low-dose metronomic cyclophosphamide and metformin (KD + CP + MET) versus other therapy groups",
+        "outcome": "plasma glucose",
+        "outcome_class": "glucose",
+        "sample_size": "n = 6–10 mice per therapy group",
+        "study_type": "in_vivo",
+        "system": "female CD-1 nude mice bearing MYCN-amplified SKNBE(2) and KELLY neuroblastoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, Section 3.2, Figure 3A,C",
+      "paper_id": "9254830d9be7432392acad4b56fe1f0e",
+      "quote": "The triple therapy lowered plasma glucose in the SKNBE(2) and KELLY xenograft-bearing mice (Figure 3A,C).",
+      "quote_offsets": [
+        18383,
+        18488
+      ],
+      "text": "Triple therapy lowered plasma glucose in both SKNBE(2)- and KELLY-bearing mice."
+    },
+    {
+      "citation_token": "ce40259e59fd4",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet groups (KD + CP and KD + CP + MET) versus control diet groups",
+        "outcome": "blood β-hydroxybutyrate (ketone bodies)",
+        "outcome_class": "ketones",
+        "sample_size": "n = 6–10 mice per therapy group",
+        "study_type": "in_vivo",
+        "system": "female CD-1 nude mice bearing MYCN-amplified SKNBE(2) and KELLY neuroblastoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, Section 3.2, Figure 3B,D",
+      "paper_id": "9254830d9be7432392acad4b56fe1f0e",
+      "quote": "The levels of β-hydroxybutyrate increased in all of the KD groups, confirming that the KD induced ketosis in our xenograft models (Figure 3B,D).",
+      "quote_offsets": [
+        18489,
+        18633
+      ],
+      "text": "Blood β-hydroxybutyrate increased in all ketogenic diet groups in both xenograft models, confirming diet-induced ketosis."
+    },
+    {
+      "citation_token": "c58c113cb629d",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "different therapy regimens (KD, CP, MET and combinations) versus control",
+        "outcome": "adverse effects and body weight",
+        "outcome_class": "adverse_event",
+        "sample_size": "n = 6–10 mice per therapy group",
+        "study_type": "in_vivo",
+        "system": "female CD-1 nude mice bearing MYCN-amplified SKNBE(2) and KELLY neuroblastoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, Section 3.2, Figure S4",
+      "paper_id": "9254830d9be7432392acad4b56fe1f0e",
+      "quote": "Moreover, the different therapy regimens did not induce any adverse effects in tumor-bearing mice, and their body weight was constant throughout therapy (Figure S4), confirming that the therapy regimens were well-tolerated.",
+      "quote_offsets": [
+        18634,
+        18857
+      ],
+      "text": "The therapy regimens caused no adverse effects and body weight remained constant throughout therapy, indicating good tolerability."
+    },
+    {
+      "citation_token": "c3fb5bdf5f56d",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "triple therapy (KD + CP + MET) versus metformin plus cyclophosphamide (MET + CP)",
+        "outcome": "tumor growth (tumor volume)",
+        "outcome_class": "tumor_burden",
+        "sample_size": "n = 6–10 mice per therapy group",
+        "study_type": "in_vivo",
+        "system": "female CD-1 nude mice bearing MYCN-amplified SKNBE(2) and KELLY neuroblastoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, Section 3.2, Figure 4B,E",
+      "paper_id": "9254830d9be7432392acad4b56fe1f0e",
+      "quote": "Although MET in combination with CP did not reduce tumor growth in both xenograft models, the triple therapy consisting of KD, CP, and MET significantly reduced tumor growth (Figure 4B,E) and enhanced survival (Figure 4C,F) in both the SKNBE(2) and KELLY tumor-bearing mice.",
+      "quote_offsets": [
+        18859,
+        19133
+      ],
+      "text": "Metformin combined with cyclophosphamide did not reduce tumor growth, whereas triple therapy with KD, CP and MET significantly reduced tumor growth in both xenograft models."
+    },
+    {
+      "citation_token": "c3fb5bdf5f56d",
+      "facets": {
+        "direction": "increase",
+        "intervention": "triple therapy (KD + CP + MET) versus control therapy groups",
+        "outcome": "overall survival",
+        "outcome_class": "survival",
+        "sample_size": "n = 6–10 mice per therapy group",
+        "study_type": "in_vivo",
+        "system": "female CD-1 nude mice bearing MYCN-amplified SKNBE(2) and KELLY neuroblastoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, Section 3.2, Figure 4C,F",
+      "paper_id": "9254830d9be7432392acad4b56fe1f0e",
+      "quote": "Although MET in combination with CP did not reduce tumor growth in both xenograft models, the triple therapy consisting of KD, CP, and MET significantly reduced tumor growth (Figure 4B,E) and enhanced survival (Figure 4C,F) in both the SKNBE(2) and KELLY tumor-bearing mice.",
+      "quote_offsets": [
+        18859,
+        19133
+      ],
+      "text": "Triple therapy with KD, CP and MET enhanced survival of mice bearing SKNBE(2) and KELLY xenografts."
+    },
+    {
+      "citation_token": "cd17d413f0840",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "different therapy regimens (including KD + CP + MET) versus control",
+        "outcome": "plasma pro-inflammatory factors (IL-1β, IL-2, IL-4, IL-5, IL-6, IL-12p70, IL-10, IFN-γ, KC/GRO, TNF-α)",
+        "outcome_class": "immune_response",
+        "sample_size": "n = 6–10 mice per therapy group",
+        "study_type": "in_vivo",
+        "system": "female CD-1 nude mice bearing MYCN-amplified SKNBE(2) neuroblastoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, Section 3.3, Figure S5",
+      "paper_id": "9254830d9be7432392acad4b56fe1f0e",
+      "quote": "Overall, these inflammatory factors were not affected by the different therapy regimens (Figure S5).",
+      "quote_offsets": [
+        19875,
+        19975
+      ],
+      "text": "The therapy regimens did not alter plasma levels of ten pro-inflammatory factors in SKNBE(2)-bearing mice."
+    },
+    {
+      "citation_token": "ce2882556ed11",
+      "facets": {
+        "direction": "increase",
+        "intervention": "triple therapy (KD + CP + MET) versus other therapy regimens",
+        "outcome": "plasma metabolic peptides (leptin, MIP-2, FGF-21, GM-CSF, ghrelin, IP-10, MCP-1, PYY)",
+        "outcome_class": "other",
+        "sample_size": "n = 6–10 mice per therapy group",
+        "study_type": "in_vivo",
+        "system": "female CD-1 nude mice bearing MYCN-amplified SKNBE(2) neuroblastoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, Section 3.3, Figure 5",
+      "paper_id": "9254830d9be7432392acad4b56fe1f0e",
+      "quote": "FGF-21 was the only metabolic peptide augmented by the triple therapy.",
+      "quote_offsets": [
+        20263,
+        20333
+      ],
+      "text": "Among the metabolic peptides measured, FGF-21 was the only one increased by the triple therapy."
+    },
+    {
+      "citation_token": "c797013649042",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "combination of KD, CP and MET versus CTRL + CP",
+        "outcome": "HSPA6 transcript abundance (RNA-seq)",
+        "outcome_class": "gene_expression",
+        "sample_size": "six samples per therapy group",
+        "study_type": "in_vivo",
+        "system": "SKNBE(2) neuroblastoma xenograft tumor tissue from CD-1 nude mice"
+      },
+      "lineage": null,
+      "locator": "Results, Section 3.4, Figure 6",
+      "paper_id": "9254830d9be7432392acad4b56fe1f0e",
+      "quote": "HSPA6 was the most downregulated gene exclusively by the combination of KD, CP, and MET compared to the CTRL + CP group (Figure 6).",
+      "quote_offsets": [
+        21059,
+        21190
+      ],
+      "text": "HSPA6 was the gene most downregulated exclusively by the combination of KD, CP and MET compared with control plus CP."
+    },
+    {
+      "citation_token": "c699b677f45f7",
+      "facets": {
+        "direction": "increase",
+        "intervention": "KD + CP and KD + CP + MET versus CTRL + CP",
+        "outcome": "fatty acid β-oxidation gene expression (SLC25A17, CPT1A, SCP2, ACADM, CPT2)",
+        "outcome_class": "gene_expression",
+        "sample_size": "six samples per therapy group",
+        "study_type": "in_vivo",
+        "system": "SKNBE(2) neuroblastoma xenograft tumor tissue from CD-1 nude mice"
+      },
+      "lineage": null,
+      "locator": "Results, Section 3.4, Figure 7, Tables S2 and S3",
+      "paper_id": "9254830d9be7432392acad4b56fe1f0e",
+      "quote": "Notably, GO enrichment analysis revealed that fatty acid ß-oxidation, including solute carrier family 25 member 17 (SLC25A17), CPT1A, sterol carrier protein 2 (SCP2), acyl-CoA dehydrogenase medium chain (ACADM), and carnitine palmitoyltransferase 2 (CPT2) transcripts, was the most upregulated process by both KD groups (KD + CP + MET and KD + CP) compared to the CTRL + CP group, and MET augmented this effect (Figure 7, Tables S2 and S3).",
+      "quote_offsets": [
+        21192,
+        21632
+      ],
+      "text": "Fatty acid β-oxidation, including SLC25A17, CPT1A, SCP2, ACADM and CPT2 transcripts, was the most upregulated process in both ketogenic diet groups compared with control plus CP, and metformin augmented this effect."
+    },
+    {
+      "citation_token": "cc2288067304d",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "triple combination of KD, CP and MET versus CTRL + CP",
+        "outcome": "heat shock gene transcripts (DNAJB1, HSF1, HSPA1B, HSPA1A)",
+        "outcome_class": "gene_expression",
+        "sample_size": "six samples per therapy group",
+        "study_type": "in_vivo",
+        "system": "SKNBE(2) neuroblastoma xenograft tumor tissue from CD-1 nude mice"
+      },
+      "lineage": null,
+      "locator": "Results, Section 3.4, Table S5",
+      "paper_id": "9254830d9be7432392acad4b56fe1f0e",
+      "quote": "were the genes most downregulated exclusively by the triple combination of KD, CP, and MET, but not by the combination of KD and CP, compared to CTRL + CP group (Table S5).",
+      "quote_offsets": [
+        21935,
+        22107
+      ],
+      "text": "Heat shock genes DNAJB1, HSF1, HSPA1B and HSPA1A were the genes most downregulated exclusively by the triple combination of KD, CP and MET, but not by KD + CP, versus control plus CP."
+    },
+    {
+      "citation_token": "c9b21739d667e",
+      "facets": {
+        "direction": "increase",
+        "intervention": "all therapy groups (including KD + CP and KD + CP + MET) versus control",
+        "outcome": "HSPA6 protein expression",
+        "outcome_class": "protein_activity",
+        "study_type": "ex_vivo",
+        "system": "SKNBE(2) neuroblastoma xenograft tumor tissue from CD-1 nude mice"
+      },
+      "lineage": null,
+      "locator": "Results, Section 3.5, Figure 8A,C",
+      "paper_id": "9254830d9be7432392acad4b56fe1f0e",
+      "quote": "Surprisingly, Western blot analysis revealed that HSPA6 expression was in fact increased in all of the therapy groups (Figure 8A,C).",
+      "quote_offsets": [
+        22521,
+        22653
+      ],
+      "text": "Despite transcript downregulation, HSPA6 protein expression was increased in all therapy groups by Western blot."
+    },
+    {
+      "citation_token": "c94fa2a8d2746",
+      "facets": {
+        "direction": "increase",
+        "intervention": "KD + CP and KD + CP + MET versus control",
+        "outcome": "CPT1A protein expression normalized to VDAC",
+        "outcome_class": "protein_activity",
+        "study_type": "ex_vivo",
+        "system": "SKNBE(2) neuroblastoma xenograft tumor tissue from CD-1 nude mice"
+      },
+      "lineage": null,
+      "locator": "Results, Section 3.5, Figure 8B,C",
+      "paper_id": "9254830d9be7432392acad4b56fe1f0e",
+      "quote": "Indeed, CPT1A protein expression was augmented by both therapies, KD + CP and KD + CP + MET, although the latter did not further enhance its expression, which was evident at the transcript level.",
+      "quote_offsets": [
+        23049,
+        23244
+      ],
+      "text": "CPT1A protein expression was increased by both KD + CP and KD + CP + MET, with the triple therapy not further enhancing it beyond the transcript-level effect."
+    },
+    {
+      "citation_token": "c146662fac7d5",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "different therapy regimens (KD + CP and KD + CP + MET) versus control",
+        "outcome": "VDAC protein expression (mitochondrial content marker)",
+        "outcome_class": "protein_activity",
+        "study_type": "ex_vivo",
+        "system": "SKNBE(2) neuroblastoma xenograft tumor tissue from CD-1 nude mice"
+      },
+      "lineage": null,
+      "locator": "Results, Section 3.5, Figure 8B,C",
+      "paper_id": "9254830d9be7432392acad4b56fe1f0e",
+      "quote": "The unaltered VDAC expression confirmed that mitochondrial content was not affected by the different therapy regimens.",
+      "quote_offsets": [
+        23351,
+        23469
+      ],
+      "text": "VDAC expression was unaltered across therapy regimens, confirming mitochondrial content was unaffected."
+    },
+    {
+      "citation_token": "ce575e3be6420",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ACC inhibitor PF 05175157 (3–33 µM) versus DMSO vehicle",
+        "outcome": "basal and maximal respiration (oxygen consumption rate)",
+        "outcome_class": "tumor_metabolism",
+        "study_type": "in_vitro",
+        "system": "MYCN-amplified neuroblastoma SKNBE(2) and KELLY cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, Section 3.5, Figure S7",
+      "paper_id": "9254830d9be7432392acad4b56fe1f0e",
+      "quote": "PF 05175157 reduced basal respiration in both cell lines, whereas maximal respiration was only lower in the KELLY cells (Figure S7).",
+      "quote_offsets": [
+        24254,
+        24386
+      ],
+      "text": "The ACC inhibitor PF 05175157 reduced basal respiration in both cell lines, but lowered maximal respiration only in KELLY cells."
+    },
+    {
+      "citation_token": "c717458659798",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "33 µM ACC inhibitor PF 05175157 versus DMSO vehicle",
+        "outcome": "cell proliferation",
+        "outcome_class": "cell_growth",
+        "study_type": "in_vitro",
+        "system": "MYCN-amplified neuroblastoma SKNBE(2) and KELLY cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, Section 3.5, Figure S8",
+      "paper_id": "9254830d9be7432392acad4b56fe1f0e",
+      "quote": "The 33 µM PF 05175157 decreased cell proliferation of the SKNBE(2) cells, with no effect observed in the KELLY cells (Figure S8).",
+      "quote_offsets": [
+        24387,
+        24516
+      ],
+      "text": "PF 05175157 at 33 µM decreased proliferation of SKNBE(2) cells but had no effect on KELLY cells."
+    },
+    {
+      "citation_token": "c5852f784c598",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet groups versus control diet groups",
+        "outcome": "Lactobacillus group bacterial abundance (16S rRNA qPCR)",
+        "outcome_class": "microbiome",
+        "sample_size": "n = 6–10 mice per therapy group",
+        "study_type": "in_vivo",
+        "system": "fecal content of CD-1 nude mice bearing MYCN-amplified SKNBE(2) and KELLY neuroblastoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, Section 3.6, Figure 9",
+      "paper_id": "9254830d9be7432392acad4b56fe1f0e",
+      "quote": "Bacteria from the Lactobacillus group were reduced in all of the KD groups in both xenografts.",
+      "quote_offsets": [
+        25415,
+        25509
+      ],
+      "text": "Bacteria of the Lactobacillus group were reduced in all ketogenic diet groups in both xenograft models."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-c1a122efea6b"
+  },
+  "mentions": [],
+  "run_id": "run-c1a122efea6b",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

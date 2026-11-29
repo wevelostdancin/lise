@@ -1,0 +1,435 @@
+{
+  "claims": [
+    {
+      "citation_token": "c75c8a0a71baa",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet unrestricted and fish-oil supplemented diet unrestricted, compared to standard diet unrestricted",
+        "outcome": "body weight, plasma glucose and plasma lipid profile",
+        "outcome_class": "other",
+        "sample_size": "4 mice per group",
+        "study_type": "in_vivo",
+        "system": "male C57BL/6J mice"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "1b9fb1be31634c56aa50de85fc16d236",
+      "quote": "The KD-UR increased body weight and glucose levels and promoted a hyperlipidemic profile, whereas the FO-UR decreased body weight and glucose levels and promoted a normolipidemic profile, compared to the SD-UR.",
+      "quote_offsets": [
+        791,
+        1001
+      ],
+      "text": "In unrestricted feeding, the ketogenic diet increased body weight and glucose levels and produced a hyperlipidemic profile, whereas unrestricted fish-oil supplementation decreased body weight and glucose and produced a normolipidemic profile, both compared with the unrestricted standard diet."
+    },
+    {
+      "citation_token": "cafc58b1f4536",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "calorie-restricted standard diet, ketogenic diet and fish-oil supplemented diet",
+        "outcome": "plasma metabolite profile including glucose and lipids",
+        "outcome_class": "other",
+        "sample_size": "4 mice per group",
+        "study_type": "in_vivo",
+        "system": "male C57BL/6J mice"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "1b9fb1be31634c56aa50de85fc16d236",
+      "quote": "When administered in restricted amounts, all three diets produced a similar plasma metabolite profile, which included decreased glucose levels and a normolipidemic profile.",
+      "quote_offsets": [
+        1002,
+        1174
+      ],
+      "text": "When the three diets were given in restricted amounts, they produced a similar plasma metabolite profile with decreased glucose levels and a normolipidemic profile."
+    },
+    {
+      "citation_token": "c2316f3be8f4b",
+      "facets": {
+        "direction": "increase",
+        "intervention": "lard-based ketogenic diet fed unrestricted vs standard rodent chow fed unrestricted",
+        "outcome": "body weight change and metabolizable energy intake",
+        "outcome_class": "body_weight",
+        "sample_size": "4 mice per group",
+        "study_type": "in_vivo",
+        "system": "male C57BL/6J mice"
+      },
+      "lineage": null,
+      "locator": "Results, Body weight and metabolizable energy intake",
+      "paper_id": "1b9fb1be31634c56aa50de85fc16d236",
+      "quote": "While the SD-UR group maintained body weight throughout the study, the KD-UR group gained approximately 11% body weight during the 32-day period, despite consuming approximately 10% less in calculated daily calories compared to SD-UR (Table 2).",
+      "quote_offsets": [
+        16340,
+        16584
+      ],
+      "text": "The unrestricted ketogenic diet group gained approximately 11% body weight over 32 days despite eating about 10% fewer calculated daily calories than the unrestricted standard diet group."
+    },
+    {
+      "citation_token": "cc04e847e3b54",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "fish-oil supplemented diet fed unrestricted vs standard rodent chow fed unrestricted",
+        "outcome": "body weight change and calorie intake",
+        "outcome_class": "body_weight",
+        "sample_size": "4 mice per group",
+        "study_type": "in_vivo",
+        "system": "male C57BL/6J mice"
+      },
+      "lineage": null,
+      "locator": "Results, Body weight and metabolizable energy intake",
+      "paper_id": "1b9fb1be31634c56aa50de85fc16d236",
+      "quote": "The FO-UR group lost approximately 11% body weight during the 32-day period, and this occurred with a 12% reduction in calorie intake compared to SD-UR.",
+      "quote_offsets": [
+        16585,
+        16737
+      ],
+      "text": "The unrestricted fish-oil group lost approximately 11% body weight over 32 days, accompanied by a 12% reduction in calorie intake relative to the unrestricted standard diet group."
+    },
+    {
+      "citation_token": "c767ab685b01e",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "calorie-restricted standard diet, ketogenic diet and fish-oil supplemented diet vs unrestricted counterparts and SD-UR",
+        "outcome": "plasma glucose",
+        "outcome_class": "glucose",
+        "sample_size": "4 mice per group",
+        "study_type": "in_vivo",
+        "system": "male C57BL/6J mice"
+      },
+      "lineage": null,
+      "locator": "Results, Influence of diet on plasma metabolites and hormones",
+      "paper_id": "1b9fb1be31634c56aa50de85fc16d236",
+      "quote": "Glucose levels were reduced in all three CR groups compared to the levels in the SD-UR group and in their respective unrestricted diets (Table 3).",
+      "quote_offsets": [
+        17312,
+        17458
+      ],
+      "text": "Plasma glucose was reduced in all three calorie-restricted groups relative to the unrestricted standard diet group and to their own unrestricted counterparts."
+    },
+    {
+      "citation_token": "ce1f36740f8e3",
+      "facets": {
+        "direction": "increase",
+        "intervention": "calorie-restricted standard diet, ketogenic diet and fish-oil supplemented diet vs respective ad libitum diets",
+        "outcome": "plasma β-hydroxybutyrate",
+        "outcome_class": "ketones",
+        "sample_size": "4 mice per group",
+        "study_type": "in_vivo",
+        "system": "male C57BL/6J mice"
+      },
+      "lineage": null,
+      "locator": "Results, Influence of diet on plasma metabolites and hormones",
+      "paper_id": "1b9fb1be31634c56aa50de85fc16d236",
+      "quote": "β-hydroxybutyrate (major circulating ketone) levels were increased in all the CR groups compared to their respective ad libitum diet groups, with the KD-R group exhibiting the highest levels of ketones (Table 3).",
+      "quote_offsets": [
+        19521,
+        19733
+      ],
+      "text": "β-hydroxybutyrate was increased in all calorie-restricted groups relative to their ad libitum counterparts, with the restricted ketogenic diet group showing the highest ketone levels."
+    },
+    {
+      "citation_token": "c892b53bf7943",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet unrestricted and fish-oil supplemented diet unrestricted vs standard diet unrestricted",
+        "outcome": "plasma β-hydroxybutyrate",
+        "outcome_class": "ketones",
+        "sample_size": "4 mice per group",
+        "study_type": "in_vivo",
+        "system": "male C57BL/6J mice"
+      },
+      "lineage": null,
+      "locator": "Results, Influence of diet on plasma metabolites and hormones",
+      "paper_id": "1b9fb1be31634c56aa50de85fc16d236",
+      "quote": "KD-UR and FO-UR groups had significantly elevated ketone levels compared to the SD-UR group.",
+      "quote_offsets": [
+        19734,
+        19826
+      ],
+      "text": "Unrestricted ketogenic and unrestricted fish-oil diets both raised ketone levels significantly above the unrestricted standard diet."
+    },
+    {
+      "citation_token": "c8b9c428fcf91",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "calorie-restricted standard diet, ketogenic diet and fish-oil supplemented diet vs comparable ad libitum groups",
+        "outcome": "plasma insulin and insulin sensitivity",
+        "outcome_class": "insulin_homeostasis",
+        "sample_size": "4 mice per group",
+        "study_type": "in_vivo",
+        "system": "male C57BL/6J mice"
+      },
+      "lineage": null,
+      "locator": "Results, Influence of diet on plasma metabolites and hormones",
+      "paper_id": "1b9fb1be31634c56aa50de85fc16d236",
+      "quote": "Insulin levels were lower in all CR groups than in their comparable ad libitum groups, which indicates high insulin sensitivity (Table 3).",
+      "quote_offsets": [
+        20130,
+        20268
+      ],
+      "text": "Plasma insulin was lower in all calorie-restricted groups than in their comparable ad libitum groups, indicating higher insulin sensitivity."
+    },
+    {
+      "citation_token": "cf811092cf024",
+      "facets": {
+        "direction": "increase",
+        "intervention": "calorie-restricted standard diet, ketogenic diet and fish-oil supplemented diet vs unrestricted diets",
+        "outcome": "plasma adiponectin",
+        "outcome_class": "other",
+        "sample_size": "4 mice per group",
+        "study_type": "in_vivo",
+        "system": "male C57BL/6J mice"
+      },
+      "lineage": null,
+      "locator": "Results, Influence of diet on plasma metabolites and hormones",
+      "paper_id": "1b9fb1be31634c56aa50de85fc16d236",
+      "quote": "Adiponectin levels were highest in the CR groups, with SD-R and KD-R having significantly elevated levels, and FO-R trending toward increased levels (Table 3).",
+      "quote_offsets": [
+        20602,
+        20761
+      ],
+      "text": "Adiponectin was highest in the calorie-restricted groups, with significant elevations in the restricted standard and restricted ketogenic groups and a trend in the restricted fish-oil group."
+    },
+    {
+      "citation_token": "cf2aa2aaca5b4",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet unrestricted and fish-oil supplemented diet unrestricted vs calorie-restricted groups",
+        "outcome": "plasma triglycerides",
+        "outcome_class": "lipids",
+        "sample_size": "4 mice per group",
+        "study_type": "in_vivo",
+        "system": "male C57BL/6J mice"
+      },
+      "lineage": null,
+      "locator": "Results, Influence of diet on plasma lipids",
+      "paper_id": "1b9fb1be31634c56aa50de85fc16d236",
+      "quote": "The KD-UR group had the highest levels of triglycerides, whereas the FO-UR group exhibited triglyceride levels that were similar to the levels measured in the CR groups.",
+      "quote_offsets": [
+        22522,
+        22691
+      ],
+      "text": "Triglycerides were highest in the unrestricted ketogenic diet group, while the unrestricted fish-oil group had triglyceride levels similar to those of the calorie-restricted groups."
+    },
+    {
+      "citation_token": "cb864fbb4ee61",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "calorie-restricted standard diet and calorie-restricted ketogenic diet vs their unrestricted controls",
+        "outcome": "plasma total free cholesterol",
+        "outcome_class": "lipids",
+        "sample_size": "4 mice per group",
+        "study_type": "in_vivo",
+        "system": "male C57BL/6J mice"
+      },
+      "lineage": null,
+      "locator": "Results, Influence of diet on plasma lipids",
+      "paper_id": "1b9fb1be31634c56aa50de85fc16d236",
+      "quote": "Total free cholesterol levels were reduced in the SD-R and KD-R groups compared to their unrestricted controls, although cholesterol levels in the KD-R group were similar to those in the SD-UR group.",
+      "quote_offsets": [
+        22692,
+        22891
+      ],
+      "text": "Total free cholesterol was reduced in the restricted standard and restricted ketogenic groups relative to their unrestricted controls, though restricted ketogenic cholesterol remained similar to the unrestricted standard diet group."
+    },
+    {
+      "citation_token": "c4a9b60dabfed",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "fish-oil supplemented diet unrestricted and restricted vs standard diet unrestricted",
+        "outcome": "plasma cholesteryl ester",
+        "outcome_class": "lipids",
+        "sample_size": "4 mice per group",
+        "study_type": "in_vivo",
+        "system": "male C57BL/6J mice"
+      },
+      "lineage": null,
+      "locator": "Results, Influence of diet on plasma lipids",
+      "paper_id": "1b9fb1be31634c56aa50de85fc16d236",
+      "quote": "Cholesteryl ester levels were unchanged in the fish-oil groups, and were similar to those in the SD-UR group.",
+      "quote_offsets": [
+        23288,
+        23397
+      ],
+      "text": "Cholesteryl ester levels were unchanged in the fish-oil groups and were similar to those of the unrestricted standard diet group."
+    },
+    {
+      "citation_token": "c7387eee4613f",
+      "facets": {
+        "direction": "increase",
+        "intervention": "calorie-restricted standard diet and calorie-restricted ketogenic diet vs their unrestricted groups",
+        "outcome": "plasma free fatty acids",
+        "outcome_class": "lipids",
+        "sample_size": "4 mice per group",
+        "study_type": "in_vivo",
+        "system": "male C57BL/6J mice"
+      },
+      "lineage": null,
+      "locator": "Results, Influence of diet on plasma lipids",
+      "paper_id": "1b9fb1be31634c56aa50de85fc16d236",
+      "quote": "Free fatty acid levels (FFA) were higher in the SD-R and KD-R groups than in their respective UR groups.",
+      "quote_offsets": [
+        23398,
+        23502
+      ],
+      "text": "Free fatty acid levels were higher in the restricted standard and restricted ketogenic groups than in their respective unrestricted groups."
+    },
+    {
+      "citation_token": "c36923c36dd69",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "calorie-restricted standard diet and calorie-restricted ketogenic diet vs their unrestricted diets and SD-UR",
+        "outcome": "plasma phosphatidylcholine",
+        "outcome_class": "lipids",
+        "sample_size": "4 mice per group",
+        "study_type": "in_vivo",
+        "system": "male C57BL/6J mice"
+      },
+      "lineage": null,
+      "locator": "Results, Influence of diet on plasma lipids",
+      "paper_id": "1b9fb1be31634c56aa50de85fc16d236",
+      "quote": "Phosphatidylcholine (PC) levels were reduced in the SD-R and KD-R groups compared to their respective unrestricted diets, but were higher in the KD group.",
+      "quote_offsets": [
+        24177,
+        24331
+      ],
+      "text": "Phosphatidylcholine was reduced in the restricted standard and restricted ketogenic groups relative to their unrestricted diets, but was higher in the ketogenic groups overall."
+    },
+    {
+      "citation_token": "cb3bacde81cf2",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet (unrestricted and restricted) and calorie-restricted standard diet vs standard diet unrestricted",
+        "outcome": "plasma sphingomyelin",
+        "outcome_class": "lipids",
+        "sample_size": "4 mice per group",
+        "study_type": "in_vivo",
+        "system": "male C57BL/6J mice"
+      },
+      "lineage": null,
+      "locator": "Results, Influence of diet on plasma lipids",
+      "paper_id": "1b9fb1be31634c56aa50de85fc16d236",
+      "quote": "Sphingomyelin (SM) levels were highest in the KD groups, and were significantly reduced in the SD-R compared to the SD-UR.",
+      "quote_offsets": [
+        24748,
+        24870
+      ],
+      "text": "Sphingomyelin was highest in the ketogenic diet groups and was significantly reduced in the restricted standard diet group compared with the unrestricted standard diet group."
+    },
+    {
+      "citation_token": "cd4527fbe6e9b",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "all six dietary groups pooled (standard, ketogenic and fish-oil diets, unrestricted and restricted)",
+        "outcome": "final body weight predicted by plasma glucose",
+        "outcome_class": "other",
+        "sample_size": "4 mice per group across six dietary groups",
+        "study_type": "in_vivo",
+        "system": "male C57BL/6J mice pooled across all dietary groups"
+      },
+      "lineage": null,
+      "locator": "Results, Major Predictors of body weight, glucose, ketone, and triglyceride levels",
+      "paper_id": "1b9fb1be31634c56aa50de85fc16d236",
+      "quote": "blood glucose level (R2 = 0.850; 95% CI = 1.000 ± 0.186; t22 = 11.157; y = 16.798 + 1.000x) was the strongest predictor of final body weight during the study.",
+      "quote_offsets": [
+        25704,
+        25862
+      ],
+      "text": "Blood glucose was the strongest predictor of final body weight across all dietary groups."
+    },
+    {
+      "citation_token": "cd8092f30e4e9",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "all six dietary groups pooled (standard, ketogenic and fish-oil diets, unrestricted and restricted)",
+        "outcome": "final body weight predicted by dietary fat and carbohydrate intake",
+        "outcome_class": "other",
+        "sample_size": "4 mice per group across six dietary groups",
+        "study_type": "in_vivo",
+        "system": "male C57BL/6J mice pooled across all dietary groups"
+      },
+      "lineage": null,
+      "locator": "Results, Major Predictors of body weight, glucose, ketone, and triglyceride levels",
+      "paper_id": "1b9fb1be31634c56aa50de85fc16d236",
+      "quote": "The amount of dietary fat and dietary carbohydrates consumed were not significant indicators of final body weight.",
+      "quote_offsets": [
+        25863,
+        25977
+      ],
+      "text": "Dietary fat and carbohydrate intake were not significant predictors of final body weight."
+    },
+    {
+      "citation_token": "c140a414ef659",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "all six dietary groups pooled (standard, ketogenic and fish-oil diets, unrestricted and restricted)",
+        "outcome": "plasma glucose predicted by calorie intake",
+        "outcome_class": "other",
+        "sample_size": "4 mice per group across six dietary groups",
+        "study_type": "in_vivo",
+        "system": "male C57BL/6J mice pooled across all dietary groups"
+      },
+      "lineage": null,
+      "locator": "Results, Major Predictors of body weight, glucose, ketone, and triglyceride levels",
+      "paper_id": "1b9fb1be31634c56aa50de85fc16d236",
+      "quote": "While we found that circulating glucose levels were the strongest predictor of final body weight, calorie intake was the most significant predictor of blood glucose level (R2 = 0.500; 95% CI = 1.304 ± 0.5777; t22 = 4.687; y = -6.390 + 1.304x).",
+      "quote_offsets": [
+        26644,
+        26887
+      ],
+      "text": "Calorie intake was the most significant predictor of blood glucose level, with dietary fat intake also moderately predictive and carbohydrate intake not predictive."
+    },
+    {
+      "citation_token": "c255cae839afd",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "all six dietary groups pooled (standard, ketogenic and fish-oil diets, unrestricted and restricted)",
+        "outcome": "circulating β-hydroxybutyrate predicted by calorie intake",
+        "outcome_class": "other",
+        "sample_size": "4 mice per group across six dietary groups",
+        "study_type": "in_vivo",
+        "system": "male C57BL/6J mice pooled across all dietary groups"
+      },
+      "lineage": null,
+      "locator": "Results, Major Predictors of body weight, glucose, ketone, and triglyceride levels",
+      "paper_id": "1b9fb1be31634c56aa50de85fc16d236",
+      "quote": "The most important predictor of circulating ketones was reduced calorie intake (R2 = -0.740; 95% CI = -0.399 ± 0.105; t22 = -7.904; y = 6.301-0.399x).",
+      "quote_offsets": [
+        27044,
+        27194
+      ],
+      "text": "Reduced calorie intake was the most important predictor of circulating ketones, with reduced carbohydrate intake contributing moderately and dietary fat intake not significant."
+    },
+    {
+      "citation_token": "cdd7941660c0c",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "all six dietary groups pooled (standard, ketogenic and fish-oil diets, unrestricted and restricted)",
+        "outcome": "plasma triglycerides predicted by plasma glucose",
+        "outcome_class": "other",
+        "sample_size": "4 mice per group across six dietary groups",
+        "study_type": "in_vivo",
+        "system": "male C57BL/6J mice pooled across all dietary groups"
+      },
+      "lineage": null,
+      "locator": "Results, Major Predictors of body weight, glucose, ketone, and triglyceride levels",
+      "paper_id": "1b9fb1be31634c56aa50de85fc16d236",
+      "quote": "Circulating glucose levels strongly predicted circulating triglyceride levels (R2 = 0.883; 95% CI = 4.223 ± 0.672; t22 = 12.870; y = -22.631 + 4.233x).",
+      "quote_offsets": [
+        27597,
+        27748
+      ],
+      "text": "Circulating glucose strongly predicted circulating triglyceride levels across all dietary groups."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-0640d871dd0f"
+  },
+  "mentions": [],
+  "run_id": "run-0640d871dd0f",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

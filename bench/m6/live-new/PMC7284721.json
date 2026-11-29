@@ -1,0 +1,414 @@
+{
+  "claims": [
+    {
+      "citation_token": "c81bd64ac23be",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet regimen with carbohydrates restricted to 10 g/day during week one, 20 g/day from week two for three months, and 30 g/day thereafter",
+        "outcome": "acetoacetic acid and β-hydroxybutyric acid (BHB) levels",
+        "outcome_class": "ketones",
+        "sample_size": "37 patients",
+        "study_type": "observational",
+        "system": "37 patients with stage IV advanced cancer"
+      },
+      "lineage": null,
+      "locator": "Results, paragraph 2",
+      "paper_id": "f8ccc5bf9cbd4572bbc07eea68469fb4",
+      "quote": "After starting the ketogenic diet, acetoacetic acid and β-hydroxybutyric acid (BHB) levels were significantly increased from one week to three months (139.9 ± 178.0 to 922.1 ± 340.1, 573.2 ± 356.0 μmol/L, p < 0.001, 333.1 ± 178.0 to 2678.5 ± 1195.9, 1697.8 ± 1287.8 μmol/L, p < 0.001, respectively, Wilcoxon signed-rank test).",
+      "quote_offsets": [
+        10134,
+        10460
+      ],
+      "text": "Acetoacetic acid and β-hydroxybutyric acid levels rose significantly from one week to three months on the ketogenic diet."
+    },
+    {
+      "citation_token": "cbeede5fd02b5",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet regimen with carbohydrates restricted to 10 g/day during week one, 20 g/day from week two for three months, and 30 g/day thereafter",
+        "outcome": "fasting blood sugar and insulin levels",
+        "outcome_class": "glucose",
+        "sample_size": "37 patients",
+        "study_type": "observational",
+        "system": "37 patients with stage IV advanced cancer"
+      },
+      "lineage": null,
+      "locator": "Results, paragraph 2",
+      "paper_id": "f8ccc5bf9cbd4572bbc07eea68469fb4",
+      "quote": "Both fasting blood sugar and insulin levels were significantly suppressed for three months after completing the study (96.8 ± 11.5 to 91.2 ± 13.0 mg/dL, p < 0.01, 8.6 ± 11.4 to 4.8 ± 4.6 μIU/mL, p < 0.05, respectively, Wilcoxon signed-rank test).",
+      "quote_offsets": [
+        10461,
+        10707
+      ],
+      "text": "Fasting blood sugar and insulin levels were significantly suppressed over the three months of the ketogenic diet."
+    },
+    {
+      "citation_token": "c809aafb36561",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet regimen with carbohydrates restricted to 10 g/day during week one, 20 g/day from week two for three months, and 30 g/day thereafter",
+        "outcome": "serum albumin (Alb) and C-reactive protein (CRP) levels",
+        "outcome_class": "other",
+        "sample_size": "37 patients",
+        "study_type": "observational",
+        "system": "37 patients with stage IV advanced cancer"
+      },
+      "lineage": null,
+      "locator": "Results, paragraph 2",
+      "paper_id": "f8ccc5bf9cbd4572bbc07eea68469fb4",
+      "quote": "Serum albumin (Alb) and C-reactive protein (CRP) levels showed no significant changes (Figure 2).",
+      "quote_offsets": [
+        10708,
+        10805
+      ],
+      "text": "Serum albumin and CRP levels did not change significantly on the ketogenic diet."
+    },
+    {
+      "citation_token": "cdea87083c5c3",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "ketogenic diet regimen with carbohydrates restricted to 10 g/day during week one, 20 g/day from week two for three months, and 30 g/day thereafter",
+        "outcome": "glucose ketone index (GKI)",
+        "outcome_class": "ketones",
+        "sample_size": "37 patients",
+        "study_type": "observational",
+        "system": "37 patients with stage IV advanced cancer"
+      },
+      "lineage": null,
+      "locator": "Results, paragraph 3",
+      "paper_id": "f8ccc5bf9cbd4572bbc07eea68469fb4",
+      "quote": "In the present study, the GKI showed moderate to high ketosis in 70% of the patients for three months (Figure 3B).",
+      "quote_offsets": [
+        11086,
+        11200
+      ],
+      "text": "The glucose ketone index indicated moderate to high ketosis in 70% of patients over three months."
+    },
+    {
+      "citation_token": "ca169cdc36ee9",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet regimen with carbohydrates restricted to 10 g/day during week one, 20 g/day from week two for three months, and 30 g/day thereafter",
+        "outcome": "partial response on PET-CT at three months",
+        "outcome_class": "tumor_burden",
+        "sample_size": "37 patients",
+        "study_type": "observational",
+        "system": "37 patients with stage IV advanced cancer"
+      },
+      "lineage": null,
+      "locator": "Results, paragraph 4",
+      "paper_id": "f8ccc5bf9cbd4572bbc07eea68469fb4",
+      "quote": "Five patients showed a partial response on PET-CT at three months.",
+      "quote_offsets": [
+        12142,
+        12208
+      ],
+      "text": "Five patients achieved a partial response on PET-CT at three months."
+    },
+    {
+      "citation_token": "c8604b2c83178",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet regimen with carbohydrates restricted to 10 g/day during week one, 20 g/day from week two for three months, and 30 g/day thereafter",
+        "outcome": "complete and partial responses at one year (response rate)",
+        "outcome_class": "tumor_burden",
+        "sample_size": "37 patients",
+        "study_type": "observational",
+        "system": "37 patients with stage IV advanced cancer"
+      },
+      "lineage": null,
+      "locator": "Results, paragraph 4",
+      "paper_id": "f8ccc5bf9cbd4572bbc07eea68469fb4",
+      "quote": "Examining the clinical response one year after starting the ketogenic diet, three and seven patients had complete and partial responses, respectively. The response rate was 27.0% (Figure 4C).",
+      "quote_offsets": [
+        12209,
+        12400
+      ],
+      "text": "At one year, three patients had a complete response and seven a partial response, giving a response rate of 27.0%."
+    },
+    {
+      "citation_token": "c90b460d17fd7",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet regimen with carbohydrates restricted to 10 g/day during week one, 20 g/day from week two for three months, and 30 g/day thereafter",
+        "outcome": "median overall survival and 3-year survival rate",
+        "outcome_class": "survival",
+        "sample_size": "37 patients",
+        "study_type": "observational",
+        "system": "37 patients with stage IV advanced cancer"
+      },
+      "lineage": null,
+      "locator": "Results, paragraph 4",
+      "paper_id": "f8ccc5bf9cbd4572bbc07eea68469fb4",
+      "quote": "Moreover, the ketogenic diet markedly improved the patients’ long-term prognoses. The median overall survival was 32.2 (maximum 80.1) months, and the 3-year survival rate was 44.5% (Figure 5A).",
+      "quote_offsets": [
+        12401,
+        12594
+      ],
+      "text": "Median overall survival was 32.2 months (maximum 80.1) with a three-year survival rate of 44.5%."
+    },
+    {
+      "citation_token": "c0858dcd53401",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "ketogenic diet regimen with carbohydrates restricted to 10 g/day during week one, 20 g/day from week two for three months, and 30 g/day thereafter",
+        "outcome": "median survival by primary cancer type",
+        "outcome_class": "survival",
+        "sample_size": "37 patients",
+        "study_type": "observational",
+        "system": "patients with stage IV breast, colorectal, pancreatic and non-small-cell lung cancer"
+      },
+      "lineage": null,
+      "locator": "Results, paragraph 4",
+      "paper_id": "f8ccc5bf9cbd4572bbc07eea68469fb4",
+      "quote": "The median survival in more than 4 participants was 41.1 months in breast cancer patients, 19.0 months in colorectal cancer patients, and 10.7 months in pancreatic cancer patients. In non-small-cell lung cancer patients, the median survival time was not reached (median observation time 26.8 months).",
+      "quote_offsets": [
+        12595,
+        12895
+      ],
+      "text": "Median survival by cancer type was 41.1 months in breast cancer, 19.0 months in colorectal cancer and 10.7 months in pancreatic cancer, and was not reached in non-small-cell lung cancer."
+    },
+    {
+      "citation_token": "c8ec7babb38b7",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "ketogenic diet regimen with carbohydrates restricted to 10 g/day during week one, 20 g/day from week two for three months, and 30 g/day thereafter",
+        "outcome": "blood sugar (BS) as a prognostic stratifier",
+        "outcome_class": "survival",
+        "sample_size": "37 patients",
+        "study_type": "observational",
+        "system": "37 patients with stage IV advanced cancer"
+      },
+      "lineage": null,
+      "locator": "Results, paragraph 5",
+      "paper_id": "f8ccc5bf9cbd4572bbc07eea68469fb4",
+      "quote": "Surprisingly, BS could stratify the prognosis of cancer patients treated with the ketogenic diet (Figure 5C).",
+      "quote_offsets": [
+        13247,
+        13356
+      ],
+      "text": "Blood sugar level stratified the prognosis of patients treated with the ketogenic diet."
+    },
+    {
+      "citation_token": "c13e6a96e54b7",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "ketogenic diet regimen with carbohydrates restricted to 10 g/day during week one, 20 g/day from week two for three months, and 30 g/day thereafter",
+        "outcome": "KD-ABC score (albumin, blood sugar, CRP) survival stratification",
+        "outcome_class": "survival",
+        "sample_size": "37 patients",
+        "study_type": "observational",
+        "system": "37 patients with stage IV advanced cancer"
+      },
+      "lineage": null,
+      "locator": "Results, paragraph 5",
+      "paper_id": "f8ccc5bf9cbd4572bbc07eea68469fb4",
+      "quote": "It was found that the KD-ABC scores could stratify the patients into groups with significantly different survival rates (p < 0.001, log-rank test, Figure 5F).",
+      "quote_offsets": [
+        13645,
+        13803
+      ],
+      "text": "The ketogenic diet-ABC score (albumin, blood sugar, CRP) after three months stratified patients into groups with significantly different survival rates."
+    },
+    {
+      "citation_token": "c46d29c0dbaf2",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet regimen with carbohydrates restricted to 10 g/day during week one, 20 g/day from week two for three months, and 30 g/day thereafter",
+        "outcome": "total GSRS score",
+        "outcome_class": "adverse_event",
+        "sample_size": "37 patients",
+        "study_type": "observational",
+        "system": "patients with stage IV advanced cancer"
+      },
+      "lineage": null,
+      "locator": "Results, paragraph 6",
+      "paper_id": "f8ccc5bf9cbd4572bbc07eea68469fb4",
+      "quote": "Total GSRS showed no significant difference between before and three months after treatment (1.64 ± 0.53 to 1.80 ± 0.76).",
+      "quote_offsets": [
+        13881,
+        14002
+      ],
+      "text": "Total gastrointestinal symptom rating scale score did not differ significantly between baseline and three months."
+    },
+    {
+      "citation_token": "c6a4a6316cd91",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet regimen with carbohydrates restricted to 10 g/day during week one, 20 g/day from week two for three months, and 30 g/day thereafter",
+        "outcome": "constipation and reflux scores",
+        "outcome_class": "adverse_event",
+        "sample_size": "37 patients",
+        "study_type": "observational",
+        "system": "patients with stage IV advanced cancer"
+      },
+      "lineage": null,
+      "locator": "Results, paragraph 6",
+      "paper_id": "f8ccc5bf9cbd4572bbc07eea68469fb4",
+      "quote": "The constipation score was significantly increased at one and two months and recovered to baseline at three months. The reflux score increased significantly (1.23 ± 0.40 to 1.60 ± 0.90, p < 0.05, paired t-test) (Table S5).",
+      "quote_offsets": [
+        14003,
+        14225
+      ],
+      "text": "Constipation scores increased at one and two months before returning to baseline at three months, and reflux scores increased significantly."
+    },
+    {
+      "citation_token": "c107be88baae8",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet regimen with carbohydrates restricted to 10 g/day during week one, 20 g/day from week two for three months, and 30 g/day thereafter",
+        "outcome": "global health score (EORTC QLQ-C30)",
+        "outcome_class": "clinical_outcome",
+        "sample_size": "37 patients",
+        "study_type": "observational",
+        "system": "patients with stage IV advanced cancer"
+      },
+      "lineage": null,
+      "locator": "Results, paragraph 6",
+      "paper_id": "f8ccc5bf9cbd4572bbc07eea68469fb4",
+      "quote": "On the EORTC-QLQ—c30, the global health score showed no significant difference between before and three months after treatment (59.7 ± 24.7 to 56.5 ± 26.9).",
+      "quote_offsets": [
+        14226,
+        14382
+      ],
+      "text": "Global health score on the EORTC QLQ-C30 did not change significantly between baseline and three months."
+    },
+    {
+      "citation_token": "c5305644cd1ca",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet regimen with carbohydrates restricted to 10 g/day during week one, 20 g/day from week two for three months, and 30 g/day thereafter",
+        "outcome": "physical conditioning and dyspnea scores (EORTC QLQ-C30)",
+        "outcome_class": "clinical_outcome",
+        "sample_size": "37 patients",
+        "study_type": "observational",
+        "system": "patients with stage IV advanced cancer"
+      },
+      "lineage": null,
+      "locator": "Results, paragraph 6",
+      "paper_id": "f8ccc5bf9cbd4572bbc07eea68469fb4",
+      "quote": "The physical conditioning and dyspnea scores were both significantly changed at three months (86.0 ± 15.6 to 79.4 ± 20.7, 11.8 ± 16.2 to 20.4 ± 20.5, respectively; both p < 0.05, paired t-test).",
+      "quote_offsets": [
+        14383,
+        14577
+      ],
+      "text": "Physical conditioning and dyspnea scores both changed significantly at three months."
+    },
+    {
+      "citation_token": "ce16bdee20637",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet regimen with carbohydrates restricted to 10 g/day during week one, 20 g/day from week two for three months, and 30 g/day thereafter",
+        "outcome": "severe adverse events, leukocytopenia, anemia, thrombocytopenia, liver and kidney function",
+        "outcome_class": "adverse_event",
+        "sample_size": "55 patients",
+        "study_type": "observational",
+        "system": "55 patients with stage IV advanced cancer"
+      },
+      "lineage": null,
+      "locator": "Results, paragraph 7",
+      "paper_id": "f8ccc5bf9cbd4572bbc07eea68469fb4",
+      "quote": "None of the patients developed severe adverse events associated with the ketogenic diet. There were no cases of leukocytopenia, anemia, or thrombocytopenia. Similarly, no deteriorations in liver and kidney functions were observed (Figure S2).",
+      "quote_offsets": [
+        14951,
+        15193
+      ],
+      "text": "No severe adverse events, cytopenias, or liver and kidney function deterioration were attributable to the ketogenic diet."
+    },
+    {
+      "citation_token": "c7ccdd3ef0a76",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet regimen with carbohydrates restricted to 10 g/day during week one, 20 g/day from week two for three months, and 30 g/day thereafter",
+        "outcome": "hyperuricemia and hyperlipidemia incidence",
+        "outcome_class": "adverse_event",
+        "sample_size": "55 patients",
+        "study_type": "observational",
+        "system": "55 patients with stage IV advanced cancer"
+      },
+      "lineage": null,
+      "locator": "Results, paragraph 7",
+      "paper_id": "f8ccc5bf9cbd4572bbc07eea68469fb4",
+      "quote": "On the other hand, hyperuricemia and hyperlipidemia occurred in almost half of the 55 patients.",
+      "quote_offsets": [
+        15194,
+        15289
+      ],
+      "text": "Hyperuricemia and hyperlipidemia occurred in almost half of the 55 patients on the ketogenic diet."
+    },
+    {
+      "citation_token": "cbb3d28655803",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet regimen with carbohydrates restricted to 10 g/day during week one, 20 g/day from week two for three months, and 30 g/day thereafter",
+        "outcome": "serum uric acid and gout attacks",
+        "outcome_class": "adverse_event",
+        "sample_size": "55 patients",
+        "study_type": "observational",
+        "system": "55 patients with stage IV advanced cancer"
+      },
+      "lineage": null,
+      "locator": "Results, paragraph 7",
+      "paper_id": "f8ccc5bf9cbd4572bbc07eea68469fb4",
+      "quote": "Although serum uric acid was significantly increased from one week to three months (5.1 ± 1.2 to 8.6 ± 2.4, 6.0 ± 1.8 mg/dL, p < 0.001, Wilcoxon signed-rank test), no patients developed attacks of gout.",
+      "quote_offsets": [
+        15290,
+        15492
+      ],
+      "text": "Serum uric acid rose significantly from one week to three months, but no patient developed gout attacks."
+    },
+    {
+      "citation_token": "c43a9e98e71bc",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet regimen with carbohydrates restricted to 10 g/day during week one, 20 g/day from week two for three months, and 30 g/day thereafter",
+        "outcome": "total cholesterol and low-density lipoprotein cholesterol levels",
+        "outcome_class": "lipids",
+        "sample_size": "55 patients",
+        "study_type": "observational",
+        "system": "55 patients with stage IV advanced cancer"
+      },
+      "lineage": null,
+      "locator": "Results, paragraph 7",
+      "paper_id": "f8ccc5bf9cbd4572bbc07eea68469fb4",
+      "quote": "Total cholesterol and low-density lipoprotein cholesterol levels were significantly increased from one week to three months (211.5 ± 57.9 to 268.8 ± 76.2 mg/dL, p < 0.001, 126.4 ± 47.9 to 161.5 ± 66.3 mg/dL, p < 0.001, respectively, Wilcoxon signed-rank test). However, no cardiovascular events occurred, and hyperlipidemia was well controlled by anti-hyperlipidemic drugs.",
+      "quote_offsets": [
+        15553,
+        15926
+      ],
+      "text": "Total and LDL cholesterol increased significantly over three months, yet no cardiovascular events occurred and hyperlipidemia was controlled with drugs."
+    },
+    {
+      "citation_token": "cb4299cb1c026",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet regimen with carbohydrates restricted to 10 g/day during week one, 20 g/day from week two for three months, and 30 g/day thereafter",
+        "outcome": "body weight, fat mass and muscle weight",
+        "outcome_class": "body_weight",
+        "sample_size": "37 patients",
+        "study_type": "observational",
+        "system": "patients with stage IV advanced cancer"
+      },
+      "lineage": null,
+      "locator": "Results, paragraph 7",
+      "paper_id": "f8ccc5bf9cbd4572bbc07eea68469fb4",
+      "quote": "Weight loss developed in 12 patients. However, the ketogenic diet significantly decreased fat mass (12.4 ± 6.4 to10.3 ± 4.8 kg, p < 0.001, Wilcoxon signed-rank test), but not muscle weight (17.4 ± 4.8 to 17.2 ± 4.7 kg, p = 0.169, Wilcoxon signed-rank test) (Figure S3).",
+      "quote_offsets": [
+        16052,
+        16321
+      ],
+      "text": "Weight loss occurred in 12 patients, driven by a significant decrease in fat mass while muscle weight was unchanged."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-a1e004f8b143"
+  },
+  "mentions": [],
+  "run_id": "run-a1e004f8b143",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

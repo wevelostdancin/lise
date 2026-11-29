@@ -1,0 +1,427 @@
+{
+  "claims": [
+    {
+      "citation_token": "c6d298583ef88",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "low glucose 2.8 mM with 5 mM acetoacetate and 5 mM β-hydroxybutyrate (KB) vs high glucose 25 mM medium",
+        "outcome": "growth proliferation",
+        "outcome_class": "cell_growth",
+        "study_type": "in_vitro",
+        "system": "ACHN human renal carcinoma cells in culture"
+      },
+      "lineage": null,
+      "locator": "Results, section 'Ketogenic diet reduced in vitro growth proliferation of renal cancer cells...', Figure 1A",
+      "paper_id": "cf701c63d8a844719cebc881026c8ef5",
+      "quote": "At day 6, growth proliferation of ACHN cells was significantly reduced by 11% in the presence of low glucose in addition to ketone bodies compared to HG medium",
+      "quote_offsets": [
+        17929,
+        18088
+      ],
+      "text": "Exposure of ACHN renal carcinoma cells to low glucose plus ketone bodies for 6 days reduced growth proliferation by 11% versus high-glucose medium."
+    },
+    {
+      "citation_token": "c8907754ecdea",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "low glucose 2.8 mM with 5 mM acetoacetate and 5 mM β-hydroxybutyrate (KB) vs high glucose 25 mM medium",
+        "outcome": "glucose consumption and lactate production",
+        "outcome_class": "tumor_metabolism",
+        "sample_size": "4 replicates",
+        "study_type": "in_vitro",
+        "system": "ACHN human renal carcinoma cells in culture"
+      },
+      "lineage": null,
+      "locator": "Results, Figure 1B",
+      "paper_id": "cf701c63d8a844719cebc881026c8ef5",
+      "quote": "Glucose consumption was significantly increased by 77% in ACHN cells under low glucose in addition to ketone bodies media, also associated with a significant reduction of 86% of lactate production",
+      "quote_offsets": [
+        18385,
+        18581
+      ],
+      "text": "In ACHN cells, ketone body exposure increased glucose consumption by 77% while reducing lactate production by 86%."
+    },
+    {
+      "citation_token": "cd84d7c85e3fe",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "low glucose 2.8 mM with 5 mM acetoacetate and 5 mM β-hydroxybutyrate (KB) vs high glucose 25 mM medium",
+        "outcome": "cytosolic NADH/NAD+ ratio (lactate/pyruvate ratio)",
+        "outcome_class": "tumor_metabolism",
+        "sample_size": "4 replicates",
+        "study_type": "in_vitro",
+        "system": "ACHN human renal carcinoma cells in culture"
+      },
+      "lineage": null,
+      "locator": "Results, Figure 1D",
+      "paper_id": "cf701c63d8a844719cebc881026c8ef5",
+      "quote": "was significantly reduced (90%) for ACHN cells exposed to low glucose coupled with ketone bodies compared to high glucose medium, suggesting a switch from glycolysis to oxidative metabolism",
+      "quote_offsets": [
+        18807,
+        18996
+      ],
+      "text": "The cytosolic NADH/NAD+ ratio of ACHN cells fell by 90% under low glucose plus ketone bodies, consistent with a switch from glycolysis to oxidative metabolism."
+    },
+    {
+      "citation_token": "c1a4b92b3f4c6",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "low glucose 2.8 mM with 5 mM acetoacetate and 5 mM β-hydroxybutyrate (KB) vs high glucose 25 mM medium",
+        "outcome": "extracellular acidification rate (ECAR)",
+        "outcome_class": "tumor_metabolism",
+        "sample_size": "6 replicates",
+        "study_type": "in_vitro",
+        "system": "ACHN human renal carcinoma cells in culture"
+      },
+      "lineage": null,
+      "locator": "Results, Figure 1E",
+      "paper_id": "cf701c63d8a844719cebc881026c8ef5",
+      "quote": "The level of ECAR of ACHN cells was significantly reduced by 54% in low glucose with added ketone bodies treated cells compared to high glucose cells",
+      "quote_offsets": [
+        19012,
+        19161
+      ],
+      "text": "Extracellular acidification rate of ACHN cells was reduced by 54% with low glucose plus ketone bodies."
+    },
+    {
+      "citation_token": "cb1d71f3f0bd9",
+      "facets": {
+        "direction": "increase",
+        "intervention": "low glucose 2.8 mM with 5 mM acetoacetate and 5 mM β-hydroxybutyrate (KB) vs high glucose 25 mM medium",
+        "outcome": "mitochondrial basal respiration",
+        "outcome_class": "tumor_metabolism",
+        "sample_size": "10 replicates",
+        "study_type": "in_vitro",
+        "system": "ACHN human renal carcinoma cells in culture"
+      },
+      "lineage": null,
+      "locator": "Results, section 'Ketogenic diet improved mitochondrial respiration...', Figure 2A",
+      "paper_id": "cf701c63d8a844719cebc881026c8ef5",
+      "quote": "The basal respiration was significantly increased in ACHN by 1.6 fold change (61%) compared to untreated cells after 6 days of LG in addition to KB exposure",
+      "quote_offsets": [
+        20247,
+        20403
+      ],
+      "text": "Basal mitochondrial respiration of intact ACHN cells increased by 1.6-fold (61%) after 6 days of low glucose plus ketone bodies."
+    },
+    {
+      "citation_token": "cf3123baedd28",
+      "facets": {
+        "direction": "increase",
+        "intervention": "low glucose 2.8 mM with 5 mM acetoacetate and 5 mM β-hydroxybutyrate (KB) vs high glucose 25 mM medium",
+        "outcome": "mtDNA copy number",
+        "outcome_class": "other",
+        "sample_size": "4 replicates",
+        "study_type": "in_vitro",
+        "system": "ACHN human renal carcinoma cells in culture"
+      },
+      "lineage": null,
+      "locator": "Results, Figure 2D",
+      "paper_id": "cf701c63d8a844719cebc881026c8ef5",
+      "quote": "In addition, LG with added KB exposure significantly increased mtDNA copy number in ACHN cells with a 2.6 fold change (159%) compared to untreated cells after 6 days of low glucose coupled with ketone bodies exposure, supporting the induction of mitochondrial biogenesis",
+      "quote_offsets": [
+        20814,
+        21084
+      ],
+      "text": "Mitochondrial DNA copy number in ACHN cells increased 2.6-fold (159%) after 6 days of low glucose plus ketone bodies, supporting induction of mitochondrial biogenesis."
+    },
+    {
+      "citation_token": "c2e5a747af03c",
+      "facets": {
+        "direction": "increase",
+        "intervention": "low glucose 2.8 mM with 5 mM acetoacetate and 5 mM β-hydroxybutyrate (KB) vs high glucose 25 mM medium",
+        "outcome": "citrate synthase activity",
+        "outcome_class": "protein_activity",
+        "sample_size": "6 replicates",
+        "study_type": "in_vitro",
+        "system": "ACHN human renal carcinoma cells in culture"
+      },
+      "lineage": null,
+      "locator": "Results, Figure 2E",
+      "paper_id": "cf701c63d8a844719cebc881026c8ef5",
+      "quote": "In parallel citrate synthase (CS) activity considered as a key marker of mitochondrial mass, was significantly increased by 98% in treated cells compared to control cells",
+      "quote_offsets": [
+        21100,
+        21270
+      ],
+      "text": "Citrate synthase activity, a marker of mitochondrial mass, increased by 98% in ACHN cells exposed to low glucose plus ketone bodies."
+    },
+    {
+      "citation_token": "cc0ae710820b5",
+      "facets": {
+        "direction": "increase",
+        "intervention": "low glucose 2.8 mM with 5 mM acetoacetate and 5 mM β-hydroxybutyrate (KB) vs high glucose 25 mM medium",
+        "outcome": "NRF1, NRF2, PGC1a and TFAM gene expression",
+        "outcome_class": "gene_expression",
+        "sample_size": "4 replicates",
+        "study_type": "in_vitro",
+        "system": "ACHN human renal carcinoma cells in culture"
+      },
+      "lineage": null,
+      "locator": "Results, Figure 2F",
+      "paper_id": "cf701c63d8a844719cebc881026c8ef5",
+      "quote": "After 6 days of low glucose in addition to ketone bodies exposure gene expression of selected mitochondrial genes were significantly induced by NRF1 by 2.1, NRF2 by 2.2, PGC1a by 2.9, and TFAM by 14.1 fold changes strongly suggesting an increase of mitochondrial biogenesis.",
+      "quote_offsets": [
+        22491,
+        22765
+      ],
+      "text": "Mitochondrial biogenesis gene expression in ACHN cells was induced by low glucose plus ketone bodies: NRF1 2.1-fold, NRF2 2.2-fold, PGC1a 2.9-fold and TFAM 14.1-fold."
+    },
+    {
+      "citation_token": "c5707f5d6bbb6",
+      "facets": {
+        "direction": "increase",
+        "intervention": "low glucose 2.8 mM with 5 mM acetoacetate and 5 mM β-hydroxybutyrate (KB) vs high glucose 25 mM medium",
+        "outcome": "mitochondrial network fragmentation and length",
+        "outcome_class": "other",
+        "study_type": "in_vitro",
+        "system": "ACHN human renal carcinoma cells in culture"
+      },
+      "lineage": null,
+      "locator": "Results, Figures 2G, 2H",
+      "paper_id": "cf701c63d8a844719cebc881026c8ef5",
+      "quote": "Moreover, LG with added KB significantly improved the mitochondrial network by reducing fragmented mitochondria by 29% and increasing mitochondrial lengths by 225% with the appearance of tubular structures demonstrating the beneficial effect of LG coupled with KB on mutant cells",
+      "quote_offsets": [
+        22766,
+        23045
+      ],
+      "text": "Low glucose plus ketone bodies improved the mitochondrial network of ACHN cells, reducing fragmented mitochondria by 29% and increasing mitochondrial length by 225% with tubular structures appearing."
+    },
+    {
+      "citation_token": "c6b807e3d2566",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "2:1 ketogenic diet vs standard diet, ad libitum",
+        "outcome": "tumour growth (%)",
+        "outcome_class": "tumor_burden",
+        "sample_size": "20 mice, 10 per group",
+        "study_type": "in_vivo",
+        "system": "CD-1 nude mice subcutaneously xenografted with ACHN renal carcinoma cells"
+      },
+      "lineage": null,
+      "locator": "Results, section 'The in vivo ketogenic diet decreased tumor growth proliferation...', Figure 3B",
+      "paper_id": "cf701c63d8a844719cebc881026c8ef5",
+      "quote": "The mean tumor growth was 930 ± 50% in the control group vs 190 ± 70% in the KD group after 8 weeks of KB exposure (p<0.001)",
+      "quote_offsets": [
+        23482,
+        23606
+      ],
+      "text": "In ACHN xenografted nude mice, mean tumour growth was 930 ± 50% in controls versus 190 ± 70% in the ketogenic diet group after 8 weeks."
+    },
+    {
+      "citation_token": "c7f4d4e7aa075",
+      "facets": {
+        "direction": "increase",
+        "intervention": "2:1 ketogenic diet vs standard diet, ad libitum",
+        "outcome": "blood ketone level",
+        "outcome_class": "ketones",
+        "study_type": "in_vivo",
+        "system": "CD-1 nude mice subcutaneously xenografted with ACHN renal carcinoma cells"
+      },
+      "lineage": null,
+      "locator": "Results, Supplementary Data",
+      "paper_id": "cf701c63d8a844719cebc881026c8ef5",
+      "quote": "The mean blood ketone level was 0.78 (± 0.16) mmol/L in the control group, and 1.12 (± 0.16) mmol/L in the ketogenic group (p=0.001)",
+      "quote_offsets": [
+        23622,
+        23754
+      ],
+      "text": "Blood ketone levels were higher in ketogenic-diet mice (1.12 ± 0.16 mmol/L) than in control-diet mice (0.78 ± 0.16 mmol/L)."
+    },
+    {
+      "citation_token": "c6d62bbef5c37",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "2:1 ketogenic diet vs standard diet, ad libitum",
+        "outcome": "body weight",
+        "outcome_class": "body_weight",
+        "study_type": "in_vivo",
+        "system": "CD-1 nude mice subcutaneously xenografted with ACHN renal carcinoma cells"
+      },
+      "lineage": null,
+      "locator": "Results, Supplementary Data",
+      "paper_id": "cf701c63d8a844719cebc881026c8ef5",
+      "quote": "In mice, ketosis was quickly reached without weight change between both groups",
+      "quote_offsets": [
+        23905,
+        23983
+      ],
+      "text": "Ketosis was reached quickly in ketogenic-diet mice with no weight change between the two diet groups."
+    },
+    {
+      "citation_token": "cd8e6eaa5baa7",
+      "facets": {
+        "direction": "increase",
+        "intervention": "2:1 ketogenic diet vs standard diet, ad libitum",
+        "outcome": "CD274 (PD-L1) gene expression in tumours",
+        "outcome_class": "gene_expression",
+        "study_type": "in_vivo",
+        "system": "CD-1 nude mice subcutaneously xenografted with ACHN renal carcinoma cells"
+      },
+      "lineage": null,
+      "locator": "Results, Figure 3D",
+      "paper_id": "cf701c63d8a844719cebc881026c8ef5",
+      "quote": "Gene expression of CD274, which encodes the immune inhibitory receptor ligand of PD-L1 was increased by 2 fold change (99%) in mouse tumors in the KD group compared to ND group",
+      "quote_offsets": [
+        25488,
+        25664
+      ],
+      "text": "CD274 (PD-L1) gene expression in mouse tumours was increased 2-fold (99%) in the ketogenic diet group versus the normal diet group."
+    },
+    {
+      "citation_token": "c476c3dd12137",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "2:1 ketogenic diet vs standard diet, ad libitum",
+        "outcome": "Ki67 proliferation index",
+        "outcome_class": "cell_growth",
+        "study_type": "in_vivo",
+        "system": "Tumour sections from CD-1 nude mice xenografted with ACHN renal carcinoma cells"
+      },
+      "lineage": null,
+      "locator": "Results, Figure 3C",
+      "paper_id": "cf701c63d8a844719cebc881026c8ef5",
+      "quote": "The Ki67 tumor proliferation rate was not significantly different between the two conditions (around 80%)",
+      "quote_offsets": [
+        25367,
+        25472
+      ],
+      "text": "The Ki67 tumour proliferation index was not significantly different between ketogenic-diet and normal-diet tumours (around 80%)."
+    },
+    {
+      "citation_token": "c1907af916962",
+      "facets": {
+        "direction": "increase",
+        "intervention": "low glucose 2.8 mM with 5 mM acetoacetate and 5 mM β-hydroxybutyrate (KB) vs high glucose 25 mM medium",
+        "outcome": "PD-L1 expression",
+        "outcome_class": "gene_expression",
+        "study_type": "in_vitro",
+        "system": "ACHN human renal carcinoma cells in culture"
+      },
+      "lineage": null,
+      "locator": "Results, Figure 3E",
+      "paper_id": "cf701c63d8a844719cebc881026c8ef5",
+      "quote": "This increase was further confirmed by qPCR in ACHN cells in vitro revealing that PD-L1 was significantly 4 fold change increase after 6 days of exposed to low glucose environment in addition to ketone bodies",
+      "quote_offsets": [
+        25680,
+        25888
+      ],
+      "text": "PD-L1 expression was increased 4-fold in ACHN cells exposed in vitro to low glucose plus ketone bodies for 6 days."
+    },
+    {
+      "citation_token": "c68dcf266d212",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "low glucose 2.8 mM with 5 mM acetoacetate and 5 mM β-hydroxybutyrate (KB) vs high glucose 25 mM medium",
+        "outcome": "cell number and viability",
+        "outcome_class": "cell_growth",
+        "sample_size": "6 replicates",
+        "study_type": "in_vitro",
+        "system": "Renca murine renal carcinoma cells in culture"
+      },
+      "lineage": null,
+      "locator": "Results, section 'The efficacy of immunotherapy treatment was improved by adjuvant ketogenic diet', Figures 4A, 4B",
+      "paper_id": "cf701c63d8a844719cebc881026c8ef5",
+      "quote": "Number of Renca cells was significantly lower in LG with added KB condition than in HG condition with a significant reduction of 83% viability as revealed by crystal violet staining",
+      "quote_offsets": [
+        26116,
+        26297
+      ],
+      "text": "Renca cell number was significantly lower under low glucose plus ketone bodies than under high glucose, with an 83% reduction in viability."
+    },
+    {
+      "citation_token": "ce67d9ea0edab",
+      "facets": {
+        "direction": "increase",
+        "intervention": "low glucose 2.8 mM with 5 mM acetoacetate and 5 mM β-hydroxybutyrate (KB) vs high glucose 25 mM medium",
+        "outcome": "mitochondrial basal, ATP-linked and maximal respiration",
+        "outcome_class": "tumor_metabolism",
+        "sample_size": "6 replicates",
+        "study_type": "in_vitro",
+        "system": "Renca murine renal carcinoma cells in culture"
+      },
+      "lineage": null,
+      "locator": "Results, Figures 4C-4G",
+      "paper_id": "cf701c63d8a844719cebc881026c8ef5",
+      "quote": "The basal respiration was significant induced with a 1.9 fold change (88%), ATP-linked respiration with a 2.2 fold change (121%) and the maximal respiration capacity was significantly increased in low glucose, KB treated cells than in HG",
+      "quote_offsets": [
+        26461,
+        26698
+      ],
+      "text": "Mitochondrial respiration of Renca cells increased with low glucose plus ketone bodies: basal respiration 1.9-fold (88%), ATP-linked respiration 2.2-fold (121%) and maximal respiration capacity also increased."
+    },
+    {
+      "citation_token": "c16766fbff8ce",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "low glucose 2.8 mM with 5 mM acetoacetate and 5 mM β-hydroxybutyrate (KB) vs high glucose 25 mM medium",
+        "outcome": "glucose consumption and lactate production",
+        "outcome_class": "tumor_metabolism",
+        "sample_size": "4 replicates",
+        "study_type": "in_vitro",
+        "system": "Renca murine renal carcinoma cells in culture"
+      },
+      "lineage": null,
+      "locator": "Results, Figure 4G",
+      "paper_id": "cf701c63d8a844719cebc881026c8ef5",
+      "quote": "Glucose consumption was significantly reduced by 83% in Renca cells under low glucose, KB treatment, also associated with a significant reduction of 91% of lactate production",
+      "quote_offsets": [
+        26855,
+        27029
+      ],
+      "text": "In Renca cells, low glucose plus ketone bodies reduced glucose consumption by 83% and lactate production by 91%."
+    },
+    {
+      "citation_token": "ca43fad141484",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet plus anti-PD-L1 mAb vs ketogenic diet plus isotype control",
+        "outcome": "tumour volume",
+        "outcome_class": "tumor_burden",
+        "sample_size": "10 mice per group",
+        "study_type": "in_vivo",
+        "system": "BALB/c mice subcutaneously grafted with Renca renal carcinoma cells"
+      },
+      "lineage": null,
+      "locator": "Results, section 'The efficacy of immunotherapy treatment was improved by adjuvant ketogenic diet', Figures 5B, 5C",
+      "paper_id": "cf701c63d8a844719cebc881026c8ef5",
+      "quote": "Eighteen days after tumor graft, mice under KD and treated with anti-PDL1 mAb presented a significantly reduced tumor volume compared to mice under KD treated with isotype control",
+      "quote_offsets": [
+        28649,
+        28828
+      ],
+      "text": "Renca tumour-bearing BALB/c mice under ketogenic diet plus anti-PD-L1 mAb had significantly reduced tumour volume at day 18 compared with ketogenic diet plus isotype control."
+    },
+    {
+      "citation_token": "cdc4af1088936",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet plus anti-PD-L1 mAb vs ketogenic diet plus isotype control or PBS",
+        "outcome": "survival",
+        "outcome_class": "survival",
+        "study_type": "in_vivo",
+        "system": "BALB/c mice subcutaneously grafted with Renca renal carcinoma cells"
+      },
+      "lineage": null,
+      "locator": "Results, Figure 5D",
+      "paper_id": "cf701c63d8a844719cebc881026c8ef5",
+      "quote": "Interestingly, treatment with anti-PDL1 mAb combined with KD was significantly efficient in one mouse under KD treated with anti-PDL1 mAb which survived while all mice from the other groups died.",
+      "quote_offsets": [
+        28848,
+        29043
+      ],
+      "text": "One mouse treated with the combination of ketogenic diet and anti-PD-L1 mAb survived while all mice in the other groups died."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-9d1b64a454c1"
+  },
+  "mentions": [],
+  "run_id": "run-9d1b64a454c1",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

@@ -1,0 +1,426 @@
+{
+  "claims": [
+    {
+      "citation_token": "c4c732ceb24d7",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet vs normal diet",
+        "outcome": "impaired cardiac function by echocardiography",
+        "outcome_class": "clinical_outcome",
+        "sample_size": "n = 6 rats",
+        "study_type": "in_vivo",
+        "system": "male Sprague-Dawley rats fed a ketogenic diet"
+      },
+      "lineage": null,
+      "locator": "Results, Long-term KD exposure resulted in cardiac fibrosis, after Table 1",
+      "paper_id": "c6ae061b5afb468d92b9828e67be1f4b",
+      "quote": "Taken together, the echocardiography results revealed impaired cardiac function in KD-fed rats.",
+      "quote_offsets": [
+        5668,
+        5763
+      ],
+      "text": "Long-term ketogenic diet feeding impaired cardiac function in rats."
+    },
+    {
+      "citation_token": "cd44fac3af82a",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet vs normal diet",
+        "outcome": "atrial tissue fibrosis by staining",
+        "outcome_class": "histology",
+        "study_type": "in_vivo",
+        "system": "atrial tissues from Sprague-Dawley rats fed a ketogenic diet"
+      },
+      "lineage": null,
+      "locator": "Results, Long-term KD exposure resulted in cardiac fibrosis, paragraph 3; Fig. 1a",
+      "paper_id": "c6ae061b5afb468d92b9828e67be1f4b",
+      "quote": "In accordance with impaired cardiac function, we observed the occurrence of fibrosis in the atrial tissues of KD-fed but not normal diet-fed rats, as analyzed by atrial tissue staining (Fig. 1a and Supplementary Fig. 2a).",
+      "quote_offsets": [
+        7402,
+        7623
+      ],
+      "text": "Ketogenic diet feeding caused atrial fibrosis in rats, unlike normal diet."
+    },
+    {
+      "citation_token": "c62c180bda821",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet vs normal diet",
+        "outcome": "type I collagen, type III collagen, and α-SMA protein levels in atrial tissue",
+        "outcome_class": "other",
+        "study_type": "in_vivo",
+        "system": "atrial tissues from Sprague-Dawley rats fed a ketogenic diet"
+      },
+      "lineage": null,
+      "locator": "Results, Long-term KD exposure resulted in cardiac fibrosis, paragraph 3; Fig. 1b, c",
+      "paper_id": "c6ae061b5afb468d92b9828e67be1f4b",
+      "quote": "Indeed, type I collagen, type III collagen, and α-smooth muscle actin (α-SMA) levels were increased in atrial tissues from KD-fed rats (Fig. 1b, c and Supplementary Fig. 2b, c).",
+      "quote_offsets": [
+        7754,
+        7931
+      ],
+      "text": "Ketogenic diet feeding increased atrial tissue levels of type I collagen, type III collagen, and α-SMA in rats."
+    },
+    {
+      "citation_token": "c6c177d30470d",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "caloric restriction vs normal diet",
+        "outcome": "cardiac fibrosis and cardiac function impairment",
+        "outcome_class": "histology",
+        "study_type": "in_vivo",
+        "system": "Sprague-Dawley rats under caloric restriction"
+      },
+      "lineage": null,
+      "locator": "Results, Long-term KD exposure resulted in cardiac fibrosis, paragraph 4",
+      "paper_id": "c6ae061b5afb468d92b9828e67be1f4b",
+      "quote": "We found CR did not induce cardiac fibrosis and cardiac function impairment in rats (Fig. 1a–c, Supplementary Figs. 1 and 2, and Table 1).",
+      "quote_offsets": [
+        9550,
+        9688
+      ],
+      "text": "Caloric restriction did not induce cardiac fibrosis or cardiac function impairment in rats."
+    },
+    {
+      "citation_token": "c211e81e1cbb7",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet vs normal diet",
+        "outcome": "β-OHB and AcAc levels in plasma and heart tissues",
+        "outcome_class": "ketones",
+        "study_type": "in_vivo",
+        "system": "plasma and heart tissues from Sprague-Dawley rats fed a ketogenic diet"
+      },
+      "lineage": null,
+      "locator": "Results, Long-term KD exposure resulted in cardiac fibrosis, paragraph 4; Fig. 1d, e",
+      "paper_id": "c6ae061b5afb468d92b9828e67be1f4b",
+      "quote": "Moreover, the KD caused increased levels of β-OHB and AcAc, the predominant forms of ketone bodies, in both plasma and heart tissues (Fig. 1d, e).",
+      "quote_offsets": [
+        9689,
+        9835
+      ],
+      "text": "Ketogenic diet feeding increased β-OHB and AcAc levels in both plasma and heart tissues of rats."
+    },
+    {
+      "citation_token": "c083854418add",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "intraperitoneal β-OHB vs saline, with AcAc comparison",
+        "outcome": "impaired cardiac function and increased LAD, LVDs, LVDd, LVPWd, and RVAW by echocardiography",
+        "outcome_class": "clinical_outcome",
+        "sample_size": "n = 6 rats per group",
+        "study_type": "in_vivo",
+        "system": "Sprague-Dawley rats injected intraperitoneally with β-OHB"
+      },
+      "lineage": null,
+      "locator": "Results, Increased β-OHB resulted in cardiac fibrosis, paragraph 1; Table 2",
+      "paper_id": "c6ae061b5afb468d92b9828e67be1f4b",
+      "quote": "We found that increased levels of β-OHB, but not AcAc, resulted in impaired cardiac function, as evidenced by increased LAD, LVDs, LVDd, LVPWd, and RVAW in echocardiography analysis (Table 2).",
+      "quote_offsets": [
+        10575,
+        10767
+      ],
+      "text": "Increased β-OHB but not AcAc impaired cardiac function in rats."
+    },
+    {
+      "citation_token": "c17fac32eae29",
+      "facets": {
+        "direction": "increase",
+        "intervention": "intraperitoneal β-OHB vs saline",
+        "outcome": "cardiac fibrosis by atrial staining and fibrosis markers type I collagen, type III collagen, and α-SMA",
+        "outcome_class": "histology",
+        "study_type": "in_vivo",
+        "system": "Sprague-Dawley rats injected intraperitoneally with β-OHB"
+      },
+      "lineage": null,
+      "locator": "Results, Increased β-OHB resulted in cardiac fibrosis, paragraph 1; Fig. 1f–h",
+      "paper_id": "c6ae061b5afb468d92b9828e67be1f4b",
+      "quote": "Furthermore, we observed the occurrence of cardiac fibrosis in β-OHB intraperitoneal injected rats, as evident by atrial staining (Fig. 1f and Supplementary Fig. 4a) and analysis of cardiac fibrosis molecular markers, namely type I collagen, type III collagen, and α-SMA (Fig. 1g, h and Supplementary Fig. 4b, c).",
+      "quote_offsets": [
+        10768,
+        11081
+      ],
+      "text": "Intraperitoneal β-OHB injection induced cardiac fibrosis and increased fibrosis markers in rats."
+    },
+    {
+      "citation_token": "c19d503ca492f",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "β-OHB treatment vs control",
+        "outcome": "apoptosis rates in cardiomyocytes and fibroblasts",
+        "outcome_class": "cell_growth",
+        "sample_size": "n = 5",
+        "study_type": "in_vitro",
+        "system": "cultured HCM, H9C2, HL-1 cardiomyocytes and MEF/3T3 fibroblasts"
+      },
+      "lineage": null,
+      "locator": "Results, β-OHB promoted cardiomyocyte apoptosis, paragraph 1; Fig. 2a",
+      "paper_id": "c6ae061b5afb468d92b9828e67be1f4b",
+      "quote": "In cultured human cardiomyocytes (HCM), rat cardiomyoblasts (H9C2), and mouse cardiac muscle cells (HL-1), increased levels of β-OHB led to elevated rates of apoptosis; however, β-OHB did not induce significant increases in apoptosis in fibroblasts, such as mouse embryonic fibroblasts (MEFs) and 3T3 cells (Fig. 2a).",
+      "quote_offsets": [
+        12859,
+        13176
+      ],
+      "text": "β-OHB increased apoptosis in cultured cardiomyocytes but not in cultured fibroblasts."
+    },
+    {
+      "citation_token": "c4d47c6047f44",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "β-OHB treatment vs control",
+        "outcome": "apoptosis in primary cardiomyocytes and cardiac fibroblasts",
+        "outcome_class": "cell_growth",
+        "sample_size": "n = 5",
+        "study_type": "in_vitro",
+        "system": "primary cardiomyocytes and cardiac fibroblasts isolated from neonatal mice"
+      },
+      "lineage": null,
+      "locator": "Results, β-OHB promoted cardiomyocyte apoptosis, paragraph 1; Fig. 2b",
+      "paper_id": "c6ae061b5afb468d92b9828e67be1f4b",
+      "quote": "In primary cells isolated from neonatal mice, β-OHB treatment also led to an increase in apoptosis in primary mouse cardiomyocytes, but not in primary mouse cardiac fibroblast (Fig. 2b).",
+      "quote_offsets": [
+        13177,
+        13363
+      ],
+      "text": "β-OHB increased apoptosis in primary mouse cardiomyocytes but not in primary mouse cardiac fibroblasts."
+    },
+    {
+      "citation_token": "c57427fc039b4",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet or β-OHB injection vs control",
+        "outcome": "apoptosis and cleaved caspase 3 in atrial tissue",
+        "outcome_class": "cell_growth",
+        "sample_size": "n = 3",
+        "study_type": "in_vivo",
+        "system": "rat atrial tissue"
+      },
+      "lineage": null,
+      "locator": "Results, β-OHB promoted cardiomyocyte apoptosis, paragraph 1; Fig. 2d, e",
+      "paper_id": "c6ae061b5afb468d92b9828e67be1f4b",
+      "quote": "Moreover, in rat atrial tissue, we confirmed that high β-OHB levels, induced by either KD feeding or β-OHB injection, led to increased rates of apoptosis, as evidenced by in situ TUNEL assays (Fig. 2d) and detection of the levels of cleaved caspase 3 in rat atrial tissue (Fig. 2e).",
+      "quote_offsets": [
+        13521,
+        13803
+      ],
+      "text": "High β-OHB levels induced by ketogenic diet or β-OHB injection increased apoptosis and cleaved caspase 3 in rat atrial tissue."
+    },
+    {
+      "citation_token": "ca24ac35dad89",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "β-OHB treatment vs control",
+        "outcome": "mitochondrial mass by MitoTracker Green and mtDNA/nDNA ratio",
+        "outcome_class": "other",
+        "sample_size": "n = 3",
+        "study_type": "in_vitro",
+        "system": "cultured HCM, H9C2, and HL-1 cells"
+      },
+      "lineage": null,
+      "locator": "Results, β-OHB decreased mitochondrion levels in cardiomyocyte, paragraph 1; Fig. 3a, b",
+      "paper_id": "c6ae061b5afb468d92b9828e67be1f4b",
+      "quote": "Our results showed that β-OHB treatment decreased MitoTracker Green staining levels (Fig. 3a) and decreased the ratio of mitochondrial (mt) DNA to nucleic DNA (Fig. 3b) in HCM, H9C2, and HL-1 cells, in a concentration-dependent manner.",
+      "quote_offsets": [
+        16701,
+        16936
+      ],
+      "text": "β-OHB decreased mitochondrial mass in cultured HCM, H9C2, and HL-1 cardiomyocytes in a concentration-dependent manner."
+    },
+    {
+      "citation_token": "c48e0c664ed35",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet or intraperitoneal β-OHB vs untreated",
+        "outcome": "cardiac mitochondrial mass by mtDNA/nDNA ratio",
+        "outcome_class": "other",
+        "sample_size": "n = 6/group",
+        "study_type": "in_vivo",
+        "system": "atrial tissues from rats fed a ketogenic diet or injected with β-OHB"
+      },
+      "lineage": null,
+      "locator": "Results, β-OHB decreased mitochondrion levels in cardiomyocyte, paragraph 1; Fig. 3d, e",
+      "paper_id": "c6ae061b5afb468d92b9828e67be1f4b",
+      "quote": "In accordance with the observations in cultured cells, in rats fed a KD or injected intraperitoneally with β-OHB, significant decreases in cardiac mitochondrion mass were observed compared with those in untreated animals, as determined by measuring the ratio of mtDNA to nucleic DNA (Fig. 3d, e).",
+      "quote_offsets": [
+        17132,
+        17428
+      ],
+      "text": "Ketogenic diet feeding or intraperitoneal β-OHB injection decreased cardiac mitochondrial mass in rats."
+    },
+    {
+      "citation_token": "c177856224b20",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "β-OHB treatment vs control",
+        "outcome": "mitochondrial respiration/oxygen consumption",
+        "outcome_class": "other",
+        "study_type": "in_vitro",
+        "system": "H9C2 and HL-1 cells"
+      },
+      "lineage": null,
+      "locator": "Results, β-OHB decreased mitochondrion levels in cardiomyocyte, paragraph 2; Fig. 3f, g",
+      "paper_id": "c6ae061b5afb468d92b9828e67be1f4b",
+      "quote": "Consistent with this observation, mitochondrial respiration was significantly reduced after β-OHB treatment in both H9C2 and HL-1 cells (Fig. 3f, g).",
+      "quote_offsets": [
+        18701,
+        18850
+      ],
+      "text": "β-OHB treatment significantly reduced mitochondrial respiration in H9C2 and HL-1 cells."
+    },
+    {
+      "citation_token": "c11e9fc53a24c",
+      "facets": {
+        "direction": "increase",
+        "intervention": "β-OHB treatment vs control",
+        "outcome": "SIRT7 mRNA and protein expression",
+        "outcome_class": "gene_expression",
+        "study_type": "in_vitro",
+        "system": "cultured H9C2, HL-1, and HCM cells"
+      },
+      "lineage": null,
+      "locator": "Results, β-OHB impaired mitochondrial biogenesis by activating SIRT7, paragraph 2; Fig. 4c, d",
+      "paper_id": "c6ae061b5afb468d92b9828e67be1f4b",
+      "quote": "In cultured H9C2, HL-1, and HCM cells, we confirmed that β-OHB increased SIRT7 expression at both the mRNA and protein levels in a concentration-dependent manner (Fig. 4c, d).",
+      "quote_offsets": [
+        23042,
+        23217
+      ],
+      "text": "β-OHB increased SIRT7 mRNA and protein expression in cultured H9C2, HL-1, and HCM cells in a concentration-dependent manner."
+    },
+    {
+      "citation_token": "c0f0da576b8dc",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet or β-OHB injection vs control",
+        "outcome": "cardiac SIRT7 mRNA/protein and Gfm2/Mrpl24 mRNA levels",
+        "outcome_class": "gene_expression",
+        "study_type": "in_vivo",
+        "system": "rat atrial tissues from KD-fed or β-OHB-injected rats"
+      },
+      "lineage": null,
+      "locator": "Results, β-OHB impaired mitochondrial biogenesis by activating SIRT7, paragraph 2; Fig. 4g, h",
+      "paper_id": "c6ae061b5afb468d92b9828e67be1f4b",
+      "quote": "Moreover, rats with high levels of β-OHB, including KD-fed and β-OHB-injected rats, exhibited increased cardiac SIRT7 mRNA and protein expression (Fig. 4g, h), as well as decreased Gfm2 and Mrpl24 mRNA levels (Fig. 4g).",
+      "quote_offsets": [
+        23531,
+        23750
+      ],
+      "text": "Rats with high β-OHB from ketogenic diet or β-OHB injection showed increased cardiac SIRT7 and decreased Gfm2 and Mrpl24 mRNA."
+    },
+    {
+      "citation_token": "ca7d149e10fee",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "β-OHB in in vitro deacetylation assay vs control",
+        "outcome": "HDAC2 deacetylase activity with IC50 of 2.4 mM",
+        "outcome_class": "protein_activity",
+        "study_type": "in_vitro",
+        "system": "HDAC2 in vitro deacetylation assay"
+      },
+      "lineage": null,
+      "locator": "Results, β-OHB inhibited histone deacetylase 2 and activated Sirt7 transcription, paragraph 2; Fig. 5f",
+      "paper_id": "c6ae061b5afb468d92b9828e67be1f4b",
+      "quote": "Therefore, we conducted an in vitro deacetylation assay and found that β-OHB had significant inhibitory effects on HDAC2, with an IC50 of 2.4 mM in vitro (Fig. 5f), suggesting that KD-induced elevation of β-OHB in the heart decreased HDAC2 activity by more than half.",
+      "quote_offsets": [
+        27681,
+        27948
+      ],
+      "text": "β-OHB inhibited HDAC2 deacetylase activity in vitro with an IC50 of 2.4 mM."
+    },
+    {
+      "citation_token": "c07a70ffbf7de",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet or β-OHB injection vs control",
+        "outcome": "H3K9 and H3K14 acetylation at the Sirt7 promoter in heart tissue",
+        "outcome_class": "protein_activity",
+        "sample_size": "n = 3",
+        "study_type": "in_vivo",
+        "system": "heart tissues of KD-fed and β-OHB-injected rats"
+      },
+      "lineage": null,
+      "locator": "Results, β-OHB inhibited histone deacetylase 2 and activated Sirt7 transcription, paragraph 1; Fig. 5e",
+      "paper_id": "c6ae061b5afb468d92b9828e67be1f4b",
+      "quote": "In addition, we observed increased acetylation levels of H3K9 and H3K14 in the promoter of Sirt7 in the heart tissues of KD-fed and β-OHB-injected rats, when compared with those in the corresponding control rats (Fig. 5e).",
+      "quote_offsets": [
+        25696,
+        25918
+      ],
+      "text": "Ketogenic diet or β-OHB injection increased H3K9 and H3K14 acetylation at the Sirt7 promoter in rat heart tissue."
+    },
+    {
+      "citation_token": "c3b705a826ed3",
+      "facets": {
+        "direction": "increase",
+        "intervention": "atrial fibrillation vs sinus rhythm",
+        "outcome": "cardiac tissue β-OHB levels",
+        "outcome_class": "ketones",
+        "sample_size": "30 patients with AF and 30 with SR",
+        "study_type": "observational",
+        "system": "human atrial appendages from patients with rheumatic AF and SR"
+      },
+      "lineage": null,
+      "locator": "Results, Increased β-OHB and its consequences were observed in patients with AF, paragraph 1; Fig. 6a",
+      "paper_id": "c6ae061b5afb468d92b9828e67be1f4b",
+      "quote": "First, we found that β-OHB levels in cardiac tissues were 3.3-fold higher in patients with AF than in those with sinus rhythm (SR; Fig. 6a).",
+      "quote_offsets": [
+        29229,
+        29369
+      ],
+      "text": "Cardiac tissue β-OHB levels were 3.3-fold higher in patients with atrial fibrillation than in patients with sinus rhythm."
+    },
+    {
+      "citation_token": "ccaf4f5bb0b0c",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "atrial fibrillation vs sinus rhythm",
+        "outcome": "mitochondrial number by mtDNA/nDNA ratio",
+        "outcome_class": "other",
+        "sample_size": "30 patients with AF and 30 with SR",
+        "study_type": "observational",
+        "system": "human atrial tissues from patients with AF and SR"
+      },
+      "lineage": null,
+      "locator": "Results, Increased β-OHB and its consequences were observed in patients with AF, paragraph 1; Fig. 6d",
+      "paper_id": "c6ae061b5afb468d92b9828e67be1f4b",
+      "quote": "Lastly, the number of mitochondria was significantly lower in cardiac tissues from patients with AF than in those from patients with SR, as indicated by the ratio of mtDNA to nucleic DNA (Fig. 6d).",
+      "quote_offsets": [
+        29981,
+        30178
+      ],
+      "text": "Patients with atrial fibrillation had significantly fewer mitochondria in cardiac tissue than patients with sinus rhythm."
+    },
+    {
+      "citation_token": "c9cf28a4f0acb",
+      "facets": {
+        "direction": "increase",
+        "intervention": "elevated cardiac β-OHB vs lower cardiac β-OHB",
+        "outcome": "association with cardiac fibrosis and increased risk of atrial fibrillation",
+        "outcome_class": "clinical_outcome",
+        "sample_size": "30 patients with AF and 30 with SR",
+        "study_type": "observational",
+        "system": "human atrial tissues from patients with AF and SR"
+      },
+      "lineage": null,
+      "locator": "Results, Increased β-OHB and its consequences were observed in patients with AF, paragraph 1; Fig. 6e",
+      "paper_id": "c6ae061b5afb468d92b9828e67be1f4b",
+      "quote": "These findings, together with the observation that the cardiac β-OHB concentration was negatively correlated with the number of mitochondria (Fig. 6e), confirmed that elevations in β-OHB were associated with cardiac fibrosis and an increased risk of AF.",
+      "quote_offsets": [
+        30179,
+        30432
+      ],
+      "text": "Elevated cardiac β-OHB was associated with cardiac fibrosis and an increased risk of atrial fibrillation in human atrial tissues."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-08e855de0e80"
+  },
+  "mentions": [],
+  "run_id": "run-08e855de0e80",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

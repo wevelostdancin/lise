@@ -1,0 +1,246 @@
+{
+  "claims": [
+    {
+      "citation_token": "c891473643819",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "ketogenic diet for at least 3 months",
+        "outcome": "median follow-up and number of deaths",
+        "outcome_class": "survival",
+        "sample_size": "37 patients",
+        "study_type": "observational",
+        "system": "37 patients with advanced cancer who remained on a ketogenic diet for at least 3 months"
+      },
+      "lineage": null,
+      "locator": "Abstract; Results 3.2",
+      "paper_id": "d5905e90bc3746ea834d55abf3f687d5",
+      "quote": "For the 37 patients with previously reported promising results, the median follow-up period was 25 (range of 3–104) months and 28 patients died.",
+      "quote_offsets": [
+        483,
+        627
+      ],
+      "text": "Among 37 previously reported advanced-cancer patients who remained on a ketogenic diet for at least 3 months, median follow-up was 25 months and 28 died."
+    },
+    {
+      "citation_token": "c29d22f312a8f",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "ketogenic diet for at least 3 months",
+        "outcome": "median overall survival and 5-year survival rate",
+        "outcome_class": "survival",
+        "sample_size": "37 patients",
+        "study_type": "observational",
+        "system": "37 patients with advanced cancer who remained on a ketogenic diet for at least 3 months"
+      },
+      "lineage": null,
+      "locator": "Abstract; Results 3.2",
+      "paper_id": "d5905e90bc3746ea834d55abf3f687d5",
+      "quote": "The median overall survival (OS) in this subset of 37 patients was 25.1 months and the 5-year survival rate was 23.9%.",
+      "quote_offsets": [
+        628,
+        746
+      ],
+      "text": "In the same 37-patient subset, median overall survival was 25.1 months and the 5-year survival rate was 23.9%."
+    },
+    {
+      "citation_token": "c44924ceb4d00",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet for ≥12 months versus <12 months",
+        "outcome": "number of deaths during follow-up",
+        "outcome_class": "survival",
+        "sample_size": "53 patients",
+        "study_type": "observational",
+        "system": "53 patients with advanced cancer on a ketogenic diet at Osaka University Hospital"
+      },
+      "lineage": null,
+      "locator": "Abstract; Results 3.1",
+      "paper_id": "d5905e90bc3746ea834d55abf3f687d5",
+      "quote": "During the follow-up period, 41 patients died (10/21 in the ≥12 months group and 31/32 in the <12 months group).",
+      "quote_offsets": [
+        1201,
+        1313
+      ],
+      "text": "Among 53 analyzable patients, 41 died during follow-up: 10/21 in the ≥12-month ketogenic-diet group and 31/32 in the <12-month group."
+    },
+    {
+      "citation_token": "cbf69117b6384",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet for ≥12 months versus <12 months",
+        "outcome": "median overall survival",
+        "outcome_class": "survival",
+        "sample_size": "53 patients",
+        "study_type": "observational",
+        "system": "53 patients with advanced cancer on a ketogenic diet at Osaka University Hospital"
+      },
+      "lineage": null,
+      "locator": "Abstract; Results 3.1",
+      "paper_id": "d5905e90bc3746ea834d55abf3f687d5",
+      "quote": "The median OS was 19.9 months (55.1 months in the ≥12 months group and 12 months in the <12 months group).",
+      "quote_offsets": [
+        1314,
+        1420
+      ],
+      "text": "Median overall survival was 19.9 months overall, 55.1 months with ≥12 months of ketogenic diet and 12 months with <12 months."
+    },
+    {
+      "citation_token": "c840ecbaad816",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet for more than 12 months versus less than 12 months",
+        "outcome": "overall survival",
+        "outcome_class": "survival",
+        "sample_size": "53 patients",
+        "study_type": "observational",
+        "system": "53 patients with advanced cancer on a ketogenic diet at Osaka University Hospital"
+      },
+      "lineage": null,
+      "locator": "Results 3.3 (Figure 4B)",
+      "paper_id": "d5905e90bc3746ea834d55abf3f687d5",
+      "quote": "The adjusted difference between two groups decreased after weighting, but the adjusted log-rank test showed that the OS rate was significantly better in the group that continued the ketogenic diet for more than 12 months (p < 0.001, adjusted log-rank test; Figure 4B).",
+      "quote_offsets": [
+        17085,
+        17353
+      ],
+      "text": "After inverse probability of treatment weighting, the ≥12-month ketogenic-diet group had significantly better overall survival than the <12-month group (p < 0.001)."
+    },
+    {
+      "citation_token": "ceb9cac7a910d",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "ketogenic diet for more than three months",
+        "outcome": "number of deaths and median overall survival",
+        "outcome_class": "survival",
+        "sample_size": "eight patients",
+        "study_type": "observational",
+        "system": "eight patients with colorectal cancer who remained on the ketogenic diet for more than three months"
+      },
+      "lineage": null,
+      "locator": "Results 3.2 (Figure S1)",
+      "paper_id": "d5905e90bc3746ea834d55abf3f687d5",
+      "quote": "Six patients died during the follow-up period, and the median OS was 19 months (Figure S1).",
+      "quote_offsets": [
+        13905,
+        13996
+      ],
+      "text": "In the colorectal-cancer subgroup on ketogenic diet >3 months, six patients died and median overall survival was 19 months."
+    },
+    {
+      "citation_token": "cbdb8245ce112",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "ketogenic diet for more than three months",
+        "outcome": "number of deaths and median overall survival",
+        "outcome_class": "survival",
+        "sample_size": "six patients",
+        "study_type": "observational",
+        "system": "six patients with lung cancer who remained on the ketogenic diet for more than three months"
+      },
+      "lineage": null,
+      "locator": "Results 3.2 (Figure S2)",
+      "paper_id": "d5905e90bc3746ea834d55abf3f687d5",
+      "quote": "Four patients died during the follow-up period, and the median OS was 33.1 months (Figure S2).",
+      "quote_offsets": [
+        14275,
+        14369
+      ],
+      "text": "In the lung-cancer subgroup on ketogenic diet >3 months, four patients died and median overall survival was 33.1 months."
+    },
+    {
+      "citation_token": "c4083c4c356c9",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "stratification by albumin, blood glucose, CRP, and KD-ABC score",
+        "outcome": "survival outcomes",
+        "outcome_class": "survival",
+        "sample_size": "37 patients",
+        "study_type": "observational",
+        "system": "patients with advanced cancer on a ketogenic diet"
+      },
+      "lineage": null,
+      "locator": "Discussion; Figure 3",
+      "paper_id": "d5905e90bc3746ea834d55abf3f687d5",
+      "quote": "In the current analysis, taking long-term outcomes into account, patients were clearly shown to be divided into groups with significantly different outcomes based on albumin (≥ or <4.0 mg/dL), blood glucose (> or ≤90 mg/dL), CRP (> or ≤0.5 mg/dL), and the KD-ABC score (0–3).",
+      "quote_offsets": [
+        19599,
+        19874
+      ],
+      "text": "Albumin, blood glucose, CRP, and the KD-ABC score stratified advanced-cancer patients on a ketogenic diet into groups with significantly different survival outcomes."
+    },
+    {
+      "citation_token": "c82e59b2f202e",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "ketogenic diet for more than three months",
+        "outcome": "actual measured survival rate",
+        "outcome_class": "survival",
+        "sample_size": "six patients",
+        "study_type": "observational",
+        "system": "patients with lung cancer who remained on the ketogenic diet for more than three months"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "d5905e90bc3746ea834d55abf3f687d5",
+      "quote": "Two lung cancer patients were alive with an actual measured survival rate of 33.3%.",
+      "quote_offsets": [
+        20735,
+        20818
+      ],
+      "text": "Two lung-cancer patients on ketogenic diet were alive, an actual measured survival rate of 33.3%."
+    },
+    {
+      "citation_token": "c66a64a3f2e52",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "ketogenic diet for more than three months",
+        "outcome": "actual measured survival rate",
+        "outcome_class": "survival",
+        "sample_size": "eight patients",
+        "study_type": "observational",
+        "system": "patients with colorectal cancer who remained on the ketogenic diet for more than three months"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "d5905e90bc3746ea834d55abf3f687d5",
+      "quote": "Two colorectal cancer patients were alive, with an actual measured survival rate of 25.0%.",
+      "quote_offsets": [
+        20959,
+        21049
+      ],
+      "text": "Two colorectal-cancer patients on ketogenic diet were alive, an actual measured survival rate of 25.0%."
+    },
+    {
+      "citation_token": "cc4ef6d340943",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet plus standard chemotherapy, radiofrequency ablation, and transarterial embolization",
+        "outcome": "increase in liver or lung metastatic lesions",
+        "outcome_class": "tumor_burden",
+        "sample_size": "1 patient",
+        "study_type": "case_report",
+        "system": "48-year-old woman with RAS-mutant colon cancer and multiple bilateral lung metastases"
+      },
+      "lineage": null,
+      "locator": "Results 3.4 (patient 8; Figure 5)",
+      "paper_id": "d5905e90bc3746ea834d55abf3f687d5",
+      "quote": "Chest and abdominal CT in March 2022 showed no increase in liver or lung metastatic lesions (Figure 5).",
+      "quote_offsets": [
+        18480,
+        18583
+      ],
+      "text": "In a 48-year-old woman with RAS-mutant colon cancer and bilateral lung metastases, CT showed no increase in liver or lung metastatic lesions while she continued a ketogenic diet."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-888ff21e03ef"
+  },
+  "mentions": [],
+  "run_id": "run-888ff21e03ef",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

@@ -1,0 +1,258 @@
+{
+  "claims": [
+    {
+      "citation_token": "c78f3df4e9fa1",
+      "facets": {
+        "direction": "increase",
+        "intervention": "KetoCal® diet ad libitum versus standard rodent chow ad libitum",
+        "outcome": "median survival",
+        "outcome_class": "survival",
+        "study_type": "in_vivo",
+        "system": "C57BL/6-cBrd/cBrd/Cr (albino C57BL/6) mice implanted intracranially with GL261-luc2 glioma cells"
+      },
+      "lineage": null,
+      "locator": "Results, 'KetoCal® Alone Prolonged Survival Following Tumor Implantation' (Figure 1A)",
+      "paper_id": "ed0fda7889774193b706e5f9e2a5a9b2",
+      "quote": "Kaplan-Meier analyses of the survival data (Figure 1A) demonstrated a statistically significant (p<0.005) difference in median survival between animals fed SD (23 days) versus those fed KC (28 days).",
+      "quote_offsets": [
+        6195,
+        6394
+      ],
+      "text": "KetoCal® alone increased median survival from 23 days in standard-diet mice to 28 days."
+    },
+    {
+      "citation_token": "ceb95ec907fc2",
+      "facets": {
+        "direction": "increase",
+        "intervention": "KC diet versus standard diet",
+        "outcome": "blood βHB levels",
+        "outcome_class": "ketones",
+        "study_type": "in_vivo",
+        "system": "C57BL/6-cBrd/cBrd/Cr (albino C57BL/6) mice implanted intracranially with GL261-luc2 glioma cells"
+      },
+      "lineage": null,
+      "locator": "Results, 'Animals Fed KetoCal® Exhibit Elevated βHB levels' (Figure 3A)",
+      "paper_id": "ed0fda7889774193b706e5f9e2a5a9b2",
+      "quote": "Animals fed KC had a statistically significant increase in blood βHB levels (Figure 3A) both 6 and 13 days post-implantation.",
+      "quote_offsets": [
+        10426,
+        10551
+      ],
+      "text": "KetoCal® feeding raised blood β-hydroxybutyrate at 6 and 13 days after implantation."
+    },
+    {
+      "citation_token": "cd6f6aecda359",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KC and KC plus radiation versus SD and SD plus radiation",
+        "outcome": "blood glucose levels",
+        "outcome_class": "glucose",
+        "study_type": "in_vivo",
+        "system": "C57BL/6-cBrd/cBrd/Cr (albino C57BL/6) mice implanted intracranially with GL261-luc2 glioma cells"
+      },
+      "lineage": null,
+      "locator": "Results, 'Animals Fed KetoCal® Exhibit Elevated βHB levels' (Figure 3B)",
+      "paper_id": "ed0fda7889774193b706e5f9e2a5a9b2",
+      "quote": "Glucose levels were significantly lower in the KC and KC plus radiation groups on day 6 (p<0.0001) than SD and SD plus radiation; and only in the KC group on day 13 (p<0.001) when compared to SD.",
+      "quote_offsets": [
+        10731,
+        10926
+      ],
+      "text": "Blood glucose was lower with KC at day 6 and day 13, and with KC plus radiation at day 6."
+    },
+    {
+      "citation_token": "c0c3c1ee0ac01",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KC in combination with radiation versus radiation alone",
+        "outcome": "apparently cured of their implanted tumor",
+        "outcome_class": "tumor_burden",
+        "sample_size": "11 animals",
+        "study_type": "in_vivo",
+        "system": "C57BL/6-cBrd/cBrd/Cr (albino C57BL/6) mice implanted intracranially with GL261-luc2 glioma cells"
+      },
+      "lineage": null,
+      "locator": "Results, 'KetoCal® plus Radiation Treated Animals Were Apparently Cured of Implanted Tumor' (Figure 1B)",
+      "paper_id": "ed0fda7889774193b706e5f9e2a5a9b2",
+      "quote": "Nine out of the 11 animals treated with KC in combination with radiation were apparently cured of their implanted tumor (Figure 1B).",
+      "quote_offsets": [
+        7919,
+        8051
+      ],
+      "text": "Nine of 11 mice given KC plus radiation were apparently cured of the implanted tumor."
+    },
+    {
+      "citation_token": "c7aa30eef8829",
+      "facets": {
+        "direction": "increase",
+        "intervention": "KC plus radiation versus radiation alone",
+        "outcome": "survival",
+        "outcome_class": "survival",
+        "study_type": "in_vivo",
+        "system": "C57BL/6-cBrd/cBrd/Cr (albino C57BL/6) mice implanted intracranially with GL261-luc2 glioma cells"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "ed0fda7889774193b706e5f9e2a5a9b2",
+      "quote": "KC potentiates the effect of radiation by extending survival beyond that seen with radiation alone.",
+      "quote_offsets": [
+        14381,
+        14480
+      ],
+      "text": "KC enhanced radiation's survival benefit beyond radiation alone."
+    },
+    {
+      "citation_token": "c8398a8d6b0a7",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KC plus radiation followed by switch to standard rodent chow",
+        "outcome": "detectable tumor recurrence",
+        "outcome_class": "tumor_burden",
+        "sample_size": "9 surviving animals",
+        "study_type": "in_vivo",
+        "system": "C57BL/6-cBrd/cBrd/Cr (albino C57BL/6) mice implanted intracranially with GL261-luc2 glioma cells"
+      },
+      "lineage": null,
+      "locator": "Results, 'KetoCal® plus Radiation Treated Animals Were Apparently Cured of Implanted Tumor' (Figure 2)",
+      "paper_id": "ed0fda7889774193b706e5f9e2a5a9b2",
+      "quote": "Bioluminescence remained undetectable and on day 104 post-implantation the 9 surviving animals treated with radiation and KC were switched from KC to the standard rodent chow. There was no detectable recurrence of tumor as demonstrated by the continued absence of detectable bioluminescent signal.",
+      "quote_offsets": [
+        8839,
+        9136
+      ],
+      "text": "After nine KC-plus-radiation survivors switched to standard chow, no tumor recurrence was detectable."
+    },
+    {
+      "citation_token": "c2c5deae42053",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KC plus radiation in apparently cured animals",
+        "outcome": "histological evidence of tumor cells",
+        "outcome_class": "histology",
+        "study_type": "in_vivo",
+        "system": "C57BL/6-cBrd/cBrd/Cr (albino C57BL/6) mice implanted intracranially with GL261-luc2 glioma cells"
+      },
+      "lineage": null,
+      "locator": "Results, 'KetoCal® plus Radiation Treated Animals Were Apparently Cured of Implanted Tumor'",
+      "paper_id": "ed0fda7889774193b706e5f9e2a5a9b2",
+      "quote": "Histological evidence upon necropsy using hematoxylin and eosin (H&E) staining of brain tissue from the apparently cured KC plus radiation animals showed no evidence of tumor cells in or near the area of implantation (data not shown).",
+      "quote_offsets": [
+        9177,
+        9411
+      ],
+      "text": "Histology showed no tumor cells in apparently cured KC-plus-radiation mice."
+    },
+    {
+      "citation_token": "c409b4fa9a535",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KC alone followed by standard rodent chow",
+        "outcome": "tumor bioluminescence and tumor re-growth",
+        "outcome_class": "tumor_burden",
+        "sample_size": "One animal",
+        "study_type": "in_vivo",
+        "system": "C57BL/6-cBrd/cBrd/Cr (albino C57BL/6) mice implanted intracranially with GL261-luc2 glioma cells"
+      },
+      "lineage": null,
+      "locator": "Results, 'KetoCal® Alone Prolonged Survival Following Tumor Implantation'",
+      "paper_id": "ed0fda7889774193b706e5f9e2a5a9b2",
+      "quote": "One animal on KC alone was apparently cured of its tumor as evidenced by the loss of bioluminescent signal. On day 101 the animal was put back on standard rodent chow with no evidence of tumor re-growth for an additional 200 days, at which time the animal was sacrificed and had no histological evidence of disease.",
+      "quote_offsets": [
+        6883,
+        7198
+      ],
+      "text": "One KC-alone mouse lost tumor bioluminescence, remained tumor-free for 200 days after switching to standard chow, and had no histological disease."
+    },
+    {
+      "citation_token": "cb4c3bf5fd974",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "KC ad libitum versus SD ad libitum",
+        "outcome": "body weight",
+        "outcome_class": "body_weight",
+        "study_type": "in_vivo",
+        "system": "C57BL/6-cBrd/cBrd/Cr (albino C57BL/6) mice implanted intracranially with GL261-luc2 glioma cells"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "ed0fda7889774193b706e5f9e2a5a9b2",
+      "quote": "In addition, we did not find a change in body weight between animals fed KC ad libitum and animals fed SD ad libitum (Figure 3A).",
+      "quote_offsets": [
+        17353,
+        17482
+      ],
+      "text": "KC ad libitum did not change body weight compared with standard diet."
+    },
+    {
+      "citation_token": "c61d50f34cde4",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "KC plus radiation",
+        "outcome": "body weight",
+        "outcome_class": "body_weight",
+        "study_type": "in_vivo",
+        "system": "C57BL/6-cBrd/cBrd/Cr (albino C57BL/6) mice implanted intracranially with GL261-luc2 glioma cells"
+      },
+      "lineage": null,
+      "locator": "Results, 'Animals Fed KetoCal® Exhibit Elevated βHB levels' (Figure 4B)",
+      "paper_id": "ed0fda7889774193b706e5f9e2a5a9b2",
+      "quote": "Animals fed KC and treated with radiation saw a noticeable dip in weights 3–6 days following treatment (Figure 4B), indicating that combination therapy had an effect on body weight. These animals rapidly gained their weight back and there was no difference between the 2 groups by day 15.",
+      "quote_offsets": [
+        11994,
+        12282
+      ],
+      "text": "KC plus radiation caused a transient weight dip at days 3-6 that resolved by day 15."
+    },
+    {
+      "citation_token": "cb3848323fcd5",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "KC and/or radiation treatment groups",
+        "outcome": "correlation between circulating glucose levels and survival",
+        "outcome_class": "glucose",
+        "study_type": "in_vivo",
+        "system": "C57BL/6-cBrd/cBrd/Cr (albino C57BL/6) mice implanted intracranially with GL261-luc2 glioma cells"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "ed0fda7889774193b706e5f9e2a5a9b2",
+      "quote": "Our results did not demonstrate a correlation between circulating glucose levels and survival, suggesting that the anti-tumor effects seen are likely to be due to more than just reduced glucose levels.",
+      "quote_offsets": [
+        17151,
+        17352
+      ],
+      "text": "Blood glucose levels did not correlate with survival."
+    },
+    {
+      "citation_token": "c33dc0e6afa9f",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "KC and/or radiation treatment",
+        "outcome": "grooming and physical activity",
+        "outcome_class": "adverse_event",
+        "study_type": "in_vivo",
+        "system": "C57BL/6-cBrd/cBrd/Cr (albino C57BL/6) mice implanted intracranially with GL261-luc2 glioma cells"
+      },
+      "lineage": null,
+      "locator": "Results, 'Animals Fed KetoCal® Exhibit Elevated βHB levels'",
+      "paper_id": "ed0fda7889774193b706e5f9e2a5a9b2",
+      "quote": "All animals were observed daily and we saw no change in grooming and physical activity post treatment.",
+      "quote_offsets": [
+        13548,
+        13650
+      ],
+      "text": "Treatment did not alter grooming or physical activity."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-b2f99bf3e058"
+  },
+  "mentions": [],
+  "run_id": "run-b2f99bf3e058",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

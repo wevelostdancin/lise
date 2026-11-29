@@ -1,0 +1,215 @@
+{
+  "claims": [
+    {
+      "citation_token": "ca55cc4c4107f",
+      "facets": {
+        "direction": "increase",
+        "intervention": "KD alone or KD plus HBO2T vs standard diet",
+        "outcome": "survival time (Kaplan-Meier survival curve)",
+        "outcome_class": "survival",
+        "study_type": "in_vivo",
+        "system": "VM/Dk mice implanted subcutaneously with VM-M3/Fluc metastatic cancer cells"
+      },
+      "lineage": null,
+      "locator": "Results, survival paragraph, Figure 1A",
+      "paper_id": "17b0dd723c044961b826cc74265ba696",
+      "quote": "KD and KD+HBO2T treated mice demonstrated a statistically different survival curve by Logrank Test with an increase in survival time compared to control animals (p = 0.0194 and p = 0.0035, respectively; Figure 1A).",
+      "quote_offsets": [
+        13775,
+        13989
+      ],
+      "text": "KD alone and KD plus HBO2T both increased survival time compared with controls in mice with systemic metastatic cancer."
+    },
+    {
+      "citation_token": "c001c6ac56334",
+      "facets": {
+        "direction": "increase",
+        "intervention": "KD alone or KD plus HBO2T vs standard diet",
+        "outcome": "mean survival time",
+        "outcome_class": "survival",
+        "study_type": "in_vivo",
+        "system": "VM/Dk mice implanted subcutaneously with VM-M3/Fluc metastatic cancer cells"
+      },
+      "lineage": null,
+      "locator": "Results, survival paragraph, Figure 1B",
+      "paper_id": "17b0dd723c044961b826cc74265ba696",
+      "quote": "The KD alone increased mean survival time by approximately 17 days (56.7%), and when combined with HBO2T, mice exhibited an increase in mean survival time of approximately 24 days (77.9%) (Figure 1B).",
+      "quote_offsets": [
+        14549,
+        14749
+      ],
+      "text": "KD alone increased mean survival time by 17 days (56.7%), and KD plus HBO2T increased it by 24 days (77.9%) versus controls."
+    },
+    {
+      "citation_token": "c9810ca786ba3",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "HBO2T alone vs standard diet",
+        "outcome": "mean survival time",
+        "outcome_class": "survival",
+        "study_type": "in_vivo",
+        "system": "VM/Dk mice implanted subcutaneously with VM-M3/Fluc metastatic cancer cells"
+      },
+      "lineage": null,
+      "locator": "Results, survival paragraph, Figure 1B",
+      "paper_id": "17b0dd723c044961b826cc74265ba696",
+      "quote": "Control (SD) mice had a mean survival time of 31.2 days whereas SD+HBO2T mice had a non-statistically different mean survival of 38.8 days (Figure 1B).",
+      "quote_offsets": [
+        14397,
+        14548
+      ],
+      "text": "HBO2T alone did not significantly change mean survival time compared with standard diet."
+    },
+    {
+      "citation_token": "c724b180308ed",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KD alone or KD plus HBO2T vs standard diet",
+        "outcome": "tumor growth over time",
+        "outcome_class": "tumor_burden",
+        "study_type": "in_vivo",
+        "system": "VM/Dk mice implanted subcutaneously with VM-M3/Fluc metastatic cancer cells"
+      },
+      "lineage": null,
+      "locator": "Results, tumor bioluminescence paragraph, Figure 2",
+      "paper_id": "17b0dd723c044961b826cc74265ba696",
+      "quote": "Animals receiving the KD alone or in combination with HBO2T demonstrated a notable trend of slower tumor growth over time.",
+      "quote_offsets": [
+        15777,
+        15899
+      ],
+      "text": "KD alone or KD plus HBO2T showed a trend of slower tumor growth over time."
+    },
+    {
+      "citation_token": "c129eda3f989e",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KD plus HBO2T vs standard diet",
+        "outcome": "tumor bioluminescence at week 3",
+        "outcome_class": "tumor_burden",
+        "study_type": "in_vivo",
+        "system": "VM/Dk mice implanted subcutaneously with VM-M3/Fluc metastatic cancer cells"
+      },
+      "lineage": null,
+      "locator": "Figure 2 caption",
+      "paper_id": "17b0dd723c044961b826cc74265ba696",
+      "quote": "KD+HBO2T mice exhibited significantly less tumor bioluminescence than control animals at week 3 (p = 0.0062; two-tailed student‚s t-test)",
+      "quote_offsets": [
+        16932,
+        17069
+      ],
+      "text": "KD plus HBO2T mice had significantly less tumor bioluminescence than controls at week 3."
+    },
+    {
+      "citation_token": "cb3a50881774f",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KD plus HBO2T vs standard diet",
+        "outcome": "day 21 ex vivo organ bioluminescence (metastatic tumor burden)",
+        "outcome_class": "tumor_burden",
+        "study_type": "in_vivo",
+        "system": "VM/Dk mice implanted subcutaneously with VM-M3/Fluc metastatic cancer cells"
+      },
+      "lineage": null,
+      "locator": "Results, tumor bioluminescence paragraph, Figure 2",
+      "paper_id": "17b0dd723c044961b826cc74265ba696",
+      "quote": "Day 21 ex vivo organ bioluminescence of KD+HBO2T mice demonstrated a trend of reduced metastatic tumors in animals compared to the SD group (Figure 2).",
+      "quote_offsets": [
+        16166,
+        16317
+      ],
+      "text": "Day 21 ex vivo organ bioluminescence showed a trend of reduced metastatic tumor burden in KD plus HBO2T mice compared with standard-diet mice."
+    },
+    {
+      "citation_token": "cd84b6969885c",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KD plus HBO2T vs standard diet",
+        "outcome": "spleen bioluminescence",
+        "outcome_class": "tumor_burden",
+        "study_type": "in_vivo",
+        "system": "VM/Dk mice implanted subcutaneously with VM-M3/Fluc metastatic cancer cells"
+      },
+      "lineage": null,
+      "locator": "Results, tumor bioluminescence paragraph, Figure 2",
+      "paper_id": "17b0dd723c044961b826cc74265ba696",
+      "quote": "Spleen bioluminescence was significantly decreased in KD+HBO2T mice (p = 0.0266).",
+      "quote_offsets": [
+        16318,
+        16399
+      ],
+      "text": "Spleen bioluminescence was significantly decreased in KD plus HBO2T mice."
+    },
+    {
+      "citation_token": "c80574081dc75",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KD vs standard diet",
+        "outcome": "blood glucose at day 7",
+        "outcome_class": "glucose",
+        "study_type": "in_vivo",
+        "system": "VM/Dk mice implanted subcutaneously with VM-M3/Fluc metastatic cancer cells"
+      },
+      "lineage": null,
+      "locator": "Results, blood glucose and ketone paragraph, Figure 3",
+      "paper_id": "17b0dd723c044961b826cc74265ba696",
+      "quote": "Blood glucose levels were lower in the KD-treated mice than in the SD-treated mice by day 7 (p<0.001; Figure 3).",
+      "quote_offsets": [
+        17720,
+        17832
+      ],
+      "text": "Blood glucose was lower in KD-treated mice than in standard-diet mice by day 7."
+    },
+    {
+      "citation_token": "ce43d17a8a57d",
+      "facets": {
+        "direction": "increase",
+        "intervention": "KD or KD plus HBO2T vs standard diet",
+        "outcome": "blood ketone levels at day 7",
+        "outcome_class": "ketones",
+        "study_type": "in_vivo",
+        "system": "VM/Dk mice implanted subcutaneously with VM-M3/Fluc metastatic cancer cells"
+      },
+      "lineage": null,
+      "locator": "Results, blood glucose and ketone paragraph, Figure 3",
+      "paper_id": "17b0dd723c044961b826cc74265ba696",
+      "quote": "While all KD-fed mice demonstrated a trend of elevated blood ketone levels throughout the duration of the study, only the KD+HBO2T animals showed significantly increased ketones compared to controls on day 7 (p<0.001; Figure 3).",
+      "quote_offsets": [
+        17833,
+        18061
+      ],
+      "text": "All KD-fed mice showed a trend of elevated blood ketones, but only KD plus HBO2T mice had significantly increased ketones versus controls on day 7."
+    },
+    {
+      "citation_token": "cdc6d83f083ba",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KD vs standard diet",
+        "outcome": "body weight change at day 7",
+        "outcome_class": "body_weight",
+        "study_type": "in_vivo",
+        "system": "VM/Dk mice implanted subcutaneously with VM-M3/Fluc metastatic cancer cells"
+      },
+      "lineage": null,
+      "locator": "Results, body weight paragraph, Figure 4",
+      "paper_id": "17b0dd723c044961b826cc74265ba696",
+      "quote": "By day 7, KD-fed mice lost approximately 10% of their initial body weight and maintained that weight for the duration of the study (Figure 4).",
+      "quote_offsets": [
+        18062,
+        18204
+      ],
+      "text": "KD-fed mice lost approximately 10% of initial body weight by day 7 and maintained that weight for the study duration."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-dcbfd40be542"
+  },
+  "mentions": [],
+  "run_id": "run-dcbfd40be542",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

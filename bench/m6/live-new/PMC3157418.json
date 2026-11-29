@@ -1,0 +1,435 @@
+{
+  "claims": [
+    {
+      "citation_token": "c339a6cc70b69",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "ketogenic low-carbohydrate high-fat diet (less than 70 g carbohydrate per day) with protein/fat oil shakes",
+        "outcome": "tolerance of the ketogenic diet (drop out within 3 days)",
+        "outcome_class": "adverse_event",
+        "sample_size": "16 patients",
+        "study_type": "observational",
+        "system": "patients with advanced metastatic tumors of different primary entities"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "fd44ca22fb7840eb9938a6e391243698",
+      "quote": "One patient did not tolerate the diet and dropped out within 3 days.",
+      "quote_offsets": [
+        1330,
+        1398
+      ],
+      "text": "One of the 16 enrolled patients did not tolerate the ketogenic diet and dropped out within 3 days."
+    },
+    {
+      "citation_token": "c55f2fbf791f6",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "ketogenic low-carbohydrate high-fat diet (less than 70 g carbohydrate per day) with protein/fat oil shakes",
+        "outcome": "per-protocol completion of the 3-month diet",
+        "outcome_class": "clinical_outcome",
+        "sample_size": "16 patients",
+        "study_type": "observational",
+        "system": "patients with advanced metastatic tumors of different primary entities"
+      },
+      "lineage": null,
+      "locator": "Results, Course of the diet",
+      "paper_id": "fd44ca22fb7840eb9938a6e391243698",
+      "quote": "Five (31%) of the patients concluded the study per protocol.",
+      "quote_offsets": [
+        20732,
+        20792
+      ],
+      "text": "Five of the 16 patients (31%) completed the full 3-month dietary intervention per protocol."
+    },
+    {
+      "citation_token": "c10ca75a00e08",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "ketogenic low-carbohydrate high-fat diet (less than 70 g carbohydrate per day) with protein/fat oil shakes",
+        "outcome": "patient-rated feasibility of the diet",
+        "outcome_class": "clinical_outcome",
+        "sample_size": "15 patients rating feasibility",
+        "study_type": "observational",
+        "system": "patients with advanced metastatic tumors of different primary entities"
+      },
+      "lineage": null,
+      "locator": "Results, Course of the diet",
+      "paper_id": "fd44ca22fb7840eb9938a6e391243698",
+      "quote": "Two patients did not comment on feasibility, two patients rated it very good, 7 patients rated it good, three moderate and one poor.",
+      "quote_offsets": [
+        23594,
+        23726
+      ],
+      "text": "Patient-rated feasibility of the diet was very good in 2, good in 7, moderate in 3 and poor in 1 patient, while 2 gave no comment."
+    },
+    {
+      "citation_token": "c52fa05a5c1f7",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic low-carbohydrate high-fat diet (less than 70 g carbohydrate per day) with protein/fat oil shakes",
+        "outcome": "urinary ketone bodies (ketosis)",
+        "outcome_class": "ketones",
+        "sample_size": "11 patients on the diet for at least 6 weeks",
+        "study_type": "observational",
+        "system": "patients with advanced metastatic tumors of different primary entities"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "fd44ca22fb7840eb9938a6e391243698",
+      "quote": "indeed, 6 of the 11 patients on the diet for at least 6 weeks reached ketosis.",
+      "quote_offsets": [
+        38390,
+        38468
+      ],
+      "text": "Six of the 11 patients who stayed on the diet for at least 6 weeks reached ketosis."
+    },
+    {
+      "citation_token": "cdcf87d7966fd",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic low-carbohydrate high-fat diet (less than 70 g carbohydrate per day) with protein/fat oil shakes",
+        "outcome": "global health status score (EORTC QLQ-C30)",
+        "outcome_class": "clinical_outcome",
+        "sample_size": "seven evaluable patients",
+        "study_type": "observational",
+        "system": "patients with advanced metastatic tumors of different primary entities"
+      },
+      "lineage": null,
+      "locator": "Results, Quality of life",
+      "paper_id": "fd44ca22fb7840eb9938a6e391243698",
+      "quote": "The global scores, however, remained relatively stable throughout the evaluation time (Figure 4A).",
+      "quote_offsets": [
+        24133,
+        24231
+      ],
+      "text": "Global health status scores on the EORTC QLQ-C30 remained relatively stable over the evaluation period."
+    },
+    {
+      "citation_token": "c916d30b45cc2",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic low-carbohydrate high-fat diet (less than 70 g carbohydrate per day) with protein/fat oil shakes",
+        "outcome": "emotional functioning and insomnia (EORTC QLQ-C30)",
+        "outcome_class": "clinical_outcome",
+        "sample_size": "seven evaluable patients",
+        "study_type": "observational",
+        "system": "patients with advanced metastatic tumors of different primary entities"
+      },
+      "lineage": null,
+      "locator": "Results, Quality of life",
+      "paper_id": "fd44ca22fb7840eb9938a6e391243698",
+      "quote": "it was striking that emotional functioning increased slightly and insomnia improved (Figure 4B+4D)",
+      "quote_offsets": [
+        24757,
+        24855
+      ],
+      "text": "Emotional functioning increased slightly and insomnia improved on the diet."
+    },
+    {
+      "citation_token": "c916f18f2640c",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic low-carbohydrate high-fat diet (less than 70 g carbohydrate per day) with protein/fat oil shakes",
+        "outcome": "constipation and diarrhoea (EORTC QLQ-C30 symptom scales)",
+        "outcome_class": "adverse_event",
+        "sample_size": "seven evaluable patients",
+        "study_type": "observational",
+        "system": "patients with advanced metastatic tumors of different primary entities"
+      },
+      "lineage": null,
+      "locator": "Results, Quality of life",
+      "paper_id": "fd44ca22fb7840eb9938a6e391243698",
+      "quote": "In patients with normal bowel function, the diet caused constipation (Figure 4C), whereas those patients suffering from diarrhoea as a symptom of their malignant disease observed a change for the better on the diet.",
+      "quote_offsets": [
+        24321,
+        24536
+      ],
+      "text": "The diet caused constipation in patients with normal bowel function but improved diarrhoea in patients who had it as a disease symptom."
+    },
+    {
+      "citation_token": "c07a21855d785",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic low-carbohydrate high-fat diet (less than 70 g carbohydrate per day) with protein/fat oil shakes",
+        "outcome": "fatigue, pain and dyspnoea (EORTC QLQ-C30)",
+        "outcome_class": "clinical_outcome",
+        "sample_size": "seven evaluable patients",
+        "study_type": "observational",
+        "system": "patients with advanced metastatic tumors of different primary entities"
+      },
+      "lineage": null,
+      "locator": "Results, Quality of life",
+      "paper_id": "fd44ca22fb7840eb9938a6e391243698",
+      "quote": "Thus, it was not surprising that the symptoms such as fatigue, pain or dyspnoea increased over time (Figure 4D).",
+      "quote_offsets": [
+        24635,
+        24747
+      ],
+      "text": "Symptoms of fatigue, pain and dyspnoea increased over time on the diet."
+    },
+    {
+      "citation_token": "c6aa345430830",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic low-carbohydrate high-fat diet (less than 70 g carbohydrate per day) with protein/fat oil shakes",
+        "outcome": "severe adverse side effects, cholesterol and blood lipids",
+        "outcome_class": "adverse_event",
+        "sample_size": "16 patients",
+        "study_type": "observational",
+        "system": "patients with advanced metastatic tumors of different primary entities"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "fd44ca22fb7840eb9938a6e391243698",
+      "quote": "Except for temporary constipation and fatigue, we found no severe adverse side effects, especially no changes in cholesterol or blood lipids.",
+      "quote_offsets": [
+        2004,
+        2145
+      ],
+      "text": "Apart from temporary constipation and fatigue, no severe adverse side effects occurred and cholesterol and blood lipids were stated to be unchanged."
+    },
+    {
+      "citation_token": "cbb11e2fd2fc8",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic low-carbohydrate high-fat diet (less than 70 g carbohydrate per day) with protein/fat oil shakes",
+        "outcome": "blood cholesterol, HDL and LDL",
+        "outcome_class": "lipids",
+        "sample_size": "11 patients on the diet for at least 6 weeks",
+        "study_type": "observational",
+        "system": "patients with advanced metastatic tumors of different primary entities"
+      },
+      "lineage": null,
+      "locator": "Results, Blood parameters and leukocyte count",
+      "paper_id": "fd44ca22fb7840eb9938a6e391243698",
+      "quote": "Analyzing all patients, overall blood cholesterol and HDL as well as LDL levels were reduced significantly after 6 weeks of dieting (see Table 5 and Figure 5).",
+      "quote_offsets": [
+        29796,
+        29955
+      ],
+      "text": "Total blood cholesterol, HDL and LDL were all significantly reduced after 6 weeks of the diet."
+    },
+    {
+      "citation_token": "cbd8a1e3272c7",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic low-carbohydrate high-fat diet (less than 70 g carbohydrate per day) with protein/fat oil shakes",
+        "outcome": "LDL/HDL ratio",
+        "outcome_class": "lipids",
+        "sample_size": "11 patients on the diet for at least 6 weeks",
+        "study_type": "observational",
+        "system": "patients with advanced metastatic tumors of different primary entities"
+      },
+      "lineage": null,
+      "locator": "Results, Blood parameters and leukocyte count",
+      "paper_id": "fd44ca22fb7840eb9938a6e391243698",
+      "quote": "Since the reduction of LDL (108 ± 36 SD to 92 ± 45 SD mg/dl; p < 0.01) was more pronounced than that of HDL (61 ± 19 SD to 52 ± 17 SD mg/dl; p = 0.02), the LDL/HDL relation as a cardiovascular risk indicator decreased in the patients (from a mean of 1.9 ± 1.0 SD to 1.7 ± 0.9 SD; p < 0.01).",
+      "quote_offsets": [
+        29956,
+        30246
+      ],
+      "text": "LDL fell more than HDL, so the LDL/HDL cardiovascular risk ratio decreased from 1.9 to 1.7."
+    },
+    {
+      "citation_token": "cc1abf0a788ee",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic low-carbohydrate high-fat diet (less than 70 g carbohydrate per day) with protein/fat oil shakes",
+        "outcome": "serum triglycerides",
+        "outcome_class": "lipids",
+        "sample_size": "11 patients on the diet for at least 6 weeks",
+        "study_type": "observational",
+        "system": "patients with advanced metastatic tumors of different primary entities"
+      },
+      "lineage": null,
+      "locator": "Results, Blood parameters and leukocyte count",
+      "paper_id": "fd44ca22fb7840eb9938a6e391243698",
+      "quote": "The serum triglycerides increased from 89 ± 51 SD in mean to 131 ± 47 SD in mean, albeit the difference was not significant due to the broad variance of data.",
+      "quote_offsets": [
+        30247,
+        30405
+      ],
+      "text": "Serum triglycerides rose from 89 to 131 mg/dl, but not significantly."
+    },
+    {
+      "citation_token": "c930eece69fbc",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic low-carbohydrate high-fat diet (less than 70 g carbohydrate per day) with protein/fat oil shakes",
+        "outcome": "blood urea nitrogen, creatinine and albumin",
+        "outcome_class": "other",
+        "sample_size": "11 patients on the diet for at least 6 weeks",
+        "study_type": "observational",
+        "system": "patients with advanced metastatic tumors of different primary entities"
+      },
+      "lineage": null,
+      "locator": "Results, Blood parameters and leukocyte count",
+      "paper_id": "fd44ca22fb7840eb9938a6e391243698",
+      "quote": "While the level of creatinine and albumin in sera remained stable, the blood urea nitrogen increased from 31.7 ± 12.6 SD to 37.8 ± 19.4 SD mg/dl (p < 0.0001), still within normal range.",
+      "quote_offsets": [
+        30406,
+        30591
+      ],
+      "text": "Blood urea nitrogen increased significantly from 31.7 to 37.8 mg/dl while creatinine and albumin stayed stable."
+    },
+    {
+      "citation_token": "ce6893539af4d",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic low-carbohydrate high-fat diet (less than 70 g carbohydrate per day) with protein/fat oil shakes",
+        "outcome": "serum ALT",
+        "outcome_class": "other",
+        "sample_size": "11 patients on the diet for at least 6 weeks",
+        "study_type": "observational",
+        "system": "patients with advanced metastatic tumors of different primary entities"
+      },
+      "lineage": null,
+      "locator": "Results, Blood parameters and leukocyte count",
+      "paper_id": "fd44ca22fb7840eb9938a6e391243698",
+      "quote": "ALT as parameter for liver function declined to the better from 29.9 ± 22.2 SD to 25.9 ± 11.9 SD (p < 0.01).",
+      "quote_offsets": [
+        30592,
+        30700
+      ],
+      "text": "ALT declined significantly from 29.9 to 25.9 U/l on the diet."
+    },
+    {
+      "citation_token": "cb01b0da3cd29",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic low-carbohydrate high-fat diet (less than 70 g carbohydrate per day) with protein/fat oil shakes",
+        "outcome": "total leukocyte count",
+        "outcome_class": "immune_response",
+        "sample_size": "11 patients on the diet for at least 6 weeks",
+        "study_type": "observational",
+        "system": "patients with advanced metastatic tumors of different primary entities"
+      },
+      "lineage": null,
+      "locator": "Results, Blood parameters and leukocyte count",
+      "paper_id": "fd44ca22fb7840eb9938a6e391243698",
+      "quote": "The total leukocyte count significantly increased from 5.5 ± 1.5 SD to 6.4 ± 1.2 SD × 1000/µl; p < 0.001 during the observation time.",
+      "quote_offsets": [
+        30701,
+        30834
+      ],
+      "text": "Total leukocyte count increased significantly from 5.5 to 6.4 × 1000/µl during the diet."
+    },
+    {
+      "citation_token": "ca407466e2ada",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic low-carbohydrate high-fat diet (less than 70 g carbohydrate per day) with protein/fat oil shakes",
+        "outcome": "body weight and BMI",
+        "outcome_class": "body_weight",
+        "sample_size": "7 patients",
+        "study_type": "observational",
+        "system": "patients with advanced metastatic tumors of different primary entities"
+      },
+      "lineage": null,
+      "locator": "Results, Body weight, BMI, albumin",
+      "paper_id": "fd44ca22fb7840eb9938a6e391243698",
+      "quote": "the patients lost an average of 2 kg (from 68.5 ± 6.8 SD to 66.5 ± 6.8 SD; p < 0.05); consequently BMI was reduced from mean 23.5 ± 6.0 SD to 22.5 ± 5.4 SD.",
+      "quote_offsets": [
+        31569,
+        31725
+      ],
+      "text": "Except for one obese patient, patients lost an average of 2 kg and BMI fell from 23.5 to 22.5."
+    },
+    {
+      "citation_token": "cd58e7fc8ae76",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic low-carbohydrate high-fat diet (less than 70 g carbohydrate per day) with protein/fat oil shakes",
+        "outcome": "insulin requirement",
+        "outcome_class": "insulin_homeostasis",
+        "sample_size": "1 patient",
+        "study_type": "observational",
+        "system": "patient with advanced metastatic tumors and concomitant diabetes"
+      },
+      "lineage": null,
+      "locator": "Results, Blood parameters and leukocyte count",
+      "paper_id": "fd44ca22fb7840eb9938a6e391243698",
+      "quote": "One patient (13) suffered from diabetes as concomitant disease and reported a decreased (75% of initial units) insulin requirement during the study.",
+      "quote_offsets": [
+        30836,
+        30984
+      ],
+      "text": "One diabetic patient reported a decreased insulin requirement (75% of initial units) during the study."
+    },
+    {
+      "citation_token": "cce8438d1e80c",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic low-carbohydrate high-fat diet (less than 70 g carbohydrate per day) with protein/fat oil shakes",
+        "outcome": "blood glucose",
+        "outcome_class": "glucose",
+        "sample_size": "16 patients",
+        "study_type": "observational",
+        "system": "patients with advanced metastatic tumors of different primary entities"
+      },
+      "lineage": null,
+      "locator": "Results, Blood parameters and leukocyte count",
+      "paper_id": "fd44ca22fb7840eb9938a6e391243698",
+      "quote": "With the exception of one patient (15), all patients showed reduced blood glucose levels on the diet.",
+      "quote_offsets": [
+        30985,
+        31086
+      ],
+      "text": "All patients except one showed reduced blood glucose levels on the diet."
+    },
+    {
+      "citation_token": "c5d3c30b06213",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic low-carbohydrate high-fat diet (less than 70 g carbohydrate per day) with protein/fat oil shakes",
+        "outcome": "disease course (progression versus stable disease)",
+        "outcome_class": "tumor_burden",
+        "sample_size": "16 patients",
+        "study_type": "observational",
+        "system": "patients with advanced metastatic tumors of different primary entities"
+      },
+      "lineage": null,
+      "locator": "Results, Influence on the tumor itself",
+      "paper_id": "fd44ca22fb7840eb9938a6e391243698",
+      "quote": "Progress of disease occurred in 5 patients who then discontinued the diet, whereas 5 of the patients who adhered to the diet throughout the study had stable disease (Table 4).",
+      "quote_offsets": [
+        32078,
+        32253
+      ],
+      "text": "Disease progressed in 5 patients who then stopped the diet, whereas the 5 patients who adhered throughout had stable disease."
+    },
+    {
+      "citation_token": "c2b91579cb233",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "ketogenic low-carbohydrate high-fat diet (less than 70 g carbohydrate per day) with protein/fat oil shakes",
+        "outcome": "tolerability and duration of the diet",
+        "outcome_class": "clinical_outcome",
+        "sample_size": "16 patients",
+        "study_type": "observational",
+        "system": "patients with advanced metastatic tumors of different primary entities"
+      },
+      "lineage": null,
+      "locator": "Conclusions",
+      "paper_id": "fd44ca22fb7840eb9938a6e391243698",
+      "quote": "A carbohydrate-restricted fat rich diet was well tolerated by 5 of 16 patients for 3 months and another 7 for at least 5 weeks until progression or death.",
+      "quote_offsets": [
+        42705,
+        42859
+      ],
+      "text": "The carbohydrate-restricted fat-rich diet was well tolerated by 5 of 16 patients for 3 months and by another 7 for at least 5 weeks until progression or death."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-a20c2f7b15e6"
+  },
+  "mentions": [],
+  "run_id": "run-a20c2f7b15e6",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

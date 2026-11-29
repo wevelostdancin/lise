@@ -1,0 +1,308 @@
+{
+  "claims": [
+    {
+      "citation_token": "c6bfda98564de",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet vs standard diet",
+        "outcome": "body weight",
+        "outcome_class": "body_weight",
+        "sample_size": "34 mice",
+        "study_type": "in_vivo",
+        "system": "female FVB/N-Tg(MMTV-PyVT)634Mul/J mice in a spontaneous breast cancer model"
+      },
+      "lineage": null,
+      "locator": "Results: KD and SD had similar effects on body weight of mice",
+      "paper_id": "b4a6f9d62aa9495d9e306589d9196a40",
+      "quote": "As shown in Fig 1A, the body weights of the mice in KD groups were not significantly different from those in SD groups at any time point during the study.",
+      "quote_offsets": [
+        13437,
+        13591
+      ],
+      "text": "Ketogenic diet did not change body weight compared with standard diet at any time point."
+    },
+    {
+      "citation_token": "cc0402c37e4a7",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet vs standard diet",
+        "outcome": "blood glucose",
+        "outcome_class": "glucose",
+        "sample_size": "34 mice",
+        "study_type": "in_vivo",
+        "system": "female FVB/N-Tg(MMTV-PyVT)634Mul/J mice in a spontaneous breast cancer model"
+      },
+      "lineage": null,
+      "locator": "Results: KD reduced the blood glucose level in mice",
+      "paper_id": "b4a6f9d62aa9495d9e306589d9196a40",
+      "quote": "Glucose was lower in all KD groups (KD, KD r0.4, and KD r4)) than corresponding SD groups, and decreased further during 3 weeks of KD feeding.",
+      "quote_offsets": [
+        14595,
+        14737
+      ],
+      "text": "Ketogenic diet lowered blood glucose compared with standard diet."
+    },
+    {
+      "citation_token": "c51fed1b351ba",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet vs standard diet",
+        "outcome": "serum BHB concentrations",
+        "outcome_class": "ketones",
+        "sample_size": "34 mice",
+        "study_type": "in_vivo",
+        "system": "female FVB/N-Tg(MMTV-PyVT)634Mul/J mice in a spontaneous breast cancer model"
+      },
+      "lineage": null,
+      "locator": "Results: KD increased the blood beta-hydroxybutyrate level in mice",
+      "paper_id": "b4a6f9d62aa9495d9e306589d9196a40",
+      "quote": "After 3 weeks, mice in all KD groups showed at least a four-fold elevation of serum BHB concentrations compared with SD mice.",
+      "quote_offsets": [
+        15209,
+        15334
+      ],
+      "text": "Ketogenic diet raised serum beta-hydroxybutyrate concentrations compared with standard diet."
+    },
+    {
+      "citation_token": "cb6491fa063ec",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet vs standard diet",
+        "outcome": "serum insulin concentrations",
+        "outcome_class": "insulin_homeostasis",
+        "sample_size": "34 mice",
+        "study_type": "in_vivo",
+        "system": "female FVB/N-Tg(MMTV-PyVT)634Mul/J mice in a spontaneous breast cancer model"
+      },
+      "lineage": null,
+      "locator": "Results: KD reduced the blood insulin concentration in mice",
+      "paper_id": "b4a6f9d62aa9495d9e306589d9196a40",
+      "quote": "As Fig 1D demonstrates, the insulin serum concentrations in all SD mice groups were 8 to 20-fold higher than the levels in the respective KD mice groups (p<0.0005).",
+      "quote_offsets": [
+        15607,
+        15771
+      ],
+      "text": "Ketogenic diet lowered serum insulin concentrations compared with standard diet."
+    },
+    {
+      "citation_token": "c6a155e5cebe0",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet vs standard diet",
+        "outcome": "combined tumor volumes",
+        "outcome_class": "tumor_burden",
+        "sample_size": "KD n=9; SD n=9",
+        "study_type": "in_vivo",
+        "system": "female FVB/N-Tg(MMTV-PyVT)634Mul/J mice in a spontaneous breast cancer model"
+      },
+      "lineage": null,
+      "locator": "Results: KD inhibited tumor growth and prolonged mouse longevity",
+      "paper_id": "b4a6f9d62aa9495d9e306589d9196a40",
+      "quote": "The combined tumor volumes (sum of all measurable tumor volumes in each mouse) of KD mice were smaller than that of SD mice (mean KD 506 mm3 vs, mean SD 1262 mm3, p <0.0001, 2- way ANOVA; Fig 2A).",
+      "quote_offsets": [
+        16187,
+        16383
+      ],
+      "text": "Ketogenic diet reduced combined primary tumor volume compared with standard diet."
+    },
+    {
+      "citation_token": "c9c1ccaa93cf0",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KD plus rapamycin at 0.4 mg/kg or 4 mg/kg vs KD alone",
+        "outcome": "combined tumor volume",
+        "outcome_class": "tumor_burden",
+        "sample_size": "KD n=9; KD r0.4 n=4; KD r4 n=4",
+        "study_type": "in_vivo",
+        "system": "female FVB/N-Tg(MMTV-PyVT)634Mul/J mice in a spontaneous breast cancer model"
+      },
+      "lineage": null,
+      "locator": "Results: KD inhibited tumor growth and prolonged mouse longevity",
+      "paper_id": "b4a6f9d62aa9495d9e306589d9196a40",
+      "quote": "Rapamycin further enhanced the tumor growth inhibition: the mean combined tumor volume of KD r0.4 and KD r4 versus KD was 359 mm3 vs. 506 mm3 (p = 0.0049) and 195 vs. 506 (p < 0.0001), respectively.",
+      "quote_offsets": [
+        16384,
+        16582
+      ],
+      "text": "Adding rapamycin to the ketogenic diet further reduced combined tumor volume in a dose-related manner."
+    },
+    {
+      "citation_token": "cd5b1fec99c4a",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet vs standard diet",
+        "outcome": "median survival",
+        "outcome_class": "survival",
+        "sample_size": "KD n=9; SD n=9",
+        "study_type": "in_vivo",
+        "system": "female FVB/N-Tg(MMTV-PyVT)634Mul/J mice in a spontaneous breast cancer model"
+      },
+      "lineage": null,
+      "locator": "Results: KD inhibited tumor growth and prolonged mouse longevity",
+      "paper_id": "b4a6f9d62aa9495d9e306589d9196a40",
+      "quote": "As shown in Fig 2B, the median survival of KD mice increased to 78 days as compared to 65 days for SD mice, a 20% increase (p = 0.0002, log rank test).",
+      "quote_offsets": [
+        17253,
+        17404
+      ],
+      "text": "Ketogenic diet increased median survival compared with standard diet."
+    },
+    {
+      "citation_token": "cc21d3ae9f9a7",
+      "facets": {
+        "direction": "increase",
+        "intervention": "KD plus rapamycin at 4 mg/kg vs KD alone and vs SD plus rapamycin at 4 mg/kg",
+        "outcome": "median survival",
+        "outcome_class": "survival",
+        "sample_size": "KD r4 n=4; KD n=9; SD r4 n=5",
+        "study_type": "in_vivo",
+        "system": "female FVB/N-Tg(MMTV-PyVT)634Mul/J mice in a spontaneous breast cancer model"
+      },
+      "lineage": null,
+      "locator": "Results: KD inhibited tumor growth and prolonged mouse longevity",
+      "paper_id": "b4a6f9d62aa9495d9e306589d9196a40",
+      "quote": "KD, when combined with rapamycin at dose 4 mg/kg further increased the median survival to 95 days when compared to KD diet alone (78 days, as above, p = 0.002); and vs. SD r4 (81 days, p = 0.0049).",
+      "quote_offsets": [
+        17405,
+        17602
+      ],
+      "text": "Adding high-dose rapamycin to ketogenic diet further increased median survival compared with ketogenic diet alone and with standard diet plus high-dose rapamycin."
+    },
+    {
+      "citation_token": "cb77d114e8929",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet vs standard diet",
+        "outcome": "lung/body weight ratio",
+        "outcome_class": "tumor_burden",
+        "sample_size": "SD n=9; KD n=9",
+        "study_type": "in_vivo",
+        "system": "female FVB/N-Tg(MMTV-PyVT)634Mul/J mice in a spontaneous breast cancer model"
+      },
+      "lineage": null,
+      "locator": "Results: KD reduced metastases in the lungs of mice; Table 2",
+      "paper_id": "b4a6f9d62aa9495d9e306589d9196a40",
+      "quote": "There is a significant difference of average lung/body weight ratios between SD and KD groups: 26.0 ± 2.2 mg/g vs. 15.3 ± 3.3 mg/g, p < 0.0001.",
+      "quote_offsets": [
+        18859,
+        19002
+      ],
+      "text": "Ketogenic diet reduced lung-to-body weight ratio, a measure of lung metastasis, compared with standard diet."
+    },
+    {
+      "citation_token": "cd25b32ab01cb",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KD plus rapamycin at 0.4 mg/kg vs SD plus rapamycin at 0.4 mg/kg",
+        "outcome": "lung/body weight ratio",
+        "outcome_class": "tumor_burden",
+        "sample_size": "SD r0.4 n=3; KD r0.4 n=4",
+        "study_type": "in_vivo",
+        "system": "female FVB/N-Tg(MMTV-PyVT)634Mul/J mice in a spontaneous breast cancer model"
+      },
+      "lineage": null,
+      "locator": "Results: KD reduced metastases in the lungs of mice; Table 2",
+      "paper_id": "b4a6f9d62aa9495d9e306589d9196a40",
+      "quote": "SD/KD with rapamycin at the lower dose of 0.4 mg/kg trended toward further inhibition of lung metastasis (p = 0.0542), with lung/body weight ratio 23.1 ± 3.3 vs. 15.4 ± 4.5 mg/g.",
+      "quote_offsets": [
+        19003,
+        19181
+      ],
+      "text": "Low-dose rapamycin added to ketogenic diet trended toward lower lung/body weight ratio compared with standard diet plus low-dose rapamycin."
+    },
+    {
+      "citation_token": "c08a22207719e",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KD plus rapamycin at 4 mg/kg vs SD plus rapamycin at 4 mg/kg and vs KD alone",
+        "outcome": "lung/body weight ratio",
+        "outcome_class": "tumor_burden",
+        "sample_size": "SD r4 n=5; KD r4 n=4; KD n=9",
+        "study_type": "in_vivo",
+        "system": "female FVB/N-Tg(MMTV-PyVT)634Mul/J mice in a spontaneous breast cancer model"
+      },
+      "lineage": null,
+      "locator": "Results: KD reduced metastases in the lungs of mice; Table 2",
+      "paper_id": "b4a6f9d62aa9495d9e306589d9196a40",
+      "quote": "Rapamycin at a higher dose (4 mg/kg), when combined with KD showed more significant reduction of lung metastases: SD r4 vs. KD r4 was 16.4 ± 2.5: 10.2± 1.9 mg/g, p = 0.0045, and KD vs. KD r4 was 15.3 ± 3.3: 10.2 ± 1.9, p = 0.0163, respectively.",
+      "quote_offsets": [
+        19182,
+        19426
+      ],
+      "text": "High-dose rapamycin added to ketogenic diet reduced lung/body weight ratio compared with standard diet plus high-dose rapamycin and with ketogenic diet alone."
+    },
+    {
+      "citation_token": "c87508d91842b",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet vs standard diet",
+        "outcome": "size and number of lung metastatic nodules",
+        "outcome_class": "tumor_burden",
+        "sample_size": "34 mice",
+        "study_type": "in_vivo",
+        "system": "female FVB/N-Tg(MMTV-PyVT)634Mul/J mice in a spontaneous breast cancer model"
+      },
+      "lineage": null,
+      "locator": "Results: KD reduced metastases in the lungs of mice",
+      "paper_id": "b4a6f9d62aa9495d9e306589d9196a40",
+      "quote": "These data provide general, but not statistically significant support for smaller overall metastases in all groups of the KD vs. SD animals.",
+      "quote_offsets": [
+        19571,
+        19711
+      ],
+      "text": "Microscopic lung metastatic nodule measurements gave only non-significant support for smaller metastases in ketogenic diet groups versus standard diet groups."
+    },
+    {
+      "citation_token": "c11081c646fe7",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet vs standard diet",
+        "outcome": "necrosis in tumor specimens",
+        "outcome_class": "histology",
+        "study_type": "in_vivo",
+        "system": "female FVB/N-Tg(MMTV-PyVT)634Mul/J mice in a spontaneous breast cancer model"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "b4a6f9d62aa9495d9e306589d9196a40",
+      "quote": "However, while necrosis in the KD groups was also detected in tumor specimens, meaningful differences with SD could not be identified definitively with our small sample size.",
+      "quote_offsets": [
+        22573,
+        22747
+      ],
+      "text": "Necrosis was detected in ketogenic diet tumor specimens, but meaningful differences from standard diet could not be identified."
+    },
+    {
+      "citation_token": "cb9bfa8164fdb",
+      "facets": {
+        "direction": "increase",
+        "intervention": "rapamycin in both diet groups; KD plus rapamycin vs SD plus rapamycin",
+        "outcome": "survival",
+        "outcome_class": "survival",
+        "sample_size": "34 mice",
+        "study_type": "in_vivo",
+        "system": "female FVB/N-Tg(MMTV-PyVT)634Mul/J mice in a spontaneous breast cancer model"
+      },
+      "lineage": null,
+      "locator": "Abstract: Results",
+      "paper_id": "b4a6f9d62aa9495d9e306589d9196a40",
+      "quote": "Rapamycin improved survival in both mouse diet groups, but when combined with the KD was more effective than when combined with the SD.",
+      "quote_offsets": [
+        1180,
+        1315
+      ],
+      "text": "Rapamycin improved survival in both diet groups, and combining it with ketogenic diet was more effective than combining it with standard diet."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-aff4b578c796"
+  },
+  "mentions": [],
+  "run_id": "run-aff4b578c796",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

@@ -1,0 +1,433 @@
+{
+  "claims": [
+    {
+      "citation_token": "c9c74689e6616",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "glioma vs normal brain",
+        "outcome": "OXCT1 and BDH1 mRNA expression",
+        "outcome_class": "gene_expression",
+        "sample_size": "16 glioma samples (4 low grade gliomas and 12 high grade glioma) and 2 peripheral normal brain tissues",
+        "study_type": "observational",
+        "system": "human glioma samples and peripheral normal brain tissues"
+      },
+      "lineage": null,
+      "locator": "Results, Survival benefit by the combination of ketogenic diet and bevacizumab (Fig. 1B)",
+      "paper_id": "d4dcaf7cdc1b4298a5036dddff3a4304",
+      "quote": "mRNA expression of OXCT1 and BDH1 was significantly lower in gliomas compared to normal brain (Fig. 1B).",
+      "quote_offsets": [
+        4553,
+        4657
+      ],
+      "text": "OXCT1 and BDH1 mRNA expression was significantly lower in gliomas than in normal brain."
+    },
+    {
+      "citation_token": "c90aa3392273e",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet vs normal diet",
+        "outcome": "survival",
+        "outcome_class": "survival",
+        "study_type": "in_vivo",
+        "system": "U87 glioblastoma intracranial implantation nude mice"
+      },
+      "lineage": null,
+      "locator": "Results, Survival benefit by the combination of ketogenic diet and bevacizumab (Supplementary Fig. S1B)",
+      "paper_id": "d4dcaf7cdc1b4298a5036dddff3a4304",
+      "quote": "Mice treated with the ketogenic diet did not significantly prolong survival compared to mice treated with the normal diet (Supplementary Fig. S1B).",
+      "quote_offsets": [
+        4898,
+        5045
+      ],
+      "text": "Ketogenic diet alone did not significantly prolong survival compared with normal diet."
+    },
+    {
+      "citation_token": "c603ba901be27",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet and ketogenic diet plus bevacizumab",
+        "outcome": "blood ketone level",
+        "outcome_class": "ketones",
+        "study_type": "in_vivo",
+        "system": "U87 glioblastoma intracranial implantation nude mice"
+      },
+      "lineage": null,
+      "locator": "Results, Survival benefit by the combination of ketogenic diet and bevacizumab (Supplementary Fig. S1C right)",
+      "paper_id": "d4dcaf7cdc1b4298a5036dddff3a4304",
+      "quote": "However, the blood ketone level was markedly elevated in the KD and KD + Bev group, confirming that ketone was produced in the body (Supplementary Fig. S1C right).",
+      "quote_offsets": [
+        5469,
+        5632
+      ],
+      "text": "Blood ketone levels were markedly elevated in KD and KD+Bev groups, confirming ketone production."
+    },
+    {
+      "citation_token": "c37d8588cb606",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet alone, ketogenic diet plus bevacizumab, control diet, and bevacizumab alone",
+        "outcome": "tumor growth",
+        "outcome_class": "tumor_burden",
+        "sample_size": "3 mice/group in in vivo image analysis",
+        "study_type": "in_vivo",
+        "system": "U87 glioblastoma intracranial implantation nude mice"
+      },
+      "lineage": null,
+      "locator": "Results, Survival benefit by the combination of ketogenic diet and bevacizumab (Fig. 1D)",
+      "paper_id": "d4dcaf7cdc1b4298a5036dddff3a4304",
+      "quote": "In the tumor growth, the KD alone did not show an anti-tumor effect compared to the control, however, the KD + Bev showed a significant decrease compared to the KD alone and a tendency to decrease compared to the control and Bev alone (Fig. 1D).",
+      "quote_offsets": [
+        5633,
+        5878
+      ],
+      "text": "KD alone did not affect tumor growth compared with control, whereas KD+Bev significantly decreased tumor growth compared with KD alone and tended to decrease it compared with control and Bev alone."
+    },
+    {
+      "citation_token": "c9c133e5bc818",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet plus bevacizumab vs control, ketogenic diet alone, and bevacizumab alone",
+        "outcome": "survival time",
+        "outcome_class": "survival",
+        "sample_size": "7 mice/group in survival analysis",
+        "study_type": "in_vivo",
+        "system": "U87 glioblastoma intracranial implantation nude mice"
+      },
+      "lineage": null,
+      "locator": "Results, Survival benefit by the combination of ketogenic diet and bevacizumab (Fig. 1E)",
+      "paper_id": "d4dcaf7cdc1b4298a5036dddff3a4304",
+      "quote": "In addition, the survival time of KD + Bev was significantly prolonged compared to all other groups (vs control, KD: p < 0.01, vs Bev: p = 0.025) (Fig. 1E).",
+      "quote_offsets": [
+        5879,
+        6035
+      ],
+      "text": "KD+Bev significantly prolonged survival time compared with all other groups."
+    },
+    {
+      "citation_token": "cb68508376d1f",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet and ketogenic diet plus bevacizumab",
+        "outcome": "β-OHB concentration",
+        "outcome_class": "ketones",
+        "sample_size": "5 mice/group in metabolome analysis",
+        "study_type": "in_vivo",
+        "system": "U87 glioblastoma intracranial implantation nude mice, tumor and normal brain tissue"
+      },
+      "lineage": null,
+      "locator": "Results, Metabolome analysis by GC–MS (Fig. 2A)",
+      "paper_id": "d4dcaf7cdc1b4298a5036dddff3a4304",
+      "quote": "The concentration of β-OHB was significantly increased in both tumors and normal brain in the KD and KD + Bev groups (Fig. 2A).",
+      "quote_offsets": [
+        7812,
+        7939
+      ],
+      "text": "β-OHB concentration was significantly increased in both tumors and normal brain in KD and KD+Bev groups."
+    },
+    {
+      "citation_token": "cafebb3e88277",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet and ketogenic diet plus bevacizumab",
+        "outcome": "amino acid levels",
+        "outcome_class": "tumor_metabolism",
+        "sample_size": "5 mice/group in metabolome analysis",
+        "study_type": "in_vivo",
+        "system": "U87 glioblastoma intracranial implantation nude mice, tumor tissue"
+      },
+      "lineage": null,
+      "locator": "Results, Metabolic changes in the amino acids by ketogenic diet and bevacizumab (Fig. 2E)",
+      "paper_id": "d4dcaf7cdc1b4298a5036dddff3a4304",
+      "quote": "In tumor tissues, several amino acids increased in KD and decreased in KD + Bev (Fig. 2E).",
+      "quote_offsets": [
+        9167,
+        9257
+      ],
+      "text": "In tumor tissues, several amino acids increased with KD and decreased with KD+Bev."
+    },
+    {
+      "citation_token": "c7af3535b7838",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet, bevacizumab, and ketogenic diet plus bevacizumab vs control",
+        "outcome": "aspartic acid level",
+        "outcome_class": "tumor_metabolism",
+        "sample_size": "5 mice/group in metabolome analysis",
+        "study_type": "in_vivo",
+        "system": "U87 glioblastoma intracranial implantation nude mice, tumor tissue"
+      },
+      "lineage": null,
+      "locator": "Results, Metabolic changes in the amino acids by ketogenic diet and bevacizumab (Fig. 2E)",
+      "paper_id": "d4dcaf7cdc1b4298a5036dddff3a4304",
+      "quote": "Aspartic acid increased markedly in the KD group compared to the control, and decreased significantly in the Bev and KD + Bev groups.",
+      "quote_offsets": [
+        9258,
+        9391
+      ],
+      "text": "Aspartic acid increased markedly in KD vs control and decreased significantly in Bev and KD+Bev groups."
+    },
+    {
+      "citation_token": "c2e62658caf38",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet plus bevacizumab vs ketogenic diet",
+        "outcome": "glutamic acid, phenylalanine, serine, threonine, and tryptophan levels",
+        "outcome_class": "tumor_metabolism",
+        "sample_size": "5 mice/group in metabolome analysis",
+        "study_type": "in_vivo",
+        "system": "U87 glioblastoma intracranial implantation nude mice, tumor tissue"
+      },
+      "lineage": null,
+      "locator": "Results, Metabolic changes in the amino acids by ketogenic diet and bevacizumab (Fig. 2E)",
+      "paper_id": "d4dcaf7cdc1b4298a5036dddff3a4304",
+      "quote": "The KD + Bev group had significantly lower glutamic acid, phenylalanine, serine, threonine, and tryptophan than the KD group (Fig. 2E).",
+      "quote_offsets": [
+        9392,
+        9527
+      ],
+      "text": "KD+Bev group had significantly lower glutamic acid, phenylalanine, serine, threonine, and tryptophan levels than KD group."
+    },
+    {
+      "citation_token": "cfaa935e04aeb",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "bevacizumab vs ketogenic diet plus bevacizumab",
+        "outcome": "amino acid levels",
+        "outcome_class": "tumor_metabolism",
+        "sample_size": "5 mice/group in metabolome analysis",
+        "study_type": "in_vivo",
+        "system": "U87 glioblastoma intracranial implantation nude mice, tumor tissue"
+      },
+      "lineage": null,
+      "locator": "Results, Metabolic changes in the amino acids by ketogenic diet and bevacizumab (Fig. 2E)",
+      "paper_id": "d4dcaf7cdc1b4298a5036dddff3a4304",
+      "quote": "Surprisingly, there were no amino acids that were significantly different between the Bev group and the KD + Bev group.",
+      "quote_offsets": [
+        9528,
+        9647
+      ],
+      "text": "No amino acids were significantly different between Bev and KD+Bev groups."
+    },
+    {
+      "citation_token": "c2e58e0b0046a",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet plus bevacizumab vs ketogenic diet",
+        "outcome": "lactic acid, fumaric acid, and malic acid levels",
+        "outcome_class": "tumor_metabolism",
+        "sample_size": "5 mice/group in metabolome analysis",
+        "study_type": "in_vivo",
+        "system": "U87 glioblastoma intracranial implantation nude mice, tumor tissue"
+      },
+      "lineage": null,
+      "locator": "Results, Changes of metabolites and mRNA expression of the TCA cycle and glycolysis (Fig. 3A)",
+      "paper_id": "d4dcaf7cdc1b4298a5036dddff3a4304",
+      "quote": "In the tumor tissue, the lactic acid of KD + Bev was significantly increased and fumaric acid and malic acid of KD + Bev were significantly decreases compared with KD (Fig. 3A)",
+      "quote_offsets": [
+        10429,
+        10605
+      ],
+      "text": "In tumor tissue, KD+Bev increased lactic acid and decreased fumaric acid and malic acid compared with KD."
+    },
+    {
+      "citation_token": "c2665374b6c38",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "control, ketogenic diet, bevacizumab, and ketogenic diet plus bevacizumab",
+        "outcome": "TCA cycle-related enzyme mRNA expression",
+        "outcome_class": "gene_expression",
+        "sample_size": "5 mice/group in microarray analysis",
+        "study_type": "in_vivo",
+        "system": "U87 glioblastoma intracranial implantation nude mice, tumor tissue"
+      },
+      "lineage": null,
+      "locator": "Results, Changes of metabolites and mRNA expression of the TCA cycle and glycolysis (Fig. 3C)",
+      "paper_id": "d4dcaf7cdc1b4298a5036dddff3a4304",
+      "quote": "However, there was no difference in TCA cycle between the treatment groups (Fig. 3C).",
+      "quote_offsets": [
+        11244,
+        11329
+      ],
+      "text": "No difference in TCA cycle-related enzyme mRNA expression was found between treatment groups."
+    },
+    {
+      "citation_token": "c9518a1798895",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet plus bevacizumab vs control",
+        "outcome": "PFKM mRNA expression",
+        "outcome_class": "gene_expression",
+        "sample_size": "5 mice/group in microarray analysis",
+        "study_type": "in_vivo",
+        "system": "U87 glioblastoma intracranial implantation nude mice, tumor tissue"
+      },
+      "lineage": null,
+      "locator": "Results, Changes of metabolites and mRNA expression of the TCA cycle and glycolysis (Supplementary Fig. S3)",
+      "paper_id": "d4dcaf7cdc1b4298a5036dddff3a4304",
+      "quote": "Phosphofructokinase-muscle (PFKM) were significantly decreased in the KD + Bev group compared with control (Supplementary Fig. S3).",
+      "quote_offsets": [
+        11330,
+        11461
+      ],
+      "text": "PFKM mRNA was significantly decreased in KD+Bev group compared with control."
+    },
+    {
+      "citation_token": "c81c17bba5d83",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet, bevacizumab, and ketogenic diet plus bevacizumab vs control",
+        "outcome": "ENO1 expression",
+        "outcome_class": "gene_expression",
+        "sample_size": "5 mice/group in microarray analysis",
+        "study_type": "in_vivo",
+        "system": "U87 glioblastoma intracranial implantation nude mice, tumor tissue"
+      },
+      "lineage": null,
+      "locator": "Results, Changes of metabolites and mRNA expression of the TCA cycle and glycolysis (Supplementary Fig. S3)",
+      "paper_id": "d4dcaf7cdc1b4298a5036dddff3a4304",
+      "quote": "The level of ENO1 was significantly reduced in all groups KD, Bev and KD + Bev compared to control group (Supplementary Fig. S3).",
+      "quote_offsets": [
+        11462,
+        11591
+      ],
+      "text": "ENO1 expression was significantly reduced in all KD, Bev, and KD+Bev groups compared with control."
+    },
+    {
+      "citation_token": "c59113a89a948",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "control, ketogenic diet, bevacizumab, and ketogenic diet plus bevacizumab",
+        "outcome": "BDH1, BDH2, OXCT1, and ACAT1 mRNA expression",
+        "outcome_class": "gene_expression",
+        "sample_size": "5 mice/group in microarray analysis",
+        "study_type": "in_vivo",
+        "system": "U87 glioblastoma intracranial implantation nude mice, tumor tissue"
+      },
+      "lineage": null,
+      "locator": "Results, Changes in the expression level of ketone metabolism-related enzymes (Fig. 4A,B)",
+      "paper_id": "d4dcaf7cdc1b4298a5036dddff3a4304",
+      "quote": "The mRNA expression of BDH1, BDH2, OXCT1, and ACAT1 in tumor did not differ between the treatment groups (Fig. 4A,B).",
+      "quote_offsets": [
+        12048,
+        12165
+      ],
+      "text": "mRNA expression of BDH1, BDH2, OXCT1, and ACAT1 in tumor did not differ between treatment groups."
+    },
+    {
+      "citation_token": "cb6a96f8b2701",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet plus bevacizumab vs other treatment groups",
+        "outcome": "MCT1 mRNA and immunohistochemical expression",
+        "outcome_class": "gene_expression",
+        "sample_size": "5 mice/group in microarray analysis and 5 tumors in each group for immunostaining",
+        "study_type": "in_vivo",
+        "system": "U87 glioblastoma intracranial implantation nude mice, tumor tissue"
+      },
+      "lineage": null,
+      "locator": "Results, Changes in the expression level of ketone metabolism-related enzymes (Fig. 4B, 4C)",
+      "paper_id": "d4dcaf7cdc1b4298a5036dddff3a4304",
+      "quote": "Among the ketone body transporter proteins, MCT1 showed an increase in the KD + Bev group (Fig. 4B). But, there was no difference between each group in immunohistochemical experiment (Fig. 4C).",
+      "quote_offsets": [
+        12166,
+        12359
+      ],
+      "text": "MCT1 mRNA increased in KD+Bev group, but immunohistochemistry showed no difference between groups."
+    },
+    {
+      "citation_token": "c0a088a4737b7",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "bevacizumab and ketogenic diet plus bevacizumab vs control and ketogenic diet",
+        "outcome": "microvascular density",
+        "outcome_class": "histology",
+        "sample_size": "5 tumors in each group",
+        "study_type": "in_vivo",
+        "system": "U87 glioblastoma intracranial implantation nude mice, tumor tissue"
+      },
+      "lineage": null,
+      "locator": "Results, Anti-proliferation effects of ketogenic diet and bevacizumab (Fig. 5A)",
+      "paper_id": "d4dcaf7cdc1b4298a5036dddff3a4304",
+      "quote": "The Bev and KD + Bev group showed a significant decrease of microvascular density, suggesting that administration of Bev markedly suppressed angiogenesis (Fig. 5A).",
+      "quote_offsets": [
+        12966,
+        13130
+      ],
+      "text": "Bev and KD+Bev significantly decreased microvascular density, indicating suppressed angiogenesis."
+    },
+    {
+      "citation_token": "c9b3887c4218e",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet plus bevacizumab vs control, ketogenic diet, and bevacizumab",
+        "outcome": "Ki-67 index / proportion of proliferating cells",
+        "outcome_class": "cell_growth",
+        "sample_size": "5 tumors in each group",
+        "study_type": "in_vivo",
+        "system": "U87 glioblastoma intracranial implantation nude mice, tumor tissue"
+      },
+      "lineage": null,
+      "locator": "Results, Anti-proliferation effects of ketogenic diet and bevacizumab (Fig. 5B)",
+      "paper_id": "d4dcaf7cdc1b4298a5036dddff3a4304",
+      "quote": "In Ki-67 staining, the proportion of proliferating cells was significantly reduced in the KD + Bev group (Fig. 5B).",
+      "quote_offsets": [
+        13131,
+        13246
+      ],
+      "text": "Ki-67 proportion of proliferating cells was significantly reduced in KD+Bev group."
+    },
+    {
+      "citation_token": "c6bf0da354e07",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet plus bevacizumab vs control, ketogenic diet, and bevacizumab",
+        "outcome": "cyclin D1 nuclear accumulation",
+        "outcome_class": "protein_activity",
+        "sample_size": "5 tumors in each group",
+        "study_type": "in_vivo",
+        "system": "U87 glioblastoma intracranial implantation nude mice, tumor tissue"
+      },
+      "lineage": null,
+      "locator": "Results, Anti-proliferation effects of ketogenic diet and bevacizumab (Fig. 5C)",
+      "paper_id": "d4dcaf7cdc1b4298a5036dddff3a4304",
+      "quote": "In addition, the accumulation of cyclin D1 in the nucleus was markedly reduced in the KD + Bev group (Fig. 5C).",
+      "quote_offsets": [
+        13247,
+        13358
+      ],
+      "text": "Nuclear accumulation of cyclin D1 was markedly reduced in KD+Bev group."
+    },
+    {
+      "citation_token": "ceb03aaddcddc",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "control, ketogenic diet, bevacizumab, and ketogenic diet plus bevacizumab",
+        "outcome": "lactic acid level in normal brain",
+        "outcome_class": "other",
+        "sample_size": "5 mice/group in metabolome analysis",
+        "study_type": "in_vivo",
+        "system": "U87 glioblastoma intracranial implantation nude mice, normal brain tissue"
+      },
+      "lineage": null,
+      "locator": "Results, Changes of metabolites and mRNA expression of the TCA cycle and glycolysis (Fig. 3B)",
+      "paper_id": "d4dcaf7cdc1b4298a5036dddff3a4304",
+      "quote": "On the other hand, in the normal brain, there was no significant difference in lactic acid between the groups (Fig. 3B).",
+      "quote_offsets": [
+        10682,
+        10802
+      ],
+      "text": "In normal brain, no significant difference in lactic acid was found between groups."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-ed6fbbbac011"
+  },
+  "mentions": [],
+  "run_id": "run-ed6fbbbac011",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

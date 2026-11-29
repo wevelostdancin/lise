@@ -1,0 +1,288 @@
+{
+  "claims": [
+    {
+      "citation_token": "c20470d294636",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic Mediterranean diet with phyoextracts (KEMEPHY) for 12 week",
+        "outcome": "average weight loss, BMI and fat body mass",
+        "outcome_class": "body_weight",
+        "sample_size": "14 women",
+        "study_type": "in_vivo",
+        "system": "overweight women with diagnosis of PCOS"
+      },
+      "lineage": null,
+      "locator": "Results, Anthropometric and body composition",
+      "paper_id": "73df08d2b49f4e7f8195864be8091a20",
+      "quote": "Anthropometric and body composition measurements revealed an average weight loss of 9.43 kg (pre 81.19 ± 8.44 kg vs post 71.76 ± 6.66 kg; p < 0.0001) and significant reductions (− 3.35) of BMI (pre 28.84 ± 2.10 vs post 25.49 ± 1.69; p < 0.0001) and of FBM (− 8.29 kg) (pre 27.96 ± 5.11 kg vs post 19.67 ± 3.72 kg; p < 0.0001).",
+      "quote_offsets": [
+        18168,
+        18494
+      ],
+      "text": "A 12-week ketogenic diet produced average weight loss of 9.43 kg and significant reductions in BMI and fat body mass in overweight women with PCOS."
+    },
+    {
+      "citation_token": "cf7a898f4fc78",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic Mediterranean diet with phyoextracts (KEMEPHY) for 12 week",
+        "outcome": "lean body mass absolute value and percentage",
+        "outcome_class": "other",
+        "sample_size": "14 women",
+        "study_type": "in_vivo",
+        "system": "overweight women with diagnosis of PCOS"
+      },
+      "lineage": null,
+      "locator": "Results, Anthropometric and body composition",
+      "paper_id": "73df08d2b49f4e7f8195864be8091a20",
+      "quote": "LBM absolute value showed a slightly significant decrease (pre 53.23 ± 5.02 kg vs post 52.09 ± 4.60 kg), but its percentage value was slightly increased (pre 65.74 ± 3.75% vs post 72.71 ± 3.55%; p < 0.0001), with an overall improvement in body composition.",
+      "quote_offsets": [
+        18495,
+        18751
+      ],
+      "text": "Lean body mass absolute value decreased slightly while its percentage increased, improving overall body composition."
+    },
+    {
+      "citation_token": "c5678d8cade47",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic Mediterranean diet with phyoextracts (KEMEPHY) for 12 week",
+        "outcome": "visceral adipose tissue and waist circumference",
+        "outcome_class": "other",
+        "sample_size": "14 women",
+        "study_type": "in_vivo",
+        "system": "overweight women with diagnosis of PCOS"
+      },
+      "lineage": null,
+      "locator": "Results, Anthropometric and body composition",
+      "paper_id": "73df08d2b49f4e7f8195864be8091a20",
+      "quote": "VAT showed a very significant (pre 1750 ± 181.58 grams vs. post 1110,36 ± 189.23; p < 0.0001) decrease and also waist circumference decreased in a significant manner (pre 100.7 ± 4.81 vs post 96.69 ± 3.82; p = 0.0015).",
+      "quote_offsets": [
+        18752,
+        18970
+      ],
+      "text": "Visceral adipose tissue and waist circumference decreased significantly after the ketogenic diet."
+    },
+    {
+      "citation_token": "cd7fce50d174d",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic Mediterranean diet with phyoextracts (KEMEPHY) for 12 week",
+        "outcome": "blood beta-hydroxybutyrate (BHB)",
+        "outcome_class": "ketones",
+        "sample_size": "14 women",
+        "study_type": "in_vivo",
+        "system": "overweight women with diagnosis of PCOS"
+      },
+      "lineage": null,
+      "locator": "Results, Metabolic biomarkers",
+      "paper_id": "73df08d2b49f4e7f8195864be8091a20",
+      "quote": "The mean BHB value was 0.31 ± 0.18 mmol/L for the first 6 days and 1.77 ± 0.55 from day 7 to day 84.",
+      "quote_offsets": [
+        19376,
+        19476
+      ],
+      "text": "Blood beta-hydroxybutyrate averaged 0.31 mmol/L during the first 6 days and 1.77 mmol/L from day 7 to day 84."
+    },
+    {
+      "citation_token": "c64a968f5b9cf",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic Mediterranean diet with phyoextracts (KEMEPHY) for 12 week",
+        "outcome": "glucose, insulin and HOMA-IR",
+        "outcome_class": "insulin_homeostasis",
+        "sample_size": "14 women",
+        "study_type": "in_vivo",
+        "system": "overweight women with diagnosis of PCOS"
+      },
+      "lineage": null,
+      "locator": "Results, Metabolic biomarkers",
+      "paper_id": "73df08d2b49f4e7f8195864be8091a20",
+      "quote": "At the end of the study, a significant decrease was observed in glucose (pre 5.10 ± 0.25 mmol/L vs post 4.64 ± 0.24 mmol/L; p < 0.0001) and insulin (pre 12.62 ± 0.48 μU/mL vs post 11.31 ± 0.60 μU/mL; p < 0.0001) and consequently in the HOMA-IR (pre 2.85 ± 0.15 vs post 2.32 ± 0.13; p < 0.0001).",
+      "quote_offsets": [
+        19578,
+        19872
+      ],
+      "text": "Glucose, insulin and HOMA-IR all decreased significantly by the end of the study."
+    },
+    {
+      "citation_token": "c0a7337d06331",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic Mediterranean diet with phyoextracts (KEMEPHY) for 12 week",
+        "outcome": "triglycerides, total cholesterol, LDL and HDL",
+        "outcome_class": "lipids",
+        "sample_size": "14 women",
+        "study_type": "in_vivo",
+        "system": "overweight women with diagnosis of PCOS"
+      },
+      "lineage": null,
+      "locator": "Results, Metabolic biomarkers",
+      "paper_id": "73df08d2b49f4e7f8195864be8091a20",
+      "quote": "There were significant changes in lipid profiles with reductions in triglycerides (pre 2.31 ± 0.40 mmol/L vs post 1.87 ± 0.27 mmol/L; p < 0.0008), total cholesterol (pre 5.36 ± 0.36 mmol/L vs post 4.72 ± 0.33 mmol/L; p < 0.0001) and LDL (pre 3.11 ± 0.60 mmol/L vs post 2.33 ± 0.17 mmol/L; p < 0.0001) along with a rise in HDL levels (pre 1.79 ± 0.41 mmol/L vs post 2.02 ± 0.43 mmol/L; p < 0.0001).",
+      "quote_offsets": [
+        19872,
+        20269
+      ],
+      "text": "Triglycerides, total cholesterol and LDL decreased while HDL increased significantly."
+    },
+    {
+      "citation_token": "c3b2b5c401e41",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic Mediterranean diet with phyoextracts (KEMEPHY) for 12 week",
+        "outcome": "LH/FSH ratio",
+        "outcome_class": "other",
+        "sample_size": "14 women",
+        "study_type": "in_vivo",
+        "system": "overweight women with diagnosis of PCOS"
+      },
+      "lineage": null,
+      "locator": "Results, Endocrine biomarkers",
+      "paper_id": "73df08d2b49f4e7f8195864be8091a20",
+      "quote": "The characteristic reversal of the LH/FSH ratio was observed at the beginning of the study and disappeared after 12 weeks (pre 2.00 ± 0.30 vs post 1.15 ± 0.20; p < 0.0001).",
+      "quote_offsets": [
+        20855,
+        21027
+      ],
+      "text": "The reversed LH/FSH ratio present at baseline disappeared after 12 weeks."
+    },
+    {
+      "citation_token": "c89804c434a50",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic Mediterranean diet with phyoextracts (KEMEPHY) for 12 week",
+        "outcome": "plasma LH, total testosterone, free testosterone, percentage free testosterone and DHEAS",
+        "outcome_class": "other",
+        "sample_size": "14 women",
+        "study_type": "in_vivo",
+        "system": "overweight women with diagnosis of PCOS"
+      },
+      "lineage": null,
+      "locator": "Results, Endocrine biomarkers",
+      "paper_id": "73df08d2b49f4e7f8195864be8091a20",
+      "quote": "Compared to basal values, there was also a significant decrease in plasma concentrations of LH (pre 10.24 ± 1.43 vs post 6.41 ± 1.46; p < 0.0001), total testosterone (pre 47.43 ± 6.08 ng/dL vs post 40.71 ± 5.77 ng/dL; p < 0.0001), free testosterone (pre 0.96 ± 0.60 pg/mL vs post 0.56 ± 0.30 pg/mL; p < 0.0009), percentage of free testosterone (pre 2.05 ± 1.33% vs post 2.05 ± 1.33%; p < 0.0033) and DHEAS (pre 2.13 ± 0.26 μg/mL vs post 1.70 ± 0.20 μg/mL; p < 0.0001).",
+      "quote_offsets": [
+        21029,
+        21497
+      ],
+      "text": "Plasma LH, total testosterone, free testosterone, percentage free testosterone and DHEAS decreased significantly."
+    },
+    {
+      "citation_token": "cb684980851d7",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic Mediterranean diet with phyoextracts (KEMEPHY) for 12 week",
+        "outcome": "FSH",
+        "outcome_class": "other",
+        "sample_size": "14 women",
+        "study_type": "in_vivo",
+        "system": "overweight women with diagnosis of PCOS"
+      },
+      "lineage": null,
+      "locator": "Results, Endocrine biomarkers",
+      "paper_id": "73df08d2b49f4e7f8195864be8091a20",
+      "quote": "FSH values were found modestly increased, (pre 5.13 ± 0.51 vs post 5.58 ± 0.65; p = 0.0258), in accordance with the finding that usually in PCOS patients the concentration of FSH is not affected by the pathology.",
+      "quote_offsets": [
+        21499,
+        21711
+      ],
+      "text": "FSH increased modestly after the ketogenic diet."
+    },
+    {
+      "citation_token": "cbd393f529604",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic Mediterranean diet with phyoextracts (KEMEPHY) for 12 week",
+        "outcome": "estradiol and progesterone",
+        "outcome_class": "other",
+        "sample_size": "14 women",
+        "study_type": "in_vivo",
+        "system": "overweight women with diagnosis of PCOS"
+      },
+      "lineage": null,
+      "locator": "Results, Endocrine biomarkers",
+      "paper_id": "73df08d2b49f4e7f8195864be8091a20",
+      "quote": "Estradiol levels were risen (pre 139.80 ± 14.93 pg/mL vs post 191.90 ± 38.80 pg/mL; p < 0.0001), so did progesterone (pre 12.16 ± 1.41 ng/dL vs post 21.06 ± 1.86 ng/dL; p < 0.0001).",
+      "quote_offsets": [
+        21712,
+        21893
+      ],
+      "text": "Estradiol and progesterone increased significantly."
+    },
+    {
+      "citation_token": "c800b32d60909",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic Mediterranean diet with phyoextracts (KEMEPHY) for 12 week",
+        "outcome": "SHBG",
+        "outcome_class": "other",
+        "sample_size": "14 women",
+        "study_type": "in_vivo",
+        "system": "overweight women with diagnosis of PCOS"
+      },
+      "lineage": null,
+      "locator": "Results, Endocrine biomarkers",
+      "paper_id": "73df08d2b49f4e7f8195864be8091a20",
+      "quote": "SHBG increased significantly from 26.3 ± 7.9 to 34.1 ± 8.7 nmol/L; p < 0.0001 (Fig. 3).",
+      "quote_offsets": [
+        21894,
+        21981
+      ],
+      "text": "SHBG increased significantly after 12 weeks."
+    },
+    {
+      "citation_token": "ce35aa7ec0c93",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic Mediterranean diet with phyoextracts (KEMEPHY) for 12 week",
+        "outcome": "Ferriman Gallwey Score",
+        "outcome_class": "clinical_outcome",
+        "sample_size": "14 women",
+        "study_type": "in_vivo",
+        "system": "overweight women with diagnosis of PCOS"
+      },
+      "lineage": null,
+      "locator": "Results, Endocrine biomarkers",
+      "paper_id": "73df08d2b49f4e7f8195864be8091a20",
+      "quote": "The Ferriman Gallwey Score was slightly reduced, although not significantly (pre 11.36 ± 1.98 vs post 10.57 ± 1.6).",
+      "quote_offsets": [
+        22277,
+        22392
+      ],
+      "text": "The Ferriman Gallwey Score was slightly reduced but not significantly."
+    },
+    {
+      "citation_token": "c0b056980c2b6",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "Twelve weeks of LCKD",
+        "outcome": "anthropometric, biochemical and hormonal variables",
+        "outcome_class": "other",
+        "sample_size": "14 women",
+        "study_type": "in_vivo",
+        "system": "overweight women with diagnosis of PCOS"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "73df08d2b49f4e7f8195864be8091a20",
+      "quote": "Twelve weeks of LCKD improved almost all anthropometric, biochemical and hormonal variables in a group of 14 women with diagnosed PCOS.",
+      "quote_offsets": [
+        22406,
+        22541
+      ],
+      "text": "Twelve weeks of a low-calorie ketogenic diet improved almost all anthropometric, biochemical and hormonal variables in women with PCOS."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-2762c8565756"
+  },
+  "mentions": [],
+  "run_id": "run-2762c8565756",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

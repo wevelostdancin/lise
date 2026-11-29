@@ -1,0 +1,427 @@
+{
+  "claims": [
+    {
+      "citation_token": "c4353ea038096",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "low-carbohydrate diet (LCD)",
+        "outcome": "body weight, BMI, abdominal circumference, blood pressure, HDL-C, triglycerides, glycemia, HbA1c, insulin, and C-reactive protein",
+        "outcome_class": "other",
+        "sample_size": "23 randomized controlled trials corresponding to 17 clinical investigations",
+        "study_type": "meta_analysis",
+        "system": "adults in 23 randomized controlled trials"
+      },
+      "lineage": null,
+      "locator": "Dyslipidemia, paragraph 1",
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "quote": "The authors concluded that LCD has positive effects on body weight, BMI, abdominal circumference, blood pressure, high-density lipoprotein cholesterol (HDL-C), triglycerides, glycemia, hemoglobin A1c (HbA1c), insulin, and C-reactive protein (CRP) [2].",
+      "quote_offsets": [
+        4723,
+        4974
+      ],
+      "text": "A meta-analysis of 23 randomized controlled trials found that low-carbohydrate diets positively affected body weight, BMI, abdominal circumference, blood pressure, HDL-C, triglycerides, glycemia, HbA1c, insulin, and C-reactive protein."
+    },
+    {
+      "citation_token": "c8a670cea7dba",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "low-carbohydrate diet",
+        "outcome": "statistical significance of outcomes at 12-24 months",
+        "outcome_class": "other",
+        "sample_size": "13 randomized controlled trials",
+        "study_type": "meta_analysis",
+        "system": "participants in 13 randomized controlled trials"
+      },
+      "lineage": null,
+      "locator": "Dyslipidemia, paragraph 2",
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "quote": "The authors reported statistically significant results in the first six months of intervention, but at longer periods of 12-24 months, the statistical significance of outcomes decreased.",
+      "quote_offsets": [
+        5303,
+        5489
+      ],
+      "text": "In a meta-analysis of 13 randomized controlled trials, the statistical significance of outcomes decreased at 12 to 24 months compared with the first six months."
+    },
+    {
+      "citation_token": "c0640542b12b3",
+      "facets": {
+        "direction": "increase",
+        "intervention": "very-low-carbohydrate ketogenic diet (VLCKD) vs low-fat diet (LFD)",
+        "outcome": "low-density lipoprotein cholesterol (LDL-C) levels",
+        "outcome_class": "lipids",
+        "sample_size": "13 randomized controlled trials",
+        "study_type": "meta_analysis",
+        "system": "participants following a very-low-carbohydrate ketogenic diet or a low-fat diet"
+      },
+      "lineage": null,
+      "locator": "Dyslipidemia, paragraph 2",
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "quote": "Also, participants following a very-low-carbohydrate ketogenic diet (VLCKD) had a significantly greater increase in low-density lipoprotein cholesterol (LDL-C) levels when compared to participants following a low-fat diet (LFD) (95% CI: 0.04 to 0.2; p=0.002).",
+      "quote_offsets": [
+        5764,
+        6023
+      ],
+      "text": "Participants following a very-low-carbohydrate ketogenic diet had a significantly greater increase in LDL-C than participants following a low-fat diet."
+    },
+    {
+      "citation_token": "c28a3ed1454bf",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "low-carbohydrate diet (LCD) vs conventional diet",
+        "outcome": "weight change",
+        "outcome_class": "body_weight",
+        "sample_size": "64 participants assigned to an LCD and 68 participants assigned to a conventional diet",
+        "study_type": "rct",
+        "system": "adults of ≥18 years old with a BMI of ≥35 kg/m2"
+      },
+      "lineage": null,
+      "locator": "Dyslipidemia, paragraph 3",
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "quote": "However, the differences in weight change were not significant [-1.9 kg (95% CI: -4.9 to 1.0 kg), p=0.20].",
+      "quote_offsets": [
+        6962,
+        7068
+      ],
+      "text": "In a randomized trial of adults with BMI at least 35 kg/m2, the difference in weight change between a low-carbohydrate diet and a conventional diet was not significant."
+    },
+    {
+      "citation_token": "c0260675372ba",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "LCD vs LFD",
+        "outcome": "weight loss",
+        "outcome_class": "body_weight",
+        "sample_size": "five randomized controlled trials",
+        "study_type": "meta_analysis",
+        "system": "individuals assigned to an LCD or an LFD in five randomized controlled trials"
+      },
+      "lineage": null,
+      "locator": "Dyslipidemia, paragraph 4",
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "quote": "A review article analyzing five randomized controlled trials concluded that, after six months, individuals assigned to an LCD lost more weight than individuals assigned to an LFD with a weight difference of -3.3 kg (95% CI: -5.3 to -1.4 kg).",
+      "quote_offsets": [
+        7405,
+        7646
+      ],
+      "text": "A review of five randomized controlled trials found that after six months, individuals on a low-carbohydrate diet lost more weight than individuals on a low-fat diet."
+    },
+    {
+      "citation_token": "c3732cb05a4e1",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "LCD vs LFD",
+        "outcome": "triglyceride levels and HDL-C levels",
+        "outcome_class": "lipids",
+        "sample_size": "five randomized controlled trials",
+        "study_type": "meta_analysis",
+        "system": "individuals in the LCD group vs the LFD group"
+      },
+      "lineage": null,
+      "locator": "Dyslipidemia, paragraph 4",
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "quote": "Triglyceride levels had a significant decrease [-22.1 mg/dl (95% CI: -38.1 to -5.3 mg/dl)], and HDL-C levels underwent a significant increase [4.6 mg/dl (95% CI: 1.5 to -8.1 mg/dl)] in the LCD group when compared to the LFD group.",
+      "quote_offsets": [
+        7765,
+        7995
+      ],
+      "text": "In the same review of five randomized controlled trials, the LCD group had a significant decrease in triglycerides and a significant increase in HDL-C compared with the LFD group."
+    },
+    {
+      "citation_token": "c56f2c1f9a462",
+      "facets": {
+        "direction": "increase",
+        "intervention": "low and high CHO consumption vs moderate CHO intake",
+        "outcome": "all-cause mortality",
+        "outcome_class": "survival",
+        "study_type": "meta_analysis",
+        "system": "Atherosclerosis Risk in Communities (ARIC) cohort"
+      },
+      "lineage": null,
+      "locator": "Differentiation in Fat Sources, paragraph 1",
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "quote": "After multivariable adjustment and a median follow-up period of 25 years, a U-shape association was observed between the percentage of energy consumed from CHO and mortality [pooled hazard ratio (HR): 1.20 (95% CI: 1.09 to 1.32 for low CHO consumption); pooled HR: 1.23 (95% CI: 1.11 to 1.36 for high CHO consumption)] in the Atherosclerosis Risk in Communities (ARIC) cohort.",
+      "quote_offsets": [
+        8811,
+        9187
+      ],
+      "text": "In the ARIC cohort, both low and high carbohydrate consumption were associated with higher mortality than moderate carbohydrate intake in a U-shape association."
+    },
+    {
+      "citation_token": "cae232eca7c74",
+      "facets": {
+        "direction": "increase",
+        "intervention": "animal-derived vs plant-derived fat and protein sources",
+        "outcome": "mortality",
+        "outcome_class": "survival",
+        "study_type": "meta_analysis",
+        "system": "Atherosclerosis Risk in Communities (ARIC) cohort"
+      },
+      "lineage": null,
+      "locator": "Differentiation in Fat Sources, paragraph 1",
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "quote": "Further analysis of the results demonstrated that mortality was worse when fat and protein sources were animal-derived instead of plant-derived.",
+      "quote_offsets": [
+        9331,
+        9475
+      ],
+      "text": "Mortality was worse when fat and protein sources were animal-derived rather than plant-derived."
+    },
+    {
+      "citation_token": "c1bcc181b0887",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "VLCKD vs LFD",
+        "outcome": "diastolic blood pressure (DBP)",
+        "outcome_class": "other",
+        "sample_size": "11 studies",
+        "study_type": "meta_analysis",
+        "system": "participants assigned to a VLCKD or an LFD in 13 studies"
+      },
+      "lineage": null,
+      "locator": "Hypertension, paragraph 1",
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "quote": "A statistically greater reduction in DBP [-1.43 mmHg (95% CI: -2.49 to -0.37)] was reported in participants assigned to a VLCKD compared to participants assigned to an LFD.",
+      "quote_offsets": [
+        10344,
+        10516
+      ],
+      "text": "Participants assigned to a very-low-carbohydrate ketogenic diet had a statistically greater reduction in diastolic blood pressure than participants assigned to a low-fat diet."
+    },
+    {
+      "citation_token": "cdf4fecb6f7a1",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "LCD vs LFD",
+        "outcome": "systolic blood pressure (SBP) and diastolic blood pressure (DBP)",
+        "outcome_class": "other",
+        "sample_size": "11 randomized controlled trials",
+        "study_type": "meta_analysis",
+        "system": "participants in 11 randomized controlled trials"
+      },
+      "lineage": null,
+      "locator": "Hypertension, paragraph 2",
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "quote": "In contrast, a meta-analysis of 11 randomized controlled trials proposed to assess the effects of LCD vs LFD on weight loss and risk factors of CVD reported that cardiovascular risk factors such as SBP and DBP were not found to be statistically significant among both groups.",
+      "quote_offsets": [
+        10735,
+        11010
+      ],
+      "text": "A meta-analysis of 11 randomized controlled trials found no statistically significant effect of LCD versus LFD on systolic or diastolic blood pressure."
+    },
+    {
+      "citation_token": "ced39ca0f58a7",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "LCD vs LFD",
+        "outcome": "body weight and TAG",
+        "outcome_class": "other",
+        "sample_size": "11 randomized controlled trials",
+        "study_type": "meta_analysis",
+        "system": "participants assigned to the LCD group or LFD group in 11 studies"
+      },
+      "lineage": null,
+      "locator": "Hypertension, paragraph 2",
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "quote": "A dietary intervention of six months or longer was implemented, and participants assigned to the LCD group had greater reductions in body weight [-2.17 kg (95% CI: -3.36 to -0.99)] and TAG [-0.26 mmol/l, (95% CI: -0.37 to -0.15)].",
+      "quote_offsets": [
+        11011,
+        11241
+      ],
+      "text": "In a meta-analysis of 11 randomized controlled trials, participants on an LCD had greater reductions in body weight and TAG than participants on an LFD."
+    },
+    {
+      "citation_token": "c6683e5725b84",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "strict KD consisting of less than 20 g of CHO per day for six months",
+        "outcome": "fasting serum insulin, LH-to-FSH ratio, and free testosterone",
+        "outcome_class": "other",
+        "study_type": "in_vivo",
+        "system": "women between the ages of 18-45 years diagnosed with PCOS, with a BMI greater than 27 kg/m2"
+      },
+      "lineage": null,
+      "locator": "Polycystic Ovarian Syndrome, paragraph 1",
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "quote": "After 24 weeks, the results of the study (pre- and post-design) showed a statistically significant decrease in fasting serum insulin (23.5 to 8.2, p=0.002), LH-to-FSH ratio (2.23 to 1.21, p≤0.05), and free testosterone (2.19 to 1.70, p≤0.05).",
+      "quote_offsets": [
+        12582,
+        12824
+      ],
+      "text": "In women with PCOS after 24 weeks of a strict ketogenic diet, fasting serum insulin, the LH-to-FSH ratio, and free testosterone all decreased significantly."
+    },
+    {
+      "citation_token": "c9089e92cb75e",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "strict KD consisting of less than 20 g of CHO per day for six months",
+        "outcome": "body weight change and BMI",
+        "outcome_class": "body_weight",
+        "study_type": "in_vivo",
+        "system": "women between the ages of 18-45 years diagnosed with PCOS, with a BMI greater than 27 kg/m2"
+      },
+      "lineage": null,
+      "locator": "Polycystic Ovarian Syndrome, paragraph 1",
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "quote": "Furthermore, the study subjects had an overall mean body weight change from baseline of -12.1% and a mean decrease in BMI of 4.0 kg/m2 (p=0.0006) [12].",
+      "quote_offsets": [
+        12825,
+        12976
+      ],
+      "text": "In the same PCOS study, mean body weight decreased by 12.1% and BMI decreased by 4.0 kg/m2 after 24 weeks of strict ketogenic diet."
+    },
+    {
+      "citation_token": "c235e2427953f",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "VLCKD restricted to less than 20 g of CHO per day for 16 weeks",
+        "outcome": "HbA1c",
+        "outcome_class": "glucose",
+        "sample_size": "28 participants",
+        "study_type": "in_vivo",
+        "system": "overweight patients diagnosed with type 2 diabetes"
+      },
+      "lineage": null,
+      "locator": "Diabetes Mellitus and Insulin, paragraph 3",
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "quote": "At the end of the 16-week timeframe, HbA1c decreased from 7.5 ±1.4% to 6.3 ±1.0% (p<0.001).",
+      "quote_offsets": [
+        15320,
+        15411
+      ],
+      "text": "In overweight patients with type 2 diabetes, 16 weeks of a very-low-carbohydrate ketogenic diet decreased HbA1c from 7.5% to 6.3%."
+    },
+    {
+      "citation_token": "c2c36e0980c14",
+      "facets": {
+        "direction": "increase",
+        "intervention": "VLCKD with ingestion of less than 55 g of CHO a day for more than six months",
+        "outcome": "hypoglycemic episodes",
+        "outcome_class": "adverse_event",
+        "sample_size": "11 eligible participants",
+        "study_type": "observational",
+        "system": "patients diagnosed with type 1 diabetes"
+      },
+      "lineage": null,
+      "locator": "Diabetes Mellitus and Insulin, paragraph 4",
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "quote": "Although this shows some evidence regarding the normalization of HbA1c, the diet comes with increased risks of hypoglycemic episodes.",
+      "quote_offsets": [
+        17474,
+        17607
+      ],
+      "text": "In type 1 diabetes, adherence to a ketogenic diet was associated with well-controlled HbA1c but increased risks of hypoglycemic episodes."
+    },
+    {
+      "citation_token": "cd9d0e754186e",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "healthy low-fat (HLF) diet vs healthy low-carbohydrate (HLC) diet",
+        "outcome": "weight change over 12 months",
+        "outcome_class": "body_weight",
+        "sample_size": "609 overweight adults",
+        "study_type": "rct",
+        "system": "609 overweight adults"
+      },
+      "lineage": null,
+      "locator": "Obesity, paragraph 3",
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "quote": "The clinical trial, involving 609 overweight adults, did not demonstrate any results of statistical significance regarding its primary outcome measure, which was weight change with an HLF diet or HLC diet over 12 months.",
+      "quote_offsets": [
+        19540,
+        19760
+      ],
+      "text": "In the DIETFITS randomized clinical trial of 609 overweight adults, healthy low-fat and healthy low-carbohydrate diets did not differ significantly in 12-month weight change."
+    },
+    {
+      "citation_token": "c17096d99e7b7",
+      "facets": {
+        "direction": "increase",
+        "intervention": "low CHO diets vs high CHO diets of similar protein content",
+        "outcome": "total energy expenditure",
+        "outcome_class": "other",
+        "study_type": "rct",
+        "system": "participants assigned to low CHO diets or high CHO diets in a 20-week interventional study"
+      },
+      "lineage": null,
+      "locator": "Obesity, paragraph 4",
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "quote": "This 20-week interventional study found that independent of body weight, total energy expenditure was significantly greater in participants assigned to low CHO diets compared to high CHO diets of similar protein content.",
+      "quote_offsets": [
+        20332,
+        20552
+      ],
+      "text": "In a 20-week randomized trial, total energy expenditure was significantly greater in participants assigned to low-carbohydrate diets than in those assigned to high-carbohydrate diets."
+    },
+    {
+      "citation_token": "ce4b10e77de4b",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "low CHO diet vs high CHO diet",
+        "outcome": "metabolic hormonal response with ghrelin and leptin",
+        "outcome_class": "other",
+        "study_type": "rct",
+        "system": "participants assigned to low CHO diets or high CHO diets in a 20-week interventional study"
+      },
+      "lineage": null,
+      "locator": "Obesity, paragraph 4",
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "quote": "Moreover, a significant decrease in metabolic hormonal response with both ghrelin and leptin was reported in the participants assigned to the low CHO diet compared with those assigned to the high CHO diet.",
+      "quote_offsets": [
+        20553,
+        20758
+      ],
+      "text": "In the same randomized trial, participants assigned to a low-carbohydrate diet had a significant decrease in ghrelin and leptin response compared with those assigned to a high-carbohydrate diet."
+    },
+    {
+      "citation_token": "c8bb065e931f1",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet (KD)",
+        "outcome": "blood pressure, triglycerides, glycosylated hemoglobin, HDL, and weight loss",
+        "outcome_class": "other",
+        "study_type": "review",
+        "system": "patients initiating KD"
+      },
+      "lineage": null,
+      "locator": "Conclusions, paragraph 1",
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "quote": "Based on our review, within the first 6-12 months of initiating KD, transient decreases in blood pressure, triglycerides, and glycosylated hemoglobin, as well as increases in HDL and weight loss may be observed.",
+      "quote_offsets": [
+        20956,
+        21167
+      ],
+      "text": "The review found that within the first 6 to 12 months of initiating a ketogenic diet, transient decreases in blood pressure, triglycerides, and glycosylated hemoglobin and increases in HDL and weight loss may be observed."
+    },
+    {
+      "citation_token": "c92aa32ed6321",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet (KD) for 12 months or longer",
+        "outcome": "blood pressure, triglycerides, glycosylated hemoglobin, HDL, and weight loss",
+        "outcome_class": "other",
+        "study_type": "review",
+        "system": "patients on KD"
+      },
+      "lineage": null,
+      "locator": "Conclusions, paragraph 1",
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "quote": "However, the aforementioned effects are generally not seen after 12 months of therapy, as the changes reported in the studies we reviewed are not statistically significant.",
+      "quote_offsets": [
+        21168,
+        21340
+      ],
+      "text": "The review concluded that the transient metabolic effects of a ketogenic diet are generally not seen after 12 months, with changes no longer statistically significant."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-32d6a504c187"
+  },
+  "mentions": [],
+  "run_id": "run-32d6a504c187",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

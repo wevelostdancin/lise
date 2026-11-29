@@ -1,0 +1,415 @@
+{
+  "claims": [
+    {
+      "citation_token": "c8e229dff6139",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "restricted ketogenic diet versus matched control diet",
+        "outcome": "tumor volume",
+        "outcome_class": "tumor_burden",
+        "study_type": "in_vivo",
+        "system": "C57BL/6N mice implanted with GL261 glioma cells"
+      },
+      "lineage": null,
+      "locator": "Results, Fig. 1B",
+      "paper_id": "533e290a045b42e6b0a1028f46115e58",
+      "quote": "Three weeks after tumor injection, a reduction in tumor volume was observed only in mice fed with a restricted dietary regimen (KD: 14.88 ± 3.8, CD: 25.62 ± 6.5 mm3 *p = 0.031)",
+      "quote_offsets": [
+        6518,
+        6694
+      ],
+      "text": "Restricted ketogenic diet reduced tumor volume in glioma-bearing mice."
+    },
+    {
+      "citation_token": "c47c96ac0901a",
+      "facets": {
+        "direction": "increase",
+        "intervention": "restricted ketogenic diet versus matched control diet",
+        "outcome": "median survival days",
+        "outcome_class": "survival",
+        "study_type": "in_vivo",
+        "system": "C57BL/6N mice implanted with GL261 glioma cells"
+      },
+      "lineage": null,
+      "locator": "Results, Fig. 1C",
+      "paper_id": "533e290a045b42e6b0a1028f46115e58",
+      "quote": "as well as an increase in mice survival (KD: 29, CD: 24 median survival days)",
+      "quote_offsets": [
+        6706,
+        6783
+      ],
+      "text": "Restricted ketogenic diet increased median survival in glioma-bearing mice."
+    },
+    {
+      "citation_token": "cb36299351663",
+      "facets": {
+        "direction": "increase",
+        "intervention": "unrestricted ketogenic diet versus control diet and standard diet",
+        "outcome": "tumor volume",
+        "outcome_class": "tumor_burden",
+        "study_type": "in_vivo",
+        "system": "C57BL/6N mice implanted with GL261 glioma cells"
+      },
+      "lineage": null,
+      "locator": "Results, Fig. S1A",
+      "paper_id": "533e290a045b42e6b0a1028f46115e58",
+      "quote": "We also investigated the effect of an unrestricted KD, showing an increase in tumor volume in KD versus CD mice (KD: 15.8 ± 1.5, CD: 8.3 ± 2.3 mm3 standard diet: SD: 9.4 ± 2.5 mm3 *p = 0.04) (Fig. S1A).",
+      "quote_offsets": [
+        6795,
+        6997
+      ],
+      "text": "Unrestricted ketogenic diet increased tumor volume compared with control and standard diets."
+    },
+    {
+      "citation_token": "c159406f34098",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet versus control diet",
+        "outcome": "plasma glucose",
+        "outcome_class": "glucose",
+        "study_type": "in_vivo",
+        "system": "C57BL/6N mice implanted with GL261 glioma cells"
+      },
+      "lineage": null,
+      "locator": "Results, Fig. 1E left",
+      "paper_id": "533e290a045b42e6b0a1028f46115e58",
+      "quote": "At day 14 after tumor implantation, KD mice exhibit a reduction in plasma glucose (Fig. 1E, left)",
+      "quote_offsets": [
+        7782,
+        7879
+      ],
+      "text": "Ketogenic diet reduced plasma glucose in glioma-bearing mice."
+    },
+    {
+      "citation_token": "c792b2c0b7516",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet versus control diet",
+        "outcome": "plasma β-HB level",
+        "outcome_class": "ketones",
+        "study_type": "in_vivo",
+        "system": "C57BL/6N mice implanted with GL261 glioma cells"
+      },
+      "lineage": null,
+      "locator": "Results, Fig. 1E right",
+      "paper_id": "533e290a045b42e6b0a1028f46115e58",
+      "quote": "and an increase in plasma β-HB level (Fig. 1E, right) to CD mice.",
+      "quote_offsets": [
+        7880,
+        7945
+      ],
+      "text": "Ketogenic diet increased plasma β-hydroxybutyrate in glioma-bearing mice."
+    },
+    {
+      "citation_token": "ca4b334869994",
+      "facets": {
+        "direction": "increase",
+        "intervention": "control diet or ketogenic diet",
+        "outcome": "correlation between blood glucose and tumor volume",
+        "outcome_class": "other",
+        "study_type": "in_vivo",
+        "system": "GL261 glioma-bearing mice fed control or ketogenic diet"
+      },
+      "lineage": null,
+      "locator": "Results, Fig. 1F",
+      "paper_id": "533e290a045b42e6b0a1028f46115e58",
+      "quote": "we tested the possible correlation with the tumor volume and found that the glycemic values observed at 14 days after tumor implantation are significantly positively associated (r = 0.952 and p < 0.0001) with the tumor volume (Fig. 1F).",
+      "quote_offsets": [
+        8132,
+        8368
+      ],
+      "text": "Blood glucose level was positively associated with tumor volume in glioma-bearing mice."
+    },
+    {
+      "citation_token": "cbb3d59d11287",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "restricted ketogenic diet versus control diet",
+        "outcome": "Ki67 expression in tumor core",
+        "outcome_class": "cell_growth",
+        "study_type": "in_vivo",
+        "system": "C57BL/6N mice implanted with GL261 glioma cells"
+      },
+      "lineage": null,
+      "locator": "Results, Fig. 1G",
+      "paper_id": "533e290a045b42e6b0a1028f46115e58",
+      "quote": "By immunofluorescence staining, we tested the proliferation of GL261 cells: the expression of Ki67 marker is reduced in the tumor core of KD mice compared to CD mice (KD: 3.85 ± 0.7 CD: 7.53 ± 1.26) (Fig. 1G).",
+      "quote_offsets": [
+        8603,
+        8812
+      ],
+      "text": "Ketogenic diet reduced Ki67 expression in the tumor core."
+    },
+    {
+      "citation_token": "c9c9a49c3bf7b",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "intraperitoneal β-HB versus saline",
+        "outcome": "tumor volume",
+        "outcome_class": "tumor_burden",
+        "study_type": "in_vivo",
+        "system": "C57BL/6N mice implanted with GL261 glioma cells"
+      },
+      "lineage": null,
+      "locator": "Results, Fig. 2A",
+      "paper_id": "533e290a045b42e6b0a1028f46115e58",
+      "quote": "We found that the intraperitoneal β-HB administration to mice is able to reduce tumor volume thus mimicking the effect of the ketogenic diet (β-HB: 7.12 ± 1.18, saline: 16.72 ± 1.5 mm3) (Fig. 2A).",
+      "quote_offsets": [
+        9114,
+        9310
+      ],
+      "text": "Intraperitoneal β-hydroxybutyrate reduced tumor volume in glioma-bearing mice."
+    },
+    {
+      "citation_token": "cab3a10859c33",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "β-HB treatment versus control",
+        "outcome": "GL261 viability and proliferation",
+        "outcome_class": "cell_growth",
+        "study_type": "in_vitro",
+        "system": "GL261 murine glioma cells"
+      },
+      "lineage": null,
+      "locator": "Results, Fig. 2B",
+      "paper_id": "533e290a045b42e6b0a1028f46115e58",
+      "quote": "We first report that in vitro, β-HB does not change the GL261 (Fig. 2B) viability since the proliferation rate during the in vitro culture is unaffected.",
+      "quote_offsets": [
+        9462,
+        9615
+      ],
+      "text": "β-hydroxybutyrate did not change GL261 viability in vitro."
+    },
+    {
+      "citation_token": "c49f79ed3dbb7",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "control versus β-HB treatment",
+        "outcome": "glucose and β-HB consumption",
+        "outcome_class": "tumor_metabolism",
+        "study_type": "in_vitro",
+        "system": "GL261 murine glioma cells"
+      },
+      "lineage": null,
+      "locator": "Results, Fig. 2F–G",
+      "paper_id": "533e290a045b42e6b0a1028f46115e58",
+      "quote": "We measured the glucose and β-HB consumption of glioma cells in culture: while the glucose level is significantly reduced respect to the initial (time 0) concentration, without any differences between ctrl and β-HB treatment (Fig. 2F), the β-HB level remains constant (Fig. 2G).",
+      "quote_offsets": [
+        9942,
+        10220
+      ],
+      "text": "GL261 glioma cells consumed glucose but did not consume β-hydroxybutyrate in culture."
+    },
+    {
+      "citation_token": "c5d68f01921f4",
+      "facets": {
+        "direction": "increase",
+        "intervention": "β-HB with or without glioma-conditioned medium",
+        "outcome": "astrocyte proliferation",
+        "outcome_class": "cell_growth",
+        "study_type": "in_vitro",
+        "system": "mouse astrocytes cultured with or without glioma-conditioned medium"
+      },
+      "lineage": null,
+      "locator": "Results, Fig. 2H",
+      "paper_id": "533e290a045b42e6b0a1028f46115e58",
+      "quote": "We investigated the effect of β-HB on astrocyte proliferation and found that upon 72 and 96 h of treatment, astrocytes exhibit an increased proliferation that is further enhanced in the presence of glioma-conditioned medium (GCM) (Fig. 2H).",
+      "quote_offsets": [
+        12850,
+        13090
+      ],
+      "text": "β-hydroxybutyrate increased astrocyte proliferation, further enhanced by glioma-conditioned medium."
+    },
+    {
+      "citation_token": "c667db2b13eda",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "β-HB exposure",
+        "outcome": "intracellular β-HB level",
+        "outcome_class": "other",
+        "study_type": "in_vitro",
+        "system": "mouse astrocytes"
+      },
+      "lineage": null,
+      "locator": "Results, Fig. 2L",
+      "paper_id": "533e290a045b42e6b0a1028f46115e58",
+      "quote": "The astrocytes are efficiently metabolizing the β-HB since its level is highly reduced already after 10 min (T10 = 6.86 ± 1.75 µM) compared to the level measured immediately after the treatment (T0 = 32.58 ± 13.41 µM).",
+      "quote_offsets": [
+        13505,
+        13723
+      ],
+      "text": "Astrocytes efficiently metabolized β-hydroxybutyrate, reducing intracellular β-HB levels."
+    },
+    {
+      "citation_token": "cd70f35a224dd",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet versus control diet",
+        "outcome": "astrocyte pro-inflammatory and anti-inflammatory gene expression",
+        "outcome_class": "gene_expression",
+        "study_type": "ex_vivo",
+        "system": "ACSA+ astrocytes isolated from the ipsilateral hemisphere of glioma-bearing mice"
+      },
+      "lineage": null,
+      "locator": "Results, Fig. 3B–C",
+      "paper_id": "533e290a045b42e6b0a1028f46115e58",
+      "quote": "Quantitative real-time PCR showed that most of the pro-inflammatory signature genes analyzed (C3, Amigo2, Srgn, Serping1, and Cd44), exhibit increased levels of expression in KD mice (Fig. 3B) while only S100a10 is upregulated among the anti-inflammatory selected genes (Fig. 3C).",
+      "quote_offsets": [
+        15213,
+        15493
+      ],
+      "text": "Ketogenic diet increased pro-inflammatory astrocyte signature genes while only S100a10 among anti-inflammatory genes was upregulated."
+    },
+    {
+      "citation_token": "c23241dce2154",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet versus control diet",
+        "outcome": "pro-inflammatory gene expression in GL261 cells",
+        "outcome_class": "gene_expression",
+        "study_type": "ex_vivo",
+        "system": "Luc+-GL261 cells isolated from mouse brains"
+      },
+      "lineage": null,
+      "locator": "Results, Fig. 3E",
+      "paper_id": "533e290a045b42e6b0a1028f46115e58",
+      "quote": "To test the effect of KD on the pro-inflammatory transcriptional profile of glioma cells, we sorted Luc+-GL261 cells from mouse brains (Fig. S3C) and found that none of the tested genes were modulated (Fig. 3E), while others, such as Serping1, H2-T23, and CD44 were under the limit of detection.",
+      "quote_offsets": [
+        17594,
+        17889
+      ],
+      "text": "Ketogenic diet did not modulate the tested pro-inflammatory genes in GL261 glioma cells isolated from mouse brains."
+    },
+    {
+      "citation_token": "c96e0c42e34b5",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet versus control diet",
+        "outcome": "microglia/macrophage pro-inflammatory and anti-inflammatory gene expression",
+        "outcome_class": "immune_response",
+        "study_type": "ex_vivo",
+        "system": "CD11b+ cells isolated from the ipsilateral hemisphere of glioma-bearing mice"
+      },
+      "lineage": null,
+      "locator": "Results, Fig. S4A–B",
+      "paper_id": "533e290a045b42e6b0a1028f46115e58",
+      "quote": "Quantitative real-time PCR showed that most of the pro-inflammatory signature genes analyzed (Fig. S4A) are significantly upregulated except for iNOS whose expression is significantly reduced in parallel with the increased expression of Arg1 and many other anti-inflammatory genes such as Chil3, Cd206, Tgfβ and Il10 (Fig. S4B).",
+      "quote_offsets": [
+        18141,
+        18469
+      ],
+      "text": "Ketogenic diet induced a mixed pro-inflammatory and anti-inflammatory microglia/macrophage expression profile."
+    },
+    {
+      "citation_token": "cf0ab266e06cc",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet versus control diet and β-HB in GCM-primed astrocytes",
+        "outcome": "Glast, Glt1, and mGluR5 transcript levels",
+        "outcome_class": "gene_expression",
+        "study_type": "ex_vivo",
+        "system": "ACSA+ astrocytes isolated from the tumoral hemisphere and GCM-primed astrocytes"
+      },
+      "lineage": null,
+      "locator": "Results, Fig. 4A–B",
+      "paper_id": "533e290a045b42e6b0a1028f46115e58",
+      "quote": "Quantitative real-time PCR showed that Glast, Glt1 and mGluR5 transcripts are upregulated in KD versus CD mice (Fig. 4A) and, in vitro, in GCM-primed astrocytes stimulated with β-HB (Fig. 4B).",
+      "quote_offsets": [
+        19363,
+        19555
+      ],
+      "text": "Ketogenic diet and β-hydroxybutyrate upregulated astrocytic glutamate transporters Glast, Glt1, and mGluR5."
+    },
+    {
+      "citation_token": "cc62bd7a2a3c5",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "β-HB treatment versus control",
+        "outcome": "residual glutamate concentration",
+        "outcome_class": "other",
+        "study_type": "in_vitro",
+        "system": "astrocytes cultured in glioma-conditioned medium"
+      },
+      "lineage": null,
+      "locator": "Results, Fig. 4C",
+      "paper_id": "533e290a045b42e6b0a1028f46115e58",
+      "quote": "We further investigated the glutamate transporters functionality by analyzing the residual glutamate concentration in the astrocytic medium, showing a significant reduction in glutamate content upon β-HB treatment (astrocytes + GCM: 100 ± 5 nmol/mg; astrocytes + GCM + β-HB: 62 ± 12 nmol/mg) (Fig. 4C).",
+      "quote_offsets": [
+        19556,
+        19858
+      ],
+      "text": "β-hydroxybutyrate reduced residual glutamate concentration in astrocyte medium."
+    },
+    {
+      "citation_token": "c9ed50f0b8476",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "astrocytes and β-HB versus GL261 alone",
+        "outcome": "GL261 cell proliferation",
+        "outcome_class": "cell_growth",
+        "study_type": "in_vitro",
+        "system": "GL261 cells co-cultured with astrocytes on a transwell system"
+      },
+      "lineage": null,
+      "locator": "Results, Fig. 5A",
+      "paper_id": "533e290a045b42e6b0a1028f46115e58",
+      "quote": "The presence of astrocytes significantly reduced GL261 cell proliferation and β-HB further depressed it (Fig. 5A).",
+      "quote_offsets": [
+        22126,
+        22240
+      ],
+      "text": "Astrocytes reduced GL261 proliferation and β-hydroxybutyrate further depressed it."
+    },
+    {
+      "citation_token": "c9ca8dc3f6d63",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "β-HB in GL261rfp/astrocyte co-culture",
+        "outcome": "percentage of GL261rfp and astrocytes in co-culture",
+        "outcome_class": "cell_growth",
+        "study_type": "in_vitro",
+        "system": "GL261rfp/astrocyte co-cultures"
+      },
+      "lineage": null,
+      "locator": "Results, Fig. 5B",
+      "paper_id": "533e290a045b42e6b0a1028f46115e58",
+      "quote": "The presence of β-HB in the co-culture of GL261 cells and astrocytes changes their proliferation: after 48 in the presence of β-HB, the mixed GL261rfp/astrocytes co-cultures showed a reduced percentage of GL261rfp and an increased percentage of astrocytes (Fig. 5B).",
+      "quote_offsets": [
+        23990,
+        24256
+      ],
+      "text": "In direct co-culture, β-hydroxybutyrate reduced the percentage of GL261 cells and increased the percentage of astrocytes."
+    },
+    {
+      "citation_token": "c61e74da4b3a3",
+      "facets": {
+        "direction": "increase",
+        "intervention": "β-HB and astrocyte co-culture",
+        "outcome": "intracellular basal Ca2+ level",
+        "outcome_class": "other",
+        "study_type": "in_vitro",
+        "system": "GL261rfp cells co-cultured with astrocytes"
+      },
+      "lineage": null,
+      "locator": "Results, Fig. 5C left",
+      "paper_id": "533e290a045b42e6b0a1028f46115e58",
+      "quote": "While β-HB induced a small but significant increase in basal [Ca2+]i in GL261rfp, when in co-culture with astrocytes, we measured a larger increase in GL261rfp [Ca2+]i, and this effect was further enhanced in the presence of β-HB (Fig. 5C left).",
+      "quote_offsets": [
+        24408,
+        24653
+      ],
+      "text": "β-hydroxybutyrate and astrocyte co-culture increased basal intracellular Ca2+ in GL261 cells."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-30025f87e98a"
+  },
+  "mentions": [],
+  "run_id": "run-30025f87e98a",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

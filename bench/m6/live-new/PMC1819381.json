@@ -1,0 +1,365 @@
+{
+  "claims": [
+    {
+      "citation_token": "c2ab283bcaba3",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KetoCal® ketogenic diet in restricted amounts (KC-R) compared with standard high carbohydrate diet fed ad libitum (SD-UR) or KetoCal® fed ad libitum (KC-UR)",
+        "outcome": "intracerebral tumor growth (total tumor wet weight)",
+        "outcome_class": "tumor_burden",
+        "sample_size": "12–14 mice per group",
+        "study_type": "in_vivo",
+        "system": "C57BL/6J mice bearing orthotopic CT-2A mouse astrocytoma and BALBc/J-SCID mice bearing orthotopic human U87-MG glioma"
+      },
+      "lineage": null,
+      "locator": "Results, Influence of diet on tumor growth and mouse survival, Figure 2A and 2B",
+      "paper_id": "5165fa6cfc464899a9268bcca568f3d2",
+      "quote": "Intracerebral growth of the CT-2A and U87 tumors was rapid in both the SD-UR and KC-UR groups, but growth was reduced by approximately 65% and 35% in the KC-R groups, respectively (Figure 2A and 2B).",
+      "quote_offsets": [
+        21908,
+        22107
+      ],
+      "text": "KetoCal given in calorically restricted amounts reduced intracerebral growth of the CT-2A mouse astrocytoma and the U87 human glioma by approximately 65% and 35%, respectively, whereas growth was rapid in both unrestricted diet groups."
+    },
+    {
+      "citation_token": "ca107336066a4",
+      "facets": {
+        "direction": "increase",
+        "intervention": "KetoCal® diet in restricted amounts (KC-R) compared with standard diet ad libitum (SD-UR) or KetoCal® ad libitum (KC-UR)",
+        "outcome": "time for subcutaneous tumor nodules to reach 2.5 cm3 (survival)",
+        "outcome_class": "survival",
+        "study_type": "in_vivo",
+        "system": "C57BL/6J mice bearing CT-2A astrocytoma and BALBc/J-SCID mice bearing human U87-MG glioma"
+      },
+      "lineage": null,
+      "locator": "Results, Influence of diet on tumor growth and mouse survival, Figure 3A and 3B",
+      "paper_id": "5165fa6cfc464899a9268bcca568f3d2",
+      "quote": "Survival, assessed as the time required for subcutaneous tumor nodules to reach 2.5 cm3, was significantly longer in the KC-R groups than in the SD-UR or KC-UR groups (Figure 3A and 3B).",
+      "quote_offsets": [
+        22394,
+        22580
+      ],
+      "text": "Survival, measured as time for subcutaneous tumor nodules to reach 2.5 cm3, was significantly longer in mice on the restricted KetoCal diet than in either unrestricted diet group."
+    },
+    {
+      "citation_token": "c1c3b92f2cc72",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "KetoCal® diet fed ad libitum (KC-UR) compared with standard diet fed ad libitum (SD-UR)",
+        "outcome": "time for subcutaneous tumor nodules to reach 2.5 cm3 (survival)",
+        "outcome_class": "survival",
+        "study_type": "in_vivo",
+        "system": "C57BL/6J mice bearing CT-2A astrocytoma and BALBc/J-SCID mice bearing human U87-MG glioma"
+      },
+      "lineage": null,
+      "locator": "Results, Influence of diet on tumor growth and mouse survival",
+      "paper_id": "5165fa6cfc464899a9268bcca568f3d2",
+      "quote": "No significant differences in survival were found among tumor-bearing mice in the SD-UR or the KC-UR groups.",
+      "quote_offsets": [
+        22581,
+        22689
+      ],
+      "text": "No significant difference in survival was found between tumor-bearing mice fed the standard diet ad libitum and those fed unrestricted KetoCal."
+    },
+    {
+      "citation_token": "cfe012cb18f23",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KetoCal® diet in restricted amounts (KC-R) compared with standard diet ad libitum (SD-UR) or KetoCal® ad libitum (KC-UR)",
+        "outcome": "plasma glucose level",
+        "outcome_class": "glucose",
+        "sample_size": "12–14 mice per group",
+        "study_type": "in_vivo",
+        "system": "C57BL/6J mice bearing CT-2A astrocytoma and BALBc/J-SCID mice bearing human U87-MG glioma"
+      },
+      "lineage": null,
+      "locator": "Results, Influence of diet on plasma glucose and β-OHB levels, Figure 4A and 4B",
+      "paper_id": "5165fa6cfc464899a9268bcca568f3d2",
+      "quote": "Plasma glucose levels were significantly lower in the KC-R mouse groups than in the SD-UR or the KC-UR groups (Figure 4A and 4B).",
+      "quote_offsets": [
+        23722,
+        23851
+      ],
+      "text": "Plasma glucose levels were significantly lower in mice on the calorically restricted KetoCal diet than in either unrestricted group."
+    },
+    {
+      "citation_token": "c9863ef3d6d63",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "KetoCal® diet fed ad libitum (KC-UR) compared with standard diet fed ad libitum (SD-UR)",
+        "outcome": "plasma glucose level",
+        "outcome_class": "glucose",
+        "sample_size": "12–14 mice per group",
+        "study_type": "in_vivo",
+        "system": "C57BL/6J mice bearing CT-2A astrocytoma and BALBc/J-SCID mice bearing human U87-MG glioma"
+      },
+      "lineage": null,
+      "locator": "Results, Influence of diet on plasma glucose and β-OHB levels, Figure 4A and 4B",
+      "paper_id": "5165fa6cfc464899a9268bcca568f3d2",
+      "quote": "Plasma glucose levels, however, were similarly high in both UR-fed mouse groups.",
+      "quote_offsets": [
+        23852,
+        23932
+      ],
+      "text": "Plasma glucose levels were similarly high in both unrestricted-fed groups, i.e. unrestricted ketogenic diet did not lower plasma glucose."
+    },
+    {
+      "citation_token": "c6f458a85af69",
+      "facets": {
+        "direction": "increase",
+        "intervention": "KetoCal® diet fed ad libitum (KC-UR) compared with standard diet fed ad libitum (SD-UR)",
+        "outcome": "circulating β-hydroxybutyrate level",
+        "outcome_class": "ketones",
+        "sample_size": "12–14 mice per group",
+        "study_type": "in_vivo",
+        "system": "C57BL/6J mice bearing CT-2A astrocytoma and BALBc/J-SCID mice bearing human U87-MG glioma"
+      },
+      "lineage": null,
+      "locator": "Results, Influence of diet on plasma glucose and β-OHB levels, Figure 4C and 4D",
+      "paper_id": "5165fa6cfc464899a9268bcca568f3d2",
+      "quote": "In contrast to glucose levels, circulating β-OHB levels were 2 to 3-fold greater in the KC-UR groups than in the SD-UR groups (Figure 4C and 4D).",
+      "quote_offsets": [
+        24104,
+        24249
+      ],
+      "text": "Circulating β-hydroxybutyrate levels were 2- to 3-fold greater in mice fed unrestricted KetoCal than in mice fed the standard diet ad libitum."
+    },
+    {
+      "citation_token": "c10d384b79d91",
+      "facets": {
+        "direction": "increase",
+        "intervention": "KetoCal® diet in restricted amounts (KC-R) compared with standard diet fed ad libitum (SD-UR)",
+        "outcome": "circulating β-hydroxybutyrate level",
+        "outcome_class": "ketones",
+        "sample_size": "12–14 mice per group",
+        "study_type": "in_vivo",
+        "system": "C57BL/6J mice bearing CT-2A astrocytoma and BALBc/J-SCID mice bearing human U87-MG glioma"
+      },
+      "lineage": null,
+      "locator": "Results, Influence of diet on plasma glucose and β-OHB levels, Figure 4C and 4D",
+      "paper_id": "5165fa6cfc464899a9268bcca568f3d2",
+      "quote": "Interestingly, β-OHB levels were 5 to 9-fold greater in the KC-R groups than in the SD-UR groups.",
+      "quote_offsets": [
+        24250,
+        24347
+      ],
+      "text": "Circulating β-hydroxybutyrate levels were 5- to 9-fold greater in mice on the restricted KetoCal diet than in mice on the standard diet ad libitum."
+    },
+    {
+      "citation_token": "c5b359dcbd073",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KetoCal® diet in restricted amounts (KC-R) compared with standard diet fed ad libitum (SD-UR)",
+        "outcome": "Factor VIII-stained microvessel density per 200× high power field",
+        "outcome_class": "histology",
+        "sample_size": "three independent CT-2A tumor samples per group",
+        "study_type": "in_vivo",
+        "system": "C57BL/6J mice bearing orthotopic CT-2A mouse astrocytoma"
+      },
+      "lineage": null,
+      "locator": "Results, Influence of diet on brain tumor vascularity, Figure 5B",
+      "paper_id": "5165fa6cfc464899a9268bcca568f3d2",
+      "quote": "Also, CT-2A microvessel density/high power field was significantly less in the KC-R group than in the SD-UR group (Figure 5B).",
+      "quote_offsets": [
+        25285,
+        25411
+      ],
+      "text": "Microvessel density per high power field in the CT-2A tumor was significantly lower in the restricted KetoCal group than in the standard diet ad libitum group."
+    },
+    {
+      "citation_token": "c9c47f22c1899",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KetoCal® diet in restricted amounts (KC-R) compared with standard diet fed ad libitum (SD-UR)",
+        "outcome": "number of Factor VIII-stained blood vessels in tumor sections",
+        "outcome_class": "histology",
+        "sample_size": "three independent U87 tumor samples per group",
+        "study_type": "in_vivo",
+        "system": "BALBc/J-SCID mice bearing orthotopic human U87-MG glioma"
+      },
+      "lineage": null,
+      "locator": "Results, Influence of diet on brain tumor vascularity, Figure 5C",
+      "paper_id": "5165fa6cfc464899a9268bcca568f3d2",
+      "quote": "As found in the CT-2A tumor, the number of blood vessels in the U87 tumor was noticeably less in the KC-R group than in the SD-UR group (Figure 5C).",
+      "quote_offsets": [
+        25412,
+        25560
+      ],
+      "text": "The number of blood vessels in the U87 tumor was noticeably lower in the restricted KetoCal group than in the standard diet ad libitum group, assessed qualitatively."
+    },
+    {
+      "citation_token": "c8f77b3fbe1ab",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "KetoCal® diet fed ad libitum (KC-UR) compared with standard diet fed ad libitum (SD-UR)",
+        "outcome": "number and density of Factor VIII-stained blood vessels",
+        "outcome_class": "histology",
+        "study_type": "in_vivo",
+        "system": "C57BL/6J mice bearing CT-2A astrocytoma and BALBc/J-SCID mice bearing human U87-MG glioma"
+      },
+      "lineage": null,
+      "locator": "Results, Influence of diet on brain tumor vascularity",
+      "paper_id": "5165fa6cfc464899a9268bcca568f3d2",
+      "quote": "No differences in the number or density of blood vessels were observed between the SD-UR and KC-UR groups for either tumor (data not shown).",
+      "quote_offsets": [
+        25732,
+        25872
+      ],
+      "text": "No differences in the number or density of blood vessels were observed between the unrestricted standard diet and unrestricted KetoCal groups for either tumor."
+    },
+    {
+      "citation_token": "c7ee6864ac5ee",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "tumor tissue compared with contralateral normal appearing brain tissue",
+        "outcome": "β-OHBDH and SCOT mRNA levels relative to β-actin",
+        "outcome_class": "gene_expression",
+        "sample_size": "three-four independent samples",
+        "study_type": "in_vivo",
+        "system": "C57BL/6J mice bearing CT-2A astrocytoma and BALBc/J-SCID mice bearing human U87-MG glioma (tumor tissue vs contralateral normal brain)"
+      },
+      "lineage": null,
+      "locator": "Results, Differential mRNA expression for β-OHBDH and SCOT in normal brain and in brain tumor tissue, Figure 6A and 6B",
+      "paper_id": "5165fa6cfc464899a9268bcca568f3d2",
+      "quote": "β-OHBDH and SCOT mRNA levels were significantly lower in the CT-2A and the U87 tumor tissue than in the normal appearing contralateral brain tissue.",
+      "quote_offsets": [
+        27219,
+        27367
+      ],
+      "text": "mRNA levels of the ketone-body-metabolizing enzymes β-OHBDH and SCOT were significantly lower in CT-2A and U87 tumor tissue than in normal appearing contralateral brain tissue."
+    },
+    {
+      "citation_token": "c5ccd2e50cb4e",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "normal appearing brain tissue from tumor-bearing mice compared with brain tissue from non-tumor-bearing mice",
+        "outcome": "β-OHBDH and SCOT mRNA levels",
+        "outcome_class": "gene_expression",
+        "study_type": "in_vivo",
+        "system": "C57BL/6J and BALBc/J-SCID mouse brain tissue"
+      },
+      "lineage": null,
+      "locator": "Results, Differential mRNA expression for β-OHBDH and SCOT in normal brain and in brain tumor tissue",
+      "paper_id": "5165fa6cfc464899a9268bcca568f3d2",
+      "quote": "No differences in β-OHBDH and SCOT mRNA levels were found between normal appearing brain tissue from tumor-bearing mice and brain tissue from non-tumor-bearing mice (data not shown).",
+      "quote_offsets": [
+        27368,
+        27550
+      ],
+      "text": "No differences in β-OHBDH and SCOT mRNA levels were found between normal appearing brain tissue of tumor-bearing mice and brain tissue of non-tumor-bearing mice."
+    },
+    {
+      "citation_token": "c0dc79ef73182",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KetoCal® diet in restricted amounts (KC-R)",
+        "outcome": "body weight",
+        "outcome_class": "body_weight",
+        "sample_size": "12–14 mice per group",
+        "study_type": "in_vivo",
+        "system": "C57BL/6J mice bearing CT-2A astrocytoma and BALBc/J-SCID mice bearing human U87-MG glioma"
+      },
+      "lineage": null,
+      "locator": "Results, Body weight and diet tolerance",
+      "paper_id": "5165fa6cfc464899a9268bcca568f3d2",
+      "quote": "This degree of dietary restriction gradually produced an approximate 20–23% body weight reduction by 11 days post i.c. tumor implantation in the B6 and SCID KC-R groups.",
+      "quote_offsets": [
+        21257,
+        21426
+      ],
+      "text": "Caloric restriction of KetoCal produced an approximately 20–23% body weight reduction by 11 days after intracerebral tumor implantation in both B6 and SCID mice."
+    },
+    {
+      "citation_token": "c9a1b1944277a",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "KetoCal® diet fed ad libitum (KC-UR) compared with standard diet fed ad libitum (SD-UR)",
+        "outcome": "body weight",
+        "outcome_class": "body_weight",
+        "sample_size": "12–14 mice per group",
+        "study_type": "in_vivo",
+        "system": "C57BL/6J mice bearing CT-2A astrocytoma and BALBc/J-SCID mice bearing human U87-MG glioma"
+      },
+      "lineage": null,
+      "locator": "Results, Body weight and diet tolerance, Figure 1A and 1B",
+      "paper_id": "5165fa6cfc464899a9268bcca568f3d2",
+      "quote": "Body weights remained similar in the unrestricted standard diet fed group (SD-UR) and in the unrestricted KetoCal® diet fed group (KC-UR) throughout the study despite major differences in the caloric content and composition of the diets (Table 1 and Figure 1A and 1B).",
+      "quote_offsets": [
+        20700,
+        20968
+      ],
+      "text": "Body weights remained similar between the unrestricted standard diet group and the unrestricted KetoCal group throughout the study."
+    },
+    {
+      "citation_token": "cb784dd89da64",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "KetoCal® diet in restricted amounts (KC-R)",
+        "outcome": "tumor take (whether implanted tumors grew at all)",
+        "outcome_class": "tumor_initiation",
+        "study_type": "in_vivo",
+        "system": "C57BL/6J mice bearing orthotopic CT-2A astrocytoma and BALBc/J-SCID mice bearing orthotopic human U87-MG glioma"
+      },
+      "lineage": null,
+      "locator": "Results, Influence of diet on tumor growth and mouse survival",
+      "paper_id": "5165fa6cfc464899a9268bcca568f3d2",
+      "quote": "It is important to mention that all implanted CT-2A and U87 tumors grew in the KC-R groups, indicating that restricted feeding did not prevent tumor \"take\" but significantly reduced the intracerebral growth rate.",
+      "quote_offsets": [
+        22181,
+        22393
+      ],
+      "text": "Restricted feeding did not prevent tumor take: all implanted CT-2A and U87 tumors grew in the restricted KetoCal groups, though at a significantly reduced intracerebral growth rate."
+    },
+    {
+      "citation_token": "cba95f3d4d233",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "KetoCal® diet in restricted amounts (KC-R) compared with standard diet ad libitum (SD-UR) or KetoCal® ad libitum (KC-UR)",
+        "outcome": "tumor growth and survival",
+        "outcome_class": "tumor_burden",
+        "study_type": "in_vivo",
+        "system": "C57BL/6J mice bearing CT-2A astrocytoma and BALBc/J-SCID mice bearing human U87-MG glioma"
+      },
+      "lineage": null,
+      "locator": "Results, Influence of diet on tumor growth and mouse survival",
+      "paper_id": "5165fa6cfc464899a9268bcca568f3d2",
+      "quote": "These findings indicate that KetoCal®, administered in recommended restricted amounts, significantly reduced tumor growth and extended survival in mice bearing either the mouse CT-2A or human U87 brain tumors.",
+      "quote_offsets": [
+        22690,
+        22899
+      ],
+      "text": "Taken together, the results indicate that KetoCal administered in recommended restricted amounts significantly reduced tumor growth and extended survival in mice bearing either the mouse CT-2A or the human U87 brain tumor."
+    },
+    {
+      "citation_token": "c69f477b35e1b",
+      "facets": {
+        "direction": "increase",
+        "intervention": "KetoCal® diet in restricted amounts (KC-R) compared with standard diet ad libitum (SD-UR) and KetoCal® ad libitum (KC-UR)",
+        "outcome": "health and vitality (physical activity, grooming behavior, signs of vitamin or mineral deficiency)",
+        "outcome_class": "clinical_outcome",
+        "study_type": "in_vivo",
+        "system": "C57BL/6J mice bearing CT-2A astrocytoma and BALBc/J-SCID mice bearing human U87-MG glioma"
+      },
+      "lineage": null,
+      "locator": "Results, Body weight and diet tolerance",
+      "paper_id": "5165fa6cfc464899a9268bcca568f3d2",
+      "quote": "These findings indicate that KetoCal® was well tolerated in tumor-bearing B6 and SCID mice and, when given in restricted amounts, produced noticeable improvement in health and vitality.",
+      "quote_offsets": [
+        21667,
+        21852
+      ],
+      "text": "KetoCal was well tolerated in tumor-bearing B6 and SCID mice and, when restricted, produced noticeable improvement in health and vitality (greater physical activity and grooming)."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-b68a9ccf3273"
+  },
+  "mentions": [],
+  "run_id": "run-b68a9ccf3273",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

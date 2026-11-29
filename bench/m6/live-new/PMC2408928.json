@@ -1,0 +1,349 @@
+{
+  "claims": [
+    {
+      "citation_token": "cae26b0ad0306",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "unrestricted ketogenic diet enriched with omega-3 fatty acids and MCT vs standard diet",
+        "outcome": "tumour growth",
+        "outcome_class": "tumor_burden",
+        "sample_size": "24 female NMRI nude mice (12 per group)",
+        "study_type": "in_vivo",
+        "system": "female NMRI nude mice subcutaneously implanted with human gastric adenocarcinoma 23132/87 cells"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "ae40b25b4ca0411383eda5fc1304eef8",
+      "quote": "The tumour growth in the KD group was significantly delayed compared to that in the SD group.",
+      "quote_offsets": [
+        1296,
+        1389
+      ],
+      "text": "Tumour growth was significantly delayed in mice fed the unrestricted ketogenic diet compared with standard-diet mice."
+    },
+    {
+      "citation_token": "c857b876ec66c",
+      "facets": {
+        "direction": "increase",
+        "intervention": "unrestricted ketogenic diet enriched with omega-3 fatty acids and MCT vs standard diet",
+        "outcome": "mean survival time (interval between tumour cell injection and attainment of target tumour volume)",
+        "outcome_class": "survival",
+        "sample_size": "24 female NMRI nude mice (12 per group)",
+        "study_type": "in_vivo",
+        "system": "female NMRI nude mice subcutaneously implanted with human gastric adenocarcinoma 23132/87 cells"
+      },
+      "lineage": null,
+      "locator": "Results, Animal survival",
+      "paper_id": "ae40b25b4ca0411383eda5fc1304eef8",
+      "quote": "The mean survival time of animals in the KD group was 34.2 ± 8.5 days, in the SD group 23.3 ± 3.9 days. Overall, application of the unrestricted ketogenic diet was highly significantly associated with survival (P = 0.0054, Fig. 3).",
+      "quote_offsets": [
+        22322,
+        22553
+      ],
+      "text": "Mice on the ketogenic diet reached the target tumour volume later than standard-diet mice (mean survival time 34.2 ± 8.5 vs 23.3 ± 3.9 days; P = 0.0054)."
+    },
+    {
+      "citation_token": "c67b2abd02687",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "unrestricted ketogenic diet enriched with omega-3 fatty acids and MCT vs standard diet",
+        "outcome": "number of animals with tumour volume below 300 mm3 at day 20",
+        "outcome_class": "tumor_burden",
+        "sample_size": "24 female NMRI nude mice (12 per group)",
+        "study_type": "in_vivo",
+        "system": "female NMRI nude mice subcutaneously implanted with human gastric adenocarcinoma 23132/87 cells"
+      },
+      "lineage": null,
+      "locator": "Results, Analyses of tumour growth",
+      "paper_id": "ae40b25b4ca0411383eda5fc1304eef8",
+      "quote": "At day 20, 8 of 12 KD animals had tumours with a volume below 300 mm3, whereas this was true of only 2 of 12 SD animals.",
+      "quote_offsets": [
+        23611,
+        23731
+      ],
+      "text": "At day 20, more ketogenic-diet mice had tumours below 300 mm3 than standard-diet mice (8/12 vs 2/12)."
+    },
+    {
+      "citation_token": "cb63583056c3d",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "unrestricted ketogenic diet enriched with omega-3 fatty acids and MCT vs standard diet",
+        "outcome": "tumour volume and tumour weight at endpoint",
+        "outcome_class": "tumor_burden",
+        "sample_size": "24 female NMRI nude mice (12 per group)",
+        "study_type": "in_vivo",
+        "system": "female NMRI nude mice subcutaneously implanted with human gastric adenocarcinoma 23132/87 cells"
+      },
+      "lineage": null,
+      "locator": "Results, Analyses of tumour growth",
+      "paper_id": "ae40b25b4ca0411383eda5fc1304eef8",
+      "quote": "At the experiments' endpoint, neither tumour volumes (658 ± 32.6 mm3 KD vs. 662 ± 35.1 mm3, P = 0.88) nor tumour weights (397 ± 45.6 mg KD vs. 413 ± 32.8 mg, P = 0.75) differed significantly between the two groups.",
+      "quote_offsets": [
+        23943,
+        24157
+      ],
+      "text": "At the endpoint, tumour volumes and tumour weights did not differ significantly between ketogenic-diet and standard-diet mice."
+    },
+    {
+      "citation_token": "c63a7de874173",
+      "facets": {
+        "direction": "increase",
+        "intervention": "unrestricted ketogenic diet enriched with omega-3 fatty acids and MCT vs standard diet",
+        "outcome": "necrotic area as percentage of total tumour section area",
+        "outcome_class": "histology",
+        "sample_size": "24 female NMRI nude mice (12 per group)",
+        "study_type": "in_vivo",
+        "system": "female NMRI nude mice subcutaneously implanted with human gastric adenocarcinoma 23132/87 cells"
+      },
+      "lineage": null,
+      "locator": "Results, Histological and immunohistological analysis of human tumours derived from the 23132/87 cell line",
+      "paper_id": "ae40b25b4ca0411383eda5fc1304eef8",
+      "quote": "Tumours from animals of the KD group exhibited highly significantly larger necrotic areas (35.4% of total area in median) than tumours of the SD group (13.6% in median, P = 0.0074).",
+      "quote_offsets": [
+        26795,
+        26976
+      ],
+      "text": "Ketogenic-diet tumours had highly significantly larger necrotic areas than standard-diet tumours (median 35.4% vs 13.6% of total area)."
+    },
+    {
+      "citation_token": "cc20ba58d6672",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "unrestricted ketogenic diet enriched with omega-3 fatty acids and MCT vs standard diet",
+        "outcome": "vessel density in areas with vital tumour cells",
+        "outcome_class": "histology",
+        "sample_size": "24 female NMRI nude mice (12 per group)",
+        "study_type": "in_vivo",
+        "system": "female NMRI nude mice subcutaneously implanted with human gastric adenocarcinoma 23132/87 cells"
+      },
+      "lineage": null,
+      "locator": "Results, Histological and immunohistological analysis of human tumours derived from the 23132/87 cell line",
+      "paper_id": "ae40b25b4ca0411383eda5fc1304eef8",
+      "quote": "Interestingly, tumours of the KD group appear to have had fewer vessels than tumours of the SD group (Additional File 2).",
+      "quote_offsets": [
+        27465,
+        27586
+      ],
+      "text": "Ketogenic-diet tumours appeared to have fewer vessels than standard-diet tumours."
+    },
+    {
+      "citation_token": "c9185080468e8",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "unrestricted ketogenic diet enriched with omega-3 fatty acids and MCT vs standard diet",
+        "outcome": "mean body weight before tumour cell injection and at experiment end",
+        "outcome_class": "body_weight",
+        "sample_size": "24 female NMRI nude mice (12 per group)",
+        "study_type": "in_vivo",
+        "system": "female NMRI nude mice subcutaneously implanted with human gastric adenocarcinoma 23132/87 cells"
+      },
+      "lineage": null,
+      "locator": "Results, Course of body weights",
+      "paper_id": "ae40b25b4ca0411383eda5fc1304eef8",
+      "quote": "The mean body weights of the KD and SD animals prior to tumour cell injection were 27.4 ± 3.3 g vs. 28.5 ± 2.2 g (difference not significant, P = 0.62), respectively, and at experiment's end: 29.6 ± 2.0 g vs. 29.9 ± 1.3 g (difference not significant, P = 0.18).",
+      "quote_offsets": [
+        21337,
+        21598
+      ],
+      "text": "Mean body weights did not differ significantly between ketogenic-diet and standard-diet mice before tumour cell injection or at experiment end."
+    },
+    {
+      "citation_token": "c2e67562f563b",
+      "facets": {
+        "direction": "increase",
+        "intervention": "unrestricted ketogenic diet enriched with omega-3 fatty acids and MCT",
+        "outcome": "body weight over up to 45 days",
+        "outcome_class": "body_weight",
+        "sample_size": "12 female NMRI nude mice in the KD group",
+        "study_type": "in_vivo",
+        "system": "female NMRI nude mice subcutaneously implanted with human gastric adenocarcinoma 23132/87 cells"
+      },
+      "lineage": null,
+      "locator": "Results, Course of body weights",
+      "paper_id": "ae40b25b4ca0411383eda5fc1304eef8",
+      "quote": "All animals of the KD group readily accepted the unrestricted ketogenic diet and showed a steady increase in body weight over a period of up to 45 days (Fig. 2).",
+      "quote_offsets": [
+        21175,
+        21336
+      ],
+      "text": "Ketogenic-diet mice readily accepted the diet and showed a steady body-weight increase over up to 45 days."
+    },
+    {
+      "citation_token": "ce75445f8b1f5",
+      "facets": {
+        "direction": "increase",
+        "intervention": "unrestricted ketogenic diet enriched with omega-3脂肪酸 and MCT vs standard diet",
+        "outcome": "plasma β-OHB levels",
+        "outcome_class": "ketones",
+        "sample_size": "24 female NMRI nude mice (12 per group)",
+        "study_type": "in_vivo",
+        "system": "female NMRI nude mice subcutaneously implanted with human gastric adenocarcinoma 23132/87 cells"
+      },
+      "lineage": null,
+      "locator": "Results, The ketogenic diet influenced plasma β-OHB levels but not glucose levels",
+      "paper_id": "ae40b25b4ca0411383eda5fc1304eef8",
+      "quote": "Mice of the KD group achieved ketosis within six days after feeding was started and their β-OHB levels remained continuously higher (between 1.2- and 2.4-fold) than those of the SD animals. The β-OHB levels of KD and SD animals differed highly significantly after day 6 (P < 0.001, Table 2).",
+      "quote_offsets": [
+        24865,
+        25156
+      ],
+      "text": "Ketogenic-diet mice achieved ketosis within six days and had persistently higher β-OHB levels than standard-diet mice."
+    },
+    {
+      "citation_token": "c7a80f525c004",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "unrestricted ketogenic diet enriched with omega-3 fatty acids and MCT vs standard diet",
+        "outcome": "blood glucose levels",
+        "outcome_class": "glucose",
+        "sample_size": "24 female NMRI nude mice (12 per group)",
+        "study_type": "in_vivo",
+        "system": "female NMRI nude mice subcutaneously implanted with human gastric adenocarcinoma 23132/87 cells"
+      },
+      "lineage": null,
+      "locator": "Results, The ketogenic diet influenced plasma β-OHB levels but not glucose levels",
+      "paper_id": "ae40b25b4ca0411383eda5fc1304eef8",
+      "quote": "In contrast, no significant difference was noted between the blood glucose levels of the KD and SD groups.",
+      "quote_offsets": [
+        25157,
+        25263
+      ],
+      "text": "Blood glucose levels did not differ significantly between ketogenic-diet and standard-diet mice."
+    },
+    {
+      "citation_token": "cb06ae220b50c",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "unrestricted ketogenic diet enriched with omega-3 fatty acids and MCT vs standard diet",
+        "outcome": "serum insulin levels at end of experiment",
+        "outcome_class": "insulin_homeostasis",
+        "sample_size": "24 female NMRI nude mice (12 per group)",
+        "study_type": "in_vivo",
+        "system": "female NMRI nude mice subcutaneously implanted with human gastric adenocarcinoma 23132/87 cells"
+      },
+      "lineage": null,
+      "locator": "Results, The ketogenic diet influenced plasma β-OHB levels but not glucose levels",
+      "paper_id": "ae40b25b4ca0411383eda5fc1304eef8",
+      "quote": "The serum insulin levels, measured with ELISA (ultrasensitive mouse insulin ELISA from Mercodia, Sweden, following the manufacturer's instructions) at the end of experiment, were slightly reduced in KD animals in comparison to SD animals (63.3 ± 32.5 pmol/l vs. 72.0 ± 41.0 pmol/l), but the difference was not significant (P = 0.84).",
+      "quote_offsets": [
+        25595,
+        25928
+      ],
+      "text": "Serum insulin levels were slightly lower in ketogenic-diet mice but did not differ significantly from standard-diet mice."
+    },
+    {
+      "citation_token": "c08afb893c6e9",
+      "facets": {
+        "direction": "increase",
+        "intervention": "human gastric adenocarcinoma 23132/87 cells vs HUVEC control cells",
+        "outcome": "2-NBDG glucose uptake",
+        "outcome_class": "tumor_metabolism",
+        "study_type": "in_vitro",
+        "system": "human gastric adenocarcinoma cell line 23132/87 cells vs HUVEC control cells"
+      },
+      "lineage": null,
+      "locator": "Results, Characterisation of cells of the human gastric adenocarcinoma cell line 23132/87 in vitro and in vivo",
+      "paper_id": "ae40b25b4ca0411383eda5fc1304eef8",
+      "quote": "The 2-NBDG glucose uptake, which is time and dose-dependent (Fig. 1A,B), was higher in gastric carcinoma cells than in HUVEC (Fig. 1C).",
+      "quote_offsets": [
+        19206,
+        19341
+      ],
+      "text": "2-NBDG glucose uptake was higher in gastric carcinoma 23132/87 cells than in HUVEC control cells."
+    },
+    {
+      "citation_token": "c5258eb1b1064",
+      "facets": {
+        "direction": "increase",
+        "intervention": "human gastric adenocarcinoma 23132/87 cells vs HUVEC control cells",
+        "outcome": "L-lactate concentration in culture supernatant",
+        "outcome_class": "tumor_metabolism",
+        "sample_size": "2 × 105 tumour cells/ml",
+        "study_type": "in_vitro",
+        "system": "human gastric adenocarcinoma cell line 23132/87 cells vs HUVEC control cells"
+      },
+      "lineage": null,
+      "locator": "Results, Characterisation of cells of the human gastric adenocarcinoma cell line 23132/87 in vitro and in vivo",
+      "paper_id": "ae40b25b4ca0411383eda5fc1304eef8",
+      "quote": "Second, supernatant from overnight cultures with 2 × 105 tumour cells/ml in the presence of 5.6 mmol/l glucose was found to have 0.18 mg/ml L-lactate, whereas the same number of HUVEC produced 0.13 mg/ml L-lactate.",
+      "quote_offsets": [
+        19342,
+        19556
+      ],
+      "text": "Overnight cultures of 23132/87 tumour cells produced more L-lactate than the same number of HUVEC (0.18 vs 0.13 mg/ml)."
+    },
+    {
+      "citation_token": "c130830c97eb6",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "unrestricted ketogenic diet enriched with omega-3 fatty acids and MCT vs standard diet",
+        "outcome": "expression levels of Glut-1, TKTL1, and the proliferation marker Ki-67 antigen in vital tumour areas",
+        "outcome_class": "cell_growth",
+        "sample_size": "24 female NMRI nude mice (12 per group)",
+        "study_type": "in_vivo",
+        "system": "female NMRI nude mice subcutaneously implanted with human gastric adenocarcinoma 23132/87 cells"
+      },
+      "lineage": null,
+      "locator": "Results, Histological and immunohistological analysis of human tumours derived from the 23132/87 cell line",
+      "paper_id": "ae40b25b4ca0411383eda5fc1304eef8",
+      "quote": "Concerning the vital areas of the tumours, the two groups did not differ appreciably in expression levels of Glut-1, TKTL1, and the proliferation marker Ki-67 antigen (Additional File 1).",
+      "quote_offsets": [
+        26977,
+        27164
+      ],
+      "text": "The two groups did not differ appreciably in Glut-1, TKTL1, or Ki-67 expression in vital tumour areas."
+    },
+    {
+      "citation_token": "cfb4cf998cd6d",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "unrestricted ketogenic diet enriched with omega-3 fatty acids and MCT vs standard diet",
+        "outcome": "number of tumours that grew",
+        "outcome_class": "tumor_burden",
+        "study_type": "in_vivo",
+        "system": "female NMRI nude mice subcutaneously implanted with human gastric adenocarcinoma 23132/87 cells"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "ae40b25b4ca0411383eda5fc1304eef8",
+      "quote": "Five tumours in the KD group did not grow, 3 tumours grew slightly, whereas only 4 tumours grew as fast as the tumours of the SD group.",
+      "quote_offsets": [
+        33527,
+        33662
+      ],
+      "text": "In the ketogenic-diet group, five tumours did not grow, three grew slightly, and only four grew as fast as standard-diet tumours."
+    },
+    {
+      "citation_token": "c791716517945",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "unrestricted ketogenic diet enriched with omega-3 fatty acids and MCT vs standard diet",
+        "outcome": "tumour growth rate after day 20 and mean tumour-growth difference",
+        "outcome_class": "tumor_burden",
+        "sample_size": "24 female NMRI nude mice (12 per group)",
+        "study_type": "in_vivo",
+        "system": "female NMRI nude mice subcutaneously implanted with human gastric adenocarcinoma 23132/87 cells"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "ae40b25b4ca0411383eda5fc1304eef8",
+      "quote": "After day 20, tumours in the KD group grew faster although the differences in mean tumour growth continued significantly.",
+      "quote_offsets": [
+        1511,
+        1632
+      ],
+      "text": "After day 20, ketogenic-diet tumours grew faster, although the mean tumour-growth difference remained significant."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-730d08f9c978"
+  },
+  "mentions": [],
+  "run_id": "run-730d08f9c978",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

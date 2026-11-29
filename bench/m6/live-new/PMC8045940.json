@@ -1,0 +1,415 @@
+{
+  "claims": [
+    {
+      "citation_token": "cbfde84ac09ed",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet (KD) versus isocaloric control diet (CON)",
+        "outcome": "gastrocnemius muscle mass",
+        "outcome_class": "other",
+        "study_type": "in_vivo",
+        "system": "C57BL/6 mice gastrocnemius muscle at 26 months"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "e4599ad54bf448369299e40d1583369c",
+      "quote": "Skeletal muscle mass was significantly greater at 26 months in the gastrocnemius of mice on the KD.",
+      "quote_offsets": [
+        792,
+        891
+      ],
+      "text": "At 26 months, mice on the ketogenic diet had significantly greater gastrocnemius muscle mass than control-diet mice."
+    },
+    {
+      "citation_token": "ce79fe3a396bf",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet (KD) versus isocaloric control diet (CON) across ages",
+        "outcome": "body weight",
+        "outcome_class": "body_weight",
+        "study_type": "in_vivo",
+        "system": "C57BL/6 mice"
+      },
+      "lineage": null,
+      "locator": "Results: Skeletal muscle weight and fiber size",
+      "paper_id": "e4599ad54bf448369299e40d1583369c",
+      "quote": "No differences in body weight were observed with age or diet (data not shown).",
+      "quote_offsets": [
+        8772,
+        8850
+      ],
+      "text": "Body weight did not differ with age or diet."
+    },
+    {
+      "citation_token": "ce9af82cfc231",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet (KD) versus isocaloric control diet (CON) across 16 and 26 months",
+        "outcome": "average fiber cross-sectional area (CSA)",
+        "outcome_class": "histology",
+        "study_type": "in_vivo",
+        "system": "C57BL/6 mice gastrocnemius muscle"
+      },
+      "lineage": null,
+      "locator": "Results: Skeletal muscle weight and fiber size",
+      "paper_id": "e4599ad54bf448369299e40d1583369c",
+      "quote": "There was no effect of age or diet on the average fiber CSA (Figure 1b).",
+      "quote_offsets": [
+        10343,
+        10415
+      ],
+      "text": "Average gastrocnemius fiber cross-sectional area was not affected by age or diet."
+    },
+    {
+      "citation_token": "c8e8e93b70798",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "aging from 16 to 26 months on isocaloric control or ketogenic diet",
+        "outcome": "fiber size distribution",
+        "outcome_class": "histology",
+        "study_type": "in_vivo",
+        "system": "C57BL/6 mice gastrocnemius muscle"
+      },
+      "lineage": null,
+      "locator": "Results: Skeletal muscle weight and fiber size",
+      "paper_id": "e4599ad54bf448369299e40d1583369c",
+      "quote": "The fiber size distribution showed a shift of the distribution curves to the left (smaller) with age, regardless of diet, with a main effect of age resulting in an increase in the percentage of fibers with CSA below 0–1,000 μm2 and a decrease in the proportion of fibers with a CSA between 1,500 and 2,000 μm2 (Figure 1c).",
+      "quote_offsets": [
+        10416,
+        10738
+      ],
+      "text": "Fiber size distribution shifted toward smaller fibers with age regardless of diet, with more fibers below 0–1,000 μm2 and fewer between 1,500 and 2,000 μm2."
+    },
+    {
+      "citation_token": "ce043feaf4b9d",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "aging from 16 to 26 months on isocaloric control or ketogenic diet",
+        "outcome": "proportion of type IIb and type I, IIa, and IIx fibers",
+        "outcome_class": "histology",
+        "study_type": "in_vivo",
+        "system": "C57BL/6 mice gastrocnemius muscle"
+      },
+      "lineage": null,
+      "locator": "Results: Skeletal muscle phenotype and neuromuscular junction remodeling",
+      "paper_id": "e4599ad54bf448369299e40d1583369c",
+      "quote": "There was a main effect of age on fiber type with a significant decrease in the proportion of type IIb and a significant increase in the proportion of type I, IIa, and IIx fibers with age.",
+      "quote_offsets": [
+        10954,
+        11142
+      ],
+      "text": "Aging decreased the proportion of type IIb fibers and increased the proportions of type I, IIa, and IIx fibers."
+    },
+    {
+      "citation_token": "c962dd6dac711",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet (KD) versus isocaloric control diet (CON)",
+        "outcome": "percentage of muscle comprised of type IIb fibers",
+        "outcome_class": "histology",
+        "study_type": "in_vivo",
+        "system": "C57BL/6 mice gastrocnemius muscle at 26 months"
+      },
+      "lineage": null,
+      "locator": "Results: Skeletal muscle phenotype and neuromuscular junction remodeling",
+      "paper_id": "e4599ad54bf448369299e40d1583369c",
+      "quote": "At 26 months, the percentage of muscle that was comprised of type IIb fibers was significantly higher in CON (80%) when compared to KD (71%).",
+      "quote_offsets": [
+        11394,
+        11535
+      ],
+      "text": "At 26 months, control mice had a higher percentage of type IIb fibers (80%) than ketogenic-diet mice (71%)."
+    },
+    {
+      "citation_token": "c0325b8796636",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet (KD) versus isocaloric control diet (CON)",
+        "outcome": "percentage of muscle comprised of type IIa fibers",
+        "outcome_class": "histology",
+        "study_type": "in_vivo",
+        "system": "C57BL/6 mice gastrocnemius muscle at 26 months"
+      },
+      "lineage": null,
+      "locator": "Results: Skeletal muscle phenotype and neuromuscular junction remodeling",
+      "paper_id": "e4599ad54bf448369299e40d1583369c",
+      "quote": "At 26 months, the percentage of muscle that was comprised of type IIa fibers was significantly higher in KD (17%) when compared to CON (12%).",
+      "quote_offsets": [
+        11770,
+        11911
+      ],
+      "text": "At 26 months, ketogenic-diet mice had a higher percentage of type IIa fibers (17%) than control mice (12%)."
+    },
+    {
+      "citation_token": "c74c19c6a636b",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet (KD) versus isocaloric control diet (CON)",
+        "outcome": "number of enclosed type IIa fibers",
+        "outcome_class": "histology",
+        "study_type": "in_vivo",
+        "system": "C57BL/6 mice gastrocnemius muscle at 26 months"
+      },
+      "lineage": null,
+      "locator": "Results: Skeletal muscle phenotype and neuromuscular junction remodeling",
+      "paper_id": "e4599ad54bf448369299e40d1583369c",
+      "quote": "The number of enclosed type IIa fibers was significantly higher for KD when compared to CON at 26 months.",
+      "quote_offsets": [
+        14154,
+        14259
+      ],
+      "text": "At 26 months, ketogenic-diet mice had more enclosed type IIa fibers than control mice."
+    },
+    {
+      "citation_token": "cbe0774bf3103",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet (KD) versus isocaloric control diet (CON)",
+        "outcome": "expression of Gadd45a, Hdac4, and Runx1",
+        "outcome_class": "gene_expression",
+        "study_type": "in_vivo",
+        "system": "C57BL/6 mice gastrocnemius muscle at 26 months"
+      },
+      "lineage": null,
+      "locator": "Results: Skeletal muscle phenotype and neuromuscular junction remodeling",
+      "paper_id": "e4599ad54bf448369299e40d1583369c",
+      "quote": "The expression of Gadd45a, Hdac4, and Runx1 was higher at 26 months than at 16 months for both diets; however, expression was significantly higher for the KD when compared to CON at 26 months.",
+      "quote_offsets": [
+        14532,
+        14724
+      ],
+      "text": "At 26 months, ketogenic-diet mice had higher expression of Gadd45a, Hdac4, and Runx1 than control mice."
+    },
+    {
+      "citation_token": "cafa664f78c94",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet (KD) versus isocaloric control diet (CON)",
+        "outcome": "expression of Sirt3, Ppargc1a, Esrra, Tfam, and Tfb1 m",
+        "outcome_class": "gene_expression",
+        "study_type": "in_vivo",
+        "system": "C57BL/6 mice gastrocnemius muscle at 26 months"
+      },
+      "lineage": null,
+      "locator": "Results: Mitochondrial biogenesis and oxidative metabolism",
+      "paper_id": "e4599ad54bf448369299e40d1583369c",
+      "quote": "The expression of Sirt3, Ppargc1a, Esrra, Tfam, and Tfb1 m was significantly higher with the KD when compared to CON at 26 months.",
+      "quote_offsets": [
+        16062,
+        16192
+      ],
+      "text": "At 26 months, ketogenic-diet mice had higher expression of Sirt3, Ppargc1a, Esrra, Tfam, and Tfb1 m than control mice."
+    },
+    {
+      "citation_token": "c360a9e68f722",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet (KD) versus isocaloric control diet (CON)",
+        "outcome": "SIRT1, SIRT3, PGC1α, p‐AMPK, AMPK, and p‐p38MAPK levels",
+        "outcome_class": "protein_activity",
+        "study_type": "in_vivo",
+        "system": "C57BL/6 mice gastrocnemius muscle"
+      },
+      "lineage": null,
+      "locator": "Results: Mitochondrial biogenesis and oxidative metabolism",
+      "paper_id": "e4599ad54bf448369299e40d1583369c",
+      "quote": "For SIRT1, SIRT3, PGC1α, p‐AMPK, AMPK, and p‐p38MAPK levels, there was also a main effect of diet, with all these proteins being further elevated by the KD.",
+      "quote_offsets": [
+        17351,
+        17507
+      ],
+      "text": "The ketogenic diet further elevated SIRT1, SIRT3, PGC1α, p-AMPK, AMPK, and p-p38MAPK protein levels."
+    },
+    {
+      "citation_token": "cc2080a968f00",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet (KD) versus isocaloric control diet (CON)",
+        "outcome": "NDUFB8, UQCRC2, MTCO1, and ATP5A levels",
+        "outcome_class": "protein_activity",
+        "study_type": "in_vivo",
+        "system": "C57BL/6 mice gastrocnemius muscle at 26 months"
+      },
+      "lineage": null,
+      "locator": "Results: Mitochondrial biogenesis and oxidative metabolism",
+      "paper_id": "e4599ad54bf448369299e40d1583369c",
+      "quote": "The level of several proteins within the electron transfer chain (oxidative phosphorylation; OXPHOS), including NDUFB8, UQCRC2, MTCO1, and ATP5A (from complexes I, III, IV, and V, respectively) was significantly higher in the KD group when compared to CON at 26 months (Figure 3d–e).",
+      "quote_offsets": [
+        18248,
+        18531
+      ],
+      "text": "At 26 months, ketogenic-diet mice had higher levels of OXPHOS proteins NDUFB8, UQCRC2, MTCO1, and ATP5A than control mice."
+    },
+    {
+      "citation_token": "c8664582c344e",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet (KD) versus isocaloric control diet (CON)",
+        "outcome": "citrate synthase activity",
+        "outcome_class": "protein_activity",
+        "study_type": "in_vivo",
+        "system": "C57BL/6 mice gastrocnemius muscle at 16 and 26 months"
+      },
+      "lineage": null,
+      "locator": "Results: Mitochondrial biogenesis and oxidative metabolism",
+      "paper_id": "e4599ad54bf448369299e40d1583369c",
+      "quote": "the activity of the key Kreb's Cycle enzyme, citrate synthase, was significantly higher in the KD group when compared to CON at both 16 and 26 months (Figure 3f).",
+      "quote_offsets": [
+        18811,
+        18973
+      ],
+      "text": "Citrate synthase activity was significantly higher in ketogenic-diet mice than control mice at both 16 and 26 months."
+    },
+    {
+      "citation_token": "cd47d73c5f6b2",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet (KD) versus isocaloric control diet (CON)",
+        "outcome": "age-associated increase in ER stress",
+        "outcome_class": "protein_activity",
+        "study_type": "in_vivo",
+        "system": "C57BL/6 mice gastrocnemius muscle"
+      },
+      "lineage": null,
+      "locator": "Discussion: Cellular stress response",
+      "paper_id": "e4599ad54bf448369299e40d1583369c",
+      "quote": "One of the most striking findings of the current work was that the age‐associated increase in ER stress was completely attenuated by a KD.",
+      "quote_offsets": [
+        33805,
+        33943
+      ],
+      "text": "The age-associated increase in ER stress was completely attenuated by the ketogenic diet."
+    },
+    {
+      "citation_token": "caa039d6971d5",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet (KD) versus isocaloric control diet (CON)",
+        "outcome": "SOD2 and catalase levels",
+        "outcome_class": "protein_activity",
+        "study_type": "in_vivo",
+        "system": "C57BL/6 mice gastrocnemius muscle at 26 months"
+      },
+      "lineage": null,
+      "locator": "Results: Cellular stress responses",
+      "paper_id": "e4599ad54bf448369299e40d1583369c",
+      "quote": "At 26 months, both SOD2 and catalase were significantly higher in the KD group when compared to CON.",
+      "quote_offsets": [
+        21250,
+        21350
+      ],
+      "text": "At 26 months, SOD2 and catalase levels were significantly higher in ketogenic-diet mice than control mice."
+    },
+    {
+      "citation_token": "ca41bff8e28ae",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet (KD) versus isocaloric control diet (CON) across 16 and 26 months",
+        "outcome": "cytoplasmic to nuclear protein ratio of p65 or p50 and il1b expression",
+        "outcome_class": "immune_response",
+        "study_type": "in_vivo",
+        "system": "C57BL/6 mice quadriceps and gastrocnemius muscle"
+      },
+      "lineage": null,
+      "locator": "Results: Cellular stress responses",
+      "paper_id": "e4599ad54bf448369299e40d1583369c",
+      "quote": "There was no effect of age or diet on the cytoplasmic to nuclear protein ratio of p65 or p50 (Figure 4e,f). Additionally, there was no effect of age or diet on il1b expression (Figure 4g).",
+      "quote_offsets": [
+        21752,
+        21940
+      ],
+      "text": "Neither age nor diet affected the cytoplasmic-to-nuclear p65/p50 ratio or il1b expression."
+    },
+    {
+      "citation_token": "c3b5f0c9a874d",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet (KD) versus isocaloric control diet (CON)",
+        "outcome": "protein synthesis rates in myofibrillar, mitochondrial, and cytoplasmic fractions",
+        "outcome_class": "protein_activity",
+        "study_type": "in_vivo",
+        "system": "C57BL/6 mice gastrocnemius muscle at 16 months"
+      },
+      "lineage": null,
+      "locator": "Results: Proteostasis",
+      "paper_id": "e4599ad54bf448369299e40d1583369c",
+      "quote": "Using deuterium oxide, protein synthesis was measured over the final two weeks of the diet and showed a significant decrease in protein synthesis rates in the myofibrillar, mitochondrial, and cytoplasmic fractions of 16‐month‐old mice on a KD diet compared with CON (Figure 5a).",
+      "quote_offsets": [
+        22211,
+        22489
+      ],
+      "text": "In 16-month-old mice, the ketogenic diet significantly decreased protein synthesis rates in myofibrillar, mitochondrial, and cytoplasmic fractions."
+    },
+    {
+      "citation_token": "cf1f7058c868f",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet (KD) versus isocaloric control diet (CON)",
+        "outcome": "β5 activity",
+        "outcome_class": "protein_activity",
+        "study_type": "in_vivo",
+        "system": "C57BL/6 mice quadriceps muscle"
+      },
+      "lineage": null,
+      "locator": "Results: Proteostasis",
+      "paper_id": "e4599ad54bf448369299e40d1583369c",
+      "quote": "We observed a main effect of diet for β5 activity, with the activity of these subunits being lower in the KD group.",
+      "quote_offsets": [
+        25346,
+        25461
+      ],
+      "text": "The ketogenic diet lowered β5 proteasome activity."
+    },
+    {
+      "citation_token": "c10d4721675d1",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "aging from 16 to 26 months on isocaloric control or ketogenic diet",
+        "outcome": "LC3B‐II to LC3B‐I ratio",
+        "outcome_class": "protein_activity",
+        "study_type": "in_vivo",
+        "system": "C57BL/6 mice gastrocnemius muscle"
+      },
+      "lineage": null,
+      "locator": "Results: Proteostasis",
+      "paper_id": "e4599ad54bf448369299e40d1583369c",
+      "quote": "When analyzing the LC3B‐II to LC3B‐I ratio, we observed a significant decrease between 16 and 26 months for both diets.",
+      "quote_offsets": [
+        26453,
+        26572
+      ],
+      "text": "The LC3B-II to LC3B-I ratio decreased significantly between 16 and 26 months for both diets."
+    },
+    {
+      "citation_token": "c752da5ace18f",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet (KD) versus isocaloric control diet (CON)",
+        "outcome": "FOXO1 and FOXO3A levels",
+        "outcome_class": "protein_activity",
+        "study_type": "in_vivo",
+        "system": "C57BL/6 mice gastrocnemius muscle"
+      },
+      "lineage": null,
+      "locator": "Results: Proteostasis",
+      "paper_id": "e4599ad54bf448369299e40d1583369c",
+      "quote": "There was a main effect of age and diet on FOXO1 and FOXO3A levels, with age decreasing FOXO1 and increasing FOXO3A, while both FOXO1 and FOXO3A were increased with the KD.",
+      "quote_offsets": [
+        26573,
+        26745
+      ],
+      "text": "The ketogenic diet increased both FOXO1 and FOXO3A levels."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-b1a897a91740"
+  },
+  "mentions": [],
+  "run_id": "run-b1a897a91740",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

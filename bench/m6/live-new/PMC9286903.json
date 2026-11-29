@@ -1,0 +1,335 @@
+{
+  "claims": [
+    {
+      "citation_token": "cd55ccd3b67ec",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet",
+        "outcome": "MCT expression in the brain",
+        "outcome_class": "gene_expression",
+        "study_type": "in_vivo",
+        "system": "rat brain"
+      },
+      "lineage": null,
+      "locator": "Ketolysis in the brain",
+      "paper_id": "8bd8e3b3f8e843b98d5a334ce5d2c358",
+      "quote": "MCT expression in the brain is significantly upregulated following the administration of KD in rats [38,39].",
+      "quote_offsets": [
+        9928,
+        10036
+      ],
+      "text": "Ketogenic diet administration increases monocarboxylate transporter expression in the rat brain."
+    },
+    {
+      "citation_token": "cfc9fc4d12aef",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "HCA2 activation",
+        "outcome": "neuroinflammation",
+        "outcome_class": "immune_response",
+        "study_type": "in_vitro",
+        "system": "macrophages"
+      },
+      "lineage": null,
+      "locator": "KBs as signal mediators",
+      "paper_id": "8bd8e3b3f8e843b98d5a334ce5d2c358",
+      "quote": "The activation of HCA2 triggers the neuroprotective subset of macrophages dependent on COX-1 generating prostaglandin D2 (PGD2), which serve to relieve neuroinflammation [70].",
+      "quote_offsets": [
+        24817,
+        24992
+      ],
+      "text": "HCA2 activation triggers a neuroprotective macrophage subset that generates prostaglandin D2 via COX-1 and relieves neuroinflammation."
+    },
+    {
+      "citation_token": "c3ba52a8db498",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "βHB binding to HCA2",
+        "outcome": "production of pro-inflammatory cytokines and enzymes",
+        "outcome_class": "immune_response",
+        "study_type": "in_vitro",
+        "system": "activated primary microglia pretreated with βHB and stimulated with lipopolysaccharide (LPS)"
+      },
+      "lineage": null,
+      "locator": "KBs as signal mediators",
+      "paper_id": "8bd8e3b3f8e843b98d5a334ce5d2c358",
+      "quote": "βHB can bind to HCA2 to further inhibit the production of pro-inflammatory cytokines and enzymes via the NF-κB pathway in activated primary microglia pretreated with βHB and stimulated with lipopolysaccharide (LPS) [81].",
+      "quote_offsets": [
+        25238,
+        25458
+      ],
+      "text": "βHB binding to HCA2 inhibits pro-inflammatory cytokine and enzyme production through NF-κB in LPS-stimulated primary microglia."
+    },
+    {
+      "citation_token": "cc97d0e3f1ef1",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "βHB",
+        "outcome": "activation of the NLRP3 inflammasome and IL-1β and IL-18 generation",
+        "outcome_class": "immune_response",
+        "study_type": "in_vitro",
+        "system": "NLRP3 inflammasome in immune cells"
+      },
+      "lineage": null,
+      "locator": "KBs as signal mediators",
+      "paper_id": "8bd8e3b3f8e843b98d5a334ce5d2c358",
+      "quote": "βHB inhibits the activation of the NLRP3 inflammasome and subsequently IL-1β and IL-18 generation by blocking K+ efflux and decreasing oligomerization and speck formation of apoptosis-associated speck-like protein with caspase-recruitment domain (ASC).",
+      "quote_offsets": [
+        25922,
+        26174
+      ],
+      "text": "βHB inhibits NLRP3 inflammasome activation and IL-1β and IL-18 generation by blocking K+ efflux and reducing ASC oligomerization and speck formation."
+    },
+    {
+      "citation_token": "c553af6ce32e1",
+      "facets": {
+        "direction": "increase",
+        "intervention": "βHB",
+        "outcome": "M2 microglia phenotype",
+        "outcome_class": "immune_response",
+        "study_type": "in_vitro",
+        "system": "microglia"
+      },
+      "lineage": null,
+      "locator": "KBs as signal mediators",
+      "paper_id": "8bd8e3b3f8e843b98d5a334ce5d2c358",
+      "quote": "For example, βHB triggers the M2 microglia phenotype, which is reversed by HDAC suppression, potentially via the Akt (protein kinase B)-small RhoGTPase (Rac1, Cdc42) axis [86].",
+      "quote_offsets": [
+        26847,
+        27023
+      ],
+      "text": "βHB triggers the M2 microglia phenotype, which is reversed by HDAC suppression potentially via the Akt-Rac1/Cdc42 axis."
+    },
+    {
+      "citation_token": "c7dde7c02465d",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "activation of PPARγ induced by a KD",
+        "outcome": "neuroinflammation in the hippocampus",
+        "outcome_class": "immune_response",
+        "study_type": "in_vivo",
+        "system": "hippocampus of a mouse model of seizures"
+      },
+      "lineage": null,
+      "locator": "Peroxisome proliferator-activated receptors (PPARs) activation",
+      "paper_id": "8bd8e3b3f8e843b98d5a334ce5d2c358",
+      "quote": "There is some evidence to confirm that the activation of PPARγ induced by a KD has a marked suppressive effect on neuroinflammation in the hippocampus of a mouse model of seizures [96].",
+      "quote_offsets": [
+        28374,
+        28559
+      ],
+      "text": "PPARγ activation induced by a ketogenic diet suppresses neuroinflammation in the hippocampus of a mouse seizure model."
+    },
+    {
+      "citation_token": "c2ed83e85416b",
+      "facets": {
+        "direction": "increase",
+        "intervention": "elevated βHB during glucose deprivation",
+        "outcome": "autophagy and cortical neuronal survival",
+        "outcome_class": "cell_growth",
+        "study_type": "in_vitro",
+        "system": "cortical neurons"
+      },
+      "lineage": null,
+      "locator": "Autophagy regulation",
+      "paper_id": "8bd8e3b3f8e843b98d5a334ce5d2c358",
+      "quote": "During glucose deprivation, elevated βHB stimulates autophagy and improves cortical neuronal survival [109].",
+      "quote_offsets": [
+        30318,
+        30426
+      ],
+      "text": "Elevated βHB during glucose deprivation stimulates autophagy and improves cortical neuronal survival."
+    },
+    {
+      "citation_token": "c0453384069dd",
+      "facets": {
+        "direction": "increase",
+        "intervention": "nutritional ketosis",
+        "outcome": "macroautophagy",
+        "outcome_class": "other",
+        "study_type": "in_vivo",
+        "system": "brain"
+      },
+      "lineage": null,
+      "locator": "Autophagy regulation",
+      "paper_id": "8bd8e3b3f8e843b98d5a334ce5d2c358",
+      "quote": "Nutritional ketosis can up-regulate macroautophagy in the brain through inhibition of the mechanistic target of rapamycin complex 1 (mTORC1) and activation of sirtuin-1 (Sirt1) and hypoxia-inducible factor-1 (HIF-1) [110,111].",
+      "quote_offsets": [
+        30427,
+        30653
+      ],
+      "text": "Nutritional ketosis up-regulates brain macroautophagy through mTORC1 inhibition and Sirt1 and HIF-1 activation."
+    },
+    {
+      "citation_token": "c2655fb66ddf2",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "βHB",
+        "outcome": "insulin glycation, AGE accumulation, liposomal lipid peroxidation and microglial apoptosis",
+        "outcome_class": "other",
+        "study_type": "in_vitro",
+        "system": "microglia"
+      },
+      "lineage": null,
+      "locator": "Insulin sensitivity improvement",
+      "paper_id": "8bd8e3b3f8e843b98d5a334ce5d2c358",
+      "quote": "Further studies have shown that βHB, the main KBs in the brain, restrains insulin glycation, AGE accumulation [124,125], and liposomal lipid peroxidation to ultimately prevent microglial apoptosis [126].",
+      "quote_offsets": [
+        32531,
+        32734
+      ],
+      "text": "βHB restrains insulin glycation, AGE accumulation, and liposomal lipid peroxidation and prevents microglial apoptosis."
+    },
+    {
+      "citation_token": "c2cc43ddc30eb",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "intermittent KD weekly",
+        "outcome": "obesity, midlife survival and memory",
+        "outcome_class": "clinical_outcome",
+        "study_type": "in_vivo",
+        "system": "aging mice"
+      },
+      "lineage": null,
+      "locator": "Limitations of KD",
+      "paper_id": "8bd8e3b3f8e843b98d5a334ce5d2c358",
+      "quote": "This speculation has been recently evaluated, and the results confirmed that intermittent KD weekly prevents obesity and improves midlife survival and memory in aging mice [68].",
+      "quote_offsets": [
+        17600,
+        17777
+      ],
+      "text": "Weekly intermittent ketogenic diet prevents obesity and improves midlife survival and memory in aging mice."
+    },
+    {
+      "citation_token": "cc6f6d0715ae1",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet",
+        "outcome": "adverse effects including dyslipidemia, gastrointestinal effects and weight loss",
+        "outcome_class": "adverse_event",
+        "study_type": "observational",
+        "system": "patients with epilepsy treated with KD"
+      },
+      "lineage": null,
+      "locator": "Limitations of KD",
+      "paper_id": "8bd8e3b3f8e843b98d5a334ce5d2c358",
+      "quote": "A clinical study of patients with epilepsy treated with KD reports the adverse effects including dyslipidemia, gastrointestinal effects (nausea, vomiting, constipation and diarrhea) and weight loss [20].",
+      "quote_offsets": [
+        17964,
+        18167
+      ],
+      "text": "In patients with epilepsy treated with ketogenic diet, adverse effects include dyslipidemia, gastrointestinal effects, and weight loss."
+    },
+    {
+      "citation_token": "c0b2fc7cc9ebb",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "medium chain triglyceride diets",
+        "outcome": "Ube3a protein expression and arc, plk3, junb, egr2, and nr4a1gene expression",
+        "outcome_class": "gene_expression",
+        "study_type": "in_vivo",
+        "system": "aged rats"
+      },
+      "lineage": null,
+      "locator": "KD and normal brain aging",
+      "paper_id": "8bd8e3b3f8e843b98d5a334ce5d2c358",
+      "quote": "Moreover, medium chain triglyceride diets have been shown to increase Ube3a protein expression and down-regulate arc, plk3, junb, egr2, and nr4a1genes to modulate synaptic stability and synaptic plasticity in aged rats [146].",
+      "quote_offsets": [
+        43162,
+        43387
+      ],
+      "text": "Medium-chain triglyceride diets increase Ube3a protein expression and down-regulate arc, plk3, junb, egr2, and nr4a1 genes in aged rats."
+    },
+    {
+      "citation_token": "cecb30d9e19f9",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "ketogenic diet",
+        "outcome": "transport protein expression including glucose, monocarboxylates, vesicular glutamate, and γ-aminobutyric acid transporters",
+        "outcome_class": "gene_expression",
+        "study_type": "in_vivo",
+        "system": "hippocampus of aged rats"
+      },
+      "lineage": null,
+      "locator": "KD and normal brain aging",
+      "paper_id": "8bd8e3b3f8e843b98d5a334ce5d2c358",
+      "quote": "Additionally, KD was found to contribute to the alteration of transport protein expression, including glucose, monocarboxylates, vesicular glutamate, and γ-aminobutyric acid transporters, in the hippocampus of aged rats, which might correct age-related abnormal energy metabolism, synaptic transmission, and neurotransmitter systems [145].",
+      "quote_offsets": [
+        43388,
+        43727
+      ],
+      "text": "Ketogenic diet alters transport protein expression for glucose, monocarboxylates, vesicular glutamate, and γ-aminobutyric acid in the hippocampus of aged rats."
+    },
+    {
+      "citation_token": "ce77cc54ff0c6",
+      "facets": {
+        "direction": "increase",
+        "intervention": "KD therapies or short-term starvation",
+        "outcome": "brain uptake of βHB and acetoacetate",
+        "outcome_class": "ketones",
+        "study_type": "in_vivo",
+        "system": "brain"
+      },
+      "lineage": null,
+      "locator": "Limitations of KD",
+      "paper_id": "8bd8e3b3f8e843b98d5a334ce5d2c358",
+      "quote": "Brain uptake of βHB and acetoacetate increases frequently during KD therapies or short-term starvation [65], which seems to be related to the alternation of BBB permeability [66], transporters [65], and capillary density [67].",
+      "quote_offsets": [
+        16622,
+        16848
+      ],
+      "text": "Brain uptake of βHB and acetoacetate increases during ketogenic diet therapies or short-term starvation."
+    },
+    {
+      "citation_token": "c183ea82d7834",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "starvation or KD therapies",
+        "outcome": "KB concentrations in the brain and cerebrospinal fluid",
+        "outcome_class": "ketones",
+        "study_type": "in_vivo",
+        "system": "brain and cerebrospinal fluid"
+      },
+      "lineage": null,
+      "locator": "Limitations of KD",
+      "paper_id": "8bd8e3b3f8e843b98d5a334ce5d2c358",
+      "quote": "However, the KB concentrations in the brain and cerebrospinal fluid were much lower than those in the bloodstream during starvation or KD therapies [63].",
+      "quote_offsets": [
+        16849,
+        17002
+      ],
+      "text": "Ketone body concentrations in the brain and cerebrospinal fluid are much lower than in the bloodstream during starvation or ketogenic diet therapies."
+    },
+    {
+      "citation_token": "ce3766777971c",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "ketogenic diet",
+        "outcome": "neuro-inflammation",
+        "outcome_class": "microbiome",
+        "study_type": "review",
+        "system": "gut microbiota"
+      },
+      "lineage": null,
+      "locator": "Gut microbiota modulation",
+      "paper_id": "8bd8e3b3f8e843b98d5a334ce5d2c358",
+      "quote": "It has recently been suggested that KD-induced gut microbiota profile changes also mediate neuro-inflammation [16].",
+      "quote_offsets": [
+        34931,
+        35046
+      ],
+      "text": "Ketogenic diet-induced changes in gut microbiota profile are suggested to mediate neuroinflammation."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-ad07b289e8c5"
+  },
+  "mentions": [],
+  "run_id": "run-ad07b289e8c5",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

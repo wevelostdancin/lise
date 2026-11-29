@@ -1,0 +1,433 @@
+{
+  "claims": [
+    {
+      "citation_token": "cd8b20bb68078",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "LCT-based and LCT-MCT-based ketogenic diets versus control diet",
+        "outcome": "tumor growth",
+        "outcome_class": "tumor_burden",
+        "sample_size": "n = 10–13 mice per group",
+        "study_type": "in_vivo",
+        "system": "CD-1 nude mice bearing A375, WM47, WM3311 and WM3000 human melanoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "quote": "We show that ketogenic diets effectively reduced tumor growth in immunocompromised mice bearing genetically and metabolically heterogeneous human melanoma xenografts.",
+      "quote_offsets": [
+        1064,
+        1230
+      ],
+      "text": "Ketogenic diets reduced tumor growth in immunocompromised mice bearing genetically and metabolically heterogeneous human melanoma xenografts."
+    },
+    {
+      "citation_token": "c6b060e7d791f",
+      "facets": {
+        "direction": "increase",
+        "intervention": "LCT-based and LCT-MCT-based ketogenic diets versus control diet",
+        "outcome": "level of tumor necrosis",
+        "outcome_class": "histology",
+        "sample_size": "n = 10–13 mice per group",
+        "study_type": "in_vivo",
+        "system": "CD-1 nude mice bearing A375 and WM3000 melanoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, Ketogenic diets slow the growth of melanoma xenografts independently of oncogenic driver and metabolic signature",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "quote": "Both KDs increased the level of necrosis in A375 and WM3000 tumors compared to CTRL",
+      "quote_offsets": [
+        18851,
+        18934
+      ],
+      "text": "Both ketogenic diets increased necrosis in A375 and WM3000 tumors compared with the control diet."
+    },
+    {
+      "citation_token": "c3d6ed10da592",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "LCT-based and LCT-MCT-based ketogenic diets versus control diet",
+        "outcome": "correlation between tumor volume and body weight",
+        "outcome_class": "body_weight",
+        "sample_size": "n = 10–13 mice per group",
+        "study_type": "in_vivo",
+        "system": "CD-1 nude mice bearing WM47 and WM3311 melanoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, Ketogenic diets slow the growth of melanoma xenografts independently of oncogenic driver and metabolic signature",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "quote": "However, we observed no significant correlation between tumor volume and body weight of WM47- and WM3311-bearing mice (Fig. 1N, O).",
+      "quote_offsets": [
+        19454,
+        19585
+      ],
+      "text": "Tumor volume did not correlate with body weight in WM47- and WM3311-bearing mice, so the antitumor effect was independent of body weight change."
+    },
+    {
+      "citation_token": "cf7218ea479bf",
+      "facets": {
+        "direction": "increase",
+        "intervention": "LCT-based ketogenic diet versus control diet",
+        "outcome": "survival",
+        "outcome_class": "survival",
+        "sample_size": "n = 10–13 mice per group",
+        "study_type": "in_vivo",
+        "system": "CD-1 nude mice bearing A375 and WM3000 melanoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, Ketogenic diets slow the growth of melanoma xenografts independently of oncogenic driver and metabolic signature",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "quote": "the LCT-based KD prolonged the survival of weight-stable A375- and WM3000-bearing mice",
+      "quote_offsets": [
+        19863,
+        19949
+      ],
+      "text": "The LCT-based ketogenic diet prolonged survival of weight-stable A375- and WM3000-bearing mice."
+    },
+    {
+      "citation_token": "c359741f899f8",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "LCT-based and LCT-MCT-based ketogenic diets versus control diet",
+        "outcome": "blood glucose concentration",
+        "outcome_class": "glucose",
+        "sample_size": "n = 10–13 mice per group",
+        "study_type": "in_vivo",
+        "system": "CD-1 nude mice bearing A375, WM47, WM3311 and WM3000 melanoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, The level of diet-induced ketosis does not correlate with antitumor effects",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "quote": "Both KDs reduced blood glucose levels by an average of 31% (range 24–48%)",
+      "quote_offsets": [
+        21696,
+        21769
+      ],
+      "text": "Both ketogenic diets lowered blood glucose by an average of 31% in melanoma-bearing mice."
+    },
+    {
+      "citation_token": "c5e9561eeb5da",
+      "facets": {
+        "direction": "increase",
+        "intervention": "LCT-based and LCT-MCT-based ketogenic diets versus control diet",
+        "outcome": "blood beta-hydroxybutyrate concentration",
+        "outcome_class": "ketones",
+        "sample_size": "n = 10–13 mice per group",
+        "study_type": "in_vivo",
+        "system": "CD-1 nude mice bearing A375, WM47, WM3311 and WM3000 melanoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, The level of diet-induced ketosis does not correlate with antitumor effects",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "quote": "The ketone body BHB was increased by both KDs by an average of 525% (range 441–651%) in melanoma-bearing mice",
+      "quote_offsets": [
+        21921,
+        22030
+      ],
+      "text": "Both ketogenic diets raised blood beta-hydroxybutyrate by an average of 525% in melanoma-bearing mice."
+    },
+    {
+      "citation_token": "c52ec34a65f0c",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "LCT-based and LCT-MCT-based ketogenic diets versus control diet",
+        "outcome": "correlation between plasma BHB level and xenograft size",
+        "outcome_class": "tumor_burden",
+        "sample_size": "n = 7–13 mice per group",
+        "study_type": "in_vivo",
+        "system": "CD-1 nude mice bearing A375, WM47, WM3311 and WM3000 melanoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, The level of diet-induced ketosis does not correlate with antitumor effects",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "quote": "we did not find a negative correlation between plasma BHB level and xenograft size in KD-fed mice",
+      "quote_offsets": [
+        22209,
+        22306
+      ],
+      "text": "Plasma beta-hydroxybutyrate level did not negatively correlate with xenograft size in ketogenic-diet-fed mice."
+    },
+    {
+      "citation_token": "c6fadcc3071d1",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "2.5, 5 and 10 mM beta-hydroxybutyrate versus untreated",
+        "outcome": "cell proliferation",
+        "outcome_class": "cell_growth",
+        "study_type": "in_vitro",
+        "system": "A375, WM47, WM3311 and WM3000 human melanoma cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, The level of diet-induced ketosis does not correlate with antitumor effects",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "quote": "Treatment of A375, WM47, WM3311, and WM3000 cells with 2.5, 5, and 10 mM BHB in vitro did not impact their proliferation",
+      "quote_offsets": [
+        22320,
+        22440
+      ],
+      "text": "Beta-hydroxybutyrate at 2.5, 5 and 10 mM did not affect proliferation of any of the four melanoma cell lines in vitro."
+    },
+    {
+      "citation_token": "c44d3dba58356",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "lithium acetoacetate (LiAcAc) and control salt lithium chloride (LiCl) at high concentrations",
+        "outcome": "cell proliferation",
+        "outcome_class": "cell_growth",
+        "study_type": "in_vitro",
+        "system": "A375, WM47, WM3311 and WM3000 human melanoma cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, The level of diet-induced ketosis does not correlate with antitumor effects",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "quote": "Both LiAcAc and LiCl reduced the proliferation of the melanoma cell lines, but only at high concentrations, indicating that Li+ ions and not AcAc are responsible for the growth-inhibitory effects of LiAcAc",
+      "quote_offsets": [
+        22788,
+        22993
+      ],
+      "text": "Lithium acetoacetate and lithium chloride inhibited melanoma cell proliferation only at high concentrations, indicating the lithium ion rather than acetoacetate caused the growth inhibition."
+    },
+    {
+      "citation_token": "c0d7673dc30bb",
+      "facets": {
+        "direction": "increase",
+        "intervention": "LCT-based and LCT-MCT-based ketogenic diets versus control diet",
+        "outcome": "plasma BHB, beta-aminobutyric acid, taurine-conjugated bile acids and betaine",
+        "outcome_class": "other",
+        "sample_size": "n = 7–13 plasma samples per group",
+        "study_type": "in_vivo",
+        "system": "CD-1 nude mice bearing A375, WM47, WM3311 and WM3000 melanoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, Ketogenic diets reduce plasma levels of essential amino acids and the cancer biomarker alpha-amino adipic acid",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "quote": "the KDs consistently upregulated BHB, beta-aminobutyric acid, 3 taurine-conjugated bile acids, and betaine",
+      "quote_offsets": [
+        25414,
+        25520
+      ],
+      "text": "Ketogenic diets consistently increased plasma BHB, beta-aminobutyric acid, three taurine-conjugated bile acids and betaine across all four xenograft models."
+    },
+    {
+      "citation_token": "cca93e4aaa006",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "LCT-based and LCT-MCT-based ketogenic diets versus control diet",
+        "outcome": "plasma glucose, essential amino acids, alpha-amino adipic acid and homoarginine",
+        "outcome_class": "other",
+        "sample_size": "n = 7–13 plasma samples per group",
+        "study_type": "in_vivo",
+        "system": "CD-1 nude mice bearing A375, WM47, WM3311 and WM3000 melanoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, Ketogenic diets reduce plasma levels of essential amino acids and the cancer biomarker alpha-amino adipic acid",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "quote": "Moreover, glucose, the essential amino acids (EAAs) lysine, tryptophan, valine, leucine, and isoleucine, as well as alpha-amino adipic acid and homoarginine were consistently downregulated",
+      "quote_offsets": [
+        25542,
+        25730
+      ],
+      "text": "Ketogenic diets consistently reduced plasma glucose, the essential amino acids lysine, tryptophan, valine, leucine and isoleucine, alpha-amino adipic acid and homoarginine across all four xenograft models."
+    },
+    {
+      "citation_token": "c35fd9bd6a4f9",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "LCT-based and LCT-MCT-based ketogenic diets versus control diet",
+        "outcome": "plasma metabolic pathways (primary bile acid synthesis, glycine-serine-threonine metabolism, lysine degradation, tryptophan metabolism)",
+        "outcome_class": "other",
+        "sample_size": "n = 7–13 plasma samples per group",
+        "study_type": "in_vivo",
+        "system": "CD-1 nude mice bearing A375, WM47, WM3311 and WM3000 melanoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, Ketogenic diets reduce plasma levels of essential amino acids and the cancer biomarker alpha-amino adipic acid",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "quote": "MetPA revealed that the KDs consistently altered primary bile acid synthesis, glycine-, serine-, and threonine metabolism, lysine degradation, and tryptophan metabolism in A375-, WM47-, WM3311-, and WM3000-bearing mice",
+      "quote_offsets": [
+        25752,
+        25970
+      ],
+      "text": "Ketogenic diets consistently altered plasma primary bile acid synthesis, glycine-serine-threonine metabolism, lysine degradation and tryptophan metabolism in all four xenograft models."
+    },
+    {
+      "citation_token": "cef37c6484cdf",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "LCT-based and LCT-MCT-based ketogenic diets versus control diet",
+        "outcome": "plasma alpha-amino adipic acid concentration",
+        "outcome_class": "other",
+        "sample_size": "n = 7–13 mice per group",
+        "study_type": "in_vivo",
+        "system": "CD-1 nude mice bearing A375, WM47, WM3311 and WM3000 melanoma xenografts compared with non-tumor mice"
+      },
+      "lineage": null,
+      "locator": "Results, Ketogenic diets reduce plasma levels of essential amino acids and the cancer biomarker alpha-amino adipic acid",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "quote": "Thus, the KDs normalized the increased levels of alpha-amino adipic acid in melanoma-bearing mice to concentrations found in NTM",
+      "quote_offsets": [
+        28355,
+        28483
+      ],
+      "text": "Ketogenic diets normalized the elevated plasma alpha-amino adipic acid of melanoma-bearing mice to concentrations found in tumor-free mice."
+    },
+    {
+      "citation_token": "c1f39f69aed6a",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "LCT-based and LCT-MCT-based ketogenic diets versus control diet",
+        "outcome": "tumor alpha-amino adipic acid and homoarginine concentrations",
+        "outcome_class": "other",
+        "sample_size": "n = 7–13 tumors per group",
+        "study_type": "in_vivo",
+        "system": "A375, WM47, WM3311 and WM3000 melanoma xenografts in CD-1 nude mice"
+      },
+      "lineage": null,
+      "locator": "Results, Plasma metabolic alterations induced by ketogenic diets are reflected in the tumor metabolome",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "quote": "Furthermore, the KDs lowered the concentrations of alpha-amino adipic acid and homoarginine in tumors",
+      "quote_offsets": [
+        30446,
+        30547
+      ],
+      "text": "Ketogenic diets lowered alpha-amino adipic acid and homoarginine concentrations in melanoma xenograft tissue."
+    },
+    {
+      "citation_token": "c12ee91a44881",
+      "facets": {
+        "direction": "increase",
+        "intervention": "LCT-based and LCT-MCT-based ketogenic diets versus control diet",
+        "outcome": "plasma lipids and lipid-like metabolites",
+        "outcome_class": "lipids",
+        "sample_size": "n = 7–13 plasma samples per group",
+        "study_type": "in_vivo",
+        "system": "CD-1 nude mice bearing A375, WM47, WM3311 and WM3000 melanoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, Ketogenic diets increase circulating sphingomyelin levels",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "quote": "95 lipids and lipid-like metabolites were consistently upregulated by both KDs in all melanoma xenografts, including 11 sphingomyelins, 7 lyso-phosphatidylcholines, 29, phosphatidylcholines, 3 cholesteryl esters, 36 triglycerides, 5 acylcarnitines, 1 fatty acid, 2 glycosylceramides, and 1 ceramide",
+      "quote_offsets": [
+        33203,
+        33501
+      ],
+      "text": "Both ketogenic diets consistently upregulated 95 plasma lipids and lipid-like metabolites across all melanoma xenografts, including 11 sphingomyelins, 29 phosphatidylcholines and 36 triglycerides."
+    },
+    {
+      "citation_token": "c9137c1a38f85",
+      "facets": {
+        "direction": "increase",
+        "intervention": "LCT-based and LCT-MCT-based ketogenic diets versus control diet",
+        "outcome": "total plasma sphingomyelin concentration",
+        "outcome_class": "lipids",
+        "sample_size": "n = 7–13 plasma samples per group",
+        "study_type": "in_vivo",
+        "system": "CD-1 nude mice bearing A375, WM47, WM3311 and WM3000 melanoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, Ketogenic diets increase circulating sphingomyelin levels",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "quote": "the sum concentration of sphingomyelins quantified in the plasma was increased by the KDs",
+      "quote_offsets": [
+        36314,
+        36403
+      ],
+      "text": "The total plasma sphingomyelin pool was increased by the ketogenic diets in melanoma-bearing mice."
+    },
+    {
+      "citation_token": "c430b90930655",
+      "facets": {
+        "direction": "increase",
+        "intervention": "LCT-based and LCT-MCT-based ketogenic diets versus control diet",
+        "outcome": "tumor SM C16:1 and SM(OH) C14:1 concentrations",
+        "outcome_class": "lipids",
+        "sample_size": "n = 7–13 tumors per group",
+        "study_type": "in_vivo",
+        "system": "A375, WM47, WM3311 and WM3000 melanoma xenografts in CD-1 nude mice"
+      },
+      "lineage": null,
+      "locator": "Results, Ketogenic diets increase the levels of hydroxylated sphingomyelins and acylcarnitines in melanoma xenografts",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "quote": "the concentrations of 2 sphingomyelins (SM C16:1 and SM(OH) C14:1) were increased by both KDs in melanoma xenografts",
+      "quote_offsets": [
+        37629,
+        37745
+      ],
+      "text": "Both ketogenic diets increased the sphingomyelins SM C16:1 and SM(OH) C14:1 in melanoma xenograft tissue."
+    },
+    {
+      "citation_token": "c087ad3402727",
+      "facets": {
+        "direction": "increase",
+        "intervention": "LCT-based and LCT-MCT-based ketogenic diets versus control diet",
+        "outcome": "hydroxylated sphingomyelin levels in tumors",
+        "outcome_class": "lipids",
+        "sample_size": "n = 7–13 tumors per group",
+        "study_type": "in_vivo",
+        "system": "A375, WM47, WM3311 and WM3000 melanoma xenografts in CD-1 nude mice"
+      },
+      "lineage": null,
+      "locator": "Results, Ketogenic diets increase the levels of hydroxylated sphingomyelins and acylcarnitines in melanoma xenografts",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "quote": "KDs had a strong enhancing effect on the level of hydroxylated sphingomyelins in melanoma xenografts",
+      "quote_offsets": [
+        38450,
+        38550
+      ],
+      "text": "Ketogenic diets strongly increased the level of hydroxylated sphingomyelins in melanoma xenografts."
+    },
+    {
+      "citation_token": "c5f7e9a49f72f",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "LCT-based and LCT-MCT-based ketogenic diets versus control diet",
+        "outcome": "tumor recurrence",
+        "outcome_class": "tumor_burden",
+        "sample_size": "n = 8–9 mice per group",
+        "study_type": "in_vivo",
+        "system": "syngeneic C57BL/6j mice bearing B16-M4b melanoma allografts after primary tumor removal"
+      },
+      "lineage": null,
+      "locator": "Results, Ketogenic diets reduce metastatic dissemination in the lungs of B16-M4b allograft mice",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "quote": "we observed no significant effect of the KDs on tumor recurrence compared to CTRL",
+      "quote_offsets": [
+        41046,
+        41127
+      ],
+      "text": "Ketogenic diets had no significant effect on tumor recurrence after primary tumor removal in the immunocompetent B16-M4b allograft model."
+    },
+    {
+      "citation_token": "c1774a10475bc",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "LCT-based and LCT-MCT-based ketogenic diets versus control diet",
+        "outcome": "melanoma lung metastasis incidence",
+        "outcome_class": "tumor_burden",
+        "sample_size": "n = 8–9 mice per group",
+        "study_type": "in_vivo",
+        "system": "syngeneic C57BL/6j mice bearing B16-M4b melanoma allografts"
+      },
+      "lineage": null,
+      "locator": "Results, Ketogenic diets reduce metastatic dissemination in the lungs of B16-M4b allograft mice",
+      "paper_id": "d7419a10ac034b2bb41f94a926e2defa",
+      "quote": "melanoma lung metastases were not detected in LCT-fed mice and were seen in only 13% of LCT-MCT-fed mice, whereas 33% of CTRL mice developed lung metastases",
+      "quote_offsets": [
+        41613,
+        41769
+      ],
+      "text": "Lung metastases were absent in LCT-fed mice and present in only 13% of LCT-MCT-fed mice versus 33% of control mice."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-45d3e8cc2656"
+  },
+  "mentions": [],
+  "run_id": "run-45d3e8cc2656",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

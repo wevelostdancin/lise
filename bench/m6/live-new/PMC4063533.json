@@ -1,0 +1,372 @@
+{
+  "claims": [
+    {
+      "citation_token": "ca073863e74bb",
+      "facets": {
+        "direction": "increase",
+        "intervention": "low-carbohydrate ketogenic diet (carbohydrate restricted to 60 g/day)",
+        "outcome": "diet discontinuation for poor tolerability",
+        "outcome_class": "adverse_event",
+        "sample_size": "20 patients",
+        "study_type": "observational",
+        "system": "patients with recurrent glioblastoma"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "63a6688c8b074b4296667a9d1179757a",
+      "quote": "Three patients (15%) discontinued the diet for poor tolerability.",
+      "quote_offsets": [
+        667,
+        732
+      ],
+      "text": "Three of 20 recurrent glioblastoma patients (15%) discontinued the ketogenic diet because of poor tolerability."
+    },
+    {
+      "citation_token": "ce6dc8f78c63b",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "low-carbohydrate ketogenic diet (carbohydrate restricted to 60 g/day)",
+        "outcome": "serious adverse events attributed to the diet",
+        "outcome_class": "adverse_event",
+        "sample_size": "20 patients",
+        "study_type": "observational",
+        "system": "patients with recurrent glioblastoma"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "63a6688c8b074b4296667a9d1179757a",
+      "quote": "No serious adverse events attributed to the diet were observed.",
+      "quote_offsets": [
+        733,
+        796
+      ],
+      "text": "No serious adverse events were attributed to the ketogenic diet."
+    },
+    {
+      "citation_token": "c9708a1217a70",
+      "facets": {
+        "direction": "increase",
+        "intervention": "low-carbohydrate ketogenic diet (carbohydrate restricted to 60 g/day)",
+        "outcome": "urinary ketosis achieved at least once",
+        "outcome_class": "ketones",
+        "sample_size": "13 evaluable patients",
+        "study_type": "observational",
+        "system": "patients with recurrent glioblastoma"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "63a6688c8b074b4296667a9d1179757a",
+      "quote": "Urine ketosis was achieved at least once in 12 of 13 (92%) evaluable patients.",
+      "quote_offsets": [
+        797,
+        875
+      ],
+      "text": "Urinary ketosis was achieved at least once in 12 of 13 evaluable patients (92%)."
+    },
+    {
+      "citation_token": "c3e39d8465183",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "low-carbohydrate ketogenic diet alone (carbohydrate restricted to 60 g/day)",
+        "outcome": "tumour response at 6 weeks (stable disease, minor response)",
+        "outcome_class": "clinical_outcome",
+        "sample_size": "20 patients",
+        "study_type": "observational",
+        "system": "patients with recurrent glioblastoma"
+      },
+      "lineage": null,
+      "locator": "Results, Efficacy",
+      "paper_id": "63a6688c8b074b4296667a9d1179757a",
+      "quote": "In 3 patients, stable disease was observed at first follow-up at 6 weeks, and stabilization lasted for 11, 12 and 13 weeks in these patients; one patient achieved a minor response (Fig. 4A and B).",
+      "quote_offsets": [
+        16087,
+        16283
+      ],
+      "text": "At 6 weeks on the diet, 3 patients had stable disease (lasting 11, 12 and 13 weeks) and one patient had a minor response."
+    },
+    {
+      "citation_token": "c8cbae0da5c7f",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "low-carbohydrate ketogenic diet alone (carbohydrate restricted to 60 g/day)",
+        "outcome": "median progression-free survival and median overall survival",
+        "outcome_class": "survival",
+        "sample_size": "20 patients",
+        "study_type": "observational",
+        "system": "patients with recurrent glioblastoma"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "63a6688c8b074b4296667a9d1179757a",
+      "quote": "Median PFS of all patients was 5 (range, 3–13) weeks, median survival from enrollment was 32 weeks.",
+      "quote_offsets": [
+        965,
+        1064
+      ],
+      "text": "Median progression-free survival on the diet was 5 weeks and median survival from enrollment was 32 weeks."
+    },
+    {
+      "citation_token": "cdfbfe7d43a1d",
+      "facets": {
+        "direction": "increase",
+        "intervention": "bevacizumab plus continued ketogenic diet",
+        "outcome": "objective response rate and progression-free survival on bevacizumab",
+        "outcome_class": "clinical_outcome",
+        "sample_size": "7 patients",
+        "study_type": "observational",
+        "system": "patients with recurrent glioblastoma"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "63a6688c8b074b4296667a9d1179757a",
+      "quote": "Six of 7 (86%) patients treated with bevacizumab and diet experienced an objective response, and median PFS on bevacizumab was 20.1 (range, 12–124) weeks, for a PFS at 6 months of 43%.",
+      "quote_offsets": [
+        1124,
+        1308
+      ],
+      "text": "Six of 7 patients (86%) given bevacizumab while continuing the diet had an objective response, with median PFS of 20.1 weeks and PFS-6 of 43%."
+    },
+    {
+      "citation_token": "cdb4c61dc5c3e",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "bevacizumab plus ketogenic diet versus bevacizumab alone without diet",
+        "outcome": "progression-free survival and response rate compared with bevacizumab-only cohort",
+        "outcome_class": "survival",
+        "sample_size": "28 patients (comparison cohort)",
+        "study_type": "observational",
+        "system": "patients with recurrent glioblastoma"
+      },
+      "lineage": null,
+      "locator": "Results, Efficacy",
+      "paper_id": "63a6688c8b074b4296667a9d1179757a",
+      "quote": "In these, median PFS was 16.1 weeks (range, 4–90+ weeks; 95% CI, 15–17 weeks), p=0.38 (log-rank-test compared to the ketogenic diet + bevacizumab-treated patients) (Fig. 5B), and the response rate was 65% (17/26 evaluable patients), (comparison of the response rates bevacizumab and diet vs. bevacizumab: p=0.4, Fisher’s exact test).",
+      "quote_offsets": [
+        17545,
+        17878
+      ],
+      "text": "Compared with 28 patients treated with bevacizumab off the diet in the same period, the diet plus bevacizumab group showed no significant difference in PFS or response rate."
+    },
+    {
+      "citation_token": "ce5e472a54673",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet alone or combined with bevacizumab versus standard diet with bevacizumab",
+        "outcome": "median survival",
+        "outcome_class": "survival",
+        "sample_size": "32 mice",
+        "study_type": "in_vivo",
+        "system": "athymic nude mice with orthotopic U87MG glioblastoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, Combination of a ketogenic diet and bevacizumab in an orthotopic glioma model",
+      "paper_id": "63a6688c8b074b4296667a9d1179757a",
+      "quote": "Importantly, whereas the ketogenic diet alone had no significant effect on survival, the combination of ketogenic diet and bevacizumab prolonged survival compared to bevacizumab alone (median survival 52 vs. 58 days, p<0.05, log-rank test, Fig. 6B).",
+      "quote_offsets": [
+        18401,
+        18650
+      ],
+      "text": "In orthotopic U87MG glioma mice, the ketogenic diet alone did not change survival but prolonged survival when combined with bevacizumab (median 52 vs 58 days)."
+    },
+    {
+      "citation_token": "cc9406798401b",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet plus bevacizumab versus standard diet plus bevacizumab",
+        "outcome": "tumour volume measured by MRI",
+        "outcome_class": "tumor_burden",
+        "sample_size": "12 animals, 3 per group",
+        "study_type": "in_vivo",
+        "system": "athymic nude mice with orthotopic U87MG glioblastoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, Combination of a ketogenic diet and bevacizumab in an orthotopic glioma model",
+      "paper_id": "63a6688c8b074b4296667a9d1179757a",
+      "quote": "Tumor volumes analysed by MRI similarly tended to be smaller with the combination (standard diet + bevacizumab, 23.9 mm3 vs. ketogenic diet + bevacizumab, 13.8 mm3; p>0.05) (Fig. 6C).",
+      "quote_offsets": [
+        18651,
+        18834
+      ],
+      "text": "Tumour volume on MRI tended to be smaller with ketogenic diet plus bevacizumab than with standard diet plus bevacizumab, without reaching significance."
+    },
+    {
+      "citation_token": "c07806360c367",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet versus standard carbohydrate-rich diet",
+        "outcome": "blood 3-OHB level",
+        "outcome_class": "ketones",
+        "sample_size": "5–7 animals per group",
+        "study_type": "in_vivo",
+        "system": "athymic nude mice with orthotopic U87MG glioblastoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, Combination of a ketogenic diet and bevacizumab in an orthotopic glioma model",
+      "paper_id": "63a6688c8b074b4296667a9d1179757a",
+      "quote": "The ketogenic diet led to a significant elevation of 3-OHB levels (Fig. 6A) indicating pronounced ketosis in the animals fed the ketogenic diet.",
+      "quote_offsets": [
+        18175,
+        18319
+      ],
+      "text": "The ketogenic diet significantly raised blood 3-OHB levels in tumour-bearing mice, indicating pronounced ketosis."
+    },
+    {
+      "citation_token": "cf1262fddaebe",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet versus standard carbohydrate-rich diet",
+        "outcome": "basal blood glucose level",
+        "outcome_class": "glucose",
+        "sample_size": "5–7 animals per group",
+        "study_type": "in_vivo",
+        "system": "athymic nude mice with orthotopic U87MG glioblastoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, Combination of a ketogenic diet and bevacizumab in an orthotopic glioma model",
+      "paper_id": "63a6688c8b074b4296667a9d1179757a",
+      "quote": "Basal glucose levels were not different between the two diet groups (not shown).",
+      "quote_offsets": [
+        18320,
+        18400
+      ],
+      "text": "Basal blood glucose levels did not differ between the ketogenic and standard diet groups of tumour-bearing mice."
+    },
+    {
+      "citation_token": "c1cb384a94b0e",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "bevacizumab versus PBS in ketogenic or standard diet groups",
+        "outcome": "ATP, glucose and lactate content within tumour tissue",
+        "outcome_class": "tumor_metabolism",
+        "sample_size": "3 animals per group",
+        "study_type": "in_vivo",
+        "system": "athymic nude mice with orthotopic U87MG glioblastoma xenografts"
+      },
+      "lineage": null,
+      "locator": "Results, Combination of a ketogenic diet and bevacizumab in an orthotopic glioma model",
+      "paper_id": "63a6688c8b074b4296667a9d1179757a",
+      "quote": "While there was no significant difference in glucose and lactate between groups, treatment with bevacizumab signficantly reduced ATP levels within the tumor tissue in both diet groups (standard diet vs. standard diet + bevacizumab: p=0.047; ketogenic diet vs. ketogenic + bevacizumab p=0.017), and there was again a trend for a stronger effect of bevacizumab in the ketogenic diet-treated animals (Fig. 6D).",
+      "quote_offsets": [
+        19017,
+        19424
+      ],
+      "text": "Bevacizumab significantly reduced intratumoural ATP in both diet groups, with glucose and lactate unchanged and a trend to a stronger ATP effect under the ketogenic diet."
+    },
+    {
+      "citation_token": "c5e369b36387d",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "low-carbohydrate ketogenic diet (carbohydrate restricted to 60 g/day)",
+        "outcome": "body weight change during the diet",
+        "outcome_class": "body_weight",
+        "sample_size": "17 patients on diet",
+        "study_type": "observational",
+        "system": "patients with recurrent glioblastoma"
+      },
+      "lineage": null,
+      "locator": "Results, Feasibility",
+      "paper_id": "63a6688c8b074b4296667a9d1179757a",
+      "quote": "There was a small, statistically significant weight loss of ∼2.2% during the diet.",
+      "quote_offsets": [
+        14651,
+        14733
+      ],
+      "text": "Patients on the ketogenic diet lost a small but statistically significant amount of weight (about 2.2%)."
+    },
+    {
+      "citation_token": "c0bf91c45c683",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "low-carbohydrate ketogenic diet (carbohydrate restricted to 60 g/day)",
+        "outcome": "blood glucose, HbA1c and other laboratory parameters during the diet",
+        "outcome_class": "glucose",
+        "sample_size": "17 patients on diet",
+        "study_type": "observational",
+        "system": "patients with recurrent glioblastoma"
+      },
+      "lineage": null,
+      "locator": "Results, Safety and tolerability",
+      "paper_id": "63a6688c8b074b4296667a9d1179757a",
+      "quote": "No significant changes in laboratory parameters, including blood glucose and HbA1c values, occurred during the diet in any of the analyzed parameters (Table III).",
+      "quote_offsets": [
+        15841,
+        16003
+      ],
+      "text": "Routine laboratory parameters, including blood glucose and HbA1c, did not change significantly during the ketogenic diet."
+    },
+    {
+      "citation_token": "cb1fdec985161",
+      "facets": {
+        "direction": "increase",
+        "intervention": "stable ketosis versus no stable ketosis on the ketogenic diet",
+        "outcome": "progression-free survival",
+        "outcome_class": "survival",
+        "sample_size": "13 patients (8 with stable ketosis, 5 without)",
+        "study_type": "observational",
+        "system": "patients with recurrent glioblastoma"
+      },
+      "lineage": null,
+      "locator": "Results, Efficacy",
+      "paper_id": "63a6688c8b074b4296667a9d1179757a",
+      "quote": "There was a trend for longer PFS in the group who had stable ketosis compared to the other patients (Fig. 5A) (median PFS stable ketosis (n=8) 6 weeks vs. no stable ketosis (n=5): 3 weeks, p=0.069, log-rank-test).",
+      "quote_offsets": [
+        16440,
+        16653
+      ],
+      "text": "Patients with stable ketosis showed a trend toward longer progression-free survival than those without (median 6 vs 3 weeks, p=0.069)."
+    },
+    {
+      "citation_token": "c5c9eae2c0028",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "low-carbohydrate ketogenic diet (carbohydrate restricted to 60 g/day)",
+        "outcome": "self-reported diarrhoea and constipation",
+        "outcome_class": "adverse_event",
+        "sample_size": "12 patients",
+        "study_type": "observational",
+        "system": "patients with recurrent glioblastoma"
+      },
+      "lineage": null,
+      "locator": "Results, Safety and tolerability",
+      "paper_id": "63a6688c8b074b4296667a9d1179757a",
+      "quote": "The majority of the patients did not complain diarrhea or constipation (Fig. 3A and B).",
+      "quote_offsets": [
+        15359,
+        15446
+      ],
+      "text": "Most patients on the diet did not report diarrhoea or constipation."
+    },
+    {
+      "citation_token": "ca84e9de2aa32",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "low-carbohydrate ketogenic diet (carbohydrate restricted to 60 g/day)",
+        "outcome": "proportion of urine ketone measurements documenting ketonuria",
+        "outcome_class": "ketones",
+        "sample_size": "13 evaluable patients",
+        "study_type": "observational",
+        "system": "patients with recurrent glioblastoma"
+      },
+      "lineage": null,
+      "locator": "Results, Feasibility",
+      "paper_id": "63a6688c8b074b4296667a9d1179757a",
+      "quote": "In these, an average of 73% of the measurements documented ketonuria indicating rather stable ketosis in the majority of patients (Fig. 2).",
+      "quote_offsets": [
+        14921,
+        15060
+      ],
+      "text": "On average 73% of serial urine measurements documented ketonuria, indicating rather stable ketosis in most patients."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-956dfd9fba6d"
+  },
+  "mentions": [],
+  "run_id": "run-956dfd9fba6d",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}

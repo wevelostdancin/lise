@@ -1,0 +1,31 @@
+{
+  "claims_seen": 149,
+  "counterexamples": [
+    {
+      "citation_token": "cb36299351663",
+      "claim_id": "e06f5541935745719a8429cca3033eb8",
+      "justification": "In GL261-bearing mice an unrestricted ketogenic diet increased rather than decreased tumour volume relative to control and standard diets, directly opposing the hypothesis.",
+      "relation": "refutes",
+      "text": "Unrestricted ketogenic diet increased tumor volume compared with control and standard diets."
+    },
+    {
+      "citation_token": "c6da9362b30b2",
+      "claim_id": "5fbbb37220ce41e39ebe14a40a052a0b",
+      "justification": "Unrestricted ketogenic diet actively promoted ovarian cancer growth in vivo, the opposite direction of the claimed anti-tumour effect.",
+      "relation": null,
+      "text": "Unrestricted KD promoted EOC growth and did not augment cisplatin response versus HF/LC and LF/HC diets"
+    }
+  ],
+  "hypothesis": "Does a ketogenic diet slow tumour growth in mice?",
+  "hypothesis_id": "a95e1a1189db4911a537684e99ada4fd",
+  "limitation": "The evidence shows any anti-tumour effect depends on restriction of the ketogenic diet, tumour model, and host immune status, since ad libitum ketogenic feeding failed to slow or even accelerated growth in several mouse tumour models.",
+  "model": "xiaomi/mimo-v2.6-pro",
+  "prompt_version": "65fb59d78664",
+  "record": {
+    "artifact": "3d06f2db487d254e8de97061c454e6affebc1cdf948a9d79fb5891199d6249dc",
+    "counterexamples": 2,
+    "hypothesis_id": "a95e1a1189db4911a537684e99ada4fd",
+    "recorded": true
+  },
+  "test": "In a randomized comparison of ad libitum ketogenic diet versus isocaloric standard diet in tumour-bearing mice, tumour growth rate equal to or greater than controls across models would refute the hypothesis."
+}

@@ -1,0 +1,414 @@
+{
+  "claims": [
+    {
+      "citation_token": "c4188856a6653",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diets with ketogenic ratios of 8:1 and 10:1 vs standard diet and ketogenic ratios of 3:1, 4:1, 5:1 and 6:1",
+        "outcome": "elevated and sustained ketosis (blood BHB concentration)",
+        "outcome_class": "ketones",
+        "sample_size": "N = 4; 2 males and 2 females per group",
+        "study_type": "in_vivo",
+        "system": "BALB/c mice fed standard diet or ketogenic diets with ketogenic ratios of 3:1, 4:1, 5:1, 6:1, 8:1 and 10:1"
+      },
+      "lineage": null,
+      "locator": "Results, 'A ketogenic ratio of 8:1 is necessary to induce sustained ketosis in BALB/c mice', paragraph 2; Fig. 1a",
+      "paper_id": "ad99f82f9593485bb5048ed1c42b8379",
+      "quote": "Only KD ratios of 8:1 and 10:1 induced elevated and sustained ketosis (Fig. 1a).",
+      "quote_offsets": [
+        16304,
+        16384
+      ],
+      "text": "Ketogenic ratios of 8:1 and 10:1, but not lower ratios, induced elevated and sustained ketosis in BALB/c mice."
+    },
+    {
+      "citation_token": "c2565fd6cbaba",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diets with ketogenic ratios up to 10:1 vs standard diet",
+        "outcome": "stable and sustained blood BHB concentrations above 2 mM",
+        "outcome_class": "ketones",
+        "sample_size": "N = 4; 2 males and 2 females per group",
+        "study_type": "in_vivo",
+        "system": "BALB/c mice (2 males and 2 females per group) fed ketogenic diets with ketogenic ratios of 3:1, 4:1, 5:1, 6:1, 8:1 and 10:1"
+      },
+      "lineage": null,
+      "locator": "Results, 'A ketogenic ratio of 8:1 is necessary to induce sustained ketosis in BALB/c mice', paragraph 2; Fig. 1a",
+      "paper_id": "ad99f82f9593485bb5048ed1c42b8379",
+      "quote": "Surprisingly, only female but not male animals responded to the diet and reached stable and sustained blood BHB concentrations above 2 mM (Fig. 1a).",
+      "quote_offsets": [
+        16672,
+        16820
+      ],
+      "text": "Only female BALB/c mice, not male mice, reached stable and sustained blood BHB concentrations above 2 mM on the ketogenic diets."
+    },
+    {
+      "citation_token": "c7f3914f50e1e",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diets with ketogenic ratios of 3:1, 4:1, 5:1, 6:1, 8:1 and 10:1 vs standard diet",
+        "outcome": "blood glucose and weight",
+        "outcome_class": "other",
+        "sample_size": "N = 4; 2 males and 2 females per group",
+        "study_type": "in_vivo",
+        "system": "BALB/c mice fed standard diet or ketogenic diets with ketogenic ratios of 3:1, 4:1, 5:1, 6:1, 8:1 and 10:1"
+      },
+      "lineage": null,
+      "locator": "Results, 'A ketogenic ratio of 8:1 is necessary to induce sustained ketosis in BALB/c mice', paragraph 2; Fig. 1b, c",
+      "paper_id": "ad99f82f9593485bb5048ed1c42b8379",
+      "quote": "There were no significant changes in blood glucose and weight between the experimental groups (Fig. 1b, c).",
+      "quote_offsets": [
+        16821,
+        16928
+      ],
+      "text": "Blood glucose and body weight were not significantly changed across BALB/c mice fed different ketogenic ratios."
+    },
+    {
+      "citation_token": "cbe7bcbb246bb",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet with a ketogenic ratio of 8:1 vs standard diet",
+        "outcome": "primary tumor growth",
+        "outcome_class": "tumor_burden",
+        "sample_size": "SD: N = 11 animals; KD: N = 6 animals",
+        "study_type": "in_vivo",
+        "system": "female BALB/c mice injected orthotopically with syngeneic 4T1 triple-negative mammary carcinoma cells"
+      },
+      "lineage": null,
+      "locator": "Results, 'KD only temporarily reduces primary tumor growth and does not affect metastasis in a spontaneous metastasis model of triple-negative breast cancer', paragraph 3; Fig. 2d, e",
+      "paper_id": "ad99f82f9593485bb5048ed1c42b8379",
+      "quote": "Tumor growth was statistically significantly reduced in the KD group for the first 2 weeks after tumor cell inoculation, but the difference became less pronounced and was no longer statistically significant at day 27 post tumor cell inoculation and later (Fig. 2d, e).",
+      "quote_offsets": [
+        19764,
+        20032
+      ],
+      "text": "In the 4T1 spontaneous metastasis model, KD significantly reduced primary tumor growth for the first 2 weeks, but the reduction was no longer significant by day 27 and later."
+    },
+    {
+      "citation_token": "c1e7e2800f2b5",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet with a ketogenic ratio of 8:1 vs standard diet",
+        "outcome": "proliferative index determined by Ki-67 staining of the primary tumors",
+        "outcome_class": "cell_growth",
+        "sample_size": "SD: N = 11 animals; KD: N = 6 animals",
+        "study_type": "in_vivo",
+        "system": "female BALB/c mice injected orthotopically with syngeneic 4T1 triple-negative mammary carcinoma cells"
+      },
+      "lineage": null,
+      "locator": "Results, 'KD only temporarily reduces primary tumor growth and does not affect metastasis in a spontaneous metastasis model of triple-negative breast cancer', paragraph 3; Figs. 2f, S1a",
+      "paper_id": "ad99f82f9593485bb5048ed1c42b8379",
+      "quote": "Nevertheless, at the end of the experiment, the proliferative index, determined by Ki-67 staining of the primary tumors was still statistically significantly lower in the KD group (Figs. 2f, S1a).",
+      "quote_offsets": [
+        20033,
+        20229
+      ],
+      "text": "Ki-67 proliferative index in primary 4T1 tumors remained significantly lower in the KD group at the end of the experiment."
+    },
+    {
+      "citation_token": "c200f7aee2101",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet with a ketogenic ratio of 8:1 vs standard diet",
+        "outcome": "volume of the axillary lymph nodes and number of pulmonary metastatic nodules",
+        "outcome_class": "other",
+        "sample_size": "SD: N = 11 animals; KD: N = 6 animals",
+        "study_type": "in_vivo",
+        "system": "female BALB/c mice injected orthotopically with syngeneic 4T1 triple-negative mammary carcinoma cells"
+      },
+      "lineage": null,
+      "locator": "Results, 'KD only temporarily reduces primary tumor growth and does not affect metastasis in a spontaneous metastasis model of triple-negative breast cancer', paragraph 3; Fig. 2g, h",
+      "paper_id": "ad99f82f9593485bb5048ed1c42b8379",
+      "quote": "The volume of the axillary lymph nodes did not differ between the KD and the standard diet groups (Fig. 2g), and the number of pulmonary metastatic nodules was not statistically significantly reduced in the KD group (Fig. 2h).",
+      "quote_offsets": [
+        20230,
+        20456
+      ],
+      "text": "Axillary lymph node volume and the number of pulmonary metastatic nodules did not differ significantly between KD and standard diet in the 4T1 spontaneous metastasis model."
+    },
+    {
+      "citation_token": "ce1ca9744986b",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet with a ketogenic ratio of 8:1 vs standard diet",
+        "outcome": "proportion of mice developing pulmonary metastases",
+        "outcome_class": "tumor_initiation",
+        "sample_size": "KD: N = 6 animals; SD: N = 11 animals",
+        "study_type": "in_vivo",
+        "system": "female BALB/c mice injected orthotopically with syngeneic 4T1 triple-negative mammary carcinoma cells"
+      },
+      "lineage": null,
+      "locator": "Results, 'KD only temporarily reduces primary tumor growth and does not affect metastasis in a spontaneous metastasis model of triple-negative breast cancer', paragraph 3; Fisher’s Exact Test",
+      "paper_id": "ad99f82f9593485bb5048ed1c42b8379",
+      "quote": "Although the proportion of mice developing pulmonary metastases was slightly higher in the KD than in the standard diet group (6/6 animals with metastases vs. 9/11 animals with metastases), the effect was not statistically significant (Fisher’s Exact Test, p = 0.5147).",
+      "quote_offsets": [
+        20457,
+        20726
+      ],
+      "text": "The proportion of mice with pulmonary metastases was slightly higher in the KD group (6/6) than in the standard diet group (9/11), but the difference was not statistically significant."
+    },
+    {
+      "citation_token": "c4dadf335b6e1",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet with a ketogenic ratio of 8:1 vs standard diet",
+        "outcome": "Hcar2 positively-staining area and staining intensity",
+        "outcome_class": "other",
+        "sample_size": "SD: N = 11 animals; KD: N = 6 animals",
+        "study_type": "in_vivo",
+        "system": "female BALB/c mice injected orthotopically with syngeneic 4T1 triple-negative mammary carcinoma cells"
+      },
+      "lineage": null,
+      "locator": "Results, 'KD only temporarily reduces primary tumor growth and does not affect metastasis in a spontaneous metastasis model of triple-negative breast cancer', paragraph 4; Fig. 2j, k",
+      "paper_id": "ad99f82f9593485bb5048ed1c42b8379",
+      "quote": "However, although there was a slight tendency towards reduced expression in the KD group, neither the positively-staining area nor the staining intensity was statistically significantly different between the KD and the standard diet groups (Fig. 2j, k).",
+      "quote_offsets": [
+        21423,
+        21676
+      ],
+      "text": "Hcar2 expression in 4T1 primary tumors did not differ significantly in positively stained area or staining intensity between KD and standard diet."
+    },
+    {
+      "citation_token": "caf309128798d",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet with a ketogenic ratio of 8:1 vs standard diet",
+        "outcome": "number of lung metastases",
+        "outcome_class": "tumor_burden",
+        "sample_size": "SD: N = 8; KD: N = 11",
+        "study_type": "in_vivo",
+        "system": "female BALB/c mice injected into the tail vein with syngeneic 4T1 triple-negative mammary carcinoma cells"
+      },
+      "lineage": null,
+      "locator": "Results, 'KD does not affect lung metastasis formation in an experimental metastasis model of triple-negative breast cancer', paragraph 1; Fig. 3d",
+      "paper_id": "ad99f82f9593485bb5048ed1c42b8379",
+      "quote": "Notably, the number of lung metastases that developed did not differ between mice fed with the KD compared with mice that received the standard diet (Fig. 3d).",
+      "quote_offsets": [
+        25335,
+        25494
+      ],
+      "text": "In the experimental metastasis assay, KD did not change the number of 4T1 lung metastases."
+    },
+    {
+      "citation_token": "cb36be418e3af",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet with a ketogenic ratio of 8:1 vs standard diet",
+        "outcome": "glucose levels and body weight",
+        "outcome_class": "other",
+        "sample_size": "SD: N = 8; KD: N = 11",
+        "study_type": "in_vivo",
+        "system": "female BALB/c mice injected into the tail vein with syngeneic 4T1 triple-negative mammary carcinoma cells"
+      },
+      "lineage": null,
+      "locator": "Results, 'KD does not affect lung metastasis formation in an experimental metastasis model of triple-negative breast cancer', paragraph 1; Fig. 3b, c",
+      "paper_id": "ad99f82f9593485bb5048ed1c42b8379",
+      "quote": "Glucose levels (Fig. 3b) and body weight (Fig. 3c) were not significantly affected by the diet.",
+      "quote_offsets": [
+        25239,
+        25334
+      ],
+      "text": "In the experimental metastasis assay, blood glucose and body weight were not significantly affected by KD."
+    },
+    {
+      "citation_token": "cda9f528e6606",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diets with ketogenic ratios of 8:1 and 10:1 vs 6:1 and standard diet",
+        "outcome": "sustained ketosis (blood BHB concentration)",
+        "outcome_class": "ketones",
+        "sample_size": "N = 4 females per group",
+        "study_type": "in_vivo",
+        "system": "female MMTV-PyMT mice aged 8 weeks on an FVB background"
+      },
+      "lineage": null,
+      "locator": "Results, 'KD does not affect tumor progression in an autochthonous model of luminal breast cancer', paragraph 2; Fig. 4a",
+      "paper_id": "ad99f82f9593485bb5048ed1c42b8379",
+      "quote": "In analogy with the results obtained with BALB/c mice (Fig. 1a), ketogenic ratios of 8:1 and 10:1 but not 6:1 induced sustained ketosis with blood BHB concentrations markedly above 2 mM in MMTV-PyMT mice (Fig. 4a).",
+      "quote_offsets": [
+        27927,
+        28141
+      ],
+      "text": "In MMTV-PyMT mice, ketogenic ratios of 8:1 and 10:1, but not 6:1, induced sustained ketosis with blood BHB markedly above 2 mM."
+    },
+    {
+      "citation_token": "c716102c21338",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diets with ketogenic ratios of 6:1, 8:1 and 10:1 vs standard diet",
+        "outcome": "body weight and blood glucose",
+        "outcome_class": "other",
+        "sample_size": "N = 4 females per group",
+        "study_type": "in_vivo",
+        "system": "female MMTV-PyMT mice aged 8 weeks on an FVB background"
+      },
+      "lineage": null,
+      "locator": "Results, 'KD does not affect tumor progression in an autochthonous model of luminal breast cancer', paragraph 2; Fig. 4b, c",
+      "paper_id": "ad99f82f9593485bb5048ed1c42b8379",
+      "quote": "While the weight of the mice did not differ between the individual groups throughout the observation period (Fig. 4c), blood glucose was significantly reduced in MMTV-PyMT mice receiving a 10:1 KD (Fig. 4b).",
+      "quote_offsets": [
+        28142,
+        28349
+      ],
+      "text": "In MMTV-PyMT mice fed different ketogenic ratios, body weight did not differ between groups, but blood glucose was significantly reduced with a 10:1 KD."
+    },
+    {
+      "citation_token": "c76fdab2541f8",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet with a ketogenic ratio of 8:1 vs standard diet",
+        "outcome": "primary tumor growth",
+        "outcome_class": "tumor_burden",
+        "sample_size": "N = 13 females per group",
+        "study_type": "in_vivo",
+        "system": "female MMTV-PyMT mice on an FVB background with autochthonous luminal mammary tumors"
+      },
+      "lineage": null,
+      "locator": "Results, 'KD does not affect tumor progression in an autochthonous model of luminal breast cancer', paragraph 4; Fig. 5d",
+      "paper_id": "ad99f82f9593485bb5048ed1c42b8379",
+      "quote": "The growth of the primary tumors was not significantly affected by the KD (Fig. 5d).",
+      "quote_offsets": [
+        30322,
+        30406
+      ],
+      "text": "KD did not significantly affect the growth of autochthonous MMTV-PyMT primary tumors."
+    },
+    {
+      "citation_token": "c1c2bd70f2566",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet with a ketogenic ratio of 8:1 vs standard diet",
+        "outcome": "final tumor volumes and proliferative index determined by Ki-67 staining",
+        "outcome_class": "tumor_burden",
+        "sample_size": "N = 13 females per group",
+        "study_type": "in_vivo",
+        "system": "female MMTV-PyMT mice on an FVB background with autochthonous luminal mammary tumors"
+      },
+      "lineage": null,
+      "locator": "Results, 'KD does not affect tumor progression in an autochthonous model of luminal breast cancer', paragraph 4; Fig. 5e, f",
+      "paper_id": "ad99f82f9593485bb5048ed1c42b8379",
+      "quote": "The final tumor volumes were only slightly but not statistically significantly reduced in the KD group (Fig. 5e), which was in accordance with the proliferative index determined by Ki-67 staining of the primary tumors (Figs. 5f, S2a).",
+      "quote_offsets": [
+        30407,
+        30641
+      ],
+      "text": "Final MMTV-PyMT tumor volumes were only slightly and not significantly reduced by KD, consistent with the Ki-67 proliferative index."
+    },
+    {
+      "citation_token": "cd69dfedf1bac",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet with a ketogenic ratio of 8:1 vs standard diet",
+        "outcome": "number of autochthonous tumors and survival of the mice",
+        "outcome_class": "other",
+        "sample_size": "N = 13 females per group",
+        "study_type": "in_vivo",
+        "system": "female MMTV-PyMT mice on an FVB background with autochthonous luminal mammary tumors"
+      },
+      "lineage": null,
+      "locator": "Results, 'KD does not affect tumor progression in an autochthonous model of luminal breast cancer', paragraph 4; Fig. 5g, h",
+      "paper_id": "ad99f82f9593485bb5048ed1c42b8379",
+      "quote": "The number of tumors that the mice developed did not show any statistically significant differences between the KD and standard diet groups (Fig. 5g), and KD also had no influence on the survival of the mice (Fig. 5h).",
+      "quote_offsets": [
+        30642,
+        30860
+      ],
+      "text": "KD did not significantly change the number of autochthonous MMTV-PyMT tumors or mouse survival."
+    },
+    {
+      "citation_token": "cde7e01ff730b",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet with a ketogenic ratio of 8:1 vs standard diet",
+        "outcome": "Hcar2 stained area and staining intensity in MMTV-PyMT tumors",
+        "outcome_class": "other",
+        "sample_size": "N = 13 females per group",
+        "study_type": "in_vivo",
+        "system": "female MMTV-PyMT mice on an FVB background with autochthonous luminal mammary tumors"
+      },
+      "lineage": null,
+      "locator": "Results, 'KD does not affect tumor progression in an autochthonous model of luminal breast cancer', paragraph 4; Figs. 5i-k, S2b",
+      "paper_id": "ad99f82f9593485bb5048ed1c42b8379",
+      "quote": "In addition, no difference was found in terms of the stained area (Figs. 5i, j, S2b) and staining intensity (Figs. 5i, k, S2b) of Hcar2 expression in MMTV-PyMT tumors taken from mice fed with the KD or standard diet.",
+      "quote_offsets": [
+        30861,
+        31077
+      ],
+      "text": "Hcar2 expression in MMTV-PyMT tumors did not differ in stained area or staining intensity between KD and standard diet."
+    },
+    {
+      "citation_token": "c8aa271d7bc11",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet with a ketogenic ratio of 8:1 vs standard diet",
+        "outcome": "lymph node volume and presence of tumor cells in lymph nodes",
+        "outcome_class": "other",
+        "sample_size": "N = 13 females per group",
+        "study_type": "in_vivo",
+        "system": "female MMTV-PyMT mice on an FVB background with autochthonous luminal mammary tumors"
+      },
+      "lineage": null,
+      "locator": "Results, 'KD does not affect tumor progression in an autochthonous model of luminal breast cancer', paragraph 4; Fig. 5l",
+      "paper_id": "ad99f82f9593485bb5048ed1c42b8379",
+      "quote": "Lymph node volumes were slightly, but statistically significantly reduced in the KD group (Fig. 5l). However, analysis of serial sections of the lymph nodes by a trained pathologist revealed that tumor cells were absent from the lymph nodes (data not shown).",
+      "quote_offsets": [
+        31078,
+        31336
+      ],
+      "text": "KD slightly but significantly reduced lymph node volume in MMTV-PyMT mice, although tumor cells were absent from the lymph nodes."
+    },
+    {
+      "citation_token": "c64b094d3b2e3",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet with a ketogenic ratio of 8:1 vs standard diet",
+        "outcome": "number of pulmonary metastatic nodules",
+        "outcome_class": "tumor_burden",
+        "sample_size": "N = 13 females per group",
+        "study_type": "in_vivo",
+        "system": "female MMTV-PyMT mice on an FVB background with autochthonous luminal mammary tumors"
+      },
+      "lineage": null,
+      "locator": "Results, 'KD does not affect tumor progression in an autochthonous model of luminal breast cancer', paragraph 4; Fig. 5m",
+      "paper_id": "ad99f82f9593485bb5048ed1c42b8379",
+      "quote": "The number of pulmonary metastatic nodules did not show any statistically significant difference (Fig. 5m).",
+      "quote_offsets": [
+        31337,
+        31444
+      ],
+      "text": "KD did not significantly change the number of pulmonary metastatic nodules in MMTV-PyMT mice."
+    },
+    {
+      "citation_token": "c69b93d534b47",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet with a ketogenic ratio of 8:1 vs standard diet",
+        "outcome": "blood BHB concentration, blood glucose and body weight",
+        "outcome_class": "other",
+        "sample_size": "N = 13 females per group",
+        "study_type": "in_vivo",
+        "system": "female MMTV-PyMT mice on an FVB background with autochthonous luminal mammary tumors"
+      },
+      "lineage": null,
+      "locator": "Results, 'KD does not affect tumor progression in an autochthonous model of luminal breast cancer', paragraph 4; Fig. 5a-c",
+      "paper_id": "ad99f82f9593485bb5048ed1c42b8379",
+      "quote": "As expected, blood BHB concentrations reached a stable state above 3 mM in the KD group 8 days after initiation of the KD (Fig. 5a). However, in contrast to the pilot experiment (Fig. 4b), blood glucose was statistically significantly reduced in the KD group throughout the experiment (Fig. 5b), whereas the weight of the mice did not differ between the KD and the standard diet groups (Fig. 5c).",
+      "quote_offsets": [
+        29925,
+        30321
+      ],
+      "text": "In the main MMTV-PyMT experiment, KD induced stable blood BHB above 3 mM and significantly reduced blood glucose throughout, without changing body weight."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "5909eda654f5",
+    "run_id": "run-5ce0aa77fd54"
+  },
+  "mentions": [],
+  "run_id": "run-5ce0aa77fd54",
+  "session_id": "m6",
+  "topic_id": null,
+  "version": 1
+}
