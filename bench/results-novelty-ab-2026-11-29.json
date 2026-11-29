@@ -1,0 +1,92 @@
+{
+  "after": "bench/results-m4-novelty-ranked-hy4-2026-11-29.json",
+  "before": "bench/results-m4-novelty-24-2026-11-29.json",
+  "rows": [
+    {
+      "after": "known",
+      "after_broader_prior": false,
+      "after_exact_false_novel": false,
+      "after_levels": {},
+      "before": "incomplete",
+      "before_false_novel": false,
+      "changed": true,
+      "claim_id": "2696d33da5a94c049095d7f40925a523"
+    },
+    {
+      "after": "known",
+      "after_broader_prior": false,
+      "after_exact_false_novel": false,
+      "after_levels": {
+        "arm_endpoint": 1,
+        "broad": 1
+      },
+      "before": "novel",
+      "before_false_novel": true,
+      "changed": true,
+      "claim_id": "2ee9b209f4df4b979871fc61d8c5deca"
+    },
+    {
+      "after": "novel",
+      "after_broader_prior": true,
+      "after_exact_false_novel": false,
+      "after_levels": {
+        "arm_endpoint": 1,
+        "broad": 6
+      },
+      "before": "novel",
+      "before_false_novel": true,
+      "changed": false,
+      "claim_id": "33b4b52f81c1415ab2448221f811cb65"
+    },
+    {
+      "after": "novel",
+      "after_broader_prior": true,
+      "after_exact_false_novel": false,
+      "after_levels": {
+        "broad": 7
+      },
+      "before": "novel",
+      "before_false_novel": true,
+      "changed": false,
+      "claim_id": "3d7ecd595d714019b65f9661c7a6f6ec"
+    },
+    {
+      "after": "novel",
+      "after_broader_prior": true,
+      "after_exact_false_novel": false,
+      "after_levels": {
+        "arm_endpoint": 4,
+        "broad": 12
+      },
+      "before": "novel",
+      "before_false_novel": true,
+      "changed": false,
+      "claim_id": "b9d0129ea4264648b0d8ed1ee9e5cac6"
+    },
+    {
+      "after": "known",
+      "after_broader_prior": false,
+      "after_exact_false_novel": false,
+      "after_levels": {
+        "broad": 1
+      },
+      "before": "known",
+      "before_false_novel": false,
+      "changed": false,
+      "claim_id": "f0e93e94b59b4e688383c2b4157634f7"
+    }
+  ],
+  "summary": {
+    "after_broader_prior": 3,
+    "after_exact_false_novel": 0,
+    "before_false_novel": 4,
+    "changed": 2,
+    "claims": 6,
+    "transitions": {
+      "incomplete->known": 1,
+      "known->known": 1,
+      "novel->known": 1,
+      "novel->novel": 3
+    }
+  }
+}

@@ -1,0 +1,270 @@
+{
+  "db": "/tmp/lise-real/m6.db",
+  "errors": {
+    "20b2df1b7d2a4d35a9a2e757f31437d1": "https://polza.ai/api/v1/chat/completions: transport failed after 1 attempt(s): network failure: The read operation timed out",
+    "f20916b273274980936d537a769b7072": "https://polza.ai/api/v1/chat/completions: transport failed after 1 attempt(s): network failure: The read operation timed out"
+  },
+  "manifest": "/tmp/novelty-manifest.json",
+  "model": "tencent/hy4-flash",
+  "reasoning_effort": "max",
+  "rows": [
+    {
+      "claim": "KD did not significantly change the number of pulmonary metastatic nodules in MMTV-PyMT mice.",
+      "claim_id": "2ee9b209f4df4b979871fc61d8c5deca",
+      "direction": "no_effect",
+      "exact_false_novel": false,
+      "novel_with_broader_prior": false,
+      "prior_levels": [
+        "arm_endpoint",
+        "arm_endpoint",
+        "arm_endpoint",
+        "arm_endpoint",
+        "arm_endpoint",
+        "arm_endpoint",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad"
+      ],
+      "priors": 20,
+      "same_direction_by_level": {
+        "arm_endpoint": 1,
+        "broad": 1
+      },
+      "stability": 1.0,
+      "status": "known",
+      "variants": [
+        {
+          "justification": "Earlier claim 1 already reported that microscopic lung metastatic nodule measurements in ketogenic-diet groups were only non-significantly different from standard diet, matching the null finding.",
+          "prior": [
+            "09adc14fc3274a9a89584d9d18aa6861"
+          ],
+          "status": "known",
+          "variant": "order"
+        }
+      ]
+    },
+    {
+      "claim": "Final MMTV-PyMT tumor volumes were only slightly and not significantly reduced by KD, consistent with the Ki-67 proliferative index.",
+      "claim_id": "f0e93e94b59b4e688383c2b4157634f7",
+      "direction": "no_effect",
+      "exact_false_novel": false,
+      "novel_with_broader_prior": false,
+      "prior_levels": [
+        "arm_endpoint",
+        "arm_endpoint",
+        "arm_endpoint",
+        "arm_endpoint",
+        "arm_endpoint",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad"
+      ],
+      "priors": 20,
+      "same_direction_by_level": {
+        "broad": 1
+      },
+      "stability": 1.0,
+      "status": "known",
+      "variants": [
+        {
+          "justification": "An earlier study found no significant difference in endpoint tumour volumes or weights between ketogenic-diet and standard-diet mice, matching the reported slight non-significant reduction.",
+          "prior": [
+            "3d77d62d4b494dcdb58dd32fb0a77b43"
+          ],
+          "status": "known",
+          "variant": "order"
+        }
+      ]
+    },
+    {
+      "claim": "In the 4T1 spontaneous metastasis model, KD significantly reduced primary tumor growth for the first 2 weeks, but the reduction was no longer significant by day 27 and later.",
+      "claim_id": "2696d33da5a94c049095d7f40925a523",
+      "direction": "mixed",
+      "exact_false_novel": false,
+      "novel_with_broader_prior": false,
+      "prior_levels": [
+        "arm_endpoint",
+        "arm_endpoint",
+        "arm_endpoint",
+        "arm_endpoint",
+        "arm_endpoint",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad"
+      ],
+      "priors": 20,
+      "same_direction_by_level": {},
+      "stability": 1.0,
+      "status": "known",
+      "variants": [
+        {
+          "justification": "Earlier mouse tumor-growth studies reported significant early KD-related growth delay/small tumors followed by post-day-20 catch-up and no significant endpoint difference.",
+          "prior": [
+            "71012b98d7084aa49bd7c0136b4c2170",
+            "bd04ab94ed314ab78be855b14059ffa7",
+            "2fbe2d48bab145d191af2f713c3aaaf7",
+            "3d77d62d4b494dcdb58dd32fb0a77b43"
+          ],
+          "status": "known",
+          "variant": "order"
+        }
+      ]
+    },
+    {
+      "claim": "Metformin combined with cyclophosphamide did not reduce tumor growth, whereas triple therapy with KD, CP and MET significantly reduced tumor growth in both xenograft models.",
+      "claim_id": "b9d0129ea4264648b0d8ed1ee9e5cac6",
+      "direction": "decrease",
+      "exact_false_novel": false,
+      "novel_with_broader_prior": true,
+      "prior_levels": [
+        "arm_endpoint",
+        "arm_endpoint",
+        "arm_endpoint",
+        "arm_endpoint",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad"
+      ],
+      "priors": 20,
+      "same_direction_by_level": {
+        "arm_endpoint": 4,
+        "broad": 12
+      },
+      "stability": 1.0,
+      "status": "novel",
+      "variants": [
+        {
+          "justification": "No earlier claim reports metformin plus cyclophosphamide or KD plus cyclophosphamide plus metformin triple therapy reducing tumor growth in xenograft models.",
+          "prior": [],
+          "status": "novel",
+          "variant": "order"
+        }
+      ]
+    },
+    {
+      "claim": "Spleen bioluminescence was significantly decreased in KD plus HBO2T mice.",
+      "claim_id": "33b4b52f81c1415ab2448221f811cb65",
+      "direction": "decrease",
+      "exact_false_novel": false,
+      "novel_with_broader_prior": true,
+      "prior_levels": [
+        "arm_endpoint",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad"
+      ],
+      "priors": 9,
+      "same_direction_by_level": {
+        "arm_endpoint": 1,
+        "broad": 6
+      },
+      "stability": 1.0,
+      "status": "novel",
+      "variants": [
+        {
+          "justification": "No earlier claim reports decreased spleen bioluminescence with KD plus HBO2T; prior claims concern tumor growth or tumor burden in glioma models.",
+          "prior": [],
+          "status": "novel",
+          "variant": "order"
+        }
+      ]
+    },
+    {
+      "claim": "Day 21 ex vivo organ bioluminescence showed a trend of reduced metastatic tumor burden in KD plus HBO2T mice compared with standard-diet mice.",
+      "claim_id": "3d7ecd595d714019b65f9661c7a6f6ec",
+      "direction": "decrease",
+      "exact_false_novel": false,
+      "novel_with_broader_prior": true,
+      "prior_levels": [
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad",
+        "broad"
+      ],
+      "priors": 9,
+      "same_direction_by_level": {
+        "broad": 7
+      },
+      "stability": 1.0,
+      "status": "novel",
+      "variants": [
+        {
+          "justification": "No earlier claim reports reduced metastatic organ tumor burden with ketogenic diet plus HBO2T; prior findings concern primary tumor growth with ketogenic diet or ketogenic diet plus 2-DG.",
+          "prior": [],
+          "status": "novel",
+          "variant": "order"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "claims": 8,
+    "errors": 2,
+    "exact_false_novel": 0,
+    "judged": 6,
+    "novel_with_broader_prior": 3,
+    "statuses": {
+      "contested": 0,
+      "known": 3,
+      "novel": 3
+    }
+  }
+}
