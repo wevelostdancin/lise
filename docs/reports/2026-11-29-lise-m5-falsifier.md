@@ -73,5 +73,21 @@ PYTHONPATH=src .venv/bin/python bench/m5/run.py --db /tmp/lise-real/relevance.db
 
 - [src/lise/falsify.py](../../src/lise/falsify.py) — механизм;
 - [CONTRACT.md](../../CONTRACT.md) — раздел `lise.falsify`;
-- [bench/m5/run.py](../../bench/m5/run.py) — прогон build/apply;
+- [bench/m5/run.py](../../bench/m5/run.py) — прогон build/apply/record;
 - [bench/m5/live/](../../bench/m5/live/) — промпты и ответы трёх гипотез.
+
+## 7. Запись попыток (29.11)
+
+Отчёты перестали быть только файлом: `run.py ... record` кладёт каждый в
+артефакт и одну строку аудита (`record_falsification`), рёбер и версий не
+появляется. Первый реальный корпус записей — эти три гипотезы:
+
+- три записи, `new: 3`; повторный прогон — `new: 0` (content address + `run_id`);
+- `lise attempts --hypothesis e66ef00f… --artifacts …` отдаёт отчёт с
+  `citation_token` контрпримера, границей и тестом; без `--artifacts` — digest,
+  дату, run и число контрпримеров;
+- статус гипотезы не менялся: `open` остался `open`, ребро `refutes` не
+  появилось — M5 §3 показывает, что все три контрпримера уже лежали в evidence,
+  то есть измерена формулировка, а не открытие.
+
+Команды и флаги — [bench/m5/README.md](../../bench/m5/README.md).

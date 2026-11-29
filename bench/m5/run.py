@@ -19,8 +19,9 @@ import json
 import sys
 from pathlib import Path
 
+from lise.artifacts import FileArtifactStore
 from lise.extractor import RawExtraction
-from lise.falsify import prepare_falsification, report_falsification
+from lise.falsify import prepare_falsification, record_falsification, report_falsification
 from lise.kernel import SqliteKernel
 
 MODEL = "hy4-flash (harness subagent, reasoning max)"
@@ -80,15 +81,51 @@ def apply(db: Path, out: Path, report_path: Path | None) -> int:
     return 0
 
 
+def record(db: Path, out: Path, artifacts_dir: Path | None) -> int:
+    """Persist every validated answer as an attempt; a second run records nothing.
+
+    The report stays a report: no edge and no hypothesis version is written. The
+    content address makes the repeat idempotent, so running this after a new
+    answer adds only the answers that changed.
+    """
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    artifacts = FileArtifactStore(artifacts_dir or Path(f"{db}.artifacts"))
+    results: list[dict[str, object]] = []
+    with SqliteKernel(db) as store:
+        for item in manifest:
+            call = prepare_falsification(store, str(item["hypothesis_id"]))
+            answer = (out / f"{item['index']}.answer.json").read_text(encoding="utf-8")
+            report = report_falsification(call, RawExtraction(raw_json=answer, model=MODEL))
+            results.append(
+                record_falsification(
+                    store,
+                    artifacts,
+                    report,
+                    session_id="m5-record",
+                    run_id=f"m5-{item['index']}",
+                )
+            )
+    payload = {
+        "attempts": len(results),
+        "new": sum(bool(item["recorded"]) for item in results),
+        "results": results,
+    }
+    print(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", type=Path, required=True)
     parser.add_argument("--dir", type=Path, required=True)
     parser.add_argument("--json", type=Path)
-    parser.add_argument("action", choices=("build", "apply"))
+    parser.add_argument("--artifacts", type=Path, help="record: artifact directory")
+    parser.add_argument("action", choices=("build", "apply", "record"))
     args = parser.parse_args(argv)
     if args.action == "build":
         return build(args.db, args.dir)
+    if args.action == "record":
+        return record(args.db, args.dir, args.artifacts)
     return apply(args.db, args.dir, args.json)
 
 
