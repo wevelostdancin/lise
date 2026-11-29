@@ -26,3 +26,5 @@ bench/golden/real/cache/
 bench/golden/real/reprompt/*.prompt.md
 bench/m6/expand/*.prompt.md
 bench/m4/live/*.prompt.md
+bench/m4/live2/*.prompt.md
+bench/m6/expand2/*.prompt.md

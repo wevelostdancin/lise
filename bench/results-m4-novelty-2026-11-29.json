@@ -1,31 +1,29 @@
 {
   "claims": 3,
+  "contested": 2,
+  "known": 1,
   "mean_stability": 1.0,
+  "novel": 0,
   "reports": [
     {
-      "claim": "A ketogenic diet did not slow the growth of B16-F10 melanoma cells implanted in syngeneic C57BL/6 mice or MyC-CaP prostate cancer cells implanted in syngeneic FVB mice, despite both lines depleting βHB in vitro.",
-      "claim_id": "715a8199b9964df0ba3865a60d22e9ad",
-      "priors": 4,
-      "published_at": "2026-11-16",
+      "claim": "A ketogenic diet did not slow the growth of B16-F10 or MyC-CaP tumors in syngeneic mice.",
+      "claim_id": "f07203440f144de1a4d5fb538924aaa2",
+      "priors": 5,
       "stability": 1.0,
       "status": "contested",
-      "verdicts": [
+      "variants": [
         {
-          "justification": "Earlier claims [0, 1, 3] report that ketogenic diet slowed tumor growth (the opposite direction to this null finding) while [2] reports no significant slowing, so the prior claims disagree with each other and the finding is contested.",
+          "justification": "Earlier claim [1] reports the opposite direction in a comparable syngeneic/immune-competent model — ketogenic diet slowing tumor growth — contradicting the claim that it did not slow B16-F10 or MyC-CaP syngeneic tumor growth.",
           "prior": [
-            "d5e1f9f8a90f4df7817c14b54c26666c",
-            "7773eca936ed4b288a0ac668f44d1905",
-            "fa3c57d4199f4fb6b3027e79e92b7522",
-            "8778f5c263614e9888e4d8553f3293df"
+            "d5e1f9f8a90f4df7817c14b54c26666c"
           ],
           "status": "contested",
           "variant": "order"
         },
         {
-          "justification": "Earlier claims report that ketogenic diet slowed tumor growth (including in immune-competent mice), the opposite of the claimed null effect, while [1] found only a non-significant effect, so the prior claims are mutually contradictory.",
+          "justification": "Earlier claims [0, 2, 3] report ketogenic diet slowing tumor growth in mouse models — the opposite direction to this null finding — while [1, 4] report no significant effect, so the prior claims disagree.",
           "prior": [
             "8778f5c263614e9888e4d8553f3293df",
-            "fa3c57d4199f4fb6b3027e79e92b7522",
             "7773eca936ed4b288a0ac668f44d1905",
             "d5e1f9f8a90f4df7817c14b54c26666c"
           ],
@@ -33,12 +31,9 @@
           "variant": "reversed"
         },
         {
-          "justification": "Earlier claims disagree: [2] reports KD did not significantly slow tumor growth, while [0], [1] and [3] report clear tumor growth slowing with KD, so this null syngeneic finding is contested.",
+          "justification": "Earlier claim [1] reports the opposite direction in the same immune-competent/syngeneic setting — ketogenic diet slowing tumor growth — contradicting this null finding for B16-F10 and MyC-CaP syngeneic tumors, and the earlier claims disagree with each other.",
           "prior": [
-            "d5e1f9f8a90f4df7817c14b54c26666c",
-            "7773eca936ed4b288a0ac668f44d1905",
-            "fa3c57d4199f4fb6b3027e79e92b7522",
-            "8778f5c263614e9888e4d8553f3293df"
+            "d5e1f9f8a90f4df7817c14b54c26666c"
           ],
           "status": "contested",
           "variant": "swapped"
@@ -48,21 +43,22 @@
     {
       "claim": "A ketogenic diet modestly slowed the growth of CL-13 tumors in syngeneic A/J mice.",
       "claim_id": "9eed88ac36a24d95a457658f0bae508b",
-      "priors": 4,
-      "published_at": "2026-11-16",
+      "priors": 5,
       "stability": 1.0,
       "status": "known",
-      "verdicts": [
+      "variants": [
         {
-          "justification": "Earlier claim [0] already reported that a ketogenic diet slows tumor growth in a syngeneic, immunocompetent mouse model, matching the direction and model type of the CL-13/A/J finding.",
+          "justification": "Earlier claims already report ketogenic diet slowing or inhibiting tumor growth in comparable mouse models (immune competent mice, ketogenic diet formulations, spontaneous mammary tumors), so the same direction of effect is known.",
           "prior": [
-            "d5e1f9f8a90f4df7817c14b54c26666c"
+            "d5e1f9f8a90f4df7817c14b54c26666c",
+            "7773eca936ed4b288a0ac668f44d1905",
+            "8778f5c263614e9888e4d8553f3293df"
           ],
           "status": "known",
           "variant": "order"
         },
         {
-          "justification": "Earlier claims report ketogenic diet slowing tumor growth in comparable mouse models (46% reduction in spontaneous mammary tumors, significant inhibition in neuroblastoma, slower growth in immune-competent and CD8-depleted mice), matching this claim's direction of effect.",
+          "justification": "Earlier claims [0, 2, 3] already report ketogenic diets slowing or inhibiting tumor growth in comparable mouse models (spontaneous mammary tumors, LCT-MCT8 formulations, and immune-competent mice), matching the same direction of effect in syngeneic A/J mice.",
           "prior": [
             "8778f5c263614e9888e4d8553f3293df",
             "7773eca936ed4b288a0ac668f44d1905",
@@ -72,11 +68,9 @@
           "variant": "reversed"
         },
         {
-          "justification": "Earlier claims [0], [1] and [3] already report ketogenic diet slowing or inhibiting tumor growth in mouse models, matching the direction of the CL-13/A/J finding.",
+          "justification": "Earlier claim [1] already reports the same finding — a ketogenic diet slowing tumor growth in immune-competent/syngeneic mice — matching the modest slowing of CL-13 tumors in syngeneic A/J mice.",
           "prior": [
-            "d5e1f9f8a90f4df7817c14b54c26666c",
-            "7773eca936ed4b288a0ac668f44d1905",
-            "8778f5c263614e9888e4d8553f3293df"
+            "d5e1f9f8a90f4df7817c14b54c26666c"
           ],
           "status": "known",
           "variant": "swapped"
@@ -86,13 +80,12 @@
     {
       "claim": "MyC-CaP prostate tumors appeared to grow faster, not slower, when the host mice were fed a ketogenic diet.",
       "claim_id": "e3676779d98b40298aee8c95f180c1b1",
-      "priors": 4,
-      "published_at": "2026-11-16",
+      "priors": 5,
       "stability": 1.0,
       "status": "contested",
-      "verdicts": [
+      "variants": [
         {
-          "justification": "Earlier claims [0], [1] and [3] report ketogenic diet slowing tumor growth in mouse models, the opposite direction to this faster-growth finding, while [2] reports nominally higher growth, so the earlier claims disagree with each other.",
+          "justification": "Earlier claim [3] reports ketogenic diet associated with nominally higher (faster) tumor growth in a xenograft model, the same direction as the claim, while [1], [2] and [4] report slowed growth or significant growth inhibition in comparable tumor models, so the earlier claims disagree with each other and the finding is contested.",
           "prior": [
             "d5e1f9f8a90f4df7817c14b54c26666c",
             "7773eca936ed4b288a0ac668f44d1905",
@@ -114,7 +107,7 @@
           "variant": "reversed"
         },
         {
-          "justification": "Earlier claims [0], [1] and [3] report ketogenic diet slowing tumor growth in mouse models, the opposite direction to this faster-growth finding, while [2] reports nominally higher growth, so the earlier claims disagree with each other.",
+          "justification": "Earlier claim [3] reports nominally higher tumor growth under ketogenic diet in a xenograft model, the same direction as the claim, while [1], [2] and [4] report slowed growth or growth inhibition in comparable tumor models, so the earlier claims disagree and the finding is contested.",
           "prior": [
             "d5e1f9f8a90f4df7817c14b54c26666c",
             "7773eca936ed4b288a0ac668f44d1905",

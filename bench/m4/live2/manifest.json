@@ -1,0 +1,29 @@
+[
+ {
+  "claim_id": "f07203440f144de1a4d5fb538924aaa2",
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ],
+  "priors": 5
+ },
+ {
+  "claim_id": "9eed88ac36a24d95a457658f0bae508b",
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ],
+  "priors": 5
+ },
+ {
+  "claim_id": "e3676779d98b40298aee8c95f180c1b1",
+  "variants": [
+   "order",
+   "reversed",
+   "swapped"
+  ],
+  "priors": 5
+ }
+]
