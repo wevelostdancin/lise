@@ -798,7 +798,8 @@ def contradiction_matrix(store, hypothesis_id: str) -> dict[str, Any]: ...
     "claims": [  # сортируются по claim_id
         {"claim_id": str, "paper_id": str | None, "relation": str, "confidence": float,
          "valid_from": str | None, "valid_to": str | None,
-         "facets": dict[str, str], "missing_facets": list[str]},
+         "facets": dict[str, str], "missing_facets": list[str],
+         "mentions": list[str]},  # id сущностей, на которые ссылается claim
     ],
     "pairs": [  # сортируются по (a, b), по одной записи на неупорядоченную пару
         {"a": str, "b": str, "verdict": str, "differs": list[str], "reason": str},
@@ -815,7 +816,17 @@ def contradiction_matrix(store, hypothesis_id: str) -> dict[str, Any]: ...
    известен `valid_from`, и у закрытого он раньше, чем у открытого: старое
    утверждение замещено, а не опровергнуто;
 3. `scope_difference` — сравнимый фасет есть в обоих claim'ах и различается:
-   `system`, `intervention`, `outcome`, `study_type`; `differs` — эти ключи;
+   `system`, `intervention`, `outcome`, `study_type`; `differs` — эти ключи.
+   Значение фасета сравнивается **по канонической сущности, а не по написанию**:
+   если ровно одна из упомянутых claim'ом сущностей владеет этим значением как
+   label или alias (то есть `mentions` claim'а указывает на неё), ключом
+   сравнения становится её id — тогда «KD» и «ketogenic diet» одной сущности
+   равны, а одно и то же написание на двух сущностях — нет (причина так и
+   называется: `… names different entities on each side`). Если хотя бы одна
+   сторона не разрешилась в сущность, сравнивается нормализованное написание
+   (NFKC, свернутые пробелы, casefold) — матрица не угадывает сущность по
+   строке; неоднозначное имя (два узла владеют написанием) тоже остаётся
+   строкой;
 4. `insufficient_scope` — в любом claim'е нет `system`, `intervention`, `outcome`,
    `direction` или `study_type`; `sample_size` сообщается в `missing_facets`, но
    никогда не служит причиной отказа судить;

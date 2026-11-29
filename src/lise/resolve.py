@@ -14,7 +14,14 @@ from itertools import combinations
 from typing import Any
 
 from lise.kernel import LiseStore
-from lise.models import EVIDENCE_RELATIONS, FACET_KEYS, CorpusEntity, ValidationError
+from lise.models import (
+    EVIDENCE_RELATIONS,
+    FACET_KEYS,
+    CorpusEntity,
+    ValidationError,
+    canonical_entity_names,
+    normalize_entity_name,
+)
 from lise.store import Link
 
 __all__ = ["contradiction_matrix"]
@@ -28,6 +35,9 @@ _COMPARABLE_FACETS = frozenset({"system", "intervention", "outcome", "study_type
 #: one is "insufficient_scope" rather than a contradiction.
 _REQUIRED_FACETS = frozenset({"system", "intervention", "outcome", _DIRECTION, "study_type"})
 _NEUTRAL = "neutral"
+#: The edge that says a claim is about an entity; it turns a facet value from a
+#: string into a canonical subject.
+_REL_MENTION = "mentions"
 _VERDICTS = (
     "contradiction",
     "scope_difference",
@@ -37,8 +47,8 @@ _VERDICTS = (
 )
 
 
-def _claim_entry(link: Link, entity: CorpusEntity) -> dict[str, Any]:
-    """Render one evidence edge and the claim it names."""
+def _claim_entry(link: Link, entity: CorpusEntity, mentions: list[str]) -> dict[str, Any]:
+    """Render one evidence edge, the claim it names and the entities it mentions."""
     payload = entity.payload
     raw_facets = payload.get("facets")
     facets: dict[str, str] = dict(raw_facets) if isinstance(raw_facets, Mapping) else {}
@@ -52,10 +62,78 @@ def _claim_entry(link: Link, entity: CorpusEntity) -> dict[str, Any]:
         "valid_to": link.valid_to,
         "facets": facets,
         "missing_facets": sorted(FACET_KEYS - set(facets)),
+        "mentions": mentions,
     }
 
 
-def _classify(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
+def _mention_names(corpus: Any, claim_id: str) -> dict[str, frozenset[str]]:
+    """The names of every entity a claim mentions, keyed by node id."""
+    targets = [link.dst_id for link in corpus.links_of(claim_id, rel=_REL_MENTION)]
+    nodes = corpus.get_many(targets)
+    return {
+        node_id: frozenset(canonical_entity_names(node.payload))
+        for node_id, node in nodes.items()
+        if node.kind == "entity"
+    }
+
+
+def _name_index(corpus: Any) -> dict[str, frozenset[str]]:
+    """Every entity name in the corpus, mapped to the nodes that own it."""
+    owners: dict[str, set[str]] = {}
+    for _, name, node_id in corpus.all_entity_names():
+        owners.setdefault(name, set()).add(node_id)
+    return {name: frozenset(nodes) for name, nodes in owners.items()}
+
+
+def _canonical_node(
+    index: Mapping[str, frozenset[str]],
+    mentions: Mapping[str, frozenset[str]],
+    value: str,
+) -> str | None:
+    """The node a facet value names, or None when the corpus cannot say.
+
+    A unique name resolves on its own. When several nodes own the same spelling,
+    the claim's mentions decide; if they do not, the value stays unresolved —
+    a guess here would equate two different subjects.
+    """
+    owners = index.get(normalize_entity_name(value), frozenset())
+    if len(owners) == 1:
+        return next(iter(owners))
+    touched = owners & set(mentions)
+    return next(iter(touched)) if len(touched) == 1 else None
+
+
+def _same_value(
+    index: Mapping[str, frozenset[str]],
+    a_mentions: Mapping[str, frozenset[str]],
+    a_value: str,
+    b_mentions: Mapping[str, frozenset[str]],
+    b_value: str,
+) -> bool:
+    """Whether two facet values name the same thing.
+
+    Two resolved nodes agree only when they are the same node: two spellings of
+    one entity are equal, the same spelling on two entities is not. When neither
+    resolves, normalized text is the only evidence there is. A resolved side
+    against an unresolved one is *not* equal: the unresolved value could name
+    anything, and a false contradiction is worse than a missed one.
+    """
+    a_node = _canonical_node(index, a_mentions, a_value)
+    b_node = _canonical_node(index, b_mentions, b_value)
+    if a_node is None and b_node is None:
+        return normalize_entity_name(a_value) == normalize_entity_name(b_value)
+    if a_node is None or b_node is None:
+        return False
+    return a_node == b_node
+
+
+def _classify(
+    a: dict[str, Any],
+    b: dict[str, Any],
+    index: Mapping[str, frozenset[str]],
+    a_mentions: Mapping[str, frozenset[str]],
+    b_mentions: Mapping[str, frozenset[str]],
+) -> dict[str, Any]:
     """Classify one unordered pair, stopping at the first rule that applies."""
     verdict = ""
     differs: list[str] = []
@@ -83,13 +161,18 @@ def _classify(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
         differs = sorted(
             key
             for key in _COMPARABLE_FACETS
-            if key in a_facets and key in b_facets and a_facets[key] != b_facets[key]
+            if key in a_facets
+            and key in b_facets
+            and not _same_value(index, a_mentions, a_facets[key], b_mentions, b_facets[key])
         )
         if differs:
             verdict = "scope_difference"
             if len(differs) == 1:
                 key = differs[0]
-                reason = f"{key} differs: {a_facets[key]} vs {b_facets[key]}"
+                if normalize_entity_name(a_facets[key]) == normalize_entity_name(b_facets[key]):
+                    reason = f"{key} {a_facets[key]!r} names different entities on each side"
+                else:
+                    reason = f"{key} differs: {a_facets[key]} vs {b_facets[key]}"
             else:
                 reason = f"facets differ: {', '.join(differs)}"
         else:
@@ -137,14 +220,27 @@ def contradiction_matrix(store: LiseStore, hypothesis_id: str) -> dict[str, Any]
     evidence = [link for link in corpus.links_of(hypothesis_id) if link.rel in EVIDENCE_RELATIONS]
     entities = corpus.get_many([link.dst_id for link in evidence])
     claims: list[dict[str, Any]] = []
+    mentions_by_claim: dict[str, dict[str, frozenset[str]]] = {}
     for link in evidence:
         entity = entities.get(link.dst_id)
         if entity is None or entity.kind != "claim":
             raise ValidationError(f"contradiction_matrix: evidence {link.dst_id!r} is not a claim")
-        claims.append(_claim_entry(link, entity))
+        names = _mention_names(corpus, entity.id)
+        mentions_by_claim[entity.id] = names
+        claims.append(_claim_entry(link, entity, sorted(names)))
     claims.sort(key=lambda claim: claim["claim_id"])
 
-    pairs = [_classify(a, b) for a, b in combinations(claims, 2)]
+    index = _name_index(corpus)
+    pairs = [
+        _classify(
+            a,
+            b,
+            index,
+            mentions_by_claim[a["claim_id"]],
+            mentions_by_claim[b["claim_id"]],
+        )
+        for a, b in combinations(claims, 2)
+    ]
     pairs.sort(key=lambda pair: (pair["a"], pair["b"]))
     summary: dict[str, int] = {verdict: 0 for verdict in _VERDICTS}
     for pair in pairs:

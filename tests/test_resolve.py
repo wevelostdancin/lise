@@ -5,14 +5,16 @@ from __future__ import annotations
 import pytest
 
 from lise.kernel import SqliteKernel
-from lise.models import FACET_KEYS, Claim, Paper, ValidationError
+from lise.models import FACET_KEYS, Claim, EntityNode, Paper, ValidationError
 from lise.resolve import contradiction_matrix
 from lise.service import (
     add_evidence,
     attach_claim,
+    attach_entity,
     attach_paper,
     create_hypothesis,
     expire_edges_of,
+    link_mention,
 )
 
 _BASE_FACETS: dict[str, str] = {
@@ -99,6 +101,7 @@ def test_matrix_shape_is_sorted_and_summary_counts_every_verdict(kernel: SqliteK
             "valid_to",
             "facets",
             "missing_facets",
+            "mentions",
         }
         assert claim["paper_id"] is not None
         assert claim["confidence"] == 1.0
@@ -407,3 +410,143 @@ def test_matrix_is_deterministic(kernel: SqliteKernel) -> None:
     assert contradiction_matrix(kernel, hypothesis_id) == contradiction_matrix(
         kernel, hypothesis_id
     )
+
+
+# --- M3: canonical subjects, not spellings ---------------------------------
+
+
+def _entity(
+    kernel: SqliteKernel, *, type_: str = "chemical", label: str, aliases: tuple[str, ...] = ()
+) -> str:
+    entity_id, _ = attach_entity(
+        kernel, EntityNode(type=type_, label=label, aliases=aliases), session_id="s1"
+    )
+    return entity_id
+
+
+def _mention(kernel: SqliteKernel, claim_id: str, entity_id: str) -> None:
+    link_mention(kernel, claim_id, entity_id, resolve_method="manual", session_id="s1")
+
+
+def test_two_spellings_of_one_entity_are_not_a_scope_difference(
+    kernel: SqliteKernel,
+) -> None:
+    hypothesis_id = create_hypothesis(
+        kernel, "A ketogenic diet slows tumour growth", session_id="s1"
+    )
+    entity_id = _entity(kernel, label="ketogenic diet", aliases=("KD",))
+    _, first = _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="One",
+        facets={**_BASE_FACETS, "intervention": "ketogenic diet"},
+        relation="supports",
+    )
+    _, second = _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={**_BASE_FACETS, "intervention": "KD", "direction": "decrease"},
+        relation="refutes",
+    )
+    _mention(kernel, first, entity_id)
+    _mention(kernel, second, entity_id)
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "contradiction"
+    assert pair["differs"] == []
+
+
+def test_the_same_spelling_on_two_entities_is_not_a_contradiction(
+    kernel: SqliteKernel,
+) -> None:
+    hypothesis_id = create_hypothesis(kernel, "KD changes the outcome", session_id="s1")
+    diet = _entity(kernel, label="ketogenic diet", aliases=("KD",))
+    disease = _entity(kernel, type_="disease", label="kidney disease", aliases=("KD",))
+    _, first = _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="One",
+        facets={**_BASE_FACETS, "intervention": "KD"},
+        relation="supports",
+    )
+    _, second = _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={**_BASE_FACETS, "intervention": "KD", "direction": "decrease"},
+        relation="refutes",
+    )
+    _mention(kernel, first, diet)
+    _mention(kernel, second, disease)
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "scope_difference"
+    assert pair["differs"] == ["intervention"]
+    assert "different entities" in pair["reason"]
+
+
+def test_the_matrix_lists_the_entities_each_claim_mentions(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(
+        kernel, "A ketogenic diet slows tumour growth", session_id="s1"
+    )
+    entity_id = _entity(kernel, label="ketogenic diet")
+    _, claim_id = _attach_evidence(
+        kernel, hypothesis_id, title="One", facets=dict(_BASE_FACETS), relation="supports"
+    )
+    _mention(kernel, claim_id, entity_id)
+
+    matrix = contradiction_matrix(kernel, hypothesis_id)
+
+    assert matrix["claims"][0]["mentions"] == [entity_id]
+
+
+def test_case_and_whitespace_do_not_make_a_scope_difference(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(kernel, "Inhibition helps", session_id="s1")
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="One",
+        facets={**_BASE_FACETS, "intervention": "ROCK inhibition"},
+        relation="supports",
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={**_BASE_FACETS, "intervention": "rock  inhibition", "direction": "decrease"},
+        relation="refutes",
+    )
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "contradiction"
+
+
+def test_a_resolved_and_an_unresolved_value_are_not_equal(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(
+        kernel, "A ketogenic diet slows tumour growth", session_id="s1"
+    )
+    _entity(kernel, label="ketogenic diet", aliases=("KD",))
+    _entity(kernel, type_="disease", label="kidney disease", aliases=("KD",))
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="One",
+        facets={**_BASE_FACETS, "intervention": "ketogenic diet"},
+        relation="supports",
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={**_BASE_FACETS, "intervention": "KD", "direction": "decrease"},
+        relation="refutes",
+    )
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "scope_difference"
+    assert pair["differs"] == ["intervention"]
