@@ -1405,6 +1405,51 @@ def apply_selection(store, hypothesis_id, selections, *, session_id,
 - **`claims_of(paper_id)`** в `lise.store` отдаёт claim'ы статьи в порядке
   вставки, чтобы шаг выбора не листал весь корпус.
 
+## lise.falsify
+
+Попытка опровергнуть гипотезу по корпусу. В отличие от `lise.select`, который
+выбирает claim'ы одной статьи, этот слой собирает пул из всех доказательств
+гипотезы плюс лексических кандидатов и просит модель назвать контрпример,
+границу и одно наблюдение, которое решило бы вопрос. **Команда только читает
+корпус**: фальсификация — вопрос исследователю, а не новое ребро.
+
+```python
+FALSIFICATION_PROMPT_VERSION: str
+FALSIFIER_SYSTEM_PROMPT: str
+FALSIFIER_USER_TEMPLATE: str       # {hypothesis}
+@dataclass(frozen=True)
+class Counterexample: claim_id, justification
+@dataclass(frozen=True)
+class Falsification: counterexamples, limitation, test
+class FalsifierClient(Protocol):
+    def complete(self, prompt: ExtractionPrompt) -> RawExtraction: ...
+def build_falsifier_prompt(hypothesis, claims) -> ExtractionPrompt: ...
+def parse_falsification(raw_json, claims) -> Falsification: ...
+@dataclass(frozen=True)
+class FalsificationCall: hypothesis_id, hypothesis, claims, prompt
+def prepare_falsification(store, hypothesis_id, *, candidates=20) -> FalsificationCall: ...
+def report_falsification(call, raw) -> dict: ...
+def falsify(store, hypothesis_id, client, *, candidates=20) -> dict: ...
+```
+
+Правила:
+
+- **пул**: текущие evidence-claim'ы гипотезы + до `candidates` claim'ов из
+  `find_claims(hypothesis)`; порядок — по id claim'а, поэтому промпт
+  воспроизводим; `relation` в промпт не печатается — модель судит по тексту и
+  фасетам, а не по уже стоящей метке;
+- **ответ строгий**: `counterexamples[].index` из показанного списка, без
+  дублей, обоснование непустое; `test` обязателен, `limitation` — строка или
+  null; неизвестный ключ, пустой тест, выдуманный индекс — `ValidationError`;
+- **`counterexamples` может быть пустым**: «опровержения в корпусе нет» —
+  валидный ответ, а не повод выдумать claim;
+- **ничего не пишется**: ни claim'ов, ни рёбер, ни версий; отчёт несёт
+  `citation_token` каждого контрпримера и `prompt_version`, чтобы ответ был
+  привязан к версии промпта;
+- `prepare_falsification` отделён от `falsify`, чтобы прогон без провайдера мог
+  отдать промпт субагенту, а разбор — тому же `parse_falsification`, что и в
+  CLI (`lise falsify --hypothesis ...`).
+
 ## lise.lexicon
 
 Словарь сокращений, который корпус читает сам: имя сущности, встретившееся в

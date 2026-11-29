@@ -25,6 +25,7 @@ from lise.extract import (
     load_extract_batch,
 )
 from lise.extractor import ExtractorClient, build_extraction_prompt, compile_extract_batch
+from lise.falsify import falsify
 from lise.ingest.cache import HttpCache
 from lise.ingest.errors import IngestError, TransportError
 from lise.ingest.fulltext import PmcFullTextResolver
@@ -381,6 +382,27 @@ def _cmd_extract_claims(args: argparse.Namespace) -> int:
         "mentions_existing": report.mentions_existing,
         "rejected": [{"index": item.index, "reason": item.reason} for item in batch.rejected],
     }
+    print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
+
+
+def _cmd_falsify(args: argparse.Namespace) -> int:
+    """Ask the model to falsify one hypothesis; print the read-only report."""
+    cache_path = args.cache if args.cache is not None else Path(f"{args.db}.llm-cache.db")
+    try:
+        config = _llm_config(args)
+        with SqliteKernel(args.db) as kernel:
+            cache = LlmCache(cache_path)
+            try:
+                client = _build_llm_client(args, cache)
+                report = falsify(kernel, args.hypothesis, client, candidates=args.limit)
+            finally:
+                cache.close()
+    except (TransportError, ValueError, OSError) as exc:
+        print(f"falsify: {exc}", file=sys.stderr)
+        return 1
+    result = dict(report)
+    result["model"] = report["model"] or config.model
     print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
     return 0
 
@@ -1672,6 +1694,18 @@ def build_parser() -> argparse.ArgumentParser:
     extract_claims.add_argument("--base-url")
     extract_claims.add_argument("--timeout", type=float, default=60.0)
     extract_claims.add_argument("--reasoning-effort", dest="reasoning_effort")
+
+    falsify_cmd = add("falsify", _cmd_falsify)
+    falsify_cmd.add_argument("--hypothesis", required=True)
+    falsify_cmd.add_argument(
+        "--limit", type=int, default=20, help="candidate claims from the index"
+    )
+    falsify_cmd.add_argument("--cache", type=Path)
+    falsify_cmd.add_argument("--model")
+    falsify_cmd.add_argument("--base-url")
+    falsify_cmd.add_argument("--timeout", type=float, default=60.0)
+    falsify_cmd.add_argument("--reasoning-effort", dest="reasoning_effort")
+    falsify_cmd.add_argument("--offline", action="store_true")
 
     select_evidence = add("select-evidence", _cmd_select_evidence)
     select_evidence.add_argument("--hypothesis", required=True)

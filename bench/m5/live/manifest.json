@@ -1,0 +1,1345 @@
+[
+ {
+  "index": 0,
+  "hypothesis_id": "a95e1a1189db4911a537684e99ada4fd",
+  "hypothesis": "Does a ketogenic diet slow tumour growth in mice?",
+  "claims": [
+   {
+    "id": "020a6f3f878945828d2bffe0b1f4e291",
+    "text": "Intratumoral βHB was significantly increased only in SW480-implanted mice on the ketogenic diet.",
+    "quote": "Interestingly, when we quantified the intratumoral βHB, the ketogenic diet only significantly increased intratumoral βHB in the SW480-implanted NRG mice, which is the model system in which the ketogenic diet worked most effectively (Fig 4A).",
+    "facets": {
+     "direction": "increase",
+     "intervention": "ketogenic diet",
+     "outcome": "intratumoral βHB"
+    },
+    "citation_token": "cbf07a3d0decf",
+    "relation": "neutral"
+   },
+   {
+    "id": "051a3d42062d4036902593ec0a2c38a4",
+    "text": "β-hydroxybutyrate reduced the migration and invasion capacity of bladder cancer cells in wound healing and Transwell assays.",
+    "quote": "Furthermore, we found that β‐HB markedly reduced the migration and invasion capacity of bladder cancer cells in vitro, as evidenced by both wound healing assays and Transwell invasion assays (Figure 2G–L).",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "β-hydroxybutyrate (10 mM)",
+     "outcome": "migration and invasion",
+     "sample_size": "not stated",
+     "study_type": "in_vitro",
+     "system": "human T24 and 5637 and murine MB49 bladder cancer cell lines"
+    },
+    "citation_token": "c77820a2e911a",
+    "relation": "neutral"
+   },
+   {
+    "id": "07574be38c284430b798836857f0415e",
+    "text": "The ketogenic diet raised plasma βHB in five of seven tumor models but failed to do so in B16-F10- and MyC-CaP-bearing mice.",
+    "quote": "While the ketogenic diet significantly (P < 0.05) induced ketogenesis in the CL-13-implanted A/J mice, CT-26-implanted BALB/c model, EO771-implanted C57BL/6 and H1299 as well as SW480-implanted NRG mice, it did not do so in the B16-F10-implanted C57BL/6 or the MyC-CaP-implanted FVB mice (Fig 4A).",
+    "facets": {
+     "direction": "mixed",
+     "intervention": "ketogenic diet versus Western diet",
+     "outcome": "plasma βHB (ketosis)",
+     "sample_size": "n = 3",
+     "study_type": "in_vivo",
+     "system": "seven syngeneic and NRG mouse tumor models (CL-13, CT-26, EO771, H1299, SW480, B16-F10, MyC-CaP)"
+    },
+    "citation_token": "c46377aff63be",
+    "relation": "neutral"
+   },
+   {
+    "id": "0e3b72257dd8469ea7bdd8984ef5eec3",
+    "text": "β-hydroxybutyrate treatment raised intracellular reactive oxygen species levels in bladder cancer cell lines compared with controls.",
+    "quote": "A significant increase in ROS levels across bladder cancer cell lines treated with exogenous β‐HB was observed compared to controls (Figure 3A,B).",
+    "facets": {
+     "direction": "increase",
+     "intervention": "exogenous β-hydroxybutyrate (10 mM)",
+     "outcome": "intracellular reactive oxygen species levels",
+     "sample_size": "not stated",
+     "study_type": "in_vitro",
+     "system": "human T24 and 5637 and murine MB49 bladder cancer cell lines"
+    },
+    "citation_token": "cc7c0dd1af08e",
+    "relation": "neutral"
+   },
+   {
+    "id": "10d6fa725233420294ed666299c1371a",
+    "text": "Exogenous β-hydroxybutyrate reduced the viability of human and murine bladder cancer cell lines relative to control medium.",
+    "quote": "T24, 5637, and MB49 cells cultured in media supplemented with exogenous β‐HB exhibited significantly reduced viability compared to those grown in control media (Figure 2A).",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "exogenous β-hydroxybutyrate (10 mM, 24 h)",
+     "outcome": "cell viability",
+     "sample_size": "not stated",
+     "study_type": "in_vitro",
+     "system": "human T24 and 5637 and murine MB49 bladder cancer cell lines"
+    },
+    "citation_token": "c8ce36b02db0e",
+    "relation": "neutral"
+   },
+   {
+    "id": "11c978acd42948f8aae1f58610e52f94",
+    "text": "The ketogenic diet lowered blood glucose in both SW480- and H1299-implanted mice, but SW480-implanted mice had significantly lower blood glucose than H1299-implanted mice on the same diet.",
+    "quote": "Testing their blood glucose levels, we found that while the ketogenic diet significantly lowered blood glucose in both SW480 and H1299 implanted mice, the SW480-implanted mice on the KD had significantly lower blood glucose levels than the H1299-implanted mice on the same diet (Fig 4B).",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "ketogenic diet",
+     "outcome": "blood glucose"
+    },
+    "citation_token": "cd3366024bc86",
+    "relation": "neutral"
+   },
+   {
+    "id": "194b3524ec36480da5c049e80bf79682",
+    "text": "Blocking GPR109A with mepenzolate bromide reduced β-hydroxybutyrate-induced JAK2 and STAT3 phosphorylation.",
+    "quote": "Notably, GPR109A inhibition significantly reduced β‐HB‐induced JAK2 and STAT3 phosphorylation, as evidenced by Western blot analysis showing reduced p‐JAK2 and p‐STAT3 levels (Figure 6D).",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "mepenzolate bromide (GPR109A antagonist) with β-hydroxybutyrate",
+     "outcome": "JAK2 and STAT3 phosphorylation",
+     "sample_size": "not stated",
+     "study_type": "in_vitro",
+     "system": "human bladder cancer cell lines T24 and 5637"
+    },
+    "citation_token": "c42658e68f605",
+    "relation": "neutral"
+   },
+   {
+    "id": "1a5d8885fd4f4db2b63829f13fbd0f35",
+    "text": "MCF-7, SW480 and COLO-205 human cancer cells significantly depleted βHB from glucose-free medium, whereas H1299 lung cancer cells did not.",
+    "quote": "We also performed the βHB depletion assay and found that the breast cancer cell line MCF-7, and the colorectal cancer cell lines SW480 and COLO-205, significantly depleted βHB from the medium they were growing in while other cell lines, including the lung cancer cell line, H1299, did not (Fig 2B).",
+    "facets": {
+     "direction": "mixed",
+     "intervention": "βHB-supplemented glucose-free medium",
+     "outcome": "βHB depletion from culture medium",
+     "sample_size": "n = 3",
+     "study_type": "in_vitro",
+     "system": "twelve human cancer cell lines"
+    },
+    "citation_token": "c0458efe68d4d",
+    "relation": "neutral"
+   },
+   {
+    "id": "2fe0a6fb962347f18c727fe833be0502",
+    "text": "H1299 cells produced more lactate than SW480 cells in vitro.",
+    "quote": "We found, as shown in Fig 4D that H1299 cells indeed produce more lactate into the supernatants than SW480.",
+    "facets": {
+     "direction": "increase",
+     "outcome": "lactate production"
+    },
+    "citation_token": "cb7caacb49d6c",
+    "relation": "neutral"
+   },
+   {
+    "id": "31919d3c17544e5b905775221e1f189b",
+    "text": "B16-F10 and MyC-CaP grew relatively well in βHB, while CL13, CT-26, and EO771 did not.",
+    "quote": "Specifically, B16-F10 and MyC-CaP cells grew relatively well in βHB while CL13, CT-26, and EO771 cells did not.",
+    "facets": {
+     "direction": "mixed",
+     "outcome": "growth in βHB",
+     "sample_size": "7 murine cancer cell lines"
+    },
+    "citation_token": "c71c43f97c239",
+    "relation": "neutral"
+   },
+   {
+    "id": "3b4f68e82a7742008395b462159d17fe",
+    "text": "The ketogenic diet reduced tumor expression of metabolic enzymes, pointing to limited metabolic flexibility and a strong dependency of tumor cells on glucose.",
+    "quote": "Moreover, a decrease of metabolic enzymes (Pfk, Bdh1, and Scot1) highlighted the lack of metabolic flexibility of the tumor cells and underscored their strong dependency on glucose.",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "ketogenic diet (high-fat, low-carbohydrate)",
+     "outcome": "expression of metabolic enzymes Pfk, Bdh1 and Scot1",
+     "sample_size": "not stated",
+     "study_type": "in_vivo",
+     "system": "FVB/N-Tg(MMTV-PyVT)634Mul/J mouse mammary tumors"
+    },
+    "citation_token": "cfa81748ede07",
+    "relation": "neutral"
+   },
+   {
+    "id": "4126249a7867414cbdfd002846da8f98",
+    "text": "MyC-CaP tumors appeared to grow faster when mice were fed a ketogenic diet.",
+    "quote": "In fact, MyC-CaP cells appeared to grow faster when mice were fed a ketogenic diet.",
+    "facets": {
+     "direction": "increase",
+     "intervention": "ketogenic diet",
+     "outcome": "MyC-CaP tumor growth"
+    },
+    "citation_token": "c28b4fe09356a",
+    "relation": "refutes"
+   },
+   {
+    "id": "443c34af927e4ce486ef42807223ee87",
+    "text": "βHB supplementation did not rescue H1299 cell growth under glucose-free conditions, consistent with their inability to consume βHB.",
+    "quote": "In contrast, βHB supplementation failed to rescue H1299 cells, which is consistent with the cell line not being able to deplete βHB.",
+    "facets": {
+     "direction": "no_effect",
+     "intervention": "βHB supplementation in glucose-free medium",
+     "outcome": "cell growth/survival",
+     "sample_size": "n = 3",
+     "study_type": "in_vitro",
+     "system": "H1299 human lung cancer cell line"
+    },
+    "citation_token": "c78bdb7d10904",
+    "relation": "neutral"
+   },
+   {
+    "id": "4a334c8081da4938a9937923cf8600bc",
+    "text": "β-hydroxybutyrate induced apoptosis in bladder cancer cell lines in a concentration-dependent manner.",
+    "quote": "Consistent with these changes, flow cytometry analysis revealed that apoptosis was significantly induced in T24, 5637, and MB49 cells exposed to β‐HB when compared to those under standard culture conditions, with the level of apoptosis showing a positive correlation with the concentration of β‐HB (Figure 3G–I).",
+    "facets": {
+     "direction": "increase",
+     "intervention": "β-hydroxybutyrate",
+     "outcome": "apoptosis",
+     "sample_size": "not stated",
+     "study_type": "in_vitro",
+     "system": "human T24 and 5637 and murine MB49 bladder cancer cell lines"
+    },
+    "citation_token": "cf643b3531f67",
+    "relation": "neutral"
+   },
+   {
+    "id": "4b455f5a6a774e008f2e30af46852d1a",
+    "text": "Ketogenic diet-fed SW480 tumor-bearing mice had significantly lower plasma lactate levels than H1299 tumor-bearing mice.",
+    "quote": "Consistent with these findings, ketogenic diet-fed SW480 tumor-bearing mice also exhibited significantly lower plasma lactate levels than H1299 tumor-bearing mice (C).",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "ketogenic diet",
+     "outcome": "plasma lactate"
+    },
+    "citation_token": "ca3e85e2aa47b",
+    "relation": "neutral"
+   },
+   {
+    "id": "4dcd9729dea545888ce2eb7d6f983cc8",
+    "text": "The ketogenic diet lowered insulin levels only in SW480-implanted mice, not in H1299-implanted mice.",
+    "quote": "Interestingly, the ketogenic diet only lowered insulin levels in the SW480-implanted mice, but not the H1299 implanted mice (Fig 4B).",
+    "facets": {
+     "direction": "mixed",
+     "intervention": "ketogenic diet",
+     "outcome": "insulin levels"
+    },
+    "citation_token": "c5ff889e1378c",
+    "relation": "neutral"
+   },
+   {
+    "id": "4e8fe6fb09d44ad4b2be3e079a11453e",
+    "text": "Intraperitoneal β-hydroxybutyrate supplementation under a normal diet inhibited MB49 tumor growth, mimicking the effect of the ketogenic diet.",
+    "quote": "Exogenous β‐HB supplementation under normal diet significantly inhibited MB49 subcutaneous tumor growth compared with control group.",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "intraperitoneal β-hydroxybutyrate (40 mg per mouse daily)",
+     "outcome": "subcutaneous tumor growth",
+     "sample_size": "not stated",
+     "study_type": "in_vivo",
+     "system": "C57BL/6J mice bearing subcutaneous MB49 tumors"
+    },
+    "citation_token": "c7e3a906df07c",
+    "relation": "supports"
+   },
+   {
+    "id": "61080a11a8db47a9a6849d0c5d9cc653",
+    "text": "A ketogenic diet modestly slowed the growth of CL-13 lung cancer cells implanted in syngeneic A/J mice.",
+    "quote": "In contrast, a KD did modestly slow the growth of CL-13 cells in syngeneic A/J mice, as expected, since these cells did not deplete βHB.",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "ketogenic diet versus Western diet",
+     "outcome": "tumor growth",
+     "sample_size": "n = 8-15 mice per group",
+     "study_type": "in_vivo",
+     "system": "syngeneic A/J mice implanted with CL-13 lung cancer cells"
+    },
+    "citation_token": "c91eb08436b34",
+    "relation": "supports"
+   },
+   {
+    "id": "6a892693d8ac4d53a996e07c5e3034dd",
+    "text": "The ketogenic diet slowed SW480 colon tumors more strongly than H1299 lung tumors, the opposite of what the in vitro βHB-utilization screen predicted.",
+    "quote": "More importantly, we also observed that the KD was more effective at slowing the growth of SW480 colon cancer implanted cells (which depletes βHB), than H1299-lung cancer cells (which does not deplete βHB) (Fig 3B).",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "ketogenic diet versus Western diet",
+     "outcome": "tumor growth",
+     "sample_size": "n = 8-15 mice per group",
+     "study_type": "in_vivo",
+     "system": "NRG immunocompromised mice implanted with human SW480 colon and H1299 lung cancer cells"
+    },
+    "citation_token": "cbd394b5da8d8",
+    "relation": "supports"
+   },
+   {
+    "id": "7026d8352f3f451e9b55b37ac50c1652",
+    "text": "The authors conclude that systemic glucose availability drives tumorigenesis, so liver metabolism must be accounted for when designing dietary cancer therapy.",
+    "quote": "This highlights the pivotal role of systemic glucose availability in tumorigenesis and underscores the need to consider liver metabolism when designing dietary interventions for cancer therapy.",
+    "facets": {
+     "direction": "unclear",
+     "intervention": "high-fat, low-carbohydrate ketogenic diet",
+     "outcome": "systemic glucose availability and tumorigenesis",
+     "sample_size": "not stated",
+     "study_type": "in_vivo",
+     "system": "FVB/N-Tg(MMTV-PyVT)634Mul/J mouse breast cancer model"
+    },
+    "citation_token": "c62c69bfe3467",
+    "relation": "neutral"
+   },
+   {
+    "id": "715a8199b9964df0ba3865a60d22e9ad",
+    "text": "A ketogenic diet did not slow the growth of B16-F10 melanoma cells implanted in syngeneic C57BL/6 mice or MyC-CaP prostate cancer cells implanted in syngeneic FVB mice, despite both lines depleting βHB in vitro.",
+    "quote": "in vivo studies revealed that a KD did not slow the growth of B16-F10 cells in syngeneic C57BL/6 mice, or MyC-CaP cells in syngeneic FVB mice as expected, since both these cancer cell lines depleted βHB (Fig 3A).",
+    "facets": {
+     "direction": "no_effect",
+     "intervention": "ketogenic diet versus Western diet",
+     "outcome": "tumor growth",
+     "sample_size": "n = 8-15 mice per group",
+     "study_type": "in_vivo",
+     "system": "syngeneic C57BL/6 mice with B16-F10 melanoma and syngeneic FVB mice with MyC-CaP prostate tumors"
+    },
+    "citation_token": "c66ea24995329",
+    "relation": "refutes"
+   },
+   {
+    "id": "74a5df4a635d431ea455ca5424a1c9d1",
+    "text": "Beta-HB was depleted from glucose-free medium by B16-F10 melanoma and MyC-CaP prostate cancer cells, but not by CL-13, CT-26 or EO771 cells.",
+    "quote": "In our screening of 7 murine cancer cell lines, we found that the mouse melanoma cell line B16-F10 and the mouse prostate cancer cell line, MyC-CaP, significantly depleted βHB from the medium they were growing in while other cell lines, including the lung cancer cell line, CL-13, the colon adenocarcinoma cell line, CT-26, and the EO771 breast cancer cell line, did not (Fig 1B).",
+    "facets": {
+     "direction": "mixed",
+     "intervention": "βHB-supplemented glucose-free medium",
+     "outcome": "βHB depletion from culture medium",
+     "sample_size": "n = 3",
+     "study_type": "in_vitro",
+     "system": "seven murine cancer cell lines"
+    },
+    "citation_token": "c3933f881c5d9",
+    "relation": "neutral"
+   },
+   {
+    "id": "7c7ad65868a04f15bcc257b172ab79e9",
+    "text": "β-hydroxybutyrate treatment reduced intratumoral immunosuppressive MDSC, dendritic cell and regulatory T cell populations relative to controls.",
+    "quote": "Conversely, immunosuppressive populations—CD11b+Gr‐1+ myeloid‐derived suppressor cells (MDSCs), a subset of CD11c+ dendritic cells, and CD4+FoxP3+ regulatory T cells—were reduced in β‐HBi.p. tumors relative to control group (Figure 8C–E).",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "intraperitoneal β-hydroxybutyrate supplementation",
+     "outcome": "intratumoral MDSC, dendritic cell and Treg frequencies",
+     "sample_size": "not stated",
+     "study_type": "in_vivo",
+     "system": "C57BL/6J mice bearing MB49 tumors"
+    },
+    "citation_token": "ce9c3c59d8c2e",
+    "relation": "neutral"
+   },
+   {
+    "id": "7f16c79571db41f4bd47256f7135bb09",
+    "text": "CT-26 colon tumors in BALB/c mice and EO771 breast tumors in C57BL/6 mice grew equally well on a ketogenic diet and a Western diet, despite not depleting βHB in vitro.",
+    "quote": "However, CT-26 cells and EO771, which did not deplete βHB, grew as well on a ketogenic diet as on a Western diet when implanted into syngeneic BALB/c mice and C57BL/6 mice, respectively (Fig 3A).",
+    "facets": {
+     "direction": "no_effect",
+     "intervention": "ketogenic diet versus Western diet",
+     "outcome": "tumor growth",
+     "sample_size": "n = 8-15 mice per group",
+     "study_type": "in_vivo",
+     "system": "syngeneic BALB/c mice with CT-26 colon tumors and C57BL/6 mice with EO771 breast tumors"
+    },
+    "citation_token": "c3441c9a6cf3b",
+    "relation": "refutes"
+   },
+   {
+    "id": "853a9306071e4a82be79917f817c78fe",
+    "text": "The ketogenic diet lowered plasma insulin in SW480-implanted mice but not in H1299-implanted mice given the same diet.",
+    "quote": "Interestingly, the ketogenic diet only lowered insulin levels in the SW480-implanted mice, but not the H1299 implanted mice (Fig 4B).",
+    "facets": {
+     "direction": "mixed",
+     "intervention": "ketogenic diet versus Western diet",
+     "outcome": "plasma insulin",
+     "sample_size": "n = 3",
+     "study_type": "in_vivo",
+     "system": "NRG mice implanted with human SW480 or H1299 cells"
+    },
+    "citation_token": "c5ff889e1378c",
+    "relation": "neutral"
+   },
+   {
+    "id": "8778f5c263614e9888e4d8553f3293df",
+    "text": "Carbohydrate restriction with a ketogenic diet slowed tumor growth in a mouse model of spontaneous mammary tumors.",
+    "quote": "We found that carbohydrate restriction reduced tumor growth by 46% and was associated with decreased expression of protumorigenic factors (Ang2, Hgf, and Mki67).",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "ketogenic diet (high-fat, low-carbohydrate)",
+     "outcome": "tumor growth and expression of protumorigenic factors Ang2, Hgf and Mki67",
+     "sample_size": "not stated",
+     "study_type": "in_vivo",
+     "system": "FVB/N-Tg(MMTV-PyVT)634Mul/J mice with spontaneous mammary tumors"
+    },
+    "citation_token": "c17ec28e3f3f0",
+    "relation": "supports"
+   },
+   {
+    "id": "899ce9ea0a1c45e4a11b4955627936b9",
+    "text": "In syngeneic MB49 tumor-bearing mice, a ketogenic diet reduced tumor volumes and endpoint tumor weights compared with a normal diet.",
+    "quote": "Tumor growth showed that KD markedly reduced tumor volumes and endpoint tumor weights relative to ND (Figure 1D–G).",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "ketogenic diet",
+     "outcome": "tumor volume and endpoint tumor weight",
+     "sample_size": "n=6 mice per group",
+     "study_type": "in_vivo",
+     "system": "C57BL/6J mice bearing subcutaneous MB49 bladder tumors"
+    },
+    "citation_token": "c863d3c2425bb",
+    "relation": "supports"
+   },
+   {
+    "id": "8dd17e0bd4dd48309effe97cc634022b",
+    "text": "Combining β-hydroxybutyrate supplementation with anti-PD-L1 enhanced checkpoint blockade efficacy beyond anti-PD-L1 alone, similarly to the ketogenic diet combination.",
+    "quote": "When combined with anti‐PD‐L1 therapy, β‐HBi.p. produced a significant enhancement of checkpoint blockade efficacy relative to anti‐PD‐L1 alone, similar to the enhancement observed with KD + anti‐PD‐L1.",
+    "facets": {
+     "direction": "increase",
+     "intervention": "β-hydroxybutyrate plus anti-PD-L1 antibody",
+     "outcome": "checkpoint blockade efficacy (tumor growth control)",
+     "sample_size": "not stated",
+     "study_type": "in_vivo",
+     "system": "C57BL/6J mice bearing subcutaneous MB49 tumors"
+    },
+    "citation_token": "c751ac04b4bca",
+    "relation": "neutral"
+   },
+   {
+    "id": "8e81db79cd084561af2d383927468ce9",
+    "text": "Both tested human cancer cell lines grew slower on a ketogenic diet than on a Western diet.",
+    "quote": "Interestingly, both human cell lines grew slower on a KD than a Western diet, which is in contrast to what we observed with most of the mouse-derived cells we tested.",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "ketogenic diet",
+     "outcome": "human cancer cell line tumor growth",
+     "sample_size": "two human cell lines"
+    },
+    "citation_token": "c19bec2230630",
+    "relation": "supports"
+   },
+   {
+    "id": "941dc6a1f8db4be79c702fd835589c89",
+    "text": "H1299 lung cancer cells secreted more lactate into culture supernatant than SW480 colon cancer cells, matching their greater in vivo diet resistance.",
+    "quote": "We found, as shown in Fig 4D that H1299 cells indeed produce more lactate into the supernatants than SW480.",
+    "facets": {
+     "direction": "increase",
+     "intervention": "standard high-glucose culture (no diet)",
+     "outcome": "lactate production in supernatant",
+     "sample_size": "n = 3",
+     "study_type": "in_vitro",
+     "system": "human H1299 lung and SW480 colon cancer cell lines"
+    },
+    "citation_token": "cb7caacb49d6c",
+    "relation": "neutral"
+   },
+   {
+    "id": "9be8eb0c22fb4e17a49584bb2dd66ea5",
+    "text": "Tumors from β-hydroxybutyrate-treated mice contained higher frequencies of CD8+ T cells and NK cells than controls.",
+    "quote": "Compared with control group, tumors from β‐HBi.p. mice contained higher frequencies of immune effector populations, including CD8+ T cells and NK cells (Figure 8A,B).",
+    "facets": {
+     "direction": "increase",
+     "intervention": "intraperitoneal β-hydroxybutyrate supplementation",
+     "outcome": "intratumoral CD8+ T cell and NK cell frequencies",
+     "sample_size": "not stated",
+     "study_type": "in_vivo",
+     "system": "C57BL/6J mice bearing MB49 tumors"
+    },
+    "citation_token": "cf723a6a5facc",
+    "relation": "neutral"
+   },
+   {
+    "id": "9eed88ac36a24d95a457658f0bae508b",
+    "text": "A ketogenic diet modestly slowed the growth of CL-13 tumors in syngeneic A/J mice.",
+    "quote": "In contrast, a KD did modestly slow the growth of CL-13 cells in syngeneic A/J mice, as expected, since these cells did not deplete βHB.",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "ketogenic diet",
+     "outcome": "CL-13 tumor growth"
+    },
+    "citation_token": "c91eb08436b34",
+    "relation": "supports"
+   },
+   {
+    "id": "9f464dce02ed41ed95107aa9a974beac",
+    "text": "Among seven murine cancer cell lines, B16-F10 and MyC-CaP significantly depleted βHB, whereas CL-13, CT-26, and EO771 did not.",
+    "quote": "In our screening of 7 murine cancer cell lines, we found that the mouse melanoma cell line B16-F10 and the mouse prostate cancer cell line, MyC-CaP, significantly depleted βHB from the medium they were growing in while other cell lines, including the lung cancer cell line, CL-13, the colon adenocarcinoma cell line, CT-26, and the EO771 breast cancer cell line, did not (Fig 1B).",
+    "facets": {
+     "direction": "mixed",
+     "outcome": "βHB depletion",
+     "sample_size": "7 murine cancer cell lines"
+    },
+    "citation_token": "c3933f881c5d9",
+    "relation": "neutral"
+   },
+   {
+    "id": "b518aeea89ec4a1ca0e12526dcf43751",
+    "text": "Inducing ketosis alone was unlikely to be sufficient to slow tumor growth, as two of five ketosis-induced models showed no significant slowing.",
+    "quote": "It is, however, important to note that although the ketogenic diet induced a ketogenic state in five out of the seven mouse models, we observed no significant slowing of tumor growth in two of them This suggests that the ability to induce a ketogenic state alone is unlikely to be sufficient to slow tumor growth.",
+    "facets": {
+     "direction": "no_effect",
+     "intervention": "ketogenic diet",
+     "outcome": "tumor growth",
+     "sample_size": "five out of the seven mouse models"
+    },
+    "citation_token": "cfe73a803c9e1",
+    "relation": "refutes"
+   },
+   {
+    "id": "b6e59db7e41b4d8db8a70f2ea837f698",
+    "text": "βHB depletion did not reliably predict the ability of cancer cells to rely on βHB for survival.",
+    "quote": "Together, these findings indicate that βHB depletion may also not reliably predict the ability of the cells to rely on βHB to survive.",
+    "facets": {
+     "direction": "no_effect",
+     "outcome": "ability of cells to rely on βHB to survive"
+    },
+    "citation_token": "c18655fded251",
+    "relation": "neutral"
+   },
+   {
+    "id": "b7ee8046270847d29c7df9d141443d45",
+    "text": "OXCT1 and BDH1 protein expression did not correlate with the ability of cell lines to deplete βHB, so enzyme levels are an insufficient predictor of ketone-body use.",
+    "quote": "Comparison of OXCT1 and BDH1 expression profiles with βHB depletion patterns revealed no clear correlation.",
+    "facets": {
+     "direction": "no_effect",
+     "intervention": "Western blot of OXCT1/BDH1 versus βHB depletion assay",
+     "outcome": "correlation between ketolytic enzyme expression and βHB utilization",
+     "sample_size": "n = 3",
+     "study_type": "in_vitro",
+     "system": "human and murine cancer cell lines"
+    },
+    "citation_token": "c98385d4fa217",
+    "relation": "neutral"
+   },
+   {
+    "id": "bcc1272ecbb04a659969b4a9d8ea4eb4",
+    "text": "The diet acts in two opposing directions at once, restraining tumor progression locally while boosting hepatic glucose output.",
+    "quote": "A high-fat, low-carbohydrate diet exerts a dual metabolic effect: it suppresses tumor progression through local metabolic reprogramming but simultaneously enhances hepatic glucose production.",
+    "facets": {
+     "direction": "mixed",
+     "intervention": "high-fat, low-carbohydrate ketogenic diet",
+     "outcome": "tumor progression and hepatic glucose production",
+     "sample_size": "not stated",
+     "study_type": "in_vivo",
+     "system": "FVB/N-Tg(MMTV-PyVT)634Mul/J mouse breast cancer model"
+    },
+    "citation_token": "c4578d4b95201",
+    "relation": "supports"
+   },
+   {
+    "id": "bd2015a5bd6a44b89352da63750b7973",
+    "text": "OXCT1 and BDH1 expression varies between cancer cell lines and does not always correspond to functional ketone utilization.",
+    "quote": "The expression of OXCT1 and BDH1 varies between cancer cell lines, and did not always correspond to functional ketone utilization.",
+    "facets": {
+     "direction": "mixed",
+     "outcome": "OXCT1 and BDH1 expression and functional ketone utilization"
+    },
+    "citation_token": "c0be15e6800e4",
+    "relation": "neutral"
+   },
+   {
+    "id": "c1ca493e75f5461f9e08e3c42d0db4de",
+    "text": "Both human cancer cell lines tested grew more slowly on a ketogenic diet than on a Western diet in immunocompromised mice, unlike most mouse-derived lines.",
+    "quote": "Interestingly, both human cell lines grew slower on a KD than a Western diet, which is in contrast to what we observed with most of the mouse-derived cells we tested.",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "ketogenic diet versus Western diet",
+     "outcome": "tumor growth",
+     "sample_size": "n = 8-15 mice per group",
+     "study_type": "in_vivo",
+     "system": "NRG immunocompromised mice implanted with human SW480 colon and H1299 lung cancer cells"
+    },
+    "citation_token": "c19bec2230630",
+    "relation": "supports"
+   },
+   {
+    "id": "cec563472ac6493f867e0179287cc158",
+    "text": "The ketogenic diet significantly induced ketogenesis in five mouse models but not in B16-F10- or MyC-CaP-implanted mice.",
+    "quote": "While the ketogenic diet significantly (P < 0.05) induced ketogenesis in the CL-13-implanted A/J mice, CT-26-implanted BALB/c model, EO771-implanted C57BL/6 and H1299 as well as SW480-implanted NRG mice, it did not do so in the B16-F10-implanted C57BL/6 or the MyC-CaP-implanted FVB mice (Fig 4A).",
+    "facets": {
+     "direction": "mixed",
+     "intervention": "ketogenic diet",
+     "outcome": "ketogenesis"
+    },
+    "citation_token": "c46377aff63be",
+    "relation": "neutral"
+   },
+   {
+    "id": "d29e2a69fb4d4429be331bb2f468bd47",
+    "text": "Intratumoral βHB rose significantly under the ketogenic diet only in SW480-implanted NRG mice, the model where the diet slowed tumor growth most.",
+    "quote": "Interestingly, when we quantified the intratumoral βHB, the ketogenic diet only significantly increased intratumoral βHB in the SW480-implanted NRG mice, which is the model system in which the ketogenic diet worked most effectively (Fig 4A).",
+    "facets": {
+     "direction": "increase",
+     "intervention": "ketogenic diet versus Western diet",
+     "outcome": "intratumoral βHB concentration",
+     "sample_size": "n = 3",
+     "study_type": "in_vivo",
+     "system": "NRG mice implanted with human SW480 or H1299 cells"
+    },
+    "citation_token": "cbf07a3d0decf",
+    "relation": "neutral"
+   },
+   {
+    "id": "e0cb3574eeaf4d0281a6f476d419060a",
+    "text": "The proposed mechanism is that SW480 is less glycolytic than H1299, leading to lower plasma lactate, less gluconeogenesis, lower blood glucose and insulin, and therefore less support for H1299 tumor growth.",
+    "quote": "Taken together, we propose that ketogenic diets are more effective in slowing the growth of SW480 than H1299 cells in vivo because the SW480 is inherently less glycolytic than H1299, which results in a significantly lower plasma levels of lactate which can be converted back to glucose through gluconeogenesis in the liver.",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "ketogenic diet",
+     "outcome": "tumor growth"
+    },
+    "citation_token": "ce6f3e22b4d5b",
+    "relation": "neutral"
+   },
+   {
+    "id": "e3676779d98b40298aee8c95f180c1b1",
+    "text": "MyC-CaP prostate tumors appeared to grow faster, not slower, when the host mice were fed a ketogenic diet.",
+    "quote": "In fact, MyC-CaP cells appeared to grow faster when mice were fed a ketogenic diet.",
+    "facets": {
+     "direction": "increase",
+     "intervention": "ketogenic diet versus Western diet",
+     "outcome": "tumor growth",
+     "sample_size": "n = 8-15 mice per group",
+     "study_type": "in_vivo",
+     "system": "syngeneic FVB mice implanted with MyC-CaP prostate cancer cells"
+    },
+    "citation_token": "c28b4fe09356a",
+    "relation": "refutes"
+   },
+   {
+    "id": "e3ffe4db781c4433a343823b443c3b36",
+    "text": "CT-26 and EO771 tumors grew as well on a ketogenic diet as on a Western diet.",
+    "quote": "However, CT-26 cells and EO771, which did not deplete βHB, grew as well on a ketogenic diet as on a Western diet when implanted into syngeneic BALB/c mice and C57BL/6 mice, respectively (Fig 3A).",
+    "facets": {
+     "direction": "no_effect",
+     "intervention": "ketogenic diet",
+     "outcome": "CT-26 and EO771 tumor growth"
+    },
+    "citation_token": "c3441c9a6cf3b",
+    "relation": "refutes"
+   },
+   {
+    "id": "e53666689dd14cb190d9b7366bf2a496",
+    "text": "The ketogenic diet was more effective at slowing SW480 tumor growth than H1299 tumor growth.",
+    "quote": "More importantly, we also observed that the KD was more effective at slowing the growth of SW480 colon cancer implanted cells (which depletes βHB), than H1299-lung cancer cells (which does not deplete βHB) (Fig 3B).",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "ketogenic diet",
+     "outcome": "tumor growth"
+    },
+    "citation_token": "cbd394b5da8d8",
+    "relation": "neutral"
+   },
+   {
+    "id": "ec62e8dd1a84449382eeb755f96ded0a",
+    "text": "OXCT1 and BDH1 expression profiles showed no clear correlation with βHB depletion patterns.",
+    "quote": "Comparison of OXCT1 and BDH1 expression profiles with βHB depletion patterns revealed no clear correlation.",
+    "facets": {
+     "direction": "no_effect",
+     "outcome": "correlation between OXCT1 and BDH1 expression profiles and βHB depletion patterns"
+    },
+    "citation_token": "c98385d4fa217",
+    "relation": "neutral"
+   },
+   {
+    "id": "f07203440f144de1a4d5fb538924aaa2",
+    "text": "A ketogenic diet did not slow the growth of B16-F10 or MyC-CaP tumors in syngeneic mice.",
+    "quote": "Consistent with our βHB depletion results (see Fig 1B, Fig 2B), in vivo studies revealed that a KD did not slow the growth of B16-F10 cells in syngeneic C57BL/6 mice, or MyC-CaP cells in syngeneic FVB mice as expected, since both these cancer cell lines depleted βHB (Fig 3A).",
+    "facets": {
+     "direction": "no_effect",
+     "intervention": "ketogenic diet",
+     "outcome": "tumor growth",
+     "sample_size": "syngeneic C57BL/6 and FVB mice"
+    },
+    "citation_token": "cd7dc7c9a2db0",
+    "relation": "refutes"
+   },
+   {
+    "id": "f1a2feed7300441386f192785d9e4d77",
+    "text": "Among human cancer cell lines, MCF-7, SW480, and COLO-205 significantly depleted βHB, whereas H1299 did not.",
+    "quote": "We also performed the βHB depletion assay and found that the breast cancer cell line MCF-7, and the colorectal cancer cell lines SW480 and COLO-205, significantly depleted βHB from the medium they were growing in while other cell lines, including the lung cancer cell line, H1299, did not (Fig 2B).",
+    "facets": {
+     "direction": "mixed",
+     "outcome": "βHB depletion",
+     "sample_size": "12 human cancer cell lines"
+    },
+    "citation_token": "c0458efe68d4d",
+    "relation": "neutral"
+   },
+   {
+    "id": "fad59da93e5640c0b9454864cafeddb0",
+    "text": "In the liver, the ketogenic diet produced an adaptive response with increased ketogenesis and gluconeogenesis and elevated blood glucose.",
+    "quote": "Conversely, the liver exhibited a strong adaptive response with enhanced ketogenesis and gluconeogenesis, evidenced by elevated blood glucose and upregulation of Pepck, Foxo1, and CREB.",
+    "facets": {
+     "direction": "increase",
+     "intervention": "ketogenic diet (high-fat, low-carbohydrate)",
+     "outcome": "hepatic ketogenesis and gluconeogenesis, blood glucose, Pepck/Foxo1/CREB expression",
+     "sample_size": "not stated",
+     "study_type": "in_vivo",
+     "system": "FVB/N-Tg(MMTV-PyVT)634Mul/J mice"
+    },
+    "citation_token": "c1a3060cd0780",
+    "relation": "neutral"
+   },
+   {
+    "id": "fef6b6cf1f5244e2b26782ea66124410",
+    "text": "β-hydroxybutyrate increased PD-L1 mRNA transcription and protein expression in human and murine bladder cancer cell lines in a concentration-dependent way.",
+    "quote": "We found that β‐HB treatment enhanced the mRNA transcription and protein expression of PD‐L1 in human‐derived bladder cancer cell lines T24 and 5637, as well as in the murine‐derived bladder cancer MB49 cell line, with the levels of upregulation exhibiting a concentration gradient correlation (Figure 5A–C).",
+    "facets": {
+     "direction": "increase",
+     "intervention": "β-hydroxybutyrate (5, 10 and 20 mM for 48 h)",
+     "outcome": "PD-L1 mRNA and protein expression",
+     "sample_size": "not stated",
+     "study_type": "in_vitro",
+     "system": "human T24 and 5637 and murine MB49 bladder cancer cell lines"
+    },
+    "citation_token": "c236add821889",
+    "relation": "neutral"
+   }
+  ]
+ },
+ {
+  "index": 1,
+  "hypothesis_id": "f35e42137cd9484d8226c5c8d0351142",
+  "hypothesis": "Does a 12-week multispecies probiotic improve treatment response in psoriatic arthritis?",
+  "claims": [
+   {
+    "id": "0481bf50a4e44b1b8f16fc5e471d6c00",
+    "text": "Reported annual incidence of PSA is approximately 0.14-0.23 cases per million population.",
+    "quote": "PSA is far below either incidence threshold, with a reported annual incidence of approximately 0.14-0.23 cases per million population (5).",
+    "facets": {
+     "outcome": "annual incidence of approximately 0.14-0.23 cases per million population",
+     "study_type": "review"
+    },
+    "citation_token": "c9bfa86ef9135",
+    "relation": null
+   },
+   {
+    "id": "11397c3b2f6543388545909b8556791b",
+    "text": "Only myricetin doses of 100–200 mg/kg significantly improved HDL-cholesterol, whereas doses above 200 mg/kg did not significantly improve it.",
+    "quote": "However, for HDL-cholesterol, the analysis revealed that only doses of 100–200 mg/kg significantly improved its levels (SMD = 1.45, CI: 0.38 to 2.52, p = 0.008, I2 = 70%), while doses above 200 mg/kg did not result in significant improvements (SMD = 1.17, CI: −0.69 to 3.02, p < 0.00001, I2 = 89%).",
+    "facets": {
+     "direction": "mixed",
+     "intervention": "myricetin supplementation",
+     "outcome": "HDL-cholesterol",
+     "sample_size": "nine studies with 18 arms",
+     "study_type": "meta_analysis",
+     "system": "mice"
+    },
+    "citation_token": "c97f7d2263480",
+    "relation": null
+   },
+   {
+    "id": "295fa0ff4fff465c8a23139a5b519ddc",
+    "text": "Literature shows PSA may present with abdominal pain, splenomegaly, anemia, fatigue, weight loss, and spontaneous splenic rupture.",
+    "quote": "Previous world reviews, pathology series, Surveillance, Epidemiology, and End Results (SEER) studies, and recent case reports show that PSA may present with abdominal pain, splenomegaly, anemia, fatigue, weight loss, and spontaneous splenic rupture.",
+    "facets": {
+     "outcome": "abdominal pain, splenomegaly, anemia, fatigue, weight loss, and spontaneous splenic rupture",
+     "study_type": "review"
+    },
+    "citation_token": "c58c562a09f83",
+    "relation": null
+   },
+   {
+    "id": "2f4cf6d0d77b417d86cb8bd79f78e15f",
+    "text": "No relevant clinical outcome changes occurred from week 12 to week 24 in participants receiving probiotic in the open-label phase.",
+    "quote": "No relevant changes in clinical outcomes were observed from week 12 to week 24 in participants receiving probiotic treatment after starting the open-label phase (see Supplementary Table S6).",
+    "facets": {
+     "direction": "no_effect",
+     "intervention": "multispecies probiotic",
+     "outcome": "clinical outcomes",
+     "study_type": "rct",
+     "system": "patients with PsA"
+    },
+    "citation_token": "c989f9947f085",
+    "relation": "neutral"
+   },
+   {
+    "id": "31b82c06e1f848d4a6128506a14930cd",
+    "text": "One serious adverse event, pancreatitis, was recorded in the probiotic group.",
+    "quote": "One serious adverse event was recorded in the probiotic group: a participant with known recurrent idiopathic pancreatitis, with multiple episodes previous to inclusion in the study, developed pancreatitis in the study period between baseline and week 12.",
+    "facets": {
+     "direction": "unclear",
+     "intervention": "multispecies probiotic",
+     "outcome": "serious adverse event",
+     "sample_size": "n = 65",
+     "study_type": "rct",
+     "system": "patients with PsA"
+    },
+    "citation_token": "c9535dd2226cb",
+    "relation": "neutral"
+   },
+   {
+    "id": "38a01bd07bf342b1a685e6097a0f8b05",
+    "text": "After two cycles of first-line EIM therapy, hemangioma-like hepatic lesions enlarged and the response was assessed as PD.",
+    "quote": "After two cycles, the hemangioma-like hepatic lesions had enlarged. Metastasis could not be excluded, and the lesions were subsequently assessed as metastatic. The treatment response was assessed as PD.",
+    "facets": {
+     "direction": "increase",
+     "intervention": "EIM regimen containing ifosfamide and epirubicin",
+     "outcome": "PD",
+     "sample_size": "a 42-year-old man",
+     "study_type": "case_report"
+    },
+    "citation_token": "c8e220f75ab1f",
+    "relation": null
+   },
+   {
+    "id": "47205a5abae84c5dadcdb64442d1ce38",
+    "text": "Adverse events were evenly distributed over 24 weeks (21% placebo vs 19% probiotic among 65 treated participants).",
+    "quote": "Adverse events were evenly distributed between the two groups over the 24-week study period, occurring in 21% of participants in the placebo group and 19% in the probiotic group among all individuals who received study treatment (n = 65; see Supplementary Table S13).",
+    "facets": {
+     "direction": "no_effect",
+     "intervention": "multispecies probiotic",
+     "outcome": "adverse events",
+     "sample_size": "n = 65",
+     "study_type": "rct",
+     "system": "patients with PsA"
+    },
+    "citation_token": "c582e77dc350c",
+    "relation": "neutral"
+   },
+   {
+    "id": "5675ebd30eb14ec1b95f52eba4b2c28b",
+    "text": "Probiotic supplementation did not significantly increase treatment response compared with placebo at week 12 (43% vs 65%; P = 0.167; OR 0.4, 95% CI 0.13–1.18).",
+    "quote": "Thirteen (43%) participants in the probiotic group and 17 (65%) in the placebo group achieved the primary outcome (P = 0.167). The corresponding odds ratio was 0.4 (95% CI 0.13–1.18).",
+    "facets": {
+     "direction": "no_effect",
+     "intervention": "multispecies probiotic",
+     "outcome": "treatment response",
+     "sample_size": "Fifty-six participants",
+     "study_type": "rct",
+     "system": "patients with PsA"
+    },
+    "citation_token": "cfeaa963b3b7d",
+    "relation": "refutes"
+   },
+   {
+    "id": "585196cf8d9b43b0882616570288031c",
+    "text": "At baseline, zonulin was elevated in about half of participants and calprotectin/alpha-1 antitrypsin in 30–47%.",
+    "quote": "Baseline zonulin levels exceeded the normal range in 54% of the probiotic group and 56% of the placebo group. Elevated calprotectin and alpha-1 antitrypsin were observed in 30% and 47% of participants in the probiotic group, and 33% and 33% of participants in the placebo group, respectively at baseline.",
+    "facets": {
+     "intervention": "multispecies probiotic",
+     "outcome": "zonulin, calprotectin and alpha-1 antitrypsin",
+     "sample_size": "Fifty-six participants",
+     "study_type": "rct",
+     "system": "patients with PsA"
+    },
+    "citation_token": "cc1717cbe652d",
+    "relation": "neutral"
+   },
+   {
+    "id": "66bcb2f2ff5e4a19aa72a8742e19f01e",
+    "text": "Microbial community structure did not differ significantly between probiotic and placebo groups.",
+    "quote": "Similarly, microbial community structure did not differ significantly between the groups (PERMANOVA, P > 0.05) (see Supplementary Fig. S3).",
+    "facets": {
+     "direction": "no_effect",
+     "intervention": "multispecies probiotic",
+     "outcome": "microbial community structure",
+     "sample_size": "Fifty-six participants",
+     "study_type": "rct",
+     "system": "patients with PsA"
+    },
+    "citation_token": "c25336354a447",
+    "relation": "neutral"
+   },
+   {
+    "id": "82a3d3829232468683272bab7a89eaca",
+    "text": "T-cell subsets and phagocytosis tests were similar between groups, with no relevant changes over 12 weeks or during open-label follow-up.",
+    "quote": "T-cell subset composition including disease-relevant Th1, Th2, Th17 and Treg cells as well as phagocytosis tests were all similar between the probiotic and placebo group at baseline and no relevant changes were observed from baseline to week 12 in all participants and between week 12 and week 24 in participants in the placebo group receiving the probiotic in the open-label phase (see Supplementary Tables S9–S12).",
+    "facets": {
+     "direction": "no_effect",
+     "intervention": "multispecies probiotic",
+     "outcome": "T-cell subset composition and phagocytosis tests",
+     "sample_size": "Fifty-six participants",
+     "study_type": "rct",
+     "system": "patients with PsA"
+    },
+    "citation_token": "c4ab07fed037e",
+    "relation": "neutral"
+   },
+   {
+    "id": "85fed5b6d4c44fbba41d8fba02b560cf",
+    "text": "Overall, probiotic treatment did not show superiority over placebo for treatment response, gut microbiome alteration or permeability.",
+    "quote": "In this first RCT investigating probiotic supplementation in PsA, probiotic treatment did not show superiority over placebo in achieving treatment response, or altering gut microbiome, or permeability.",
+    "facets": {
+     "direction": "no_effect",
+     "intervention": "multispecies probiotic",
+     "outcome": "treatment response, gut microbiome, permeability",
+     "sample_size": "Fifty-six participants",
+     "study_type": "rct",
+     "system": "patients with PsA"
+    },
+    "citation_token": "cf72eb048d040",
+    "relation": "refutes"
+   },
+   {
+    "id": "8c4e5bb19e254f528ff17a1ff7787793",
+    "text": "Exploratory analyses of DAPSA, MDA, swollen joint count and CRP showed no clear probiotic benefit, consistent with the primary result.",
+    "quote": "Exploratory analyses using DAPSA, MDA, swollen joint count and CRP at week 12 as outcome variables instead of PASDAS showed no clear benefit of probiotic treatment, consistent with the primary outcome (see Supplementary Table S3).",
+    "facets": {
+     "direction": "no_effect",
+     "intervention": "multispecies probiotic",
+     "outcome": "DAPSA, MDA, swollen joint count and CRP",
+     "sample_size": "Fifty-six participants",
+     "study_type": "rct",
+     "system": "patients with PsA"
+    },
+    "citation_token": "c636b82852243",
+    "relation": "neutral"
+   },
+   {
+    "id": "97b52954146a4a4d880f4cbb146196c3",
+    "text": "No secondary clinical outcomes differed between probiotic and placebo from baseline to week 12.",
+    "quote": "No secondary clinical outcomes differed between the groups from baseline to week 12 (see Table 3 and Supplementary Table S5).",
+    "facets": {
+     "direction": "no_effect",
+     "intervention": "multispecies probiotic",
+     "outcome": "secondary clinical outcomes",
+     "sample_size": "Fifty-six participants",
+     "study_type": "rct",
+     "system": "patients with PsA"
+    },
+    "citation_token": "ceeb72d9df2a1",
+    "relation": "neutral"
+   },
+   {
+    "id": "acb628bdb2324ddd94814ce80adb0d08",
+    "text": "Relative abundance of Bifidobacterium, Lactobacillus, Akkermansia and Ruminococcus was similar between groups at baseline and week 12.",
+    "quote": "Relative abundance of Bifidobacterium, Lactobacillus, Akkermansia and Ruminococcus was similar between both the groups at baseline and week 12 (see Supplementary Fig. S4).",
+    "facets": {
+     "direction": "no_effect",
+     "intervention": "multispecies probiotic",
+     "outcome": "Relative abundance of Bifidobacterium, Lactobacillus, Akkermansia and Ruminococcus",
+     "sample_size": "Fifty-six participants",
+     "study_type": "rct",
+     "system": "patients with PsA"
+    },
+    "citation_token": "ca93647ca4a00",
+    "relation": "neutral"
+   },
+   {
+    "id": "ba56d54657564cb88828e3ee070338c0",
+    "text": "At week 12, gut permeability markers remained similar, with slightly lower zonulin in both groups and no between-group differences.",
+    "quote": "At the 12-week follow-up, all markers remained similar, with slightly lower zonulin values in both the probiotic and placebo groups, and no differences between the groups (see Fig. 3 and Supplementary Table S7).",
+    "facets": {
+     "direction": "no_effect",
+     "intervention": "multispecies probiotic",
+     "outcome": "gut permeability markers",
+     "sample_size": "Fifty-six participants",
+     "study_type": "rct",
+     "system": "patients with PsA"
+    },
+    "citation_token": "c206ee00cbdb4",
+    "relation": "neutral"
+   },
+   {
+    "id": "bb18fdfdf4284754a6f4660d886771ac",
+    "text": "Anlotinib plus sintilimab produced partial shrinkage of hepatic lesions on October 25, 2024, with SD at follow-up in January, May, and August 2025.",
+    "quote": "Imaging on October 25, 2024 showed partial shrinkage of hepatic lesions, indicating short-term imaging control with this regimen. Treatment response was assessed as SD at follow-up points in January, May, and August 2025.",
+    "facets": {
+     "direction": "mixed",
+     "intervention": "anlotinib plus sintilimab",
+     "outcome": "partial shrinkage of hepatic lesions",
+     "sample_size": "a 42-year-old man",
+     "study_type": "case_report"
+    },
+    "citation_token": "c27a7eafabf2e",
+    "relation": null
+   },
+   {
+    "id": "bdbd32a27efc4e0aa79119fd9f61fbd3",
+    "text": "No changes in gut permeability markers were observed in participants who received placebo followed by probiotics from week 12 to week 24.",
+    "quote": "No changes were observed in participants who received placebo followed by probiotics from week 12–24 (see Supplementary Table S8).",
+    "facets": {
+     "direction": "no_effect",
+     "intervention": "multispecies probiotic",
+     "outcome": "gut permeability markers",
+     "study_type": "rct",
+     "system": "patients with PsA"
+    },
+    "citation_token": "ccd3626036697",
+    "relation": "neutral"
+   },
+   {
+    "id": "d020fff98db24205b0f37dfd98e23a2c",
+    "text": "No significant between-group differences in microbial community richness or diversity were detected at baseline or week 12.",
+    "quote": "No significant differences in microbial community richness or diversity were detected between the probiotic and placebo groups neither at baseline nor at week 12 (see Supplementary Fig. S2).",
+    "facets": {
+     "direction": "no_effect",
+     "intervention": "multispecies probiotic",
+     "outcome": "microbial community richness or diversity",
+     "sample_size": "Fifty-six participants",
+     "study_type": "rct",
+     "system": "patients with PsA"
+    },
+    "citation_token": "cde2e06f969f6",
+    "relation": "neutral"
+   },
+   {
+    "id": "d0ff7e491b4d444cb8bab7a5863ebf9c",
+    "text": "No serious adverse events related to the study product were reported.",
+    "quote": "No serious adverse events related to the study product were reported.",
+    "facets": {
+     "direction": "no_effect",
+     "intervention": "study product",
+     "outcome": "serious adverse events related to the study product",
+     "sample_size": "n = 65",
+     "study_type": "rct",
+     "system": "patients with PsA"
+    },
+    "citation_token": "cf23527c82679",
+    "relation": "neutral"
+   },
+   {
+    "id": "ea3dd62a4a7b4da9a9656e4afda0c63c",
+    "text": "Placebo showed lower PASDAS scores than probiotic in univariable analysis, but the difference was not statistically significant after covariate adjustment.",
+    "quote": "In the univariable analysis with PASDAS as the dependent variable, the placebo group showed lower scores than the probiotic group, though the difference was not statistically significant after adjustment for relevant covariates (i.e. disease duration, NSAID use, DMARD treatment, HAQ, FACIT fatigue and HADS-D Scores).",
+    "facets": {
+     "direction": "mixed",
+     "intervention": "multispecies probiotic",
+     "outcome": "PASDAS",
+     "sample_size": "Fifty-six participants",
+     "study_type": "rct",
+     "system": "patients with PsA"
+    },
+    "citation_token": "c7042acd5c03e",
+    "relation": "neutral"
+   }
+  ]
+ },
+ {
+  "index": 2,
+  "hypothesis_id": "e66ef00f896c44bdbe5a62c0f9427248",
+  "hypothesis": "Does myricetin supplementation improve HDL-cholesterol in mice?",
+  "claims": [
+   {
+    "id": "04f26692450146a48fafa9a6c7fae2fc",
+    "text": "Myricetin doses below 100 mg/kg significantly reduced HDL-cholesterol.",
+    "quote": "Contrary to this, doses below 100 mg/kg significantly reduced HDL-cholesterol (SMD = −2.17, CI: −3.86 to −0.49, p = 0.01, I2 = 68%).",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "myricetin supplementation",
+     "outcome": "HDL-cholesterol",
+     "sample_size": "nine studies with 18 arms",
+     "study_type": "meta_analysis",
+     "system": "mice"
+    },
+    "citation_token": "c7269f09a8862",
+    "relation": "refutes"
+   },
+   {
+    "id": "0bd22ba7c35449fcb938987551145138",
+    "text": "The meta-analysis included 21 studies with 514 mice.",
+    "quote": "Twenty-one studies with 514 mice met the inclusion criteria.",
+    "facets": {
+     "sample_size": "514 mice",
+     "study_type": "meta_analysis",
+     "system": "mice"
+    },
+    "citation_token": "ce270d5e50b68",
+    "relation": "neutral"
+   },
+   {
+    "id": "11397c3b2f6543388545909b8556791b",
+    "text": "Only myricetin doses of 100–200 mg/kg significantly improved HDL-cholesterol, whereas doses above 200 mg/kg did not significantly improve it.",
+    "quote": "However, for HDL-cholesterol, the analysis revealed that only doses of 100–200 mg/kg significantly improved its levels (SMD = 1.45, CI: 0.38 to 2.52, p = 0.008, I2 = 70%), while doses above 200 mg/kg did not result in significant improvements (SMD = 1.17, CI: −0.69 to 3.02, p < 0.00001, I2 = 89%).",
+    "facets": {
+     "direction": "mixed",
+     "intervention": "myricetin supplementation",
+     "outcome": "HDL-cholesterol",
+     "sample_size": "nine studies with 18 arms",
+     "study_type": "meta_analysis",
+     "system": "mice"
+    },
+    "citation_token": "c97f7d2263480",
+    "relation": "neutral"
+   },
+   {
+    "id": "23db975f65364bf0a938960737e8fde7",
+    "text": "Most included studies had a moderate-to-high risk of bias due to incomplete reporting and methodological deficiencies.",
+    "quote": "Most of the studies exhibited a moderate-to-high risk of bias, largely due to incomplete reporting and deficiencies in key methodological aspects.",
+    "facets": {
+     "study_type": "meta_analysis",
+     "system": "mice"
+    },
+    "citation_token": "cf1bd626b8c42",
+    "relation": "neutral"
+   },
+   {
+    "id": "24833f76349645b1825e844c450f031d",
+    "text": "Longer myricetin supplementation durations (>10 wk) were more effective at enhancing insulin sensitivity.",
+    "quote": "Additionally, longer supplementation durations (>10 wk) were more effective at enhancing insulin sensitivity (Supplementary Materials, Figure S3).",
+    "facets": {
+     "direction": "increase",
+     "intervention": "myricetin supplementation",
+     "outcome": "insulin sensitivity",
+     "sample_size": "7 studies comprising 12 arms",
+     "study_type": "meta_analysis",
+     "system": "mice"
+    },
+    "citation_token": "ca94b74aa6e9c",
+    "relation": "neutral"
+   },
+   {
+    "id": "37f3a8f6495a44a69ba09b5d6cc2986e",
+    "text": "For insulin levels, doses below 100 mg/kg were more effective at reducing insulin than doses of 100–200 mg/kg.",
+    "quote": "However, for insulin levels interventions with doses of <100 mg/kg were more effective at reducing insulin levels compared to those with 100–200 mg/kg.",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "myricetin supplementation",
+     "outcome": "insulin levels",
+     "sample_size": "7 studies comprising 12 arms",
+     "study_type": "meta_analysis",
+     "system": "mice"
+    },
+    "citation_token": "cf32809ea578c",
+    "relation": "neutral"
+   },
+   {
+    "id": "3933c820a28146cf94b6578c3706ffce",
+    "text": "Publication bias was identified for BG, TAG, TC, and LDL-cholesterol, suggesting the observed effects may be weaker than reported.",
+    "quote": "The significant p-values in the asymmetry tests indicate that the observed effects may be influenced by the selective publication of positive results, meaning that the actual effects could be weaker than reported (Supplementary Materials, Table S1 and Figure S1).",
+    "facets": {
+     "outcome": "BG, TAG, TC, and LDL-cholesterol",
+     "study_type": "meta_analysis",
+     "system": "mice"
+    },
+    "citation_token": "c766f0ba4f955",
+    "relation": "neutral"
+   },
+   {
+    "id": "443c34af927e4ce486ef42807223ee87",
+    "text": "βHB supplementation did not rescue H1299 cell growth under glucose-free conditions, consistent with their inability to consume βHB.",
+    "quote": "In contrast, βHB supplementation failed to rescue H1299 cells, which is consistent with the cell line not being able to deplete βHB.",
+    "facets": {
+     "direction": "no_effect",
+     "intervention": "βHB supplementation in glucose-free medium",
+     "outcome": "cell growth/survival",
+     "sample_size": "n = 3",
+     "study_type": "in_vitro",
+     "system": "H1299 human lung cancer cell line"
+    },
+    "citation_token": "c78bdb7d10904",
+    "relation": null
+   },
+   {
+    "id": "4b455f5a6a774e008f2e30af46852d1a",
+    "text": "Ketogenic diet-fed SW480 tumor-bearing mice had significantly lower plasma lactate levels than H1299 tumor-bearing mice.",
+    "quote": "Consistent with these findings, ketogenic diet-fed SW480 tumor-bearing mice also exhibited significantly lower plasma lactate levels than H1299 tumor-bearing mice (C).",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "ketogenic diet",
+     "outcome": "plasma lactate"
+    },
+    "citation_token": "ca3e85e2aa47b",
+    "relation": null
+   },
+   {
+    "id": "4dcd9729dea545888ce2eb7d6f983cc8",
+    "text": "The ketogenic diet lowered insulin levels only in SW480-implanted mice, not in H1299-implanted mice.",
+    "quote": "Interestingly, the ketogenic diet only lowered insulin levels in the SW480-implanted mice, but not the H1299 implanted mice (Fig 4B).",
+    "facets": {
+     "direction": "mixed",
+     "intervention": "ketogenic diet",
+     "outcome": "insulin levels"
+    },
+    "citation_token": "c5ff889e1378c",
+    "relation": null
+   },
+   {
+    "id": "4e8fe6fb09d44ad4b2be3e079a11453e",
+    "text": "Intraperitoneal β-hydroxybutyrate supplementation under a normal diet inhibited MB49 tumor growth, mimicking the effect of the ketogenic diet.",
+    "quote": "Exogenous β‐HB supplementation under normal diet significantly inhibited MB49 subcutaneous tumor growth compared with control group.",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "intraperitoneal β-hydroxybutyrate (40 mg per mouse daily)",
+     "outcome": "subcutaneous tumor growth",
+     "sample_size": "not stated",
+     "study_type": "in_vivo",
+     "system": "C57BL/6J mice bearing subcutaneous MB49 tumors"
+    },
+    "citation_token": "c7e3a906df07c",
+    "relation": null
+   },
+   {
+    "id": "63d0a5b9530a445892a74cb802bc4d35",
+    "text": "Myricetin supplementation positively affected blood glucose levels regardless of dose or duration, with no significant differences between subgroups.",
+    "quote": "Subgroup analysis showed that myricetin supplementation positively affected blood glucose levels, regardless of dose (<100 mg/kg vs. 100–200 mg/kg vs. >200 mg/kg) or duration (≤10 wk vs. >10 wk), with no significant differences between subgroups (Supplementary Materials, Figure S2).",
+    "facets": {
+     "direction": "no_effect",
+     "intervention": "myricetin supplementation",
+     "outcome": "blood glucose levels",
+     "sample_size": "15 studies with a total of 27 arms",
+     "study_type": "meta_analysis",
+     "system": "mice"
+    },
+    "citation_token": "cc40b7e09d0d4",
+    "relation": "neutral"
+   },
+   {
+    "id": "656aed94b30946cda70f88ee5f4ad23e",
+    "text": "Myricetin supplementation did not significantly affect HDL-cholesterol levels.",
+    "quote": "However, the effect on HDL-cholesterol was not statistically significant (SMD = 0.71, CI: −0.01 to 1.43, p = 0.05, I2 = 83%) (Figure 6B).",
+    "facets": {
+     "direction": "no_effect",
+     "intervention": "myricetin supplementation",
+     "outcome": "HDL-cholesterol",
+     "sample_size": "nine studies with 18 arms",
+     "study_type": "meta_analysis",
+     "system": "mice"
+    },
+    "citation_token": "c2657817d89e7",
+    "relation": "refutes"
+   },
+   {
+    "id": "6a892693d8ac4d53a996e07c5e3034dd",
+    "text": "The ketogenic diet slowed SW480 colon tumors more strongly than H1299 lung tumors, the opposite of what the in vitro βHB-utilization screen predicted.",
+    "quote": "More importantly, we also observed that the KD was more effective at slowing the growth of SW480 colon cancer implanted cells (which depletes βHB), than H1299-lung cancer cells (which does not deplete βHB) (Fig 3B).",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "ketogenic diet versus Western diet",
+     "outcome": "tumor growth",
+     "sample_size": "n = 8-15 mice per group",
+     "study_type": "in_vivo",
+     "system": "NRG immunocompromised mice implanted with human SW480 colon and H1299 lung cancer cells"
+    },
+    "citation_token": "cbd394b5da8d8",
+    "relation": null
+   },
+   {
+    "id": "6da5eb7012014513aab9160e928371e4",
+    "text": "Excluding the first arm of the Nallappan et al. (2023) study led to a significant improvement in HDL-cholesterol levels.",
+    "quote": "Nevertheless, sensitivity analysis indicated that excluding the first arm of the Nallappan et al. (2023) study [33], which received 75 mg/kg of myricetin, led to a significant improvement in HDL-cholesterol levels (SMD = 0.90, CI: 0.23 to 1.58, p < 0.00001, I2 = 81%).",
+    "facets": {
+     "direction": "increase",
+     "intervention": "myricetin supplementation",
+     "outcome": "HDL-cholesterol levels",
+     "study_type": "meta_analysis",
+     "system": "mice"
+    },
+    "citation_token": "c430331d2683c",
+    "relation": "supports"
+   },
+   {
+    "id": "83a6856b865441f0a52364d9f3d2bd56",
+    "text": "Myricetin supplementation improved TAG, TC, and LDL-cholesterol levels regardless of dose or duration, with no significant subgroup differences.",
+    "quote": "Subgroup analysis showed that myricetin supplementation had a positive impact on TAG, TC, and LDL-cholesterol levels, regardless of dose (<100 mg/kg vs. 100–200 mg/kg vs. >200 mg/kg) or duration of intervention (≤10 wk vs. >10 wk), with no significant differences between subgroups (Supplementary Materials, Figures S4, S5, and S6, respectively).",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "myricetin supplementation",
+     "outcome": "TAG, TC, and LDL-cholesterol levels",
+     "sample_size": "514 mice",
+     "study_type": "meta_analysis",
+     "system": "mice"
+    },
+    "citation_token": "c8594f7800a98",
+    "relation": "neutral"
+   },
+   {
+    "id": "853a9306071e4a82be79917f817c78fe",
+    "text": "The ketogenic diet lowered plasma insulin in SW480-implanted mice but not in H1299-implanted mice given the same diet.",
+    "quote": "Interestingly, the ketogenic diet only lowered insulin levels in the SW480-implanted mice, but not the H1299 implanted mice (Fig 4B).",
+    "facets": {
+     "direction": "mixed",
+     "intervention": "ketogenic diet versus Western diet",
+     "outcome": "plasma insulin",
+     "sample_size": "n = 3",
+     "study_type": "in_vivo",
+     "system": "NRG mice implanted with human SW480 or H1299 cells"
+    },
+    "citation_token": "c5ff889e1378c",
+    "relation": null
+   },
+   {
+    "id": "bd2015a5bd6a44b89352da63750b7973",
+    "text": "OXCT1 and BDH1 expression varies between cancer cell lines and does not always correspond to functional ketone utilization.",
+    "quote": "The expression of OXCT1 and BDH1 varies between cancer cell lines, and did not always correspond to functional ketone utilization.",
+    "facets": {
+     "direction": "mixed",
+     "outcome": "OXCT1 and BDH1 expression and functional ketone utilization"
+    },
+    "citation_token": "c0be15e6800e4",
+    "relation": null
+   },
+   {
+    "id": "c70ddd325bb34e9bb5cfbcf6fdfd3d5f",
+    "text": "Myricetin supplementation for longer than 10 wk significantly improved HDL-cholesterol, unlike interventions lasting 10 wk or less.",
+    "quote": "Additionally, subgroups where myricetin was administered for longer than 10 wk showed significant improvements in HDL-cholesterol (SMD = 1.49, CI: 0.05 to 2.93, p = 0.04, I2 = 87%), compared to interventions lasting 10 wk or less (SMD = 0.21, CI: −0.54 to 0.95, p = 0.59, I2 = 77%) (Supplementary Materials, Figure S7).",
+    "facets": {
+     "direction": "increase",
+     "intervention": "myricetin supplementation",
+     "outcome": "HDL-cholesterol",
+     "sample_size": "nine studies with 18 arms",
+     "study_type": "meta_analysis",
+     "system": "mice"
+    },
+    "citation_token": "ca1d4e7495fc6",
+    "relation": "neutral"
+   },
+   {
+    "id": "cbe89883542a4ca99a3ec734088d78fa",
+    "text": "Myricetin supplementation significantly reduced blood glucose and insulin levels in mice.",
+    "quote": "The pooled results from the random-effects model indicated that myricetin supplementation led to a significant reduction in blood glucose (SMD = −1.45, CI: −1.91 to −0.99, p < 0.00001, I2 = 74%) (Figure 4A) and insulin levels (SMD = −1.78, CI: −2.89 to −0.68, p = 0.002, I2 = 86%) (Figure 4B) in the intervention groups.",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "myricetin supplementation",
+     "outcome": "blood glucose and insulin levels",
+     "sample_size": "514 mice",
+     "study_type": "meta_analysis",
+     "system": "mice"
+    },
+    "citation_token": "c39f19c257a37",
+    "relation": "neutral"
+   },
+   {
+    "id": "cd3caa9684934e2aa584b67f1bf01d33",
+    "text": "Taken together, the findings highlight potential benefits of myricetin supplementation for key T2DM risk factors.",
+    "quote": "Taken together, these findings highlight the potential benefits of myricetin supplementation in addressing key T2DM risk factors, such as elevated blood sugar levels, insulin resistance, and dyslipidaemia (Figure 7).",
+    "facets": {
+     "intervention": "myricetin supplementation",
+     "outcome": "key T2DM risk factors, such as elevated blood sugar levels, insulin resistance, and dyslipidaemia",
+     "study_type": "meta_analysis",
+     "system": "mice"
+    },
+    "citation_token": "cc7c6482229e8",
+    "relation": "neutral"
+   },
+   {
+    "id": "e53666689dd14cb190d9b7366bf2a496",
+    "text": "The ketogenic diet was more effective at slowing SW480 tumor growth than H1299 tumor growth.",
+    "quote": "More importantly, we also observed that the KD was more effective at slowing the growth of SW480 colon cancer implanted cells (which depletes βHB), than H1299-lung cancer cells (which does not deplete βHB) (Fig 3B).",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "ketogenic diet",
+     "outcome": "tumor growth"
+    },
+    "citation_token": "cbd394b5da8d8",
+    "relation": null
+   },
+   {
+    "id": "f518adf0459b4d82961a2cf5c6bb9ee9",
+    "text": "The included studies exhibited high heterogeneity for outcomes including BG, insulin, TAG, and cholesterol levels.",
+    "quote": "Also, the included studies in this meta-analysis exhibited high heterogeneity, as indicated by the I2 values for outcomes such as BG, insulin, TAG, and cholesterol levels.",
+    "facets": {
+     "outcome": "BG, insulin, TAG, and cholesterol levels",
+     "study_type": "meta_analysis",
+     "system": "mice"
+    },
+    "citation_token": "c9e30b6b98d0c",
+    "relation": "neutral"
+   },
+   {
+    "id": "fe18ca3ee7a0464199788216d68d8b59",
+    "text": "Myricetin supplementation significantly reduced TAG, TC, and LDL-cholesterol levels.",
+    "quote": "The pooled results from the random-effects model showed that myricetin supplementation significantly reduced several lipid profile biomarkers: TAG (SMD = −2.60, CI: −3.24 to −1.96, p < 0.00001, I2 = 81%), TC (SMD = −1.86, CI: −2.29 to −1.44, p < 0.00001, I2 = 62%) (Figure 5, A and B, respectively) and LDL-cholesterol (SMD = −2.95, CI: −3.75 to −2.14, p < 0.00001, I2 = 74%) (Figure 6A).",
+    "facets": {
+     "direction": "decrease",
+     "intervention": "myricetin supplementation",
+     "outcome": "TAG, TC, and LDL-cholesterol levels",
+     "sample_size": "514 mice",
+     "study_type": "meta_analysis",
+     "system": "mice"
+    },
+    "citation_token": "cc6a5a57d45d5",
+    "relation": "neutral"
+   }
+  ]
+ }
+]

@@ -1,0 +1,10 @@
+{
+  "counterexamples": [
+    {
+      "index": 12,
+      "justification": "The pooled meta-analysis found myricetin's effect on HDL-cholesterol was not statistically significant (SMD = 0.71, CI: −0.01 to 1.43, p = 0.05), reporting no clear improvement where the hypothesis predicts one."
+    }
+  ],
+  "limitation": "Any HDL benefit appears confined to specific dose (100–200 mg/kg) and duration (>10 wk) subgroups in mice with high heterogeneity (I2 = 83%) and moderate-to-high risk of bias, so it does not extend to myricetin supplementation generally.",
+  "test": "A well-powered, low-bias randomized mouse trial comparing myricetin (100–200 mg/kg for >10 wk) against placebo that finds no significant difference in HDL-cholesterol would refute the hypothesis."
+}

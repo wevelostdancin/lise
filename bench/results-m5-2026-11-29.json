@@ -1,0 +1,78 @@
+{
+  "reports": [
+    {
+      "claims_seen": 50,
+      "counterexamples": [
+        {
+          "citation_token": "c28b4fe09356a",
+          "claim_id": "e3676779d98b40298aee8c95f180c1b1",
+          "justification": "This in vivo study reports that MyC-CaP prostate tumors grew faster, not slower, in ketogenic-diet-fed mice, directly contradicting the hypothesis that the diet slows tumour growth.",
+          "relation": "refutes",
+          "text": "MyC-CaP prostate tumors appeared to grow faster, not slower, when the host mice were fed a ketogenic diet."
+        },
+        {
+          "citation_token": "c66ea24995329",
+          "claim_id": "715a8199b9964df0ba3865a60d22e9ad",
+          "justification": "The ketogenic diet failed to slow growth of B16-F10 melanoma and MyC-CaP prostate tumors in syngeneic mice, a no-effect result where the hypothesis predicts slowing.",
+          "relation": "refutes",
+          "text": "A ketogenic diet did not slow the growth of B16-F10 melanoma cells implanted in syngeneic C57BL/6 mice or MyC-CaP prostate cancer cells implanted in syngeneic FVB mice, despite both lines depleting βHB in vitro."
+        },
+        {
+          "citation_token": "c3441c9a6cf3b",
+          "claim_id": "7f16c79571db41f4bd47256f7135bb09",
+          "justification": "CT-26 colon and EO771 breast tumors grew equally well on a ketogenic diet and a Western diet, showing no growth-slowing effect in those models.",
+          "relation": "refutes",
+          "text": "CT-26 colon tumors in BALB/c mice and EO771 breast tumors in C57BL/6 mice grew equally well on a ketogenic diet and a Western diet, despite not depleting βHB in vitro."
+        }
+      ],
+      "hypothesis": "Does a ketogenic diet slow tumour growth in mice?",
+      "hypothesis_id": "a95e1a1189db4911a537684e99ada4fd",
+      "limitation": "The effect is strongly tumor-model-dependent: the ketogenic diet slowed SW480, CL-13, MB49 and spontaneous mammary tumors but had no effect or even accelerated growth in B16-F10, MyC-CaP, CT-26 and EO771 models, so it cannot be generalized to all mouse tumors.",
+      "model": "hy4-flash (harness subagent, reasoning max)",
+      "prompt_version": "65fb59d78664",
+      "test": "Compare tumor growth across several syngeneic mouse models fed a ketogenic diet versus a Western diet and require consistent, significant slowing; if multiple models show unchanged or accelerated growth, the hypothesis that a ketogenic diet slows tumour growth in mice is refuted."
+    },
+    {
+      "claims_seen": 21,
+      "counterexamples": [
+        {
+          "citation_token": "cfeaa963b3b7d",
+          "claim_id": "5675ebd30eb14ec1b95f52eba4b2c28b",
+          "justification": "At the 12-week primary endpoint, treatment response was numerically lower with probiotic than placebo (43% vs 65%, OR 0.4, 95% CI 0.13-1.18, P=0.167), so the trial found no improvement exactly where the hypothesis predicts one.",
+          "relation": "refutes",
+          "text": "Probiotic supplementation did not significantly increase treatment response compared with placebo at week 12 (43% vs 65%; P = 0.167; OR 0.4, 95% CI 0.13–1.18)."
+        }
+      ],
+      "hypothesis": "Does a 12-week multispecies probiotic improve treatment response in psoriatic arthritis?",
+      "hypothesis_id": "f35e42137cd9484d8226c5c8d0351142",
+      "limitation": "The evidence comes from a single small RCT (n=56) of one multispecies probiotic formulation in patients with PsA over 12 weeks with an open-label extension, so it bounds any conclusion to that product, dose and window and cannot speak to other strains or longer treatment.",
+      "model": "hy4-flash (harness subagent, reasoning max)",
+      "prompt_version": "65fb59d78664",
+      "test": "Compare the week-12 treatment-response rate between probiotic and placebo arms in an adequately powered PsA RCT: a significantly higher response on probiotic would support the hypothesis, whereas the observed null or lower response refutes it."
+    },
+    {
+      "claims_seen": 24,
+      "counterexamples": [
+        {
+          "citation_token": "c2657817d89e7",
+          "claim_id": "656aed94b30946cda70f88ee5f4ad23e",
+          "justification": "The pooled meta-analysis found myricetin's effect on HDL-cholesterol was not statistically significant (SMD = 0.71, CI: −0.01 to 1.43, p = 0.05), reporting no clear improvement where the hypothesis predicts one.",
+          "relation": "refutes",
+          "text": "Myricetin supplementation did not significantly affect HDL-cholesterol levels."
+        }
+      ],
+      "hypothesis": "Does myricetin supplementation improve HDL-cholesterol in mice?",
+      "hypothesis_id": "e66ef00f896c44bdbe5a62c0f9427248",
+      "limitation": "Any HDL benefit appears confined to specific dose (100–200 mg/kg) and duration (>10 wk) subgroups in mice with high heterogeneity (I2 = 83%) and moderate-to-high risk of bias, so it does not extend to myricetin supplementation generally.",
+      "model": "hy4-flash (harness subagent, reasoning max)",
+      "prompt_version": "65fb59d78664",
+      "test": "A well-powered, low-bias randomized mouse trial comparing myricetin (100–200 mg/kg for >10 wk) against placebo that finds no significant difference in HDL-cholesterol would refute the hypothesis."
+    }
+  ],
+  "summary": {
+    "hypotheses": 3,
+    "with_counterexample": 3,
+    "with_either": 3,
+    "with_limitation": 3
+  }
+}
