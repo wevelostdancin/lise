@@ -278,11 +278,14 @@ lise score-facets --golden bench/golden/facets.json --case rat-rock-phagocytosis
 lise score-facets --golden bench/golden/facets.json --case rat-rock-phagocytosis --batch batch.json --coverage  # + штраф за непроизведённые claim'ы
 lise eval corpus --db research.db --session s1 --cutoff 2024-01-01  # JSON: цитаты, отзывы, утечка
 lise eval arena --golden bench/golden/facets.json --a runs/model-a --b runs/model-b  # JSON: попарное сравнение
+lise eval tokens --db research.db --run-id live2-pmc13656753  # токены рана; цена не считается
 lise extract --db research.db --input batch.json          # claims+entities+mentions одной транзакцией
 lise extract --db research.db --input batch.json --artifacts ./artifacts  # + сверка цитат по тексту
 lise mentions --db research.db --session s1              # детерминированные рёбра mentions
 lise extract-claims --db research.db --paper p1 --session s1 --model gpt-4o-mini  # LLM: claims + фасеты
 lise falsify --db research.db --hypothesis h1 --model gpt-4o-mini  # LLM: контрпример, граница, тест; read-only
+lise falsify --db research.db --hypothesis h1 --record --artifacts ./artifacts  # + запись попытки: артефакт и строка аудита, не ребро
+lise attempts --db research.db --hypothesis h1 --artifacts ./artifacts  # записанные попытки, новые сверху
 lise investigate --db research.db --hypothesis h1 --falsification f.json --out report.md  # Markdown-отчёт, 0/1 по citecheck
 lise novelty --db research.db --claim c1 --model gpt-4o-mini  # LLM: known/contested/novel против раннего кластера
 lise ingest --db research.db --id doi:10.1038/nature12373 --session s1   # сеть → корпус
@@ -293,11 +296,23 @@ lise sources                                                             # ис�
 
 У всех команд, кроме `sources`, `score-facets` и `eval arena`, обязателен `--db`
 (у `cache` допустим `--cache` вместо `--db`). Читают БД `topics`, `list`, `show`,
-`bibtex`, `audit`, `check`, `contradictions`, `falsify`, `investigate`, `novelty`, `find`, `eval corpus`; пишут
+`bibtex`, `audit`, `check`, `contradictions`, `falsify` (без `--record`),
+`investigate`, `novelty`, `attempts`, `find`, `eval corpus`; пишут
 `init` (схема),
 `extract` (батч claim/entity/mention), `extract-claims` (модель + батч),
+`falsify --record` (артефакт отчёта + строка аудита; корпус не меняет),
 `mentions` (детерминированные рёбра), `ingest` и `refresh` (сеть/файл + корпус),
 `cache` (своя база кэша). Ни одна команда не выдумывает цитаты.
+
+`falsify --record` — единственная запись фальсификации: отчёт уходит в
+артефакт, в аудит — одна строка
+`falsification <hypothesis> <sha256> counterexamples=<n>`. Идентичность записи —
+content address: тот же ответ, записанный дважды, даёт `recorded: false` и одну
+строку, другой ответ — вторую попытку; явный `run_id` закрепляет запись за
+раном, и второй ответ под ним — повтор, а не новая попытка. `attempts` читает
+эти строки; без
+`--artifacts` остаются digest, дата, run и число контрпримеров, с ним — сам
+отчёт. Корпус, рёбра и версии гипотезы запись не трогает.
 
 ## Оценка качества (L5)
 

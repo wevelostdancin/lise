@@ -24,6 +24,7 @@ __all__ = [
     "citation_fidelity",
     "retraction_free_rate",
     "temporal_holdout",
+    "token_usage",
 ]
 
 ANSWER_STATES: tuple[str, ...] = ("clean", "unchecked", "exposed")
@@ -47,6 +48,60 @@ def _cited_papers(store: LiseStore, claims: Sequence[CorpusEntity]) -> dict[str,
         if isinstance(paper_id := claim.payload.get("paper_id"), str) and paper_id
     ]
     return store.corpus().get_many(paper_ids)
+
+
+def token_usage(store: LiseStore, run_ids: Sequence[str]) -> dict[str, Any]:
+    """Sum the token usage recorded in the run manifests; price is never computed.
+
+    A run the corpus does not hold is named in missing, never silently skipped:
+    a total that quietly ignores a run is a wrong total. A run whose manifest
+    carries no usage is named in without_usage, so a zero reads as absence, not
+    as a free call. A repeated id counts once, because one run is one call.
+    """
+    detail: list[dict[str, Any]] = []
+    missing: list[str] = []
+    without_usage: list[str] = []
+    cached = 0
+    prompt_total = 0
+    completion_total = 0
+    for run_id in dict.fromkeys(run_ids):
+        run = store.get_run(run_id)
+        if run is None:
+            missing.append(run_id)
+            continue
+        payload = run["payload"]
+        data = payload if isinstance(payload, Mapping) else {}
+        prompt = int(data.get("prompt_tokens") or 0)
+        completion = int(data.get("completion_tokens") or 0)
+        if prompt == 0 and completion == 0:
+            without_usage.append(run_id)
+        is_cached = data.get("cached") is True
+        if is_cached:
+            cached += 1
+        prompt_total += prompt
+        completion_total += completion
+        detail.append(
+            {
+                "run_id": run_id,
+                "model": run["model"],
+                "prompt_version": run["prompt_version"],
+                "paper_id": data.get("paper_id"),
+                "cached": is_cached,
+                "prompt_tokens": prompt,
+                "completion_tokens": completion,
+            }
+        )
+    return {
+        "runs": len(dict.fromkeys(run_ids)),
+        "found": len(detail),
+        "missing": missing,
+        "cached": cached,
+        "without_usage": without_usage,
+        "prompt_tokens": prompt_total,
+        "completion_tokens": completion_total,
+        "total_tokens": prompt_total + completion_total,
+        "detail": detail,
+    }
 
 
 def citation_fidelity(

@@ -5,16 +5,23 @@ model to look for the evidence that would end the hypothesis: a counterexample
 in the claims, the boundary the evidence already reveals, and one observation
 that would settle the question. It reads the corpus and writes nothing: a
 falsification is a question to a researcher, not a new edge.
+
+Recording is the one opt-in write: the report becomes an artifact and one audit
+row, so a negative result survives the terminal without becoming evidence. No
+claim, edge or hypothesis version is written, and the content address makes a
+repeat of the same answer idempotent.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from lise.artifacts import ArtifactStore
 from lise.extractor import RESPONSE_FORMAT, SCHEMA_SHA256, ExtractionPrompt, RawExtraction
 from lise.kernel import LiseStore
 from lise.models import EVIDENCE_RELATIONS, ValidationError
@@ -23,15 +30,31 @@ __all__ = [
     "FALSIFICATION_PROMPT_VERSION",
     "FALSIFIER_SYSTEM_PROMPT",
     "FALSIFIER_USER_TEMPLATE",
+    "RECORD_ACTION",
     "Falsification",
     "FalsificationCall",
     "FalsifierClient",
+    "attempts",
     "build_falsifier_prompt",
     "falsify",
     "parse_falsification",
     "prepare_falsification",
+    "record_falsification",
     "report_falsification",
 ]
+
+#: The audit action of one recorded falsification. The detail line reads
+#: "falsification <hypothesis> <sha256> counterexamples=<n>", so a reader of
+#: the journal sees a sentence rather than a blob, and attempts finds its rows.
+RECORD_ACTION = "record_falsification"
+_RECORD_PREFIX = "falsification"
+#: A hypothesis id is one token: the audit detail is a sentence that attempts
+#: must read back exactly, so whitespace and control characters are refused at
+#: write time instead of producing a row nobody can parse.
+_ID_PATTERN = re.compile(r"[^\s\x00-\x1f\x7f]{1,128}")
+_DETAIL_PATTERN = re.compile(
+    r"falsification ([^\s\x00-\x1f\x7f]{1,128}) ([0-9a-f]{64}) counterexamples=(\d+)"
+)
 
 _SHAPE = (
     '{"counterexamples": [{"index": 0, "justification": "one sentence"}], '
@@ -288,3 +311,154 @@ def falsify(
     """Ask the model to falsify one hypothesis; never write to the corpus."""
     call = prepare_falsification(store, hypothesis_id, candidates=candidates)
     return report_falsification(call, client.complete(call.prompt))
+
+
+def _record_parts(store: LiseStore, report: Mapping[str, Any]) -> tuple[str, int]:
+    """The hypothesis and the counterexample count a record needs.
+
+    The id must be one token: the audit detail is read back by attempts, and a
+    whitespace inside the id would make a written row unreadable. A record for
+    a hypothesis the corpus does not hold is refused too, so a typo cannot leave
+    an orphan artifact nobody can find from a hypothesis.
+    """
+    hypothesis_id = report.get("hypothesis_id")
+    if not isinstance(hypothesis_id, str) or _ID_PATTERN.fullmatch(hypothesis_id) is None:
+        raise ValidationError(
+            "a recorded falsification needs a hypothesis_id without whitespace"
+            " or control characters"
+        )
+    hypothesis = store.corpus().get(hypothesis_id)
+    if hypothesis is None or hypothesis.kind != "hypothesis":
+        raise ValidationError(f"record_falsification: unknown hypothesis {hypothesis_id!r}")
+    counterexamples = report.get("counterexamples", ())
+    if not isinstance(counterexamples, (list, tuple)):
+        raise ValidationError("counterexamples must be a list")
+    return hypothesis_id, len(counterexamples)
+
+
+def record_falsification(
+    store: LiseStore,
+    artifacts: ArtifactStore,
+    report: Mapping[str, Any],
+    *,
+    session_id: str | None = None,
+    run_id: str | None = None,
+) -> dict[str, Any]:
+    """Keep one report as an artifact plus one audit row; never touch the corpus.
+
+    A falsification is a question to a researcher, so recording it writes no
+    claim, no edge and no hypothesis version. The content address makes the
+    record idempotent: the same answer recorded twice keeps one attempt, and a
+    different answer is a second attempt, not a correction of the first.
+    """
+    hypothesis_id, count = _record_parts(store, report)
+    text = json.dumps(dict(report), ensure_ascii=False, sort_keys=True, indent=2)
+    ref = artifacts.put(text)
+    detail = f"{_RECORD_PREFIX} {hypothesis_id} {ref.sha256} counterexamples={count}"
+    with store.write_transaction():
+        existing = _find_record(store.audit_by_action(RECORD_ACTION), hypothesis_id, detail, run_id)
+        if existing is not None:
+            parsed = _parse_record_detail(str(existing["detail"]))
+            return {
+                "recorded": False,
+                "hypothesis_id": hypothesis_id,
+                "artifact": parsed[1] if parsed is not None else ref.sha256,
+                "counterexamples": parsed[2] if parsed is not None else count,
+                "created_at": existing["created_at"],
+            }
+        store.add_audit("agent", RECORD_ACTION, session_id, detail, run_id)
+    return {
+        "recorded": True,
+        "hypothesis_id": hypothesis_id,
+        "artifact": ref.sha256,
+        "counterexamples": count,
+    }
+
+
+def _parse_record_detail(detail: str) -> tuple[str, str, int] | None:
+    """Read the one-line audit detail; a foreign row is not an attempt.
+
+    The parser refuses a line it did not write instead of guessing, so a
+    renamed action or a hand-edited journal cannot be mistaken for a record.
+    """
+    match = _DETAIL_PATTERN.fullmatch(detail)
+    if match is None:
+        return None
+    return match.group(1), match.group(2), int(match.group(3))
+
+
+def _find_record(
+    rows: Sequence[Mapping[str, Any]],
+    hypothesis_id: str,
+    detail: str,
+    run_id: str | None,
+) -> Mapping[str, Any] | None:
+    """The row this record would duplicate, if any.
+
+    A repeated answer is one attempt even across runs; an explicit run_id names
+    one call, so a second answer under the same run is a repeat of the record
+    rather than a new attempt. Both checks stay inside one hypothesis: one run
+    may legitimately record attempts for several hypotheses.
+    """
+    for row in rows:
+        parsed = _parse_record_detail(str(row["detail"]))
+        if parsed is None or parsed[0] != hypothesis_id:
+            continue
+        if row["detail"] == detail or (run_id is not None and row["run_id"] == run_id):
+            return row
+    return None
+
+
+def attempts(
+    store: LiseStore,
+    hypothesis_id: str,
+    *,
+    artifacts: ArtifactStore | None = None,
+    limit: int = 50,
+) -> dict[str, Any]:
+    """List the recorded falsifications of one hypothesis, newest first.
+
+    Without an artifact store each row keeps the digest, the date, the run and
+    the counterexample count; with one, the row carries the report it was
+    recorded from, or the reason the artifact cannot be read. Listing never
+    changes the corpus.
+    """
+    corpus = store.corpus()
+    hypothesis = corpus.get(hypothesis_id)
+    if hypothesis is None or hypothesis.kind != "hypothesis":
+        raise ValidationError(f"attempts: unknown hypothesis {hypothesis_id!r}")
+    items: list[dict[str, Any]] = []
+    records: list[tuple[dict[str, Any], tuple[str, str, int]]] = []
+    for row in store.audit_by_action(RECORD_ACTION):
+        parsed = _parse_record_detail(str(row["detail"]))
+        if parsed is None:
+            raise ValidationError(f"attempts: unreadable falsification record {row['detail']!r}")
+        records.append((row, parsed))
+    if limit <= 0:
+        return {"hypothesis_id": hypothesis_id, "attempts": items, "count": 0}
+    for row, parsed in records:
+        if parsed[0] != hypothesis_id:
+            continue
+        _, sha256, count = parsed
+        item: dict[str, Any] = {
+            "artifact": sha256,
+            "created_at": row["created_at"],
+            "run_id": row["run_id"],
+            "counterexamples": count,
+            "report": None,
+            "problem": None,
+        }
+        if artifacts is not None:
+            try:
+                text = artifacts.get(sha256)
+            except LookupError:
+                item["problem"] = f"artifact {sha256} is missing"
+            else:
+                try:
+                    item["report"] = json.loads(text)
+                except json.JSONDecodeError:
+                    item["problem"] = f"artifact {sha256} is not valid JSON"
+        items.append(item)
+        if len(items) >= max(0, limit):
+            break
+    return {"hypothesis_id": hypothesis_id, "attempts": items, "count": len(items)}

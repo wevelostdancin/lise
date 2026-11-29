@@ -98,6 +98,7 @@ class _ProtocolOnlyStore:
         {
             "write_transaction",
             "add_audit",
+            "audit_by_action",
             "set_fact",
             "get_fact",
             "corpus",

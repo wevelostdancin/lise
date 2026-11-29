@@ -132,6 +132,16 @@ def test_add_audit_writes_one_row(kernel: SqliteKernel) -> None:
     assert row["created_at"]
 
 
+def test_audit_by_action_filters_and_keeps_newest_first(kernel: SqliteKernel) -> None:
+    kernel.add_audit("agent", "first", "s1", "first")
+    kernel.add_audit("agent", "other", "s1", "other")
+    kernel.add_audit("agent", "first", "s1", "second")
+
+    assert [row["detail"] for row in kernel.audit_by_action("first")] == ["second", "first"]
+    assert [row["detail"] for row in kernel.audit_by_action("first", limit=1)] == ["second"]
+    assert kernel.audit_by_action("missing") == []
+
+
 def test_set_fact_accumulates_revisions(
     kernel: SqliteKernel,
 ) -> None:

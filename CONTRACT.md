@@ -362,6 +362,8 @@ class LiseStore(Protocol):
     def add_audit(self, actor: str, action: str, session_id: str | None,
                   detail: str, run_id: str | None = None) -> None: ...
     def audit_page(self, limit: int = 20) -> list[dict[str, Any]]: ...
+    def audit_by_action(self, action: str,
+                        limit: int | None = None) -> list[dict[str, Any]]: ...
     def set_fact(self, session_id: str, kind: str,
                  payload: Mapping[str, Any]) -> None: ...
     def corpus(self) -> CorpusStore: ...
@@ -390,6 +392,11 @@ class SqliteKernel:
 `put_artifact` идемпотентен по digest, `add_run` идемпотентен по id рана
 (повторный вызов сохраняет первый манифест), `get_run` возвращает манифест с
 раскодированным `payload`.
+
+`audit_by_action(action, limit=None)` отдаёт строки одного действия, новые
+сверху; `limit=None` — все строки. Читатель, который хочет не добавить дубль,
+обязан увидеть всю историю действия, поэтому ограничение — параметр, а не
+дефолт: журнал append-only, и запись фальсификации сверяется с ним целиком.
 
 Миграции: БД lise 0.1 (таблица `schema_version`) отвергается `SchemaError`; БД
 новее пакета отвергается `SchemaError`; БД версии 1 мигрирует на месте до версии 2
@@ -1438,6 +1445,7 @@ def apply_selection(store, hypothesis_id, selections, *, session_id,
 FALSIFICATION_PROMPT_VERSION: str
 FALSIFIER_SYSTEM_PROMPT: str
 FALSIFIER_USER_TEMPLATE: str       # {hypothesis}
+RECORD_ACTION = "record_falsification"
 @dataclass(frozen=True)
 class Counterexample: claim_id, justification
 @dataclass(frozen=True)
@@ -1451,6 +1459,9 @@ class FalsificationCall: hypothesis_id, hypothesis, claims, prompt
 def prepare_falsification(store, hypothesis_id, *, candidates=20) -> FalsificationCall: ...
 def report_falsification(call, raw) -> dict: ...
 def falsify(store, hypothesis_id, client, *, candidates=20) -> dict: ...
+def record_falsification(store, artifacts, report, *, session_id=None,
+                         run_id=None) -> dict: ...
+def attempts(store, hypothesis_id, *, artifacts=None, limit=50) -> dict: ...
 ```
 
 Правила:
@@ -1464,9 +1475,30 @@ def falsify(store, hypothesis_id, client, *, candidates=20) -> dict: ...
   null; неизвестный ключ, пустой тест, выдуманный индекс — `ValidationError`;
 - **`counterexamples` может быть пустым**: «опровержения в корпусе нет» —
   валидный ответ, а не повод выдумать claim;
-- **ничего не пишется**: ни claim'ов, ни рёбер, ни версий; отчёт несёт
+- **корпус не меняется**: ни claim'ов, ни рёбер, ни версий; отчёт несёт
   `citation_token` каждого контрпримера и `prompt_version`, чтобы ответ был
   привязан к версии промпта;
+- **запись — отдельная опция**: `record_falsification` кладёт отчёт в
+  `ArtifactStore` и добавляет одну строку аудита
+  `falsification <hypothesis> <sha256> counterexamples=<n>` (действие
+  `record_falsification`). Идентичность записи — content address: тот же ответ,
+  записанный дважды, даёт `recorded=False` и одну строку; другой ответ —
+  вторая попытка, а не правка первой. Явный `run_id` закрепляет запись за
+  раном: второй ответ под тем же `run_id` для той же гипотезы — повтор
+  (`recorded=False`), а не новая попытка; один `run_id` может покрывать разные
+  гипотезы. Сверка и вставка идут в одной транзакции, поэтому два параллельных
+  процесса не создают дубль. Отсутствие контрпримеров — валидная запись;
+- **id — один токен, парсер якорный**: `hypothesis_id` с пробелом или
+  управляющим символом отвергается при записи, как и id, которого нет в
+  корпусе: строка, которую нельзя прочитать обратно, не должна попасть в
+  журнал. `attempts` разбирает строку по якорному шаблону
+  `falsification <id> <sha256> counterexamples=<n>` и на нечитаемой строке
+  этого действия даёт `ValidationError`, а не молчаливый пропуск: журнал,
+  который врёт о записанном, хуже пустого;
+- **`attempts` только читает**: строки этого действия, для данной гипотезы,
+  новые сверху; без `--artifacts` остаются digest, дата, run и число
+  контрпримеров, с ним — сам отчёт или причина, по которой артефакт не
+  читается. Неизвестная гипотеза — `ValidationError`, а не пустой список;
 - `prepare_falsification` отделён от `falsify`, чтобы прогон без провайдера мог
   отдать промпт субагенту, а разбор — тому же `parse_falsification`, что и в
   CLI (`lise falsify --hypothesis ...`).
@@ -1645,6 +1677,7 @@ def arena(cases: Sequence[GoldenCase],
           runs: Mapping[str, Mapping[str, Sequence[Mapping[str, Any]]]],
           *, meta: Mapping[str, Mapping[str, Any]] | None = None,
           include_extra: bool = True, match_quotes: str = "exact") -> dict[str, Any]: ...
+def token_usage(store, run_ids: Sequence[str]) -> dict[str, Any]: ...
 ```
 
 `citation_fidelity` прогоняет каждый claim через тот же вердикт, что `lise check`
@@ -1671,6 +1704,14 @@ def arena(cases: Sequence[GoldenCase],
 дня — `undated`, и такая статья никогда не считается pre. `leakage` — доля
 claim'ов, цитирующих post-cutoff статьи (одна поздняя статья, процитированная
 дважды, течёт дважды). `cutoff` не в формате `YYYY-MM-DD` — `ValidationError`.
+
+`token_usage` суммирует `prompt_tokens`/`completion_tokens` из манифестов
+`corpus_runs` для переданных ранов; повтор id считается один раз (один ран —
+один вызов). Отчёт: `runs`, `found`, `missing` (id без манифеста), `cached`,
+`without_usage` (манифест без токенов), `prompt_tokens`, `completion_tokens`,
+`total_tokens`, `detail` по ранам с `paper_id` и `model`. **Цена не
+вычисляется**: провайдер отдаёт usage, а не тариф, и придуманный unit cost
+нельзя проверить по корпусу; единица измерения — токен.
 
 Калибровка (ECE/Brier) намеренно не измеряется: `Claim` фиксирует
 детерминированную привязку цитаты к артефакту и не несёт вероятностной
@@ -1914,15 +1955,18 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 ## lise.cli
 
 Команда `lise` (entry point `lise.cli:main`): `init`, `topics`, `list`,
-`show`, `bibtex`, `audit`, `check`, `contradictions`, `find`, `ground`,
+`show`, `bibtex`, `audit`, `check`, `contradictions`, `falsify`,
+`investigate`, `novelty`, `attempts`, `find`, `ground`,
 `score-facets`, `eval`, `extract`, `extract-claims`, `select-evidence`, `mentions`,
 `ingest`, `ingest-pmc`, `hydrate`, `fetch-supplements`, `refresh`, `cache`,
 `sources`.
 У всех, кроме `sources`, `score-facets` и `eval arena`, обязателен `--db`; у `cache`
 допустим `--cache` вместо `--db`. Читают БД `topics`, `list`, `show`, `bibtex`, `audit`,
-`check`, `contradictions`, `eval corpus`, `find`;
+`check`, `contradictions`, `falsify` (без `--record`), `investigate`,
+`novelty`, `attempts`, `eval corpus`, `find`;
 пишут — `init` (схема), `extract` (батч claim/entity/mention),
-`extract-claims` (вызов модели + батч + манифест рана), `select-evidence`
+`extract-claims` (вызов модели + батч + манифест рана), `falsify --record`
+(артефакт отчёта + строка аудита; корпус не трогает), `select-evidence`
 (вызов модели + рёбра evidence к гипотезе), `ground` (CURIE сущностям),
 `mentions`
 (детерминированные рёбра `mentions`), `ingest`, `ingest-pmc`, `hydrate`,
@@ -1942,6 +1986,13 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 читает унаследованный корпус без такого требования.
 `--require-edge-provenance` дополнительно требует обоснование и источник у
 каждого ребра доказательства.
+`falsify --record [--artifacts DIR] [--run-id R]` дополнительно пишет отчёт в
+хранилище артефактов (по умолчанию `<db>.artifacts`) и одну строку аудита;
+корпус, рёбра и версии гипотезы не меняются, повтор того же ответа не
+дублируется. `attempts --hypothesis ID [--artifacts DIR] [--limit N]` печатает
+JSON `{hypothesis_id, attempts, count}`, где у каждой попытки есть `artifact`,
+`created_at`, `run_id`, `counterexamples`, а с `--artifacts` — `report` или
+`problem`; неизвестная гипотеза — код 1.
 `contradictions --hypothesis ID` печатает матрицу `lise.resolve` как JSON
 (`ensure_ascii=False`, `indent=2`, `sort_keys=True`) и возвращает 1 с
 `contradictions: ...` в stderr для неизвестного id или id не-hypothesis.
@@ -1975,9 +2026,11 @@ JSON-отчёт с теми же опциями `json.dumps`; любая `Valida
 печатает JSON `{mode, scope, fidelity, retraction, temporal}`; без `--cutoff`
 секция `temporal` равна `null`. `eval arena --golden PATH --a DIR [--b DIR] [--no-extra]
 [--match-quotes {exact,contains}]` читает `*.json` батчи из каталогов (имя кейса —
-имя файла без расширения) и печатает отчёт арены. Обе команды печатают только JSON, без `--json`; любая
-`ValidationError` даёт `eval: ...` в stderr и код 1, отсутствующий или
-противоречивый флаг — код 2.
+имя файла без расширения) и печатает отчёт арены. `eval tokens --db DB
+--run-id R [--run-id R ...]` печатает `token_usage` перечисленных ранов; цена
+не считается, а `missing`/`without_usage` — данные отчёта, а не код 1. Все три
+команды печатают только JSON, без `--json`; любая `ValidationError` даёт
+`eval: ...` в stderr и код 1, отсутствующий или противоречивый флаг — код 2.
 
 `ingest` принимает повторяемый `--id` (doi:/pmid:/pmcid:/openalex_id:/arxiv:/
 local:), `--session`, `--topic`, `--source`, `--cache`, `--artifacts`,

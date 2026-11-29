@@ -482,6 +482,8 @@ class LiseStore(Protocol):
 
     def audit_page(self, limit: int = 20) -> list[dict[str, Any]]: ...
 
+    def audit_by_action(self, action: str, limit: int | None = None) -> list[dict[str, Any]]: ...
+
     def set_fact(self, session_id: str, kind: str, payload: Mapping[str, Any]) -> None: ...
 
     def corpus(self) -> CorpusStore: ...
@@ -661,6 +663,25 @@ class SqliteKernel:
                 " ORDER BY id DESC LIMIT ?",
                 (max(0, limit),),
             ).fetchall()
+        return [dict(row) for row in rows]
+
+    def audit_by_action(self, action: str, limit: int | None = None) -> list[dict[str, Any]]:
+        """Return the rows of one action, newest first; None means all of them.
+
+        The audit journal is append-only, so a caller that records an action and
+        later looks it up sees the same rows; an unbounded read is how a record
+        checks it does not add a duplicate.
+        """
+        query = (
+            "SELECT created_at, actor, action, detail, run_id FROM audit"
+            " WHERE action = ? ORDER BY id DESC"
+        )
+        params: list[Any] = [action]
+        if limit is not None:
+            query += " LIMIT ?"
+            params.append(max(0, limit))
+        with self.locked() as conn:
+            rows = conn.execute(query, params).fetchall()
         return [dict(row) for row in rows]
 
     def set_fact(self, session_id: str, kind: str, payload: Mapping[str, Any]) -> None:

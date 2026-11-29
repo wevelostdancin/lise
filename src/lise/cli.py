@@ -17,7 +17,13 @@ from uuid import uuid4
 from lise import __version__
 from lise.artifacts import FileArtifactStore
 from lise.bibtex import export_bibtex
-from lise.eval import arena, citation_fidelity, retraction_free_rate, temporal_holdout
+from lise.eval import (
+    arena,
+    citation_fidelity,
+    retraction_free_rate,
+    temporal_holdout,
+    token_usage,
+)
 from lise.extract import (
     MentionScope,
     apply_extract_batch,
@@ -25,7 +31,7 @@ from lise.extract import (
     load_extract_batch,
 )
 from lise.extractor import ExtractorClient, build_extraction_prompt, compile_extract_batch
-from lise.falsify import falsify
+from lise.falsify import attempts, falsify, record_falsification
 from lise.ingest.cache import HttpCache
 from lise.ingest.errors import IngestError, TransportError
 from lise.ingest.fulltext import PmcFullTextResolver
@@ -327,6 +333,18 @@ def _cmd_eval_corpus(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_eval_tokens(args: argparse.Namespace) -> int:
+    """Print the token usage of the named runs; price is not computed."""
+    try:
+        with SqliteKernel(args.db) as kernel:
+            report = token_usage(kernel, args.run_id)
+    except (ValueError, OSError) as exc:
+        print(f"eval: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
+
+
 def _cmd_eval_arena(args: argparse.Namespace) -> int:
     """Compare the extract batches in two directories on a golden set."""
     try:
@@ -449,7 +467,7 @@ def _cmd_extract_claims(args: argparse.Namespace) -> int:
 
 
 def _cmd_falsify(args: argparse.Namespace) -> int:
-    """Ask the model to falsify one hypothesis; print the read-only report."""
+    """Ask the model to falsify one hypothesis; print the report, record on request."""
     cache_path = args.cache if args.cache is not None else Path(f"{args.db}.llm-cache.db")
     try:
         config = _llm_config(args)
@@ -458,13 +476,33 @@ def _cmd_falsify(args: argparse.Namespace) -> int:
             try:
                 client = _build_llm_client(args, cache)
                 report = falsify(kernel, args.hypothesis, client, candidates=args.limit)
+                result = dict(report)
+                result["model"] = report["model"] or config.model
+                if args.record:
+                    result["record"] = record_falsification(
+                        kernel,
+                        FileArtifactStore(_artifacts_path(args)),
+                        result,
+                        run_id=args.run_id,
+                    )
             finally:
                 cache.close()
     except (TransportError, ValueError, OSError) as exc:
         print(f"falsify: {exc}", file=sys.stderr)
         return 1
-    result = dict(report)
-    result["model"] = report["model"] or config.model
+    print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
+
+
+def _cmd_attempts(args: argparse.Namespace) -> int:
+    """List the recorded falsifications of one hypothesis."""
+    artifacts = FileArtifactStore(args.artifacts) if args.artifacts is not None else None
+    try:
+        with SqliteKernel(args.db) as kernel:
+            result = attempts(kernel, args.hypothesis, artifacts=artifacts, limit=args.limit)
+    except (ValueError, OSError) as exc:
+        print(f"attempts: {exc}", file=sys.stderr)
+        return 1
     print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
     return 0
 
@@ -1743,6 +1781,13 @@ def build_parser() -> argparse.ArgumentParser:
     eval_corpus.add_argument("--cutoff")
     eval_corpus.set_defaults(handler=_cmd_eval_corpus)
 
+    eval_tokens = eval_commands.add_parser(
+        "tokens", help="sum the token usage of named runs; price is not computed"
+    )
+    eval_tokens.add_argument("--db", required=True, type=Path)
+    eval_tokens.add_argument("--run-id", action="append", required=True, dest="run_id")
+    eval_tokens.set_defaults(handler=_cmd_eval_tokens)
+
     eval_arena = eval_commands.add_parser(
         "arena", help="compare two batch directories; prints JSON"
     )
@@ -1784,12 +1829,24 @@ def build_parser() -> argparse.ArgumentParser:
     falsify_cmd.add_argument(
         "--limit", type=int, default=20, help="candidate claims from the index"
     )
+    falsify_cmd.add_argument(
+        "--record", action="store_true", help="keep the report as an artifact and one audit row"
+    )
+    falsify_cmd.add_argument(
+        "--artifacts", type=Path, help="artifact directory; defaults to <db>.artifacts"
+    )
+    falsify_cmd.add_argument("--run-id", help="run manifest id to attribute the record to")
     falsify_cmd.add_argument("--cache", type=Path)
     falsify_cmd.add_argument("--model")
     falsify_cmd.add_argument("--base-url")
     falsify_cmd.add_argument("--timeout", type=float, default=60.0)
     falsify_cmd.add_argument("--reasoning-effort", dest="reasoning_effort")
     falsify_cmd.add_argument("--offline", action="store_true")
+
+    attempts_cmd = add("attempts", _cmd_attempts)
+    attempts_cmd.add_argument("--hypothesis", required=True)
+    attempts_cmd.add_argument("--artifacts", type=Path)
+    attempts_cmd.add_argument("--limit", type=int, default=50)
 
     select_evidence = add("select-evidence", _cmd_select_evidence)
     select_evidence.add_argument("--hypothesis", required=True)

@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import asdict, replace
 from typing import Any
 
 import pytest
 
 from lise.artifacts import InMemoryArtifactStore
+from lise.cli import main
 from lise.eval import (
     ANSWER_STATES,
     arena,
     citation_fidelity,
     retraction_free_rate,
     temporal_holdout,
+    token_usage,
 )
 from lise.kernel import SqliteKernel
 from lise.models import (
@@ -352,6 +355,72 @@ def _arena_production(
             }
         )
     return claims
+
+
+def _run_manifest(
+    kernel: SqliteKernel,
+    run_id: str,
+    *,
+    prompt_tokens: int = 0,
+    completion_tokens: int = 0,
+    paper_id: str = "p1",
+    cached: bool = False,
+) -> None:
+    kernel.add_run(
+        run_id,
+        model="m",
+        prompt_version="pv",
+        payload={
+            "paper_id": paper_id,
+            "prompt_tokens": prompt_tokens,
+            "completion_tokens": completion_tokens,
+            "cached": cached,
+        },
+    )
+
+
+def test_token_usage_sums_the_manifests_and_names_the_missing(kernel: SqliteKernel) -> None:
+    _run_manifest(kernel, "r1", prompt_tokens=100, completion_tokens=50, paper_id="p1")
+    _run_manifest(kernel, "r2", prompt_tokens=10, completion_tokens=5, paper_id="p2", cached=True)
+
+    usage = token_usage(kernel, ["r1", "r2", "missing"])
+
+    assert usage["runs"] == 3
+    assert usage["found"] == 2
+    assert usage["prompt_tokens"] == 110
+    assert usage["completion_tokens"] == 55
+    assert usage["total_tokens"] == 165
+    assert usage["missing"] == ["missing"]
+    assert usage["cached"] == 1
+    assert usage["without_usage"] == []
+    assert usage["detail"][0]["paper_id"] == "p1"
+    assert "spend_usd" not in usage
+    assert "price" not in usage
+    assert token_usage(kernel, ["r1", "r1"])["total_tokens"] == 150
+
+
+def test_token_usage_names_a_run_without_usage(kernel: SqliteKernel) -> None:
+    _run_manifest(kernel, "r1")
+
+    usage = token_usage(kernel, ["r1"])
+
+    assert usage["without_usage"] == ["r1"]
+    assert usage["total_tokens"] == 0
+
+
+def test_the_eval_tokens_command_prints_the_usage(
+    tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "lise.db"
+    with SqliteKernel(db) as kernel:
+        _run_manifest(kernel, "r1", prompt_tokens=7, completion_tokens=3)
+
+    code = main(["eval", "tokens", "--db", str(db), "--run-id", "r1"])
+
+    assert code == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["total_tokens"] == 10
+    assert report["missing"] == []
 
 
 def test_arena_a_lazy_run_loses_to_a_full_run() -> None:
