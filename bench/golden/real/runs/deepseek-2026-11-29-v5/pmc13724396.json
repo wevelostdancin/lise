@@ -1,0 +1,159 @@
+{
+  "claims": [
+    {
+      "citation_token": "c083bd44ad437",
+      "facets": {
+        "outcome": "bloody intraperitoneal fluid and active splenic bleeding",
+        "study_type": "case_report",
+        "system": "human"
+      },
+      "lineage": null,
+      "locator": "Case presentation, Surgical treatment",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Exploration revealed a large volume of fresh bloody intraperitoneal fluid, approximately 4000 mL. The spleen was markedly enlarged, congested, and edematous, with extensive adhesions to surrounding tissues. Adhesions involved the gastrosplenic ligament, splenocolic ligament, and diaphragm. Collateral circulation was seen around the spleen. The splenic artery was markedly thickened, with a diameter of approximately 0.7 cm. The splenic vein was also markedly thickened, with a diameter of approximately 1.2 cm. Active bleeding from the spleen was observed.",
+      "quote_offsets": [
+        11803,
+        12361
+      ],
+      "text": "Surgery revealed approximately 4000 mL of fresh bloody intraperitoneal fluid, a markedly enlarged spleen with extensive adhesions, thickened splenic artery and vein, and active splenic bleeding."
+    },
+    {
+      "citation_token": "c0d6977f91b57",
+      "facets": {
+        "outcome": "splenic angiosarcoma",
+        "study_type": "case_report",
+        "system": "human"
+      },
+      "lineage": null,
+      "locator": "Case presentation, Pathologic examination",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The pathology report concluded that the findings supported a malignant vascular tumor. Considering the morphology of the resection specimen, positivity for vascular endothelial markers, a high proliferative index, mutant-type p53 expression, extensive necrosis, rupture with hemorrhage, and the clinical course, the pathologic diagnosis was splenic angiosarcoma (Figure 2).",
+      "quote_offsets": [
+        15054,
+        15427
+      ],
+      "text": "The pathology report supported a malignant vascular tumor and diagnosed splenic angiosarcoma based on resection morphology, vascular endothelial marker positivity, high proliferative index, mutant-type p53 expression, extensive necrosis, rupture with hemorrhage, and clinical course."
+    },
+    {
+      "citation_token": "c8e220f75ab1f",
+      "facets": {
+        "direction": "increase",
+        "intervention": "EIM therapy",
+        "outcome": "hemangioma-like hepatic lesions",
+        "study_type": "case_report",
+        "system": "human"
+      },
+      "lineage": null,
+      "locator": "Discussion, Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "After two cycles, the hemangioma-like hepatic lesions had enlarged. Metastasis could not be excluded, and the lesions were subsequently assessed as metastatic. The treatment response was assessed as PD.",
+      "quote_offsets": [
+        32130,
+        32332
+      ],
+      "text": "After two cycles of EIM therapy, hemangioma-like hepatic lesions enlarged and treatment response was assessed as PD."
+    },
+    {
+      "citation_token": "ce4c3e9d8192a",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "gemcitabine plus albumin-bound paclitaxel combined with anlotinib",
+        "outcome": "intrahepatic lesions",
+        "study_type": "case_report",
+        "system": "human"
+      },
+      "lineage": null,
+      "locator": "Discussion, Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "After two cycles of this regimen, the intrahepatic lesions, which were being assessed as metastatic, were broadly similar to previous images, and the response was assessed as SD. Follow-up on August 31, 2024 was also recorded as SD.",
+      "quote_offsets": [
+        32525,
+        32757
+      ],
+      "text": "After two cycles of gemcitabine plus albumin-bound paclitaxel combined with anlotinib, intrahepatic lesions were broadly similar to previous images and response was assessed as SD; follow-up on August 31, 2024 was also SD."
+    },
+    {
+      "citation_token": "cbdd5eac51652",
+      "facets": {
+        "outcome": "PD-L1 immunohistochemistry and HER2",
+        "study_type": "case_report",
+        "system": "human"
+      },
+      "lineage": null,
+      "locator": "Case presentation, Pathologic examination",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "A supplementary pathology report on September 4, 2024 showed positive PD-L1 immunohistochemistry (SP263, Ventana BenchMark ULTRA), with a combined positive score of approximately 30. HER2 was 0.",
+      "quote_offsets": [
+        15868,
+        16062
+      ],
+      "text": "Supplementary pathology showed positive PD-L1 immunohistochemistry with a combined positive score of approximately 30 and HER2 0."
+    },
+    {
+      "citation_token": "c4ecae278a5cf",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "denosumab",
+        "outcome": "imaging progression of bone lesions",
+        "study_type": "case_report",
+        "system": "human"
+      },
+      "lineage": null,
+      "locator": "Discussion, Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "no definite imaging progression of bone lesions was recorded during denosumab treatment",
+      "quote_offsets": [
+        35797,
+        35884
+      ],
+      "text": "No definite imaging progression of bone lesions was recorded during denosumab treatment."
+    },
+    {
+      "citation_token": "c3996a21876c1",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "anlotinib plus sintilimab",
+        "outcome": "hepatic lesions",
+        "study_type": "case_report",
+        "system": "human"
+      },
+      "lineage": null,
+      "locator": "Discussion, Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Imaging on October 25, 2024 showed partial shrinkage of hepatic lesions, indicating short-term imaging control with this regimen.",
+      "quote_offsets": [
+        34275,
+        34404
+      ],
+      "text": "Imaging on October 25, 2024 showed partial shrinkage of hepatic lesions, indicating short-term imaging control with anlotinib plus sintilimab."
+    },
+    {
+      "citation_token": "c9bfa86ef9135",
+      "facets": {
+        "outcome": "annual incidence",
+        "study_type": "review",
+        "system": "human"
+      },
+      "lineage": null,
+      "locator": "Discussion, Epidemiology and diagnostic challenges",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "PSA is far below either incidence threshold, with a reported annual incidence of approximately 0.14-0.23 cases per million population (5).",
+      "quote_offsets": [
+        23536,
+        23674
+      ],
+      "text": "PSA has a reported annual incidence of approximately 0.14-0.23 cases per million population."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "05c78d6fb5c9",
+    "run_id": "v5d-13724396"
+  },
+  "mentions": [],
+  "run_id": "v5d-13724396",
+  "session_id": "v5d",
+  "topic_id": null,
+  "version": 1
+}

@@ -1,0 +1,131 @@
+{
+  "claims": [
+    {
+      "citation_token": "c06eddda71382",
+      "facets": {
+        "outcome": "radiographic appearance",
+        "sample_size": "5 expert volunteers"
+      },
+      "lineage": null,
+      "locator": "Results",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The 3D‐printed x‐ray lithophanes test‐plates' radiographic appearance was rated as “Adequate” to “Good” across all fields of the survey, with participants praising their realism.",
+      "quote_offsets": [
+        1624,
+        1802
+      ],
+      "text": "The 3D-printed x-ray lithophane test-plates were rated from “Adequate” to “Good” across all survey fields, with participants praising their realism."
+    },
+    {
+      "citation_token": "c7d24194a5310",
+      "facets": {
+        "intervention": "TAVIPILOT AI",
+        "outcome": "responded to the simulator as if it was operating on a real anatomical image"
+      },
+      "lineage": null,
+      "locator": "Results",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The lithophanes were imaged as a standalone test plate and as a backing to dynamic TAVI interventional simulators; in both cases, TAVIPILOT AI responded to the simulator as if it was operating on a real anatomical image.",
+      "quote_offsets": [
+        1992,
+        2212
+      ],
+      "text": "TAVIPILOT AI responded to the lithophane simulator as if it were operating on a real anatomical image, both as a standalone plate and as backing to dynamic TAVI simulators."
+    },
+    {
+      "citation_token": "c11644df5490f",
+      "facets": {
+        "outcome": "2D cross correlation",
+        "study_type": "modeling",
+        "system": "Siemens Artis Q x‐ray system"
+      },
+      "lineage": null,
+      "locator": "Results, Lithophane generation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "2D cross correlation between the line of best fit and the data points in model 1 was 0.933 (p [formula] 0.0001).",
+      "quote_offsets": [
+        26470,
+        26582
+      ],
+      "text": "Mathematical model 1's line of best fit had a 2D cross correlation of 0.933 with the data points."
+    },
+    {
+      "citation_token": "cb8e1cfee92ab",
+      "facets": {
+        "outcome": "linear correlation coefficient",
+        "study_type": "modeling",
+        "system": "Siemens Artis Q x‐ray system"
+      },
+      "lineage": null,
+      "locator": "Results, Lithophane generation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The linear correlation coefficients for the points recorded in this graph was 0.953 (p [formula] 0.0001).",
+      "quote_offsets": [
+        26937,
+        27042
+      ],
+      "text": "Mathematical model 2 had a linear correlation coefficient of 0.953 with the recorded points."
+    },
+    {
+      "citation_token": "cf12bbd6afb6a",
+      "facets": {
+        "outcome": "resemblance to the original patient image",
+        "system": "both x‐ray systems"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The numerical analysis of Simulation 1 suggests that the lithophane closely resembled the original patient image on both x‐ray systems.",
+      "quote_offsets": [
+        36817,
+        36952
+      ],
+      "text": "Numerical analysis of Simulation 1 indicated that the lithophane closely resembled the original patient image on both x-ray systems."
+    },
+    {
+      "citation_token": "c59c6b45053fe",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "ability to spot the fakes",
+        "sample_size": "5 expert volunteers",
+        "study_type": "observational"
+      },
+      "lineage": null,
+      "locator": "Results, Survey‐based evaluation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "In the first part of the survey, the participants were able to spot the fakes and answer correctly 36.00% [formula] 12.94% of the times. In a two tailed t‐test at 5% significance there was no statistically significant difference between the scores and random selection at 1/4 (25%) (p = 0.1302).",
+      "quote_offsets": [
+        32069,
+        32364
+      ],
+      "text": "Participants correctly spotted fake lithophane images 36.00% ± 12.94% of the time, which did not differ significantly from random selection at 25% (p = 0.1302)."
+    },
+    {
+      "citation_token": "cccb35c9a34ff",
+      "facets": {
+        "intervention": "TAVIPILOT",
+        "outcome": "autonomously guided the implant to its desired location"
+      },
+      "lineage": null,
+      "locator": "Results, AI‐based evaluation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The software treated the phantom as a patient, maintained landmark detection throughout the procedure, and autonomously guided the implant to its desired location.",
+      "quote_offsets": [
+        31804,
+        31967
+      ],
+      "text": "In Simulation 3, TAVIPILOT treated the phantom as a patient and autonomously guided the implant to its desired location."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "9b77690aafaf",
+    "run_id": "v7d-13716009"
+  },
+  "mentions": [],
+  "run_id": "v7d-13716009",
+  "session_id": "v7d",
+  "topic_id": null,
+  "version": 1
+}

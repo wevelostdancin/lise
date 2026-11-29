@@ -1,0 +1,171 @@
+{
+  "claims": [
+    {
+      "citation_token": "c98385d4fa217",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "correlation between OXCT1/BDH1 expression and β-hydroxybutyrate depletion",
+        "study_type": "in_vitro",
+        "system": "cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, after Fig 1B",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "Comparison of OXCT1 and BDH1 expression profiles with βHB depletion patterns revealed no clear correlation.",
+      "quote_offsets": [
+        17473,
+        17580
+      ],
+      "text": "OXCT1 and BDH1 expression profiles showed no clear correlation with βHB depletion patterns across cancer cell lines."
+    },
+    {
+      "citation_token": "c3933f881c5d9",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "β-hydroxybutyrate supplementation",
+        "outcome": "β-hydroxybutyrate depletion from culture medium",
+        "sample_size": "7 murine cancer cell lines",
+        "study_type": "in_vitro",
+        "system": "murine cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 1B",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "In our screening of 7 murine cancer cell lines, we found that the mouse melanoma cell line B16-F10 and the mouse prostate cancer cell line, MyC-CaP, significantly depleted βHB from the medium they were growing in while other cell lines, including the lung cancer cell line, CL-13, the colon adenocarcinoma cell line, CT-26, and the EO771 breast cancer cell line, did not (Fig 1B).",
+      "quote_offsets": [
+        17091,
+        17471
+      ],
+      "text": "In a screen of 7 murine cancer cell lines, B16-F10 and MyC-CaP significantly depleted βHB from the medium, whereas CL-13, CT-26, and EO771 did not."
+    },
+    {
+      "citation_token": "c0458efe68d4d",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "β-hydroxybutyrate supplementation",
+        "outcome": "β-hydroxybutyrate depletion from culture medium",
+        "sample_size": "12 human cancer cell lines",
+        "study_type": "in_vitro",
+        "system": "human cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 2B",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "We also performed the βHB depletion assay and found that the breast cancer cell line MCF-7, and the colorectal cancer cell lines SW480 and COLO-205, significantly depleted βHB from the medium they were growing in while other cell lines, including the lung cancer cell line, H1299, did not (Fig 2B).",
+      "quote_offsets": [
+        19046,
+        19344
+      ],
+      "text": "In human cancer cell lines, MCF-7, SW480, and COLO-205 significantly depleted βHB from the medium, whereas H1299 did not."
+    },
+    {
+      "citation_token": "c582cbf342000",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet",
+        "outcome": "tumor growth",
+        "sample_size": "n = 8-15",
+        "study_type": "in_vivo",
+        "system": "syngeneic mouse tumor models"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 3A",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "Consistent with our βHB depletion results (see Fig 1B, Fig 2B), in vivo studies revealed that a KD did not slow the growth of B16-F10 cells in syngeneic C57BL/6 mice, or MyC-CaP cells in syngeneic FVB mice as expected, since both these cancer cell lines depleted βHB (Fig 3A). In fact, MyC-CaP cells appeared to grow faster when mice were fed a ketogenic diet. In contrast, a KD did modestly slow the growth of CL-13 cells in syngeneic A/J mice, as expected, since these cells did not deplete βHB. However, CT-26 cells and EO771, which did not deplete βHB, grew as well on a ketogenic diet as on a Western diet when implanted into syngeneic BALB/c mice and C57BL/6 mice, respectively (Fig 3A).",
+      "quote_offsets": [
+        21089,
+        21782
+      ],
+      "text": "In murine tumor-implanted models, ketogenic diet effects on tumor growth were mixed: it did not slow B16-F10 or MyC-CaP (MyC-CaP grew faster), modestly slowed CL-13, and did not slow CT-26 or EO771."
+    },
+    {
+      "citation_token": "cbd394b5da8d8",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet",
+        "outcome": "tumor growth",
+        "sample_size": "n = 8-15",
+        "study_type": "in_vivo",
+        "system": "NRG mice implanted with human cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 3B",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "More importantly, we also observed that the KD was more effective at slowing the growth of SW480 colon cancer implanted cells (which depletes βHB), than H1299-lung cancer cells (which does not deplete βHB) (Fig 3B).",
+      "quote_offsets": [
+        22921,
+        23136
+      ],
+      "text": "Ketogenic diet was more effective at slowing SW480 colon cancer tumor growth than H1299 lung cancer tumor growth in NRG mice."
+    },
+    {
+      "citation_token": "cd16f92b460df",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet",
+        "outcome": "plasma and intratumoral β-hydroxybutyrate levels",
+        "study_type": "in_vivo",
+        "system": "tumor-bearing mice"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 4A",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "Despite having limited efficacy in slowing tumor growth across many murine tumor models, ketogenic diet feeding induced nutritional ketosis in most tumor-bearing mice (*indicates murine cancer-implanted model). However, intratumoral βHB levels were significantly increased (P < 0.05) only in ketogenic diet-fed SW480 tumor-bearing mice (A).",
+      "quote_offsets": [
+        24768,
+        25108
+      ],
+      "text": "Ketogenic diet induced nutritional ketosis in most tumor-bearing mice but increased intratumoral βHB only in SW480-bearing mice."
+    },
+    {
+      "citation_token": "c5253c5c66877",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet",
+        "outcome": "blood glucose and plasma insulin",
+        "sample_size": "n = 3",
+        "study_type": "in_vivo",
+        "system": "SW480- and H1299-implanted NRG mice"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 4B",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "Ketogenic diet feeding also reduced blood glucose and plasma insulin to a greater extent in SW480 tumor-bearing mice than in H1299 tumor-bearing mice (B).",
+      "quote_offsets": [
+        25109,
+        25263
+      ],
+      "text": "Ketogenic diet reduced blood glucose and plasma insulin to a greater extent in SW480-bearing mice than in H1299-bearing mice."
+    },
+    {
+      "citation_token": "ccc9a18188ae4",
+      "facets": {
+        "direction": "increase",
+        "outcome": "lactate production",
+        "sample_size": "n = 3",
+        "study_type": "in_vitro",
+        "system": "H1299 and SW480 cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 4D",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "When cultured in vitro, H1299 cells generated significantly more lactate than SW480 cells in vitro (D).",
+      "quote_offsets": [
+        25432,
+        25535
+      ],
+      "text": "H1299 cells generated significantly more lactate in vitro than SW480 cells."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "175ac0b4ea01",
+    "run_id": "v6d-13773271"
+  },
+  "mentions": [],
+  "run_id": "v6d-13773271",
+  "session_id": "v6d",
+  "topic_id": null,
+  "version": 1
+}

@@ -1,0 +1,132 @@
+{
+  "claims": [
+    {
+      "citation_token": "c06eddda71382",
+      "facets": {
+        "outcome": "radiographic appearance",
+        "sample_size": "5 expert volunteers",
+        "study_type": "observational"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The 3D‐printed x‐ray lithophanes test‐plates' radiographic appearance was rated as “Adequate” to “Good” across all fields of the survey, with participants praising their realism.",
+      "quote_offsets": [
+        1624,
+        1802
+      ],
+      "text": "The 3D-printed X-ray lithophane test plates received adequate-to-good realism ratings across all survey fields."
+    },
+    {
+      "citation_token": "c7d24194a5310",
+      "facets": {
+        "intervention": "lithophanes as standalone test plate and as backing to dynamic TAVI interventional simulators",
+        "outcome": "TAVIPILOT AI response"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The lithophanes were imaged as a standalone test plate and as a backing to dynamic TAVI interventional simulators; in both cases, TAVIPILOT AI responded to the simulator as if it was operating on a real anatomical image.",
+      "quote_offsets": [
+        1992,
+        2212
+      ],
+      "text": "TAVIPILOT AI responded to lithophanes as if operating on a real anatomical image, both as a standalone test plate and as a backing to dynamic TAVI simulators."
+    },
+    {
+      "citation_token": "c59c6b45053fe",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "spot the fakes accuracy",
+        "sample_size": "5 expert volunteers",
+        "study_type": "observational"
+      },
+      "lineage": null,
+      "locator": "Results, Survey‐based evaluation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "In the first part of the survey, the participants were able to spot the fakes and answer correctly 36.00% [formula] 12.94% of the times. In a two tailed t‐test at 5% significance there was no statistically significant difference between the scores and random selection at 1/4 (25%) (p = 0.1302).",
+      "quote_offsets": [
+        32069,
+        32364
+      ],
+      "text": "Participants correctly spotted the fakes 36.00% ± 12.94% of the time, not significantly different from 25% random selection (p = 0.1302)."
+    },
+    {
+      "citation_token": "c11644df5490f",
+      "facets": {
+        "intervention": "Fe-PLA blocks",
+        "outcome": "model 1 fit correlation",
+        "study_type": "modeling"
+      },
+      "lineage": null,
+      "locator": "Results, Lithophane generation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "2D cross correlation between the line of best fit and the data points in model 1 was 0.933 (p [formula] 0.0001).",
+      "quote_offsets": [
+        26470,
+        26582
+      ],
+      "text": "Mathematical model 1 showed a 2D cross-correlation of 0.933 between its best-fit line and the data points (p < 0.0001)."
+    },
+    {
+      "citation_token": "cb8e1cfee92ab",
+      "facets": {
+        "intervention": "Fe-PLA blocks",
+        "outcome": "model 2 linear correlation",
+        "study_type": "modeling"
+      },
+      "lineage": null,
+      "locator": "Results, Lithophane generation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The linear correlation coefficients for the points recorded in this graph was 0.953 (p [formula] 0.0001).",
+      "quote_offsets": [
+        26937,
+        27042
+      ],
+      "text": "Mathematical model 2 showed a linear correlation coefficient of 0.953 for the recorded points (p < 0.0001)."
+    },
+    {
+      "citation_token": "cd835066de037",
+      "facets": {
+        "intervention": "TAVIPILOT AI",
+        "outcome": "landmark identification and marking correctness"
+      },
+      "lineage": null,
+      "locator": "Results, AI‐based evaluation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "In the lithophane images, all landmarks were identified and marked correctly both on the lithophane in Simulation 1 and during valve alignment/deployment in Simulation 2.",
+      "quote_offsets": [
+        30253,
+        30423
+      ],
+      "text": "In lithophane images, all landmarks were identified and marked correctly for Simulation 1 and during valve alignment/deployment in Simulation 2."
+    },
+    {
+      "citation_token": "c0d670de38dfb",
+      "facets": {
+        "intervention": "Caranx Medical robot autonomously driven by TAVIPILOT",
+        "outcome": "stent phantom alignment success"
+      },
+      "lineage": null,
+      "locator": "Results, AI‐based evaluation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "Simulation 3 resulted in a successful alignment of the stent phantom using the Caranx Medical robot autonomously driven by TAVIPILOT.",
+      "quote_offsets": [
+        31491,
+        31624
+      ],
+      "text": "Simulation 3 achieved successful alignment of the stent phantom using the Caranx Medical robot autonomously driven by TAVIPILOT."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "175ac0b4ea01",
+    "run_id": "v6d-13716009"
+  },
+  "mentions": [],
+  "run_id": "v6d-13716009",
+  "session_id": "v6d",
+  "topic_id": null,
+  "version": 1
+}

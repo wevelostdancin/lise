@@ -1,0 +1,163 @@
+{
+  "claims": [
+    {
+      "citation_token": "ccb84581b4b4f",
+      "facets": {
+        "direction": "mixed",
+        "outcome": "OXCT1 and BDH1 expression",
+        "study_type": "in_vitro",
+        "system": "cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 1A",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "In Fig 1, we show that cancer cells have variable expression of OXCT1 and BDH1.",
+      "quote_offsets": [
+        15679,
+        15758
+      ],
+      "text": "Cancer cells show variable expression of OXCT1 and BDH1."
+    },
+    {
+      "citation_token": "c3933f881c5d9",
+      "facets": {
+        "direction": "mixed",
+        "outcome": "βHB depletion from culture medium",
+        "sample_size": "7 murine cancer cell lines",
+        "study_type": "in_vitro",
+        "system": "murine cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, βHB depletion assay, Fig 1B",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "In our screening of 7 murine cancer cell lines, we found that the mouse melanoma cell line B16-F10 and the mouse prostate cancer cell line, MyC-CaP, significantly depleted βHB from the medium they were growing in while other cell lines, including the lung cancer cell line, CL-13, the colon adenocarcinoma cell line, CT-26, and the EO771 breast cancer cell line, did not (Fig 1B).",
+      "quote_offsets": [
+        17091,
+        17471
+      ],
+      "text": "Among seven murine cancer cell lines, B16-F10 and MyC-CaP significantly depleted βHB from the medium, while CL-13, CT-26, and EO771 did not."
+    },
+    {
+      "citation_token": "c98385d4fa217",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "correlation between OXCT1 and BDH1 expression and βHB depletion",
+        "study_type": "in_vitro",
+        "system": "murine cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, comparison of enzyme expression with βHB depletion",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "Comparison of OXCT1 and BDH1 expression profiles with βHB depletion patterns revealed no clear correlation.",
+      "quote_offsets": [
+        17473,
+        17580
+      ],
+      "text": "OXCT1 and BDH1 expression profiles did not show a clear correlation with βHB depletion patterns."
+    },
+    {
+      "citation_token": "c18655fded251",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "ability to rely on βHB to survive",
+        "study_type": "in_vitro",
+        "system": "human cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, human cancer cell lines, Fig 2C",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "Together, these findings indicate that βHB depletion may also not reliably predict the ability of the cells to rely on βHB to survive.",
+      "quote_offsets": [
+        20535,
+        20669
+      ],
+      "text": "βHB depletion did not reliably predict the ability of human cancer cell lines to rely on βHB for survival."
+    },
+    {
+      "citation_token": "c3441c9a6cf3b",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "ketogenic diet",
+        "outcome": "tumor growth",
+        "study_type": "in_vivo",
+        "system": "syngeneic BALB/c and C57BL/6 mice"
+      },
+      "lineage": null,
+      "locator": "Results, in vivo studies, Fig 3A",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "However, CT-26 cells and EO771, which did not deplete βHB, grew as well on a ketogenic diet as on a Western diet when implanted into syngeneic BALB/c mice and C57BL/6 mice, respectively (Fig 3A).",
+      "quote_offsets": [
+        21587,
+        21782
+      ],
+      "text": "CT-26 and EO771 tumors grew as well on a ketogenic diet as on a Western diet in syngeneic mice."
+    },
+    {
+      "citation_token": "cbd394b5da8d8",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet",
+        "outcome": "tumor growth",
+        "study_type": "in_vivo",
+        "system": "NRG mice implanted with human cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, in vivo studies, Fig 3B",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "More importantly, we also observed that the KD was more effective at slowing the growth of SW480 colon cancer implanted cells (which depletes βHB), than H1299-lung cancer cells (which does not deplete βHB) (Fig 3B).",
+      "quote_offsets": [
+        22921,
+        23136
+      ],
+      "text": "A ketogenic diet was more effective at slowing SW480 tumor growth than H1299 tumor growth in vivo, contrary to the in vitro prediction."
+    },
+    {
+      "citation_token": "c075eb40d6514",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet",
+        "outcome": "blood glucose and plasma insulin",
+        "study_type": "in_vivo",
+        "system": "NRG mice implanted with SW480 or H1299"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 4B",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "Testing their blood glucose levels, we found that while the ketogenic diet significantly lowered blood glucose in both SW480 and H1299 implanted mice, the SW480-implanted mice on the KD had significantly lower blood glucose levels than the H1299-implanted mice on the same diet (Fig 4B). Interestingly, the ketogenic diet only lowered insulin levels in the SW480-implanted mice, but not the H1299 implanted mice (Fig 4B).",
+      "quote_offsets": [
+        26488,
+        26909
+      ],
+      "text": "A ketogenic diet lowered blood glucose in both SW480- and H1299-implanted mice but to a greater extent in SW480-implanted mice, and lowered insulin only in SW480-implanted mice."
+    },
+    {
+      "citation_token": "cb7caacb49d6c",
+      "facets": {
+        "direction": "increase",
+        "outcome": "lactate production",
+        "study_type": "in_vitro",
+        "system": "H1299 and SW480 cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 4D",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "We found, as shown in Fig 4D that H1299 cells indeed produce more lactate into the supernatants than SW480.",
+      "quote_offsets": [
+        28350,
+        28457
+      ],
+      "text": "H1299 cells produced more lactate into the supernatant than SW480 cells in vitro."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "05c78d6fb5c9",
+    "run_id": "v5d-13773271"
+  },
+  "mentions": [],
+  "run_id": "v5d-13773271",
+  "session_id": "v5d",
+  "topic_id": null,
+  "version": 1
+}

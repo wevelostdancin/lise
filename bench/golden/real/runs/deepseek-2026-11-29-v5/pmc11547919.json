@@ -1,0 +1,173 @@
+{
+  "claims": [
+    {
+      "citation_token": "c5468c8f12899",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "myricetin supplementation",
+        "outcome": "blood glucose",
+        "sample_size": "15 studies, 27 arms",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.4",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "myricetin supplementation led to a significant reduction in blood glucose (SMD = −1.45, CI: −1.91 to −0.99, p < 0.00001, I2 = 74%) (Figure 4A)",
+      "quote_offsets": [
+        17093,
+        17235
+      ],
+      "text": "Myricetin supplementation significantly reduced blood glucose in the pooled analysis."
+    },
+    {
+      "citation_token": "c91a124c0acb1",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "myricetin supplementation",
+        "outcome": "insulin levels",
+        "sample_size": "7 studies, 12 arms",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.4",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "myricetin supplementation led to a significant reduction in blood glucose (SMD = −1.45, CI: −1.91 to −0.99, p < 0.00001, I2 = 74%) (Figure 4A) and insulin levels (SMD = −1.78, CI: −2.89 to −0.68, p = 0.002, I2 = 86%) (Figure 4B)",
+      "quote_offsets": [
+        17093,
+        17321
+      ],
+      "text": "Myricetin supplementation significantly reduced insulin levels in the pooled analysis."
+    },
+    {
+      "citation_token": "ca528445ee01a",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "myricetin supplementation",
+        "outcome": "triacylglycerol",
+        "sample_size": "16 studies, 27 arms",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.5",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "myricetin supplementation significantly reduced several lipid profile biomarkers: TAG (SMD = −2.60, CI: −3.24 to −1.96, p < 0.00001, I2 = 81%)",
+      "quote_offsets": [
+        18380,
+        18522
+      ],
+      "text": "Myricetin supplementation significantly reduced triacylglycerol in the pooled analysis."
+    },
+    {
+      "citation_token": "c8d230ab4af4b",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "myricetin supplementation",
+        "outcome": "total cholesterol",
+        "sample_size": "14 studies, 25 arms",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.5",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "myricetin supplementation significantly reduced several lipid profile biomarkers: TAG (SMD = −2.60, CI: −3.24 to −1.96, p < 0.00001, I2 = 81%), TC (SMD = −1.86, CI: −2.29 to −1.44, p < 0.00001, I2 = 62%) (Figure 5, A and B, respectively)",
+      "quote_offsets": [
+        18380,
+        18617
+      ],
+      "text": "Myricetin supplementation significantly reduced total cholesterol in the pooled analysis."
+    },
+    {
+      "citation_token": "cfe3876f444b3",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "myricetin supplementation",
+        "outcome": "LDL-cholesterol",
+        "sample_size": "9 studies, 16 arms",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.5",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "myricetin supplementation significantly reduced several lipid profile biomarkers: TAG (SMD = −2.60, CI: −3.24 to −1.96, p < 0.00001, I2 = 81%), TC (SMD = −1.86, CI: −2.29 to −1.44, p < 0.00001, I2 = 62%) (Figure 5, A and B, respectively) and LDL-cholesterol (SMD = −2.95, CI: −3.75 to −2.14, p < 0.00001, I2 = 74%) (Figure 6A)",
+      "quote_offsets": [
+        18380,
+        18706
+      ],
+      "text": "Myricetin supplementation significantly reduced LDL-cholesterol in the pooled analysis."
+    },
+    {
+      "citation_token": "c2657817d89e7",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "myricetin supplementation",
+        "outcome": "HDL-cholesterol",
+        "sample_size": "9 studies, 18 arms",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.5",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "However, the effect on HDL-cholesterol was not statistically significant (SMD = 0.71, CI: −0.01 to 1.43, p = 0.05, I2 = 83%) (Figure 6B).",
+      "quote_offsets": [
+        18708,
+        18845
+      ],
+      "text": "Myricetin supplementation did not significantly affect HDL-cholesterol in the pooled analysis."
+    },
+    {
+      "citation_token": "c430331d2683c",
+      "facets": {
+        "direction": "increase",
+        "intervention": "myricetin supplementation",
+        "outcome": "HDL-cholesterol",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.5",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "Nevertheless, sensitivity analysis indicated that excluding the first arm of the Nallappan et al. (2023) study [33], which received 75 mg/kg of myricetin, led to a significant improvement in HDL-cholesterol levels (SMD = 0.90, CI: 0.23 to 1.58, p < 0.00001, I2 = 81%).",
+      "quote_offsets": [
+        18846,
+        19114
+      ],
+      "text": "After excluding the first arm of Nallappan et al. (2023), myricetin supplementation significantly improved HDL-cholesterol levels."
+    },
+    {
+      "citation_token": "cca728b6434ee",
+      "facets": {
+        "direction": "increase",
+        "intervention": "myricetin doses of 100–200 mg/kg",
+        "outcome": "HDL-cholesterol",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.5",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "only doses of 100–200 mg/kg significantly improved its levels (SMD = 1.45, CI: 0.38 to 2.52, p = 0.008, I2 = 70%)",
+      "quote_offsets": [
+        19620,
+        19733
+      ],
+      "text": "Only myricetin doses of 100–200 mg/kg significantly improved HDL-cholesterol levels."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "05c78d6fb5c9",
+    "run_id": "v5d-11547919"
+  },
+  "mentions": [],
+  "run_id": "v5d-11547919",
+  "session_id": "v5d",
+  "topic_id": null,
+  "version": 1
+}

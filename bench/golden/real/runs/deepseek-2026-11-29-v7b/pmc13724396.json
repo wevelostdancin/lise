@@ -1,0 +1,166 @@
+{
+  "claims": [
+    {
+      "citation_token": "ca1e00dd651e9",
+      "facets": {
+        "outcome": "pathologic diagnosis",
+        "sample_size": "42-year-old man",
+        "study_type": "case_report",
+        "system": "Primary splenic angiosarcoma"
+      },
+      "lineage": null,
+      "locator": "Case presentation, Pathologic examination",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "the pathologic diagnosis was splenic angiosarcoma",
+      "quote_offsets": [
+        15366,
+        15415
+      ],
+      "text": "The pathologic diagnosis of the splenectomy specimen was splenic angiosarcoma."
+    },
+    {
+      "citation_token": "c538f0979da6f",
+      "facets": {
+        "direction": "increase",
+        "intervention": "EIM therapy",
+        "outcome": "progressive disease",
+        "sample_size": "42-year-old man",
+        "study_type": "case_report",
+        "system": "Primary splenic angiosarcoma"
+      },
+      "lineage": null,
+      "locator": "Discussion, Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The medical record documented progressive disease after two cycles of EIM therapy",
+      "quote_offsets": [
+        1397,
+        1478
+      ],
+      "text": "After two cycles of EIM therapy, the patient had progressive disease."
+    },
+    {
+      "citation_token": "c0a5bd38cc696",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "gemcitabine plus albumin-bound paclitaxel combined with anlotinib",
+        "outcome": "intrahepatic lesions",
+        "sample_size": "42-year-old man",
+        "study_type": "case_report",
+        "system": "Primary splenic angiosarcoma"
+      },
+      "lineage": null,
+      "locator": "Discussion, Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "After two cycles of this regimen, the intrahepatic lesions, which were being assessed as metastatic, were broadly similar to previous images, and the response was assessed as SD.",
+      "quote_offsets": [
+        32525,
+        32703
+      ],
+      "text": "After two cycles of gemcitabine plus albumin-bound paclitaxel combined with anlotinib, intrahepatic lesions were broadly similar and the response was assessed as SD."
+    },
+    {
+      "citation_token": "c3996a21876c1",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "anlotinib plus sintilimab",
+        "outcome": "hepatic lesions",
+        "sample_size": "42-year-old man",
+        "study_type": "case_report",
+        "system": "Primary splenic angiosarcoma"
+      },
+      "lineage": null,
+      "locator": "Discussion, Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Imaging on October 25, 2024 showed partial shrinkage of hepatic lesions, indicating short-term imaging control with this regimen.",
+      "quote_offsets": [
+        34275,
+        34404
+      ],
+      "text": "Anlotinib plus sintilimab produced partial shrinkage of hepatic lesions and short-term imaging control on October 25, 2024."
+    },
+    {
+      "citation_token": "c4ecae278a5cf",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "denosumab",
+        "outcome": "bone lesions",
+        "sample_size": "42-year-old man",
+        "study_type": "case_report",
+        "system": "Primary splenic angiosarcoma"
+      },
+      "lineage": null,
+      "locator": "Discussion, Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "no definite imaging progression of bone lesions was recorded during denosumab treatment",
+      "quote_offsets": [
+        35797,
+        35884
+      ],
+      "text": "During denosumab treatment, no definite imaging progression of bone lesions was recorded."
+    },
+    {
+      "citation_token": "c9bfa86ef9135",
+      "facets": {
+        "outcome": "annual incidence",
+        "study_type": "review",
+        "system": "Primary splenic angiosarcoma"
+      },
+      "lineage": null,
+      "locator": "Discussion, Epidemiology and diagnostic challenges",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "PSA is far below either incidence threshold, with a reported annual incidence of approximately 0.14-0.23 cases per million population (5).",
+      "quote_offsets": [
+        23536,
+        23674
+      ],
+      "text": "The reported annual incidence of Primary splenic angiosarcoma is approximately 0.14-0.23 cases per million population."
+    },
+    {
+      "citation_token": "c347db4fb7135",
+      "facets": {
+        "outcome": "PD-L1 combined positive score",
+        "sample_size": "42-year-old man",
+        "study_type": "case_report",
+        "system": "Primary splenic angiosarcoma"
+      },
+      "lineage": null,
+      "locator": "Case presentation, Pathologic examination",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "A supplementary pathology report on September 4, 2024 showed positive PD-L1 immunohistochemistry (SP263, Ventana BenchMark ULTRA), with a combined positive score of approximately 30.",
+      "quote_offsets": [
+        15868,
+        16050
+      ],
+      "text": "Supplementary pathology showed positive PD-L1 immunohistochemistry with a combined positive score of approximately 30."
+    },
+    {
+      "citation_token": "c2f732128f251",
+      "facets": {
+        "outcome": "littoral cell angioma frequency and malignant potential",
+        "sample_size": "180 reported littoral cell tumors",
+        "study_type": "review",
+        "system": "littoral cell tumors"
+      },
+      "lineage": null,
+      "locator": "Discussion, Pathologic diagnosis",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "A review of 180 reported littoral cell tumors by Sarandria et al. similarly identified LCA as the more common, typically benign entity, with littoral cell hemangioendothelioma and LCAS representing less common lesions with malignant potential (27).",
+      "quote_offsets": [
+        28695,
+        28943
+      ],
+      "text": "A review of 180 reported littoral cell tumors found littoral cell angioma was more common and typically benign, whereas littoral cell hemangioendothelioma and littoral cell angiosarcoma were less common and had malignant potential."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "9b77690aafaf",
+    "run_id": "v7b-13724396"
+  },
+  "mentions": [],
+  "run_id": "v7b-13724396",
+  "session_id": "v7b",
+  "topic_id": null,
+  "version": 1
+}

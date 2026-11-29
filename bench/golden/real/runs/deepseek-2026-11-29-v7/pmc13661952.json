@@ -1,0 +1,131 @@
+{
+  "claims": [
+    {
+      "citation_token": "c462bf4600ddd",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "residential greenspace percentage in 300 m and 1,000 m buffers",
+        "outcome": "incident all-cause depression",
+        "sample_size": "265,311 participants",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "In a fully adjusted multivariable model (Model 6), the adjusted hazard ratio for per 10% increment in greenspace percentage was 0.988 (95% CI, 0.979–0.996) for the 300 m buffer and 0.983 (95% CI, 0.974–0.992) for the 1,000 m buffer, corresponding to a 1.2% and 1.7% reduction in depression risk, respectively.",
+      "quote_offsets": [
+        1103,
+        1412
+      ],
+      "text": "In the fully adjusted model, each 10% increment in residential greenspace was associated with a small but significant reduction in incident depression risk at both buffer sizes (HR 0.988 for 300 m; HR 0.983 for 1,000 m)."
+    },
+    {
+      "citation_token": "c773e44defbde",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "increasing greenspace levels",
+        "outcome": "all-cause depression",
+        "sample_size": "265,311 participants",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "Trend test indicated a statistically significant decreasing trend with increasing greenspace levels (P < 0.0001).",
+      "quote_offsets": [
+        1413,
+        1526
+      ],
+      "text": "Depression incidence showed a statistically significant decreasing trend across increasing greenspace levels."
+    },
+    {
+      "citation_token": "c2c703a9971eb",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "continuous greenspace exposure",
+        "outcome": "depression risk",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Results, Association between greenspace and incident depression",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "Taken together, the spline analyses suggest that higher greenspace exposure was associated with lower depression risk, although the association was non-linear rather than strictly linear.",
+      "quote_offsets": [
+        22104,
+        22291
+      ],
+      "text": "Restricted cubic spline analysis showed the greenspace–depression association was inverse but non-linear rather than strictly linear at both buffer sizes."
+    },
+    {
+      "citation_token": "c44daeb7013fa",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "sleep duration as mediator of greenspace exposure",
+        "outcome": "incident depression",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Results, Mediation analysis",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "For the 300 m buffer, sleep duration exerted a significant partial mediating effect, with an indirect effect (IE) of 2.73 × 10−6 (P < 0.0001) accounting for 5.28% of the total association (P < 0.0001) alongside a significant direct effect (DE) of 4.90 × 10−5 (P < 0.0001)",
+      "quote_offsets": [
+        23375,
+        23646
+      ],
+      "text": "Sleep duration significantly and partially mediated the protective association between greenspace and incident depression in the 300 m buffer, accounting for 5.28% of the total association."
+    },
+    {
+      "citation_token": "c3d556a127308",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "nighttime sound level as mediator of greenspace exposure",
+        "outcome": "incident depression",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Results, Mediation analysis",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "while nighttime sound level also showed a significant partial mediating effect, with an IE of 8.20 × 10−7 (P = 0.04) contributing 1.71% of the total association (P = 0.04) and a significant DE of 4.89 × 10−5 (P < 0.0001).",
+      "quote_offsets": [
+        23648,
+        23869
+      ],
+      "text": "Nighttime sound level significantly and partially mediated the greenspace–depression association in the 300 m buffer, contributing 1.71% of the total association."
+    },
+    {
+      "citation_token": "c101f52f2f216",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "nighttime sound level as mediator of greenspace exposure",
+        "outcome": "incident depression",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Results, Mediation analysis",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "For the 1,000 m buffer, sleep duration remained a consistent significant partial mediator, with an IE of 3.63 × 10−6 (P < 0.0001) accounting for 4.86% of the total association (P < 0.0001) and a significant DE of 7.11 × 10−5 (P < 0.0001), whereas nighttime sound level did not demonstrate a statistically significant mediating effect, with an IE of 1.27 × 10−7 (P = 0.16), a mediated proportion of 0.18% (P < 0.0001), and a non-significant DE of 7.08 × 10−5 (P = 0.16).",
+      "quote_offsets": [
+        23870,
+        24339
+      ],
+      "text": "At the 1,000 m buffer, nighttime sound level did not significantly mediate the greenspace–depression association, whereas sleep duration remained a significant partial mediator."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "9b77690aafaf",
+    "run_id": "v7d-13661952"
+  },
+  "mentions": [],
+  "run_id": "v7d-13661952",
+  "session_id": "v7d",
+  "topic_id": null,
+  "version": 1
+}

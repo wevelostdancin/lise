@@ -1,0 +1,114 @@
+{
+  "claims": [
+    {
+      "citation_token": "cfeaa963b3b7d",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "multispecies probiotic",
+        "outcome": "treatment response at week 12",
+        "sample_size": "56 participants",
+        "study_type": "rct",
+        "system": "patients with PsA"
+      },
+      "lineage": null,
+      "locator": "Results, Clinical outcomes",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "Thirteen (43%) participants in the probiotic group and 17 (65%) in the placebo group achieved the primary outcome (P = 0.167). The corresponding odds ratio was 0.4 (95% CI 0.13–1.18).",
+      "quote_offsets": [
+        1146,
+        1329
+      ],
+      "text": "Probiotic supplementation did not increase treatment response at week 12 compared with placebo in patients with PsA."
+    },
+    {
+      "citation_token": "c10bba2915337",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "multispecies probiotic",
+        "outcome": "secondary clinical outcomes, gut permeability markers, immune cell profiles and stool microbiome composition",
+        "sample_size": "56 participants",
+        "study_type": "rct",
+        "system": "patients with PsA"
+      },
+      "lineage": null,
+      "locator": "Results, Clinical outcomes",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "No differences were observed in secondary clinical outcomes, gut permeability markers (zonulin, calprotectin, alpha-1-antitrypsin), immune cell profiles or stool microbiome composition between the groups at week 12.",
+      "quote_offsets": [
+        1462,
+        1677
+      ],
+      "text": "No between-group differences were found at week 12 in secondary clinical outcomes, gut permeability markers, immune cell profiles, or stool microbiome composition."
+    },
+    {
+      "citation_token": "cc25cb2dd07e1",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "multispecies probiotic",
+        "outcome": "PASDAS components patient-reported pain and global assessment",
+        "sample_size": "56 participants",
+        "study_type": "rct",
+        "system": "patients with PsA"
+      },
+      "lineage": null,
+      "locator": "Results, Clinical outcomes",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "Patient-reported pain and global assessment were the main PASDAS components improving over time, with no between-group differences.",
+      "quote_offsets": [
+        1330,
+        1461
+      ],
+      "text": "Patient-reported pain and global assessment were the main PASDAS components improving over time, but there were no between-group differences."
+    },
+    {
+      "citation_token": "c582e77dc350c",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "multispecies probiotic",
+        "outcome": "adverse events",
+        "sample_size": "65 participants",
+        "study_type": "rct",
+        "system": "patients with PsA"
+      },
+      "lineage": null,
+      "locator": "Results, Adverse events",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "Adverse events were evenly distributed between the two groups over the 24-week study period, occurring in 21% of participants in the placebo group and 19% in the probiotic group among all individuals who received study treatment (n = 65; see Supplementary Table S13).",
+      "quote_offsets": [
+        26051,
+        26318
+      ],
+      "text": "Adverse events were evenly distributed between probiotic and placebo groups over 24 weeks."
+    },
+    {
+      "citation_token": "cf23527c82679",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "multispecies probiotic",
+        "outcome": "serious adverse events related to the study product",
+        "study_type": "rct",
+        "system": "patients with PsA"
+      },
+      "lineage": null,
+      "locator": "Results, Adverse events",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "No serious adverse events related to the study product were reported.",
+      "quote_offsets": [
+        1678,
+        1747
+      ],
+      "text": "No serious adverse events related to the study product were reported."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "175ac0b4ea01",
+    "run_id": "v6d-13656753"
+  },
+  "mentions": [],
+  "run_id": "v6d-13656753",
+  "session_id": "v6d",
+  "topic_id": null,
+  "version": 1
+}

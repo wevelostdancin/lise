@@ -1,0 +1,169 @@
+{
+  "claims": [
+    {
+      "citation_token": "cfeaa963b3b7d",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "multispecies probiotic",
+        "outcome": "treatment response",
+        "sample_size": "Fifty-six participants",
+        "study_type": "rct",
+        "system": "patients with PsA"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "Thirteen (43%) participants in the probiotic group and 17 (65%) in the placebo group achieved the primary outcome (P = 0.167). The corresponding odds ratio was 0.4 (95% CI 0.13–1.18).",
+      "quote_offsets": [
+        1146,
+        1329
+      ],
+      "text": "Probiotic treatment did not significantly increase treatment response compared with placebo at week 12."
+    },
+    {
+      "citation_token": "ceeb72d9df2a1",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "probiotic",
+        "outcome": "secondary clinical outcomes",
+        "study_type": "rct",
+        "system": "patients with PsA"
+      },
+      "lineage": null,
+      "locator": "Results, Clinical outcomes",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "No secondary clinical outcomes differed between the groups from baseline to week 12 (see Table 3 and Supplementary Table S5).",
+      "quote_offsets": [
+        21423,
+        21548
+      ],
+      "text": "No secondary clinical outcomes differed between probiotic and placebo from baseline to week 12."
+    },
+    {
+      "citation_token": "c206ee00cbdb4",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "probiotic",
+        "outcome": "gut permeability markers",
+        "study_type": "rct",
+        "system": "patients with PsA"
+      },
+      "lineage": null,
+      "locator": "Results, Gut permeability markers",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "At the 12-week follow-up, all markers remained similar, with slightly lower zonulin values in both the probiotic and placebo groups, and no differences between the groups (see Fig. 3 and Supplementary Table S7).",
+      "quote_offsets": [
+        23430,
+        23641
+      ],
+      "text": "Gut permeability markers remained similar with no differences between probiotic and placebo at 12 weeks."
+    },
+    {
+      "citation_token": "cde2e06f969f6",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "probiotic",
+        "outcome": "microbial community richness or diversity",
+        "study_type": "rct",
+        "system": "patients with PsA"
+      },
+      "lineage": null,
+      "locator": "Results, Microbiome and immune cell analyses",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "No significant differences in microbial community richness or diversity were detected between the probiotic and placebo groups neither at baseline nor at week 12 (see Supplementary Fig. S2).",
+      "quote_offsets": [
+        24634,
+        24824
+      ],
+      "text": "No significant differences in microbial community richness or diversity were detected between groups at baseline or week 12."
+    },
+    {
+      "citation_token": "c4ab07fed037e",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "probiotic",
+        "outcome": "T-cell subset composition and phagocytosis tests",
+        "study_type": "rct",
+        "system": "patients with PsA"
+      },
+      "lineage": null,
+      "locator": "Results, Microbiome and immune cell analyses",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "T-cell subset composition including disease-relevant Th1, Th2, Th17 and Treg cells as well as phagocytosis tests were all similar between the probiotic and placebo group at baseline and no relevant changes were observed from baseline to week 12 in all participants and between week 12 and week 24 in participants in the placebo group receiving the probiotic in the open-label phase (see Supplementary Tables S9–S12).",
+      "quote_offsets": [
+        25617,
+        26033
+      ],
+      "text": "T-cell subset composition and phagocytosis tests were similar between groups and showed no relevant changes from baseline to week 12."
+    },
+    {
+      "citation_token": "c582e77dc350c",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "study treatment",
+        "outcome": "adverse events",
+        "sample_size": "n = 65",
+        "study_type": "rct",
+        "system": "patients with PsA"
+      },
+      "lineage": null,
+      "locator": "Results, Adverse events",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "Adverse events were evenly distributed between the two groups over the 24-week study period, occurring in 21% of participants in the placebo group and 19% in the probiotic group among all individuals who received study treatment (n = 65; see Supplementary Table S13).",
+      "quote_offsets": [
+        26051,
+        26318
+      ],
+      "text": "Adverse events were evenly distributed between probiotic and placebo over the 24-week study period."
+    },
+    {
+      "citation_token": "cf23527c82679",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "study product",
+        "outcome": "serious adverse events related to the study product",
+        "study_type": "rct",
+        "system": "patients with PsA"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "No serious adverse events related to the study product were reported.",
+      "quote_offsets": [
+        1678,
+        1747
+      ],
+      "text": "No serious adverse events related to the study product were reported."
+    },
+    {
+      "citation_token": "ca93647ca4a00",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "probiotic",
+        "outcome": "relative abundance of Bifidobacterium, Lactobacillus, Akkermansia and Ruminococcus",
+        "study_type": "rct",
+        "system": "patients with PsA"
+      },
+      "lineage": null,
+      "locator": "Results, Microbiome and immune cell analyses",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "quote": "Relative abundance of Bifidobacterium, Lactobacillus, Akkermansia and Ruminococcus was similar between both the groups at baseline and week 12 (see Supplementary Fig. S4).",
+      "quote_offsets": [
+        24965,
+        25136
+      ],
+      "text": "Relative abundance of Bifidobacterium, Lactobacillus, Akkermansia and Ruminococcus was similar between groups at baseline and week 12."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "0b776ec87dee",
+    "run_id": "v4b-13656753"
+  },
+  "mentions": [],
+  "run_id": "v4b-13656753",
+  "session_id": "v4b",
+  "topic_id": null,
+  "version": 1
+}

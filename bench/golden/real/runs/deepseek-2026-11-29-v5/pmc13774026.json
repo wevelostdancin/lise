@@ -1,0 +1,158 @@
+{
+  "claims": [
+    {
+      "citation_token": "c78cd4d52ce73",
+      "facets": {
+        "outcome": "global cognitive screening instrument use",
+        "study_type": "review",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results: Results of the systematic review",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Global cognitive screening was predominantly assessed using the Mini‐Mental State Examination (MMSE), making it the most frequently employed screening instrument in cross‐sectional studies.",
+      "quote_offsets": [
+        16307,
+        16496
+      ],
+      "text": "Global cognitive screening was predominantly assessed with the MMSE, the most frequently employed screening instrument in cross-sectional studies."
+    },
+    {
+      "citation_token": "cff0eba27c7e2",
+      "facets": {
+        "outcome": "screening-based cognitive or behavioral assessment use",
+        "study_type": "review",
+        "system": "cross-sectional PSP and CBS studies"
+      },
+      "lineage": null,
+      "locator": "Results: Results of the systematic review",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "The majority of cross‐sectional studies used screening‐based cognitive or behavioral assessments (96 studies, 77.4%), whereas fewer implemented full cognitive assessments (28 studies, 22.6%).",
+      "quote_offsets": [
+        15387,
+        15578
+      ],
+      "text": "Most cross-sectional studies used screening-based rather than full cognitive assessments."
+    },
+    {
+      "citation_token": "c0c7eb6b73363",
+      "facets": {
+        "direction": "increase",
+        "outcome": "global cognitive impairment",
+        "study_type": "meta_analysis",
+        "system": "human PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results: Comparative meta‐analyses",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "These results indicate that global cognitive impairment is more severe in PSP than in CBS, particularly for ACE and MoCA.",
+      "quote_offsets": [
+        26567,
+        26688
+      ],
+      "text": "Within-study comparisons showed more severe global cognitive impairment in PSP than CBS, particularly on ACE and MoCA."
+    },
+    {
+      "citation_token": "c88033409c0ec",
+      "facets": {
+        "direction": "increase",
+        "outcome": "CBI symptom burden",
+        "study_type": "meta_analysis",
+        "system": "human PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results: Results of meta‐analysis, Table 2",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "PSP showed higher symptom burden in the CBI than the CBS group.",
+      "quote_offsets": [
+        24094,
+        24157
+      ],
+      "text": "PSP had higher CBI symptom burden than CBS."
+    },
+    {
+      "citation_token": "cf69ebcd308b8",
+      "facets": {
+        "direction": "increase",
+        "outcome": "FAB performance",
+        "study_type": "meta_analysis",
+        "system": "human PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results: Results of meta‐analysis, Table 2",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "In the FAB, CBS patients demonstrated better performance than PSP patients.",
+      "quote_offsets": [
+        24158,
+        24233
+      ],
+      "text": "CBS patients performed better on the FAB than PSP patients."
+    },
+    {
+      "citation_token": "c195492c931ce",
+      "facets": {
+        "direction": "increase",
+        "outcome": "clinical and motor disease burden",
+        "study_type": "meta_analysis",
+        "system": "human PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results: Results of meta‐analysis",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "On clinical and motor severity scales, meta‐analytic estimates showed consistently greater disease burden in PSP.",
+      "quote_offsets": [
+        25549,
+        25662
+      ],
+      "text": "Meta-analytic estimates showed greater clinical and motor disease burden in PSP than CBS."
+    },
+    {
+      "citation_token": "caf9227622750",
+      "facets": {
+        "direction": "increase",
+        "outcome": "PSP–CBS differences in MMSE performance",
+        "sample_size": "k = 15",
+        "study_type": "meta_analysis",
+        "system": "human PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results: Meta‐regression analyses of between‐study heterogeneity",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "For global cognition, longer mean disease duration was associated with larger PSP–CBS differences in MMSE performance (β = 0.31, k = 15, p = 0.004), indicating that studies including samples with greater disease chronicity tended to report greater between‐group separation.",
+      "quote_offsets": [
+        27997,
+        28270
+      ],
+      "text": "Longer mean disease duration was associated with larger PSP–CBS differences in MMSE performance."
+    },
+    {
+      "citation_token": "ca4e47094dff3",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "between-study heterogeneity explained by methodological characteristics",
+        "study_type": "meta_analysis",
+        "system": "human PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results: Meta‐regression analyses of between‐study heterogeneity",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "The remaining 29 subgroup analyses showed no significant subgroup effects, indicating that these methodological characteristics explained only a limited proportion of the observed between‐study heterogeneity.",
+      "quote_offsets": [
+        30158,
+        30366
+      ],
+      "text": "Methodological subgroup analyses showed no significant effects in 29 of 34 analyses and explained only a limited proportion of between-study heterogeneity."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "05c78d6fb5c9",
+    "run_id": "v5d-13774026"
+  },
+  "mentions": [],
+  "run_id": "v5d-13774026",
+  "session_id": "v5d",
+  "topic_id": null,
+  "version": 1
+}

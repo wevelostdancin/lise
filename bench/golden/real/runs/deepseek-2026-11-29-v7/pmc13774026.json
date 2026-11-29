@@ -1,0 +1,139 @@
+{
+  "claims": [
+    {
+      "citation_token": "c7eec9fcf3b35",
+      "facets": {
+        "outcome": "specific cognitive domains",
+        "study_type": "review",
+        "system": "progressive supranuclear palsy and corticobasal syndrome"
+      },
+      "lineage": null,
+      "locator": "Results of the systematic review",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Regarding specific cognitive domains, in cross‐sectional studies, language was the most frequently assessed domain (29 studies, 23.4%), followed by verbal fluency and attention (25 studies each, 20.2%), executive functions (20 studies, 16.1%), memory (18 studies, 14.5%), and visuospatial abilities (16 studies, 12.9%).",
+      "quote_offsets": [
+        17104,
+        17423
+      ],
+      "text": "Language was the most frequently assessed cognitive domain in cross-sectional studies."
+    },
+    {
+      "citation_token": "c02b5891cd5a7",
+      "facets": {
+        "outcome": "global cognitive screening instruments",
+        "study_type": "meta_analysis",
+        "system": "progressive supranuclear palsy and corticobasal syndrome"
+      },
+      "lineage": null,
+      "locator": "Results of meta-analysis",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Across global cognitive screening instruments, CBS showed better performance than PSP on the MMSE, the MoCA and on the ACE.",
+      "quote_offsets": [
+        21174,
+        21297
+      ],
+      "text": "CBS showed better performance than PSP on the MMSE, MoCA, and ACE."
+    },
+    {
+      "citation_token": "c88033409c0ec",
+      "facets": {
+        "direction": "increase",
+        "outcome": "symptom burden in the CBI",
+        "study_type": "meta_analysis",
+        "system": "progressive supranuclear palsy and corticobasal syndrome"
+      },
+      "lineage": null,
+      "locator": "Results of meta-analysis",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "PSP showed higher symptom burden in the CBI than the CBS group.",
+      "quote_offsets": [
+        24094,
+        24157
+      ],
+      "text": "PSP had higher CBI symptom burden than CBS."
+    },
+    {
+      "citation_token": "c195492c931ce",
+      "facets": {
+        "direction": "increase",
+        "outcome": "clinical and motor severity scales",
+        "study_type": "meta_analysis",
+        "system": "progressive supranuclear palsy and corticobasal syndrome"
+      },
+      "lineage": null,
+      "locator": "Results of meta-analysis",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "On clinical and motor severity scales, meta‐analytic estimates showed consistently greater disease burden in PSP.",
+      "quote_offsets": [
+        25549,
+        25662
+      ],
+      "text": "Clinical and motor severity scales showed consistently greater disease burden in PSP."
+    },
+    {
+      "citation_token": "c3edf8808f7f7",
+      "facets": {
+        "direction": "decrease",
+        "outcome": "MMSE scores",
+        "study_type": "meta_analysis",
+        "system": "progressive supranuclear palsy and corticobasal syndrome"
+      },
+      "lineage": null,
+      "locator": "Comparative meta‐analyses",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Specifically, PSP showed significantly lower MMSE scores than CBS, with a small‐to‐moderate standardized effect and moderate between‐study heterogeneity.",
+      "quote_offsets": [
+        26229,
+        26382
+      ],
+      "text": "Within-study comparison showed significantly lower MMSE scores in PSP than in CBS."
+    },
+    {
+      "citation_token": "c00cca00f9569",
+      "facets": {
+        "outcome": "ACE and the MoCA",
+        "study_type": "meta_analysis",
+        "system": "progressive supranuclear palsy and corticobasal syndrome"
+      },
+      "lineage": null,
+      "locator": "Comparative meta‐analyses",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "In the same line, differences observed for the ACE and the MoCA were highly consistent across studies with statistically significant effects favoring CBS and negligible heterogeneity.",
+      "quote_offsets": [
+        26383,
+        26566
+      ],
+      "text": "Within-study differences for ACE and MoCA were statistically significant and favored CBS."
+    },
+    {
+      "citation_token": "caf9227622750",
+      "facets": {
+        "direction": "increase",
+        "outcome": "PSP–CBS differences in MMSE performance",
+        "sample_size": "k = 15",
+        "study_type": "meta_analysis",
+        "system": "progressive supranuclear palsy and corticobasal syndrome"
+      },
+      "lineage": null,
+      "locator": "Meta‐regression analyses of between‐study heterogeneity",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "For global cognition, longer mean disease duration was associated with larger PSP–CBS differences in MMSE performance (β = 0.31, k = 15, p = 0.004), indicating that studies including samples with greater disease chronicity tended to report greater between‐group separation.",
+      "quote_offsets": [
+        27997,
+        28270
+      ],
+      "text": "Longer mean disease duration was associated with larger PSP–CBS differences in MMSE performance."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "9b77690aafaf",
+    "run_id": "v7d-13774026"
+  },
+  "mentions": [],
+  "run_id": "v7d-13774026",
+  "session_id": "v7d",
+  "topic_id": null,
+  "version": 1
+}

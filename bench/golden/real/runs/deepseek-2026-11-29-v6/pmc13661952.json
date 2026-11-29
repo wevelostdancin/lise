@@ -1,0 +1,167 @@
+{
+  "claims": [
+    {
+      "citation_token": "cc0de476f63d6",
+      "facets": {
+        "outcome": "incident all-cause depression",
+        "sample_size": "265,311 included individuals",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Results: Association between greenspace and incident depression, first sentence",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "During a mean follow-up period, a total of 10,766 (4.06%) participants experienced incident all-cause depression among 265,311 included individuals.",
+      "quote_offsets": [
+        20233,
+        20381
+      ],
+      "text": "Among 265,311 participants, 10,766 (4.06%) developed incident all-cause depression during follow-up."
+    },
+    {
+      "citation_token": "c462bf4600ddd",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "per 10% increment in greenspace percentage",
+        "outcome": "incident depression",
+        "sample_size": "265,311 participants",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Results (abstract), first paragraph",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "In a fully adjusted multivariable model (Model 6), the adjusted hazard ratio for per 10% increment in greenspace percentage was 0.988 (95% CI, 0.979–0.996) for the 300 m buffer and 0.983 (95% CI, 0.974–0.992) for the 1,000 m buffer, corresponding to a 1.2% and 1.7% reduction in depression risk, respectively.",
+      "quote_offsets": [
+        1103,
+        1412
+      ],
+      "text": "In the fully adjusted model, each 10% increment in residential greenspace was associated with lower incident depression risk for both the 300 m (HR 0.988) and 1,000 m (HR 0.983) buffers."
+    },
+    {
+      "citation_token": "c773e44defbde",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "greenspace levels",
+        "outcome": "depression risk",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Results (abstract), first paragraph",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "Trend test indicated a statistically significant decreasing trend with increasing greenspace levels (P < 0.0001).",
+      "quote_offsets": [
+        1413,
+        1526
+      ],
+      "text": "Depression risk showed a statistically significant decreasing trend with increasing greenspace levels (P < 0.0001)."
+    },
+    {
+      "citation_token": "c3096e2164d1e",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "greenspace",
+        "outcome": "all-cause depression",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Results (abstract), first paragraph",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "Similarly, RCS displayed an inverse association of greenspace with all-cause depression, wherein higher greenspace percentage was linked to a reduced risk of depression.",
+      "quote_offsets": [
+        1527,
+        1696
+      ],
+      "text": "Restricted cubic spline analysis showed an inverse association between greenspace and all-cause depression, with higher greenspace linked to reduced depression risk."
+    },
+    {
+      "citation_token": "c86c8011b188c",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "greenspace within 300 m",
+        "outcome": "incident depression",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Results: Association between greenspace and incident depression, restricted cubic spline paragraph",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "For greenspace within 300 m, the association with incident depression was non-linear (P-non-linearity <0.0001), with the exposure–response curve suggesting a slight increase in risk at lower levels of greenspace followed by a progressive decline at higher levels of exposure.",
+      "quote_offsets": [
+        21566,
+        21841
+      ],
+      "text": "For the 300 m buffer, the greenspace–incident depression association was non-linear (P < 0.0001), with a slight risk increase at lower greenspace followed by progressive decline at higher exposure."
+    },
+    {
+      "citation_token": "ccda0fd7235af",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "greenspace",
+        "outcome": "incident depression",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Results: Subgroup analyses, first sentence",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "The inverse associations between greenspace and incident depression were generally observed across most subgroups for both the 300 m and 1,000 m buffers.",
+      "quote_offsets": [
+        22527,
+        22680
+      ],
+      "text": "Inverse associations between greenspace and incident depression were generally observed across most subgroups for both buffers."
+    },
+    {
+      "citation_token": "c7cfd6c2a4d06",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "residential greenspace exposure within 300 m",
+        "outcome": "sleep duration and nighttime sound level mediation",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Results: Mediation analysis, 300 m buffer sentence",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "For the 300 m buffer, sleep duration exerted a significant partial mediating effect, with an indirect effect (IE) of 2.73 × 10−6 (P < 0.0001) accounting for 5.28% of the total association (P < 0.0001) alongside a significant direct effect (DE) of 4.90 × 10−5 (P < 0.0001), while nighttime sound level also showed a significant partial mediating effect, with an IE of 8.20 × 10−7 (P = 0.04) contributing 1.71% of the total association (P = 0.04) and a significant DE of 4.89 × 10−5 (P < 0.0001).",
+      "quote_offsets": [
+        23375,
+        23869
+      ],
+      "text": "For the 300 m buffer, sleep duration and nighttime sound level both significantly partially mediated the inverse greenspace–depression association, accounting for 5.28% and 1.71% respectively."
+    },
+    {
+      "citation_token": "c101f52f2f216",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "residential greenspace exposure within 1,000 m",
+        "outcome": "sleep duration and nighttime sound level mediation",
+        "study_type": "observational",
+        "system": "UK Biobank participants"
+      },
+      "lineage": null,
+      "locator": "Results: Mediation analysis, 1,000 m buffer sentence",
+      "paper_id": "001aa2c3863c4497bff00f11fd1750c6",
+      "quote": "For the 1,000 m buffer, sleep duration remained a consistent significant partial mediator, with an IE of 3.63 × 10−6 (P < 0.0001) accounting for 4.86% of the total association (P < 0.0001) and a significant DE of 7.11 × 10−5 (P < 0.0001), whereas nighttime sound level did not demonstrate a statistically significant mediating effect, with an IE of 1.27 × 10−7 (P = 0.16), a mediated proportion of 0.18% (P < 0.0001), and a non-significant DE of 7.08 × 10−5 (P = 0.16).",
+      "quote_offsets": [
+        23870,
+        24339
+      ],
+      "text": "For the 1,000 m buffer, sleep duration significantly partially mediated the inverse greenspace–depression association (4.86%), whereas nighttime sound level did not significantly mediate it (0.18%)."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "175ac0b4ea01",
+    "run_id": "v6d-13661952"
+  },
+  "mentions": [],
+  "run_id": "v6d-13661952",
+  "session_id": "v6d",
+  "topic_id": null,
+  "version": 1
+}

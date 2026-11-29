@@ -1,0 +1,158 @@
+{
+  "claims": [
+    {
+      "citation_token": "c78cd4d52ce73",
+      "facets": {
+        "outcome": "frequency of MMSE use",
+        "study_type": "review",
+        "system": "progressive supranuclear palsy and corticobasal syndrome"
+      },
+      "lineage": null,
+      "locator": "Results: Results of the systematic review",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Global cognitive screening was predominantly assessed using the Mini‐Mental State Examination (MMSE), making it the most frequently employed screening instrument in cross‐sectional studies.",
+      "quote_offsets": [
+        16307,
+        16496
+      ],
+      "text": "The MMSE was the most frequently used cognitive screening instrument in cross-sectional studies."
+    },
+    {
+      "citation_token": "c0c7eb6b73363",
+      "facets": {
+        "direction": "increase",
+        "outcome": "global cognitive impairment",
+        "study_type": "meta_analysis",
+        "system": "progressive supranuclear palsy and corticobasal syndrome"
+      },
+      "lineage": null,
+      "locator": "Results: Comparative meta-analyses",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "These results indicate that global cognitive impairment is more severe in PSP than in CBS, particularly for ACE and MoCA.",
+      "quote_offsets": [
+        26567,
+        26688
+      ],
+      "text": "Within-study comparisons showed more severe global cognitive impairment in PSP than in CBS, particularly on ACE and MoCA."
+    },
+    {
+      "citation_token": "c88033409c0ec",
+      "facets": {
+        "direction": "increase",
+        "outcome": "symptom burden on the CBI",
+        "study_type": "meta_analysis",
+        "system": "progressive supranuclear palsy and corticobasal syndrome"
+      },
+      "lineage": null,
+      "locator": "Results: Results of meta-analysis; Table 2",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "PSP showed higher symptom burden in the CBI than the CBS group.",
+      "quote_offsets": [
+        24094,
+        24157
+      ],
+      "text": "CBI symptom burden was higher in PSP than in CBS."
+    },
+    {
+      "citation_token": "c195492c931ce",
+      "facets": {
+        "direction": "increase",
+        "outcome": "disease burden on clinical and motor severity scales",
+        "study_type": "meta_analysis",
+        "system": "progressive supranuclear palsy and corticobasal syndrome"
+      },
+      "lineage": null,
+      "locator": "Results: Results of meta-analysis",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "On clinical and motor severity scales, meta‐analytic estimates showed consistently greater disease burden in PSP.",
+      "quote_offsets": [
+        25549,
+        25662
+      ],
+      "text": "Clinical and motor severity disease burden was greater in PSP than in CBS."
+    },
+    {
+      "citation_token": "ca614ee104ba4",
+      "facets": {
+        "direction": "decrease",
+        "outcome": "phonological verbal fluency performance",
+        "study_type": "meta_analysis",
+        "system": "progressive supranuclear palsy and corticobasal syndrome"
+      },
+      "lineage": null,
+      "locator": "Results: Comparative meta-analyses",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Among them, phonological verbal fluency showed a significant between‐group difference, with poorer performance in CBS relative to PSP",
+      "quote_offsets": [
+        27430,
+        27563
+      ],
+      "text": "Phonological verbal fluency was poorer in CBS than in PSP."
+    },
+    {
+      "citation_token": "caf9227622750",
+      "facets": {
+        "direction": "increase",
+        "outcome": "PSP–CBS differences in MMSE performance",
+        "study_type": "meta_analysis",
+        "system": "progressive supranuclear palsy and corticobasal syndrome"
+      },
+      "lineage": null,
+      "locator": "Results: Meta-regression analyses of between-study heterogeneity",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "For global cognition, longer mean disease duration was associated with larger PSP–CBS differences in MMSE performance (β = 0.31, k = 15, p = 0.004), indicating that studies including samples with greater disease chronicity tended to report greater between‐group separation.",
+      "quote_offsets": [
+        27997,
+        28270
+      ],
+      "text": "Longer mean disease duration was associated with larger PSP–CBS differences in MMSE performance."
+    },
+    {
+      "citation_token": "ca4e47094dff3",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "between-study heterogeneity explained by methodological characteristics",
+        "study_type": "meta_analysis",
+        "system": "progressive supranuclear palsy and corticobasal syndrome"
+      },
+      "lineage": null,
+      "locator": "Results: Meta-regression analyses of between-study heterogeneity",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "The remaining 29 subgroup analyses showed no significant subgroup effects, indicating that these methodological characteristics explained only a limited proportion of the observed between‐study heterogeneity.",
+      "quote_offsets": [
+        30158,
+        30366
+      ],
+      "text": "Methodological subgroup characteristics explained only a limited proportion of between-study heterogeneity."
+    },
+    {
+      "citation_token": "ce033d5ac352b",
+      "facets": {
+        "direction": "decrease",
+        "outcome": "use of domain-specific cognitive assessments",
+        "study_type": "review",
+        "system": "progressive supranuclear palsy and corticobasal syndrome"
+      },
+      "lineage": null,
+      "locator": "Highlights",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Domain‐specific cognitive assessments remain comparatively underused.",
+      "quote_offsets": [
+        1426,
+        1495
+      ],
+      "text": "Domain-specific cognitive assessments were comparatively underused."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "9b77690aafaf",
+    "run_id": "v7b-13774026"
+  },
+  "mentions": [],
+  "run_id": "v7b-13774026",
+  "session_id": "v7b",
+  "topic_id": null,
+  "version": 1
+}

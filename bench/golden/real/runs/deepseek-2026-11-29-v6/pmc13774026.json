@@ -1,0 +1,160 @@
+{
+  "claims": [
+    {
+      "citation_token": "cced1ee94773c",
+      "facets": {
+        "outcome": "frequency of global cognitive screening instruments",
+        "system": "human participants diagnosed with PSP and/or CBS"
+      },
+      "lineage": null,
+      "locator": "Results, systematic review",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "In cross‐sectional studies, the MMSE was reported in 72 studies (58.1%), followed by the Montreal Cognitive Assessment (MoCA) in 31 studies (25.0%) and Addenbrooke's Cognitive Examination–Revised (ACE‐R) in 20 studies (16.1%), whereas the ACE version was rarely used (five studies, 4.0%).",
+      "quote_offsets": [
+        16497,
+        16785
+      ],
+      "text": "In cross-sectional studies, the MMSE was the most reported global cognitive screening instrument (72 studies, 58.1%), followed by MoCA (31, 25.0%) and ACE-R (20, 16.1%), while ACE was rarely used (5, 4.0%)."
+    },
+    {
+      "citation_token": "c02b5891cd5a7",
+      "facets": {
+        "direction": "increase",
+        "outcome": "global cognitive screening performance",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results, meta-analysis, Table 1",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Across global cognitive screening instruments, CBS showed better performance than PSP on the MMSE, the MoCA and on the ACE.",
+      "quote_offsets": [
+        21174,
+        21297
+      ],
+      "text": "Across pooled global cognitive screening instruments, CBS showed better performance than PSP on the MMSE, MoCA, and ACE."
+    },
+    {
+      "citation_token": "c88033409c0ec",
+      "facets": {
+        "direction": "increase",
+        "outcome": "CBI symptom burden",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results, meta-analysis, Table 2",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "PSP showed higher symptom burden in the CBI than the CBS group.",
+      "quote_offsets": [
+        24094,
+        24157
+      ],
+      "text": "PSP showed higher symptom burden on the CBI than the CBS group."
+    },
+    {
+      "citation_token": "c0c84ccbee443",
+      "facets": {
+        "direction": "increase",
+        "outcome": "H&Y staging",
+        "sample_size": "21 PSP studies and 5 CBS studies",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results, meta-analysis, clinical and motor severity",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "H&Y staging averaged 3.30 ± 0.11 in PSP (21 studies) compared with 2.82 ± 0.14 in CBS (5 studies).",
+      "quote_offsets": [
+        25663,
+        25761
+      ],
+      "text": "H&Y staging averaged higher in PSP than in CBS (3.30 ± 0.11 in 21 PSP studies vs 2.82 ± 0.14 in 5 CBS studies)."
+    },
+    {
+      "citation_token": "c3edf8808f7f7",
+      "facets": {
+        "direction": "decrease",
+        "outcome": "MMSE scores",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results, comparative meta-analyses, Table S7",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Specifically, PSP showed significantly lower MMSE scores than CBS, with a small‐to‐moderate standardized effect and moderate between‐study heterogeneity.",
+      "quote_offsets": [
+        26229,
+        26382
+      ],
+      "text": "In within-study comparison, PSP had significantly lower MMSE scores than CBS, with a small-to-moderate standardized effect and moderate heterogeneity."
+    },
+    {
+      "citation_token": "caf9227622750",
+      "facets": {
+        "direction": "increase",
+        "outcome": "PSP–CBS difference in MMSE performance",
+        "sample_size": "k = 15 studies",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results, meta-regression analyses, Table S8",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "For global cognition, longer mean disease duration was associated with larger PSP–CBS differences in MMSE performance (β = 0.31, k = 15, p = 0.004), indicating that studies including samples with greater disease chronicity tended to report greater between‐group separation.",
+      "quote_offsets": [
+        27997,
+        28270
+      ],
+      "text": "Longer mean disease duration was associated with larger PSP–CBS differences in MMSE performance (β = 0.31, k = 15, p = 0.004)."
+    },
+    {
+      "citation_token": "c28f4bbeffe0a",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "MDS‐2017 PSP criteria versus Litvan‐NIH 1996 criteria",
+        "outcome": "MMSE scores for PSP",
+        "study_type": "meta_analysis",
+        "system": "PSP"
+      },
+      "lineage": null,
+      "locator": "Results, exploratory subgroup analyses",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "MMSE scores for PSP (QM = 5.94, p = 0.015), with lower pooled scores when using the MDS‐2017 PSP criteria than when applying the Litvan‐NIH 1996 criteria",
+      "quote_offsets": [
+        29462,
+        29615
+      ],
+      "text": "Use of MDS-2017 PSP diagnostic criteria was associated with lower pooled MMSE scores for PSP than use of Litvan-NIH 1996 criteria (QM = 5.94, p = 0.015)."
+    },
+    {
+      "citation_token": "ca614ee104ba4",
+      "facets": {
+        "direction": "decrease",
+        "outcome": "phonological verbal fluency performance",
+        "study_type": "meta_analysis",
+        "system": "PSP and CBS"
+      },
+      "lineage": null,
+      "locator": "Results, comparative meta-analyses",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "quote": "Among them, phonological verbal fluency showed a significant between‐group difference, with poorer performance in CBS relative to PSP",
+      "quote_offsets": [
+        27430,
+        27563
+      ],
+      "text": "Phonological verbal fluency showed a significant between-group difference, with poorer performance in CBS relative to PSP."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "175ac0b4ea01",
+    "run_id": "v6d-13774026"
+  },
+  "mentions": [],
+  "run_id": "v6d-13774026",
+  "session_id": "v6d",
+  "topic_id": null,
+  "version": 1
+}

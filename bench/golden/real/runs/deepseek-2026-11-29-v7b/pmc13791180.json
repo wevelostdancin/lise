@@ -1,0 +1,148 @@
+{
+  "claims": [
+    {
+      "citation_token": "c4b55d3a0249f",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "extracorporeal pig liver cross-circulation",
+        "outcome": "circulating and transfused platelets",
+        "sample_size": "four brain-dead decedents",
+        "study_type": "ex_vivo",
+        "system": "extracorporeal pig liver"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "In a recent decedent study using cross-circulation through an extracorporeal pig liver, 80% to 90% of circulating and transfused platelets were cleared within an hour, while the xenograft maintained its integrity, produced bile, cleared ammonia, maintained pH and supported the international normalized ratio, although values measured in mixed plasma require cautious interpretation.",
+      "quote_offsets": [
+        443,
+        826
+      ],
+      "text": "In decedent extracorporeal pig-liver cross-circulation, 80% to 90% of circulating and transfused platelets were cleared within an hour while the xenograft maintained function."
+    },
+    {
+      "citation_token": "c129e1973b1ae",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ASGR1 deficiency",
+        "outcome": "human platelet uptake",
+        "study_type": "ex_vivo",
+        "system": "pig liver"
+      },
+      "lineage": null,
+      "locator": "Receptor-mediated clearance in the sinusoid",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "ASGR1-deficient pig livers take up fewer human platelets (16).",
+      "quote_offsets": [
+        22583,
+        22645
+      ],
+      "text": "ASGR1-deficient pig livers take up fewer human platelets."
+    },
+    {
+      "citation_token": "c70a039df6ac5",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "Humanization of the porcine VWF GPIb-binding region",
+        "outcome": "early platelet sequestration",
+        "study_type": "ex_vivo",
+        "system": "ex vivo liver perfusion"
+      },
+      "lineage": null,
+      "locator": "Clinical phenotype: two separate timescales",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Humanization of the porcine VWF GPIb-binding region subsequently reduced early platelet sequestration during ex vivo liver perfusion (26).",
+      "quote_offsets": [
+        8293,
+        8431
+      ],
+      "text": "Humanization of the porcine VWF GPIb-binding region reduced early platelet sequestration during ex vivo liver perfusion."
+    },
+    {
+      "citation_token": "c0a67c2683756",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "caplacizumab",
+        "outcome": "PAC-1 and CD62P expression on human platelets",
+        "study_type": "in_vitro",
+        "system": "human platelets"
+      },
+      "lineage": null,
+      "locator": "Graft-derived von Willebrand factor and the glycoprotein Ib axis",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Plasma collected after xenograft connection induced both PAC-1 and CD62P expression on human platelets; caplacizumab completely inhibited this activation.",
+      "quote_offsets": [
+        20983,
+        21137
+      ],
+      "text": "Plasma collected after xenograft connection induced PAC-1 and CD62P expression on human platelets, and caplacizumab completely inhibited this activation."
+    },
+    {
+      "citation_token": "c31f7f9557216",
+      "facets": {
+        "direction": "increase",
+        "intervention": "human thrombomodulin gene",
+        "outcome": "activated protein C",
+        "study_type": "in_vivo",
+        "system": "pigs"
+      },
+      "lineage": null,
+      "locator": "The broken endothelial anticoagulant surface",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Pigs with the human thrombomodulin gene produce more activated protein C (18)",
+      "quote_offsets": [
+        23962,
+        24039
+      ],
+      "text": "Pigs carrying the human thrombomodulin gene produce more activated protein C."
+    },
+    {
+      "citation_token": "c72c0673c0c13",
+      "facets": {
+        "intervention": "porcine livers carrying five modifications (GTKO, CMAHKO, β4GalNT2KO, hCD55, and human thrombomodulin)",
+        "outcome": "thrombotic microangiopathy",
+        "sample_size": "four Tibetan macaques",
+        "study_type": "in_vivo",
+        "system": "Tibetan macaques"
+      },
+      "lineage": null,
+      "locator": "The broken endothelial anticoagulant surface",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Zhang and colleagues transplanted porcine livers carrying five modifications (GTKO, CMAHKO, β4GalNT2KO, hCD55, and human thrombomodulin) orthotopically into four Tibetan macaques. Three of the four recipients had platelet counts above 100 × 109/L without transfusion; neither the graft nor the recipient organs developed thrombotic microangiopathy despite transient hypercoagulability (21).",
+      "quote_offsets": [
+        24286,
+        24676
+      ],
+      "text": "In four Tibetan macaques transplanted with five-modification porcine livers, three of four had platelet counts above 100 × 109/L without transfusion and neither graft nor recipient organs developed thrombotic microangiopathy despite transient hypercoagulability."
+    },
+    {
+      "citation_token": "c002c7e5e418d",
+      "facets": {
+        "intervention": "edits used in humans",
+        "outcome": "targeting von Willebrand factor or ASGR1",
+        "study_type": "review",
+        "system": "clinical gene-edited constructs"
+      },
+      "lineage": null,
+      "locator": "Genetic engineering strategies and what is still missing",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "The gap is precisely defined: none of the edits used in humans to date target von Willebrand factor, and none target ASGR1.",
+      "quote_offsets": [
+        29785,
+        29908
+      ],
+      "text": "None of the gene edits used in humans to date target von Willebrand factor or ASGR1."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "9b77690aafaf",
+    "run_id": "v7b-13791180"
+  },
+  "mentions": [],
+  "run_id": "v7b-13791180",
+  "session_id": "v7b",
+  "topic_id": null,
+  "version": 1
+}

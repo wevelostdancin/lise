@@ -1,0 +1,155 @@
+{
+  "claims": [
+    {
+      "citation_token": "c5468c8f12899",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "myricetin supplementation",
+        "outcome": "blood glucose",
+        "sample_size": "15 studies with a total of 27 arms",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.4",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "myricetin supplementation led to a significant reduction in blood glucose (SMD = −1.45, CI: −1.91 to −0.99, p < 0.00001, I2 = 74%) (Figure 4A)",
+      "quote_offsets": [
+        17093,
+        17235
+      ],
+      "text": "Myricetin supplementation significantly reduced blood glucose levels in mice with metabolic disease models."
+    },
+    {
+      "citation_token": "c6db25515e9e8",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "myricetin supplementation",
+        "outcome": "insulin",
+        "sample_size": "7 studies comprising 12 arms",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.4",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "insulin levels (SMD = −1.78, CI: −2.89 to −0.68, p = 0.002, I2 = 86%) (Figure 4B) in the intervention groups",
+      "quote_offsets": [
+        17240,
+        17348
+      ],
+      "text": "Myricetin supplementation significantly reduced insulin levels in mice with metabolic disease models."
+    },
+    {
+      "citation_token": "ca528445ee01a",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "myricetin supplementation",
+        "outcome": "TAG",
+        "sample_size": "16 studies with 27 arms",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.5",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "myricetin supplementation significantly reduced several lipid profile biomarkers: TAG (SMD = −2.60, CI: −3.24 to −1.96, p < 0.00001, I2 = 81%)",
+      "quote_offsets": [
+        18380,
+        18522
+      ],
+      "text": "Myricetin supplementation significantly reduced TAG levels in mice."
+    },
+    {
+      "citation_token": "c0a88cf5baa48",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "myricetin supplementation",
+        "outcome": "TC",
+        "sample_size": "14 studies with 25 arms",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.5",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "TC (SMD = −1.86, CI: −2.29 to −1.44, p < 0.00001, I2 = 62%) (Figure 5, A and B, respectively)",
+      "quote_offsets": [
+        18524,
+        18617
+      ],
+      "text": "Myricetin supplementation significantly reduced TC levels in mice."
+    },
+    {
+      "citation_token": "c8c2364a99ecc",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "myricetin supplementation",
+        "outcome": "LDL-cholesterol",
+        "sample_size": "nine studies with 16 arms",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.5",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "LDL-cholesterol (SMD = −2.95, CI: −3.75 to −2.14, p < 0.00001, I2 = 74%) (Figure 6A)",
+      "quote_offsets": [
+        18622,
+        18706
+      ],
+      "text": "Myricetin supplementation significantly reduced LDL-cholesterol levels in mice."
+    },
+    {
+      "citation_token": "c2432a06176be",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "myricetin supplementation",
+        "outcome": "HDL-cholesterol",
+        "sample_size": "nine studies with 18 arms",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.5",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "the effect on HDL-cholesterol was not statistically significant (SMD = 0.71, CI: −0.01 to 1.43, p = 0.05, I2 = 83%) (Figure 6B)",
+      "quote_offsets": [
+        18717,
+        18844
+      ],
+      "text": "Myricetin supplementation had no statistically significant effect on HDL-cholesterol levels in mice."
+    },
+    {
+      "citation_token": "c719a1c16e45d",
+      "facets": {
+        "direction": "increase",
+        "intervention": "myricetin supplementation",
+        "outcome": "HDL-cholesterol",
+        "sample_size": "nine studies with 18 arms",
+        "study_type": "meta_analysis",
+        "system": "mice"
+      },
+      "lineage": null,
+      "locator": "Results 3.5",
+      "paper_id": "65fe1acd44234b308d0f2932ceb322d7",
+      "quote": "excluding the first arm of the Nallappan et al. (2023) study [33], which received 75 mg/kg of myricetin, led to a significant improvement in HDL-cholesterol levels (SMD = 0.90, CI: 0.23 to 1.58, p < 0.00001, I2 = 81%)",
+      "quote_offsets": [
+        18896,
+        19113
+      ],
+      "text": "In sensitivity analysis, excluding the first arm of the Nallappan et al. (2023) study led to a significant improvement in HDL-cholesterol levels."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "175ac0b4ea01",
+    "run_id": "v6d-11547919"
+  },
+  "mentions": [],
+  "run_id": "v6d-11547919",
+  "session_id": "v6d",
+  "topic_id": null,
+  "version": 1
+}

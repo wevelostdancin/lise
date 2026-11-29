@@ -1,0 +1,163 @@
+{
+  "claims": [
+    {
+      "citation_token": "c7facdca6b866",
+      "facets": {
+        "direction": "decrease",
+        "outcome": "platelet clearance",
+        "sample_size": "first three decedents",
+        "study_type": "ex_vivo",
+        "system": "decedent cross-circulation series"
+      },
+      "lineage": null,
+      "locator": "Clinical phenotype: two separate timescales",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "In the decedent cross-circulation series, 80% to 90% of both circulating and transfused platelets were cleared in less than one hour in the first three decedents (8).",
+      "quote_offsets": [
+        16405,
+        16571
+      ],
+      "text": "In decedent cross-circulation, 80% to 90% of circulating and transfused platelets were cleared within one hour in the first three decedents."
+    },
+    {
+      "citation_token": "c61d2dc2f4205",
+      "facets": {
+        "outcome": "porcine von Willebrand factor binds human platelet glycoprotein Ib",
+        "system": "human platelet glycoprotein Ib"
+      },
+      "lineage": null,
+      "locator": "Molecular mechanisms: Graft-derived von Willebrand factor and the glycoprotein Ib axis",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Porcine von Willebrand factor binds human platelet glycoprotein Ib spontaneously, without shear stress and without ristocetin (Figure 1).",
+      "quote_offsets": [
+        20428,
+        20565
+      ],
+      "text": "Porcine von Willebrand factor binds human platelet glycoprotein Ib spontaneously without shear stress or ristocetin."
+    },
+    {
+      "citation_token": "c0a67c2683756",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "caplacizumab",
+        "outcome": "PAC-1 and CD62P expression on human platelets",
+        "sample_size": "three decedents",
+        "study_type": "in_vitro",
+        "system": "human platelets"
+      },
+      "lineage": null,
+      "locator": "Molecular mechanisms: Graft-derived von Willebrand factor and the glycoprotein Ib axis",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Plasma collected after xenograft connection induced both PAC-1 and CD62P expression on human platelets; caplacizumab completely inhibited this activation.",
+      "quote_offsets": [
+        20983,
+        21137
+      ],
+      "text": "Caplacizumab completely inhibited plasma-induced PAC-1 and CD62P expression on human platelets."
+    },
+    {
+      "citation_token": "ce83fc7f968ca",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ASGR1-deficient pig livers",
+        "outcome": "human platelet uptake",
+        "study_type": "ex_vivo",
+        "system": "pig liver"
+      },
+      "lineage": null,
+      "locator": "Molecular mechanisms: Receptor-mediated clearance in the sinusoid",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "asialoglycoprotein receptor 1 mediates this xenogeneic platelet phagocytosis, shown first on porcine vascular endothelium during human-to-pig xenoperfusion (15), and then in the liver itself, where ASGR1-deficient pig livers take up fewer human platelets (16).",
+      "quote_offsets": [
+        22385,
+        22645
+      ],
+      "text": "ASGR1-deficient pig livers take up fewer human platelets, implicating ASGR1 in xenogeneic platelet phagocytosis."
+    },
+    {
+      "citation_token": "c3e362d37b15b",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "porcine thrombomodulin",
+        "outcome": "activation of human protein C",
+        "system": "xenograft endothelium"
+      },
+      "lineage": null,
+      "locator": "Molecular mechanisms: The broken endothelial anticoagulant surface",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Porcine thrombomodulin binds human thrombin but activates human protein C poorly, so the thrombin produced on the xenograft endothelium is never converted into an anticoagulant signal (12, 17).",
+      "quote_offsets": [
+        23274,
+        23467
+      ],
+      "text": "Porcine thrombomodulin activates human protein C poorly, so thrombin on the xenograft endothelium is not converted into an anticoagulant signal."
+    },
+    {
+      "citation_token": "cfed88e248a14",
+      "facets": {
+        "direction": "increase",
+        "outcome": "rising porcine acute-phase proteins and coagulation factors",
+        "sample_size": "decedent series",
+        "study_type": "ex_vivo",
+        "system": "decedent series"
+      },
+      "lineage": null,
+      "locator": "Molecular mechanisms: Porcine coagulation protein synthesis in human plasma",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Multiomics analysis of the decedent series found rising porcine acute-phase proteins and coagulation factors, along with suppressed human complement and elevated porcine complement (13).",
+      "quote_offsets": [
+        25046,
+        25232
+      ],
+      "text": "Multiomics analysis of the decedent series found rising porcine acute-phase proteins and coagulation factors."
+    },
+    {
+      "citation_token": "c5de9c38a1692",
+      "facets": {
+        "direction": "increase",
+        "outcome": "coagulation factors",
+        "study_type": "ex_vivo",
+        "system": "normothermic machine perfusion of human livers"
+      },
+      "lineage": null,
+      "locator": "Distinguishing circuit-related from species-specific effects",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Coagulation factors accumulate during normothermic machine perfusion of human livers regardless of donor type or degree of ischemic injury (22).",
+      "quote_offsets": [
+        27420,
+        27564
+      ],
+      "text": "Coagulation factors accumulate during normothermic machine perfusion of human livers regardless of donor type or ischemic injury."
+    },
+    {
+      "citation_token": "c70a039df6ac5",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "Humanization of the porcine VWF GPIb-binding region",
+        "outcome": "early platelet sequestration",
+        "study_type": "ex_vivo",
+        "system": "ex vivo liver perfusion"
+      },
+      "lineage": null,
+      "locator": "Clinical phenotype: two separate timescales",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Humanization of the porcine VWF GPIb-binding region subsequently reduced early platelet sequestration during ex vivo liver perfusion (26).",
+      "quote_offsets": [
+        8293,
+        8431
+      ],
+      "text": "Humanization of the porcine VWF GPIb-binding region reduced early platelet sequestration during ex vivo liver perfusion."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "9b77690aafaf",
+    "run_id": "v7d-13791180"
+  },
+  "mentions": [],
+  "run_id": "v7d-13791180",
+  "session_id": "v7d",
+  "topic_id": null,
+  "version": 1
+}

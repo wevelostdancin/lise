@@ -1,0 +1,1151 @@
+{
+  "configs": {
+    "budget": {
+      "modes": {
+        "contains": {
+          "claims": {
+            "expected": 35,
+            "extra": 37,
+            "matched": 25,
+            "missed": 10,
+            "shared": 0
+          },
+          "facets_f1": {
+            "direction": 0.7755,
+            "intervention": 0.0851,
+            "outcome": 0.0667,
+            "sample_size": 0.4242,
+            "study_type": 0.75,
+            "system": 0.1154
+          },
+          "per_case": {
+            "pmc11547919": {
+              "expected": 4,
+              "extra": 6,
+              "matched": 2,
+              "missed": 2,
+              "shared": 0
+            },
+            "pmc13656753": {
+              "expected": 5,
+              "extra": 2,
+              "matched": 5,
+              "missed": 0,
+              "shared": 0
+            },
+            "pmc13661952": {
+              "expected": 4,
+              "extra": 5,
+              "matched": 3,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13716009": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 4,
+              "missed": 0,
+              "shared": 0
+            },
+            "pmc13724396": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 4,
+              "missed": 0,
+              "shared": 0
+            },
+            "pmc13773271": {
+              "expected": 5,
+              "extra": 5,
+              "matched": 3,
+              "missed": 2,
+              "shared": 0
+            },
+            "pmc13774026": {
+              "expected": 5,
+              "extra": 4,
+              "matched": 4,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13791180": {
+              "expected": 4,
+              "extra": 7,
+              "matched": 0,
+              "missed": 4,
+              "shared": 0
+            }
+          },
+          "token_all_f1": {
+            "direction": 0.0,
+            "intervention": 0.4397,
+            "outcome": 0.505,
+            "sample_size": 0.8778,
+            "study_type": 0.0,
+            "system": 0.4303
+          },
+          "token_all_f1_free_macro": 0.5632,
+          "token_f1_free_macro_wrong_only": 0.4002,
+          "token_f1_wrong_only": {
+            "direction": 0.0,
+            "intervention": 0.3807,
+            "outcome": 0.462,
+            "sample_size": 0.45,
+            "study_type": 0.0,
+            "system": 0.3082
+          }
+        },
+        "overlap": {
+          "claims": {
+            "expected": 35,
+            "extra": 35,
+            "matched": 27,
+            "missed": 8,
+            "shared": 0
+          },
+          "facets_f1": {
+            "direction": 0.8235,
+            "intervention": 0.1633,
+            "outcome": 0.0645,
+            "sample_size": 0.4,
+            "study_type": 0.7931,
+            "system": 0.1111
+          },
+          "per_case": {
+            "pmc11547919": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 4,
+              "missed": 0,
+              "shared": 0
+            },
+            "pmc13656753": {
+              "expected": 5,
+              "extra": 2,
+              "matched": 5,
+              "missed": 0,
+              "shared": 0
+            },
+            "pmc13661952": {
+              "expected": 4,
+              "extra": 5,
+              "matched": 3,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13716009": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 4,
+              "missed": 0,
+              "shared": 0
+            },
+            "pmc13724396": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 4,
+              "missed": 0,
+              "shared": 0
+            },
+            "pmc13773271": {
+              "expected": 5,
+              "extra": 5,
+              "matched": 3,
+              "missed": 2,
+              "shared": 0
+            },
+            "pmc13774026": {
+              "expected": 5,
+              "extra": 4,
+              "matched": 4,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13791180": {
+              "expected": 4,
+              "extra": 7,
+              "matched": 0,
+              "missed": 4,
+              "shared": 0
+            }
+          },
+          "token_all_f1": {
+            "direction": 0.0,
+            "intervention": 0.4884,
+            "outcome": 0.5184,
+            "sample_size": 0.8186,
+            "study_type": 0.0,
+            "system": 0.385
+          },
+          "token_all_f1_free_macro": 0.5526,
+          "token_f1_free_macro_wrong_only": 0.3814,
+          "token_f1_wrong_only": {
+            "direction": 0.0,
+            "intervention": 0.3807,
+            "outcome": 0.4799,
+            "sample_size": 0.3952,
+            "study_type": 0.0,
+            "system": 0.2697
+          }
+        }
+      },
+      "run_dir": "bench/golden/real/runs/deepseek-2026-11-29-budget"
+    },
+    "budget-repeat": {
+      "modes": {
+        "contains": {
+          "claims": {
+            "expected": 35,
+            "extra": 37,
+            "matched": 23,
+            "missed": 12,
+            "shared": 1
+          },
+          "facets_f1": {
+            "direction": 0.84,
+            "intervention": 0.2791,
+            "outcome": 0.0345,
+            "sample_size": 0.1714,
+            "study_type": 0.75,
+            "system": 0.069
+          },
+          "per_case": {
+            "pmc11547919": {
+              "expected": 4,
+              "extra": 3,
+              "matched": 3,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13656753": {
+              "expected": 5,
+              "extra": 3,
+              "matched": 5,
+              "missed": 0,
+              "shared": 0
+            },
+            "pmc13661952": {
+              "expected": 4,
+              "extra": 6,
+              "matched": 2,
+              "missed": 2,
+              "shared": 1
+            },
+            "pmc13716009": {
+              "expected": 4,
+              "extra": 5,
+              "matched": 2,
+              "missed": 2,
+              "shared": 0
+            },
+            "pmc13724396": {
+              "expected": 4,
+              "extra": 5,
+              "matched": 3,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13773271": {
+              "expected": 5,
+              "extra": 5,
+              "matched": 3,
+              "missed": 2,
+              "shared": 0
+            },
+            "pmc13774026": {
+              "expected": 5,
+              "extra": 4,
+              "matched": 4,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13791180": {
+              "expected": 4,
+              "extra": 6,
+              "matched": 1,
+              "missed": 3,
+              "shared": 0
+            }
+          },
+          "token_all_f1": {
+            "direction": 0.0,
+            "intervention": 0.6098,
+            "outcome": 0.5099,
+            "sample_size": 0.4623,
+            "study_type": 0.0,
+            "system": 0.3269
+          },
+          "token_all_f1_free_macro": 0.4772,
+          "token_f1_free_macro_wrong_only": 0.352,
+          "token_f1_wrong_only": {
+            "direction": 0.0,
+            "intervention": 0.397,
+            "outcome": 0.4876,
+            "sample_size": 0.2607,
+            "study_type": 0.0,
+            "system": 0.2628
+          }
+        },
+        "overlap": {
+          "claims": {
+            "expected": 35,
+            "extra": 37,
+            "matched": 23,
+            "missed": 12,
+            "shared": 1
+          },
+          "facets_f1": {
+            "direction": 0.84,
+            "intervention": 0.2791,
+            "outcome": 0.0345,
+            "sample_size": 0.1714,
+            "study_type": 0.75,
+            "system": 0.069
+          },
+          "per_case": {
+            "pmc11547919": {
+              "expected": 4,
+              "extra": 3,
+              "matched": 3,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13656753": {
+              "expected": 5,
+              "extra": 3,
+              "matched": 5,
+              "missed": 0,
+              "shared": 0
+            },
+            "pmc13661952": {
+              "expected": 4,
+              "extra": 6,
+              "matched": 2,
+              "missed": 2,
+              "shared": 1
+            },
+            "pmc13716009": {
+              "expected": 4,
+              "extra": 5,
+              "matched": 2,
+              "missed": 2,
+              "shared": 0
+            },
+            "pmc13724396": {
+              "expected": 4,
+              "extra": 5,
+              "matched": 3,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13773271": {
+              "expected": 5,
+              "extra": 5,
+              "matched": 3,
+              "missed": 2,
+              "shared": 0
+            },
+            "pmc13774026": {
+              "expected": 5,
+              "extra": 4,
+              "matched": 4,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13791180": {
+              "expected": 4,
+              "extra": 6,
+              "matched": 1,
+              "missed": 3,
+              "shared": 0
+            }
+          },
+          "token_all_f1": {
+            "direction": 0.0,
+            "intervention": 0.6098,
+            "outcome": 0.5099,
+            "sample_size": 0.4623,
+            "study_type": 0.0,
+            "system": 0.3269
+          },
+          "token_all_f1_free_macro": 0.4772,
+          "token_f1_free_macro_wrong_only": 0.352,
+          "token_f1_wrong_only": {
+            "direction": 0.0,
+            "intervention": 0.397,
+            "outcome": 0.4876,
+            "sample_size": 0.2607,
+            "study_type": 0.0,
+            "system": 0.2628
+          }
+        }
+      },
+      "run_dir": "bench/golden/real/runs/deepseek-2026-11-29-v4b"
+    },
+    "v5": {
+      "modes": {
+        "contains": {
+          "claims": {
+            "expected": 35,
+            "extra": 39,
+            "matched": 22,
+            "missed": 13,
+            "shared": 3
+          },
+          "facets_f1": {
+            "direction": 0.7083,
+            "intervention": 0.3,
+            "outcome": 0.0351,
+            "sample_size": 0.1935,
+            "study_type": 0.6909,
+            "system": 0.0
+          },
+          "per_case": {
+            "pmc11547919": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 4,
+              "missed": 0,
+              "shared": 3
+            },
+            "pmc13656753": {
+              "expected": 5,
+              "extra": 4,
+              "matched": 4,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13661952": {
+              "expected": 4,
+              "extra": 6,
+              "matched": 1,
+              "missed": 3,
+              "shared": 0
+            },
+            "pmc13716009": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 3,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13724396": {
+              "expected": 4,
+              "extra": 7,
+              "matched": 1,
+              "missed": 3,
+              "shared": 0
+            },
+            "pmc13773271": {
+              "expected": 5,
+              "extra": 4,
+              "matched": 4,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13774026": {
+              "expected": 5,
+              "extra": 6,
+              "matched": 2,
+              "missed": 3,
+              "shared": 0
+            },
+            "pmc13791180": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 3,
+              "missed": 1,
+              "shared": 0
+            }
+          },
+          "token_all_f1": {
+            "direction": 0.0,
+            "intervention": 0.704,
+            "outcome": 0.6469,
+            "sample_size": 0.7238,
+            "study_type": 0.0,
+            "system": 0.3218
+          },
+          "token_all_f1_free_macro": 0.5991,
+          "token_f1_free_macro_wrong_only": 0.4876,
+          "token_f1_wrong_only": {
+            "direction": 0.0,
+            "intervention": 0.4819,
+            "outcome": 0.6301,
+            "sample_size": 0.5167,
+            "study_type": 0.0,
+            "system": 0.3218
+          }
+        },
+        "overlap": {
+          "claims": {
+            "expected": 35,
+            "extra": 37,
+            "matched": 24,
+            "missed": 11,
+            "shared": 3
+          },
+          "facets_f1": {
+            "direction": 0.76,
+            "intervention": 0.2857,
+            "outcome": 0.0339,
+            "sample_size": 0.1875,
+            "study_type": 0.7368,
+            "system": 0.0
+          },
+          "per_case": {
+            "pmc11547919": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 4,
+              "missed": 0,
+              "shared": 3
+            },
+            "pmc13656753": {
+              "expected": 5,
+              "extra": 3,
+              "matched": 5,
+              "missed": 0,
+              "shared": 0
+            },
+            "pmc13661952": {
+              "expected": 4,
+              "extra": 6,
+              "matched": 1,
+              "missed": 3,
+              "shared": 0
+            },
+            "pmc13716009": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 3,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13724396": {
+              "expected": 4,
+              "extra": 6,
+              "matched": 2,
+              "missed": 2,
+              "shared": 0
+            },
+            "pmc13773271": {
+              "expected": 5,
+              "extra": 4,
+              "matched": 4,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13774026": {
+              "expected": 5,
+              "extra": 6,
+              "matched": 2,
+              "missed": 3,
+              "shared": 0
+            },
+            "pmc13791180": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 3,
+              "missed": 1,
+              "shared": 0
+            }
+          },
+          "token_all_f1": {
+            "direction": 0.0,
+            "intervention": 0.6993,
+            "outcome": 0.6427,
+            "sample_size": 0.6512,
+            "study_type": 0.0,
+            "system": 0.3097
+          },
+          "token_all_f1_free_macro": 0.5757,
+          "token_f1_free_macro_wrong_only": 0.4744,
+          "token_f1_wrong_only": {
+            "direction": 0.0,
+            "intervention": 0.5188,
+            "outcome": 0.6271,
+            "sample_size": 0.4419,
+            "study_type": 0.0,
+            "system": 0.3097
+          }
+        }
+      },
+      "run_dir": "bench/golden/real/runs/deepseek-2026-11-29-v5"
+    },
+    "v6": {
+      "modes": {
+        "contains": {
+          "claims": {
+            "expected": 35,
+            "extra": 37,
+            "matched": 20,
+            "missed": 15,
+            "shared": 0
+          },
+          "facets_f1": {
+            "direction": 0.7111,
+            "intervention": 0.2564,
+            "outcome": 0.0727,
+            "sample_size": 0.2703,
+            "study_type": 0.6538,
+            "system": 0.0408
+          },
+          "per_case": {
+            "pmc11547919": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 3,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13656753": {
+              "expected": 5,
+              "extra": 3,
+              "matched": 2,
+              "missed": 3,
+              "shared": 0
+            },
+            "pmc13661952": {
+              "expected": 4,
+              "extra": 7,
+              "matched": 1,
+              "missed": 3,
+              "shared": 0
+            },
+            "pmc13716009": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 3,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13724396": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 3,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13773271": {
+              "expected": 5,
+              "extra": 5,
+              "matched": 3,
+              "missed": 2,
+              "shared": 0
+            },
+            "pmc13774026": {
+              "expected": 5,
+              "extra": 3,
+              "matched": 5,
+              "missed": 0,
+              "shared": 0
+            },
+            "pmc13791180": {
+              "expected": 4,
+              "extra": 7,
+              "matched": 0,
+              "missed": 4,
+              "shared": 0
+            }
+          },
+          "token_all_f1": {
+            "direction": 0.0,
+            "intervention": 0.672,
+            "outcome": 0.5771,
+            "sample_size": 0.5621,
+            "study_type": 0.0,
+            "system": 0.3033
+          },
+          "token_all_f1_free_macro": 0.5286,
+          "token_f1_free_macro_wrong_only": 0.3838,
+          "token_f1_wrong_only": {
+            "direction": 0.0,
+            "intervention": 0.467,
+            "outcome": 0.5301,
+            "sample_size": 0.2885,
+            "study_type": 0.0,
+            "system": 0.2497
+          }
+        },
+        "overlap": {
+          "claims": {
+            "expected": 35,
+            "extra": 37,
+            "matched": 20,
+            "missed": 15,
+            "shared": 0
+          },
+          "facets_f1": {
+            "direction": 0.7111,
+            "intervention": 0.2564,
+            "outcome": 0.0727,
+            "sample_size": 0.2703,
+            "study_type": 0.6538,
+            "system": 0.0408
+          },
+          "per_case": {
+            "pmc11547919": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 3,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13656753": {
+              "expected": 5,
+              "extra": 3,
+              "matched": 2,
+              "missed": 3,
+              "shared": 0
+            },
+            "pmc13661952": {
+              "expected": 4,
+              "extra": 7,
+              "matched": 1,
+              "missed": 3,
+              "shared": 0
+            },
+            "pmc13716009": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 3,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13724396": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 3,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13773271": {
+              "expected": 5,
+              "extra": 5,
+              "matched": 3,
+              "missed": 2,
+              "shared": 0
+            },
+            "pmc13774026": {
+              "expected": 5,
+              "extra": 3,
+              "matched": 5,
+              "missed": 0,
+              "shared": 0
+            },
+            "pmc13791180": {
+              "expected": 4,
+              "extra": 7,
+              "matched": 0,
+              "missed": 4,
+              "shared": 0
+            }
+          },
+          "token_all_f1": {
+            "direction": 0.0,
+            "intervention": 0.672,
+            "outcome": 0.5771,
+            "sample_size": 0.5621,
+            "study_type": 0.0,
+            "system": 0.3033
+          },
+          "token_all_f1_free_macro": 0.5286,
+          "token_f1_free_macro_wrong_only": 0.3838,
+          "token_f1_wrong_only": {
+            "direction": 0.0,
+            "intervention": 0.467,
+            "outcome": 0.5301,
+            "sample_size": 0.2885,
+            "study_type": 0.0,
+            "system": 0.2497
+          }
+        }
+      },
+      "run_dir": "bench/golden/real/runs/deepseek-2026-11-29-v6"
+    },
+    "v7": {
+      "modes": {
+        "contains": {
+          "claims": {
+            "expected": 35,
+            "extra": 34,
+            "matched": 25,
+            "missed": 10,
+            "shared": 0
+          },
+          "facets_f1": {
+            "direction": 0.8077,
+            "intervention": 0.2857,
+            "outcome": 0.0667,
+            "sample_size": 0.2703,
+            "study_type": 0.7586,
+            "system": 0.0714
+          },
+          "per_case": {
+            "pmc11547919": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 4,
+              "missed": 0,
+              "shared": 0
+            },
+            "pmc13656753": {
+              "expected": 5,
+              "extra": 3,
+              "matched": 5,
+              "missed": 0,
+              "shared": 0
+            },
+            "pmc13661952": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 2,
+              "missed": 2,
+              "shared": 0
+            },
+            "pmc13716009": {
+              "expected": 4,
+              "extra": 6,
+              "matched": 1,
+              "missed": 3,
+              "shared": 0
+            },
+            "pmc13724396": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 3,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13773271": {
+              "expected": 5,
+              "extra": 4,
+              "matched": 4,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13774026": {
+              "expected": 5,
+              "extra": 4,
+              "matched": 3,
+              "missed": 2,
+              "shared": 0
+            },
+            "pmc13791180": {
+              "expected": 4,
+              "extra": 5,
+              "matched": 3,
+              "missed": 1,
+              "shared": 0
+            }
+          },
+          "token_all_f1": {
+            "direction": 0.0,
+            "intervention": 0.7962,
+            "outcome": 0.5383,
+            "sample_size": 0.5692,
+            "study_type": 0.0,
+            "system": 0.4417
+          },
+          "token_all_f1_free_macro": 0.5864,
+          "token_f1_free_macro_wrong_only": 0.4603,
+          "token_f1_wrong_only": {
+            "direction": 0.0,
+            "intervention": 0.6603,
+            "outcome": 0.4982,
+            "sample_size": 0.3,
+            "study_type": 0.0,
+            "system": 0.3829
+          }
+        },
+        "overlap": {
+          "claims": {
+            "expected": 35,
+            "extra": 34,
+            "matched": 25,
+            "missed": 10,
+            "shared": 0
+          },
+          "facets_f1": {
+            "direction": 0.8077,
+            "intervention": 0.2857,
+            "outcome": 0.0667,
+            "sample_size": 0.2703,
+            "study_type": 0.7586,
+            "system": 0.0714
+          },
+          "per_case": {
+            "pmc11547919": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 4,
+              "missed": 0,
+              "shared": 0
+            },
+            "pmc13656753": {
+              "expected": 5,
+              "extra": 3,
+              "matched": 5,
+              "missed": 0,
+              "shared": 0
+            },
+            "pmc13661952": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 2,
+              "missed": 2,
+              "shared": 0
+            },
+            "pmc13716009": {
+              "expected": 4,
+              "extra": 6,
+              "matched": 1,
+              "missed": 3,
+              "shared": 0
+            },
+            "pmc13724396": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 3,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13773271": {
+              "expected": 5,
+              "extra": 4,
+              "matched": 4,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13774026": {
+              "expected": 5,
+              "extra": 4,
+              "matched": 3,
+              "missed": 2,
+              "shared": 0
+            },
+            "pmc13791180": {
+              "expected": 4,
+              "extra": 5,
+              "matched": 3,
+              "missed": 1,
+              "shared": 0
+            }
+          },
+          "token_all_f1": {
+            "direction": 0.0,
+            "intervention": 0.7962,
+            "outcome": 0.5383,
+            "sample_size": 0.5692,
+            "study_type": 0.0,
+            "system": 0.4417
+          },
+          "token_all_f1_free_macro": 0.5864,
+          "token_f1_free_macro_wrong_only": 0.4603,
+          "token_f1_wrong_only": {
+            "direction": 0.0,
+            "intervention": 0.6603,
+            "outcome": 0.4982,
+            "sample_size": 0.3,
+            "study_type": 0.0,
+            "system": 0.3829
+          }
+        }
+      },
+      "run_dir": "bench/golden/real/runs/deepseek-2026-11-29-v7"
+    },
+    "v7-repeat": {
+      "modes": {
+        "contains": {
+          "claims": {
+            "expected": 35,
+            "extra": 43,
+            "matched": 18,
+            "missed": 17,
+            "shared": 0
+          },
+          "facets_f1": {
+            "direction": 0.6667,
+            "intervention": 0.1579,
+            "outcome": 0.0377,
+            "sample_size": 0.25,
+            "study_type": 0.6538,
+            "system": 0.0
+          },
+          "per_case": {
+            "pmc11547919": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 3,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13656753": {
+              "expected": 5,
+              "extra": 3,
+              "matched": 5,
+              "missed": 0,
+              "shared": 0
+            },
+            "pmc13661952": {
+              "expected": 4,
+              "extra": 8,
+              "matched": 0,
+              "missed": 4,
+              "shared": 0
+            },
+            "pmc13716009": {
+              "expected": 4,
+              "extra": 5,
+              "matched": 2,
+              "missed": 2,
+              "shared": 0
+            },
+            "pmc13724396": {
+              "expected": 4,
+              "extra": 6,
+              "matched": 2,
+              "missed": 2,
+              "shared": 0
+            },
+            "pmc13773271": {
+              "expected": 5,
+              "extra": 6,
+              "matched": 2,
+              "missed": 3,
+              "shared": 0
+            },
+            "pmc13774026": {
+              "expected": 5,
+              "extra": 5,
+              "matched": 3,
+              "missed": 2,
+              "shared": 0
+            },
+            "pmc13791180": {
+              "expected": 4,
+              "extra": 6,
+              "matched": 1,
+              "missed": 3,
+              "shared": 0
+            }
+          },
+          "token_all_f1": {
+            "direction": 0.0,
+            "intervention": 0.658,
+            "outcome": 0.4526,
+            "sample_size": 0.6071,
+            "study_type": 0.0,
+            "system": 0.4253
+          },
+          "token_all_f1_free_macro": 0.5357,
+          "token_f1_free_macro_wrong_only": 0.3683,
+          "token_f1_wrong_only": {
+            "direction": 0.0,
+            "intervention": 0.5441,
+            "outcome": 0.4204,
+            "sample_size": 0.0833,
+            "study_type": 0.0,
+            "system": 0.4253
+          }
+        },
+        "overlap": {
+          "claims": {
+            "expected": 35,
+            "extra": 43,
+            "matched": 18,
+            "missed": 17,
+            "shared": 0
+          },
+          "facets_f1": {
+            "direction": 0.6667,
+            "intervention": 0.1579,
+            "outcome": 0.0377,
+            "sample_size": 0.25,
+            "study_type": 0.6538,
+            "system": 0.0
+          },
+          "per_case": {
+            "pmc11547919": {
+              "expected": 4,
+              "extra": 4,
+              "matched": 3,
+              "missed": 1,
+              "shared": 0
+            },
+            "pmc13656753": {
+              "expected": 5,
+              "extra": 3,
+              "matched": 5,
+              "missed": 0,
+              "shared": 0
+            },
+            "pmc13661952": {
+              "expected": 4,
+              "extra": 8,
+              "matched": 0,
+              "missed": 4,
+              "shared": 0
+            },
+            "pmc13716009": {
+              "expected": 4,
+              "extra": 5,
+              "matched": 2,
+              "missed": 2,
+              "shared": 0
+            },
+            "pmc13724396": {
+              "expected": 4,
+              "extra": 6,
+              "matched": 2,
+              "missed": 2,
+              "shared": 0
+            },
+            "pmc13773271": {
+              "expected": 5,
+              "extra": 6,
+              "matched": 2,
+              "missed": 3,
+              "shared": 0
+            },
+            "pmc13774026": {
+              "expected": 5,
+              "extra": 5,
+              "matched": 3,
+              "missed": 2,
+              "shared": 0
+            },
+            "pmc13791180": {
+              "expected": 4,
+              "extra": 6,
+              "matched": 1,
+              "missed": 3,
+              "shared": 0
+            }
+          },
+          "token_all_f1": {
+            "direction": 0.0,
+            "intervention": 0.658,
+            "outcome": 0.4526,
+            "sample_size": 0.6071,
+            "study_type": 0.0,
+            "system": 0.4253
+          },
+          "token_all_f1_free_macro": 0.5357,
+          "token_f1_free_macro_wrong_only": 0.3683,
+          "token_f1_wrong_only": {
+            "direction": 0.0,
+            "intervention": 0.5441,
+            "outcome": 0.4204,
+            "sample_size": 0.0833,
+            "study_type": 0.0,
+            "system": 0.4253
+          }
+        }
+      },
+      "run_dir": "bench/golden/real/runs/deepseek-2026-11-29-v7b"
+    }
+  },
+  "date": "2026-11-29"
+}

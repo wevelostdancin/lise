@@ -1,0 +1,138 @@
+{
+  "claims": [
+    {
+      "citation_token": "c06eddda71382",
+      "facets": {
+        "intervention": "3D‐printed x‐ray lithophanes test‐plates",
+        "outcome": "radiographic appearance survey ratings",
+        "sample_size": "5 expert volunteers",
+        "system": "fluoroscopy"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The 3D‐printed x‐ray lithophanes test‐plates' radiographic appearance was rated as “Adequate” to “Good” across all fields of the survey, with participants praising their realism.",
+      "quote_offsets": [
+        1624,
+        1802
+      ],
+      "text": "X-ray lithophane test plates were rated 'Adequate' to 'Good' for radiographic appearance across all survey fields, with participants praising their realism."
+    },
+    {
+      "citation_token": "c7d24194a5310",
+      "facets": {
+        "intervention": "lithophanes as standalone test plate and backing to dynamic TAVI interventional simulators",
+        "outcome": "TAVIPILOT AI response",
+        "system": "fluoroscopy"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The lithophanes were imaged as a standalone test plate and as a backing to dynamic TAVI interventional simulators; in both cases, TAVIPILOT AI responded to the simulator as if it was operating on a real anatomical image.",
+      "quote_offsets": [
+        1992,
+        2212
+      ],
+      "text": "TAVIPILOT AI responded to the lithophane simulator as if it were a real anatomical image, both as a standalone plate and as a backing to dynamic TAVI simulators."
+    },
+    {
+      "citation_token": "c11644df5490f",
+      "facets": {
+        "intervention": "mathematical model 1",
+        "outcome": "2D cross correlation between the line of best fit and the data points",
+        "system": "x-ray"
+      },
+      "lineage": null,
+      "locator": "Results - Lithophane generation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "2D cross correlation between the line of best fit and the data points in model 1 was 0.933 (p [formula] 0.0001).",
+      "quote_offsets": [
+        26470,
+        26582
+      ],
+      "text": "Mathematical model 1 fit the thickness–intensity data with a 2D correlation of 0.933 (p < 0.0001)."
+    },
+    {
+      "citation_token": "cb8e1cfee92ab",
+      "facets": {
+        "intervention": "mathematical model 2",
+        "outcome": "linear correlation coefficients",
+        "system": "x-ray"
+      },
+      "lineage": null,
+      "locator": "Results - Lithophane generation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "The linear correlation coefficients for the points recorded in this graph was 0.953 (p [formula] 0.0001).",
+      "quote_offsets": [
+        26937,
+        27042
+      ],
+      "text": "Mathematical model 2 fit the background intensity data linearly with a correlation of 0.953 (p < 0.0001)."
+    },
+    {
+      "citation_token": "c0d670de38dfb",
+      "facets": {
+        "intervention": "Caranx Medical robot autonomously driven by TAVIPILOT",
+        "outcome": "successful alignment of the stent phantom",
+        "system": "fluoroscopy"
+      },
+      "lineage": null,
+      "locator": "Results - AI-based evaluation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "Simulation 3 resulted in a successful alignment of the stent phantom using the Caranx Medical robot autonomously driven by TAVIPILOT.",
+      "quote_offsets": [
+        31491,
+        31624
+      ],
+      "text": "In Simulation 3, TAVIPILOT autonomously guided the Caranx Medical robot to successful stent phantom alignment."
+    },
+    {
+      "citation_token": "c59c6b45053fe",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "survey with 5 3D‐printed lithophanes mixed with 5 real images",
+        "outcome": "ability to spot the fakes",
+        "sample_size": "5 expert volunteers",
+        "system": "fluoroscopy"
+      },
+      "lineage": null,
+      "locator": "Results - Survey-based evaluation",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "In the first part of the survey, the participants were able to spot the fakes and answer correctly 36.00% [formula] 12.94% of the times. In a two tailed t‐test at 5% significance there was no statistically significant difference between the scores and random selection at 1/4 (25%) (p = 0.1302).",
+      "quote_offsets": [
+        32069,
+        32364
+      ],
+      "text": "Survey participants correctly identified lithophane fakes 36.00% ± 12.94% of the time, not significantly different from random 25% selection (p = 0.1302)."
+    },
+    {
+      "citation_token": "cc3a2e13fcd9b",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "Protocol 2",
+        "outcome": "NRMSE",
+        "system": "x-ray"
+      },
+      "lineage": null,
+      "locator": "Discussion",
+      "paper_id": "52963b83cf16425b94363dc91d78bf66",
+      "quote": "This protocol produced the lowest NRMSE ( [formula] 0.05), indicating that this image may arguably be the closest match the original patient's.",
+      "quote_offsets": [
+        37737,
+        37880
+      ],
+      "text": "Protocol 2 produced the lowest NRMSE (≤0.05), indicating it may be the closest match to the original patient image."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "0b776ec87dee",
+    "run_id": "v4b-13716009"
+  },
+  "mentions": [],
+  "run_id": "v4b-13716009",
+  "session_id": "v4b",
+  "topic_id": null,
+  "version": 1
+}

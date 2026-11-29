@@ -1,0 +1,165 @@
+{
+  "claims": [
+    {
+      "citation_token": "c0be15e6800e4",
+      "facets": {
+        "direction": "mixed",
+        "outcome": "OXCT1 and BDH1 expression and functional ketone utilization",
+        "study_type": "in_vitro",
+        "system": "cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "The expression of OXCT1 and BDH1 varies between cancer cell lines, and did not always correspond to functional ketone utilization.",
+      "quote_offsets": [
+        1079,
+        1209
+      ],
+      "text": "Cancer cell lines vary in OXCT1 and BDH1 expression, and this expression did not always correspond to functional ketone utilization."
+    },
+    {
+      "citation_token": "c229951070a03",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "tumor growth",
+        "study_type": "in_vivo",
+        "system": "tumor-implanted mouse models"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "Furthermore, when tested in vivo using tumor-implanted mouse models, many cancer cells grew regardless of their predicted ketolytic capacity, highlighting the limited ability of these in vitro findings to predict in vivo efficacy.",
+      "quote_offsets": [
+        1210,
+        1440
+      ],
+      "text": "In tumor-implanted mouse models, many cancer cells grew regardless of their predicted ketolytic capacity, limiting the ability of in vitro findings to predict in vivo efficacy."
+    },
+    {
+      "citation_token": "cbd394b5da8d8",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet",
+        "outcome": "tumor growth",
+        "sample_size": "n = 8-15",
+        "study_type": "in_vivo",
+        "system": "SW480 and H1299 tumor-implanted NRG mice"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 3B",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "More importantly, we also observed that the KD was more effective at slowing the growth of SW480 colon cancer implanted cells (which depletes βHB), than H1299-lung cancer cells (which does not deplete βHB) (Fig 3B).",
+      "quote_offsets": [
+        22921,
+        23136
+      ],
+      "text": "A ketogenic diet was more effective at slowing SW480 tumor growth than H1299 tumor growth."
+    },
+    {
+      "citation_token": "cb7caacb49d6c",
+      "facets": {
+        "direction": "increase",
+        "outcome": "lactate production",
+        "study_type": "in_vitro",
+        "system": "H1299 and SW480 cancer cell lines"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 4D",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "We found, as shown in Fig 4D that H1299 cells indeed produce more lactate into the supernatants than SW480.",
+      "quote_offsets": [
+        28350,
+        28457
+      ],
+      "text": "H1299 cells produce more lactate into culture supernatants than SW480 cells in vitro."
+    },
+    {
+      "citation_token": "cd3366024bc86",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet",
+        "outcome": "blood glucose",
+        "study_type": "in_vivo",
+        "system": "SW480- and H1299-implanted NRG mice"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 4B",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "Testing their blood glucose levels, we found that while the ketogenic diet significantly lowered blood glucose in both SW480 and H1299 implanted mice, the SW480-implanted mice on the KD had significantly lower blood glucose levels than the H1299-implanted mice on the same diet (Fig 4B).",
+      "quote_offsets": [
+        26488,
+        26775
+      ],
+      "text": "The ketogenic diet lowered blood glucose in both SW480- and H1299-implanted mice, but SW480-implanted mice had significantly lower blood glucose than H1299-implanted mice on the same diet."
+    },
+    {
+      "citation_token": "c5ff889e1378c",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "ketogenic diet",
+        "outcome": "insulin levels",
+        "study_type": "in_vivo",
+        "system": "SW480- and H1299-implanted NRG mice"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 4B",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "Interestingly, the ketogenic diet only lowered insulin levels in the SW480-implanted mice, but not the H1299 implanted mice (Fig 4B).",
+      "quote_offsets": [
+        26776,
+        26909
+      ],
+      "text": "The ketogenic diet lowered insulin levels in SW480-implanted mice but not in H1299-implanted mice."
+    },
+    {
+      "citation_token": "c1e8a8a2bc666",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ketogenic diet",
+        "outcome": "plasma lactate",
+        "study_type": "in_vivo",
+        "system": "SW480-implanted mice"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 4C",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "We then quantified the lactate levels in the mouse plasma and found that (Fig 4C) the plasma levels in ketogenic diet fed mice had significantly reduced lactate levels in SW480-implanted mice.",
+      "quote_offsets": [
+        27793,
+        27985
+      ],
+      "text": "Plasma lactate levels were significantly reduced in ketogenic diet-fed SW480-implanted mice."
+    },
+    {
+      "citation_token": "cbf07a3d0decf",
+      "facets": {
+        "direction": "increase",
+        "intervention": "ketogenic diet",
+        "outcome": "intratumoral βHB",
+        "study_type": "in_vivo",
+        "system": "SW480-implanted NRG mice"
+      },
+      "lineage": null,
+      "locator": "Results, Fig 4A",
+      "paper_id": "060e663abbf0407093b9152899c25cbe",
+      "quote": "Interestingly, when we quantified the intratumoral βHB, the ketogenic diet only significantly increased intratumoral βHB in the SW480-implanted NRG mice, which is the model system in which the ketogenic diet worked most effectively (Fig 4A).",
+      "quote_offsets": [
+        24045,
+        24286
+      ],
+      "text": "The ketogenic diet significantly increased intratumoral βHB only in SW480-implanted NRG mice."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "0b776ec87dee",
+    "run_id": "v4b-13773271"
+  },
+  "mentions": [],
+  "run_id": "v4b-13773271",
+  "session_id": "v4b",
+  "topic_id": null,
+  "version": 1
+}

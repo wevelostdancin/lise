@@ -1,0 +1,145 @@
+{
+  "claims": [
+    {
+      "citation_token": "c2bd7efad5414",
+      "facets": {
+        "direction": "decrease",
+        "outcome": "circulating and transfused platelets",
+        "sample_size": "four decedents",
+        "study_type": "ex_vivo",
+        "system": "extracorporeal pig liver"
+      },
+      "lineage": null,
+      "locator": "Abstract, first paragraph",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "In a recent decedent study using cross-circulation through an extracorporeal pig liver, 80% to 90% of circulating and transfused platelets were cleared within an hour",
+      "quote_offsets": [
+        443,
+        609
+      ],
+      "text": "In decedent extracorporeal cross-circulation with a pig liver, 80% to 90% of circulating and transfused platelets were cleared within one hour while the graft kept functioning."
+    },
+    {
+      "citation_token": "c0a67c2683756",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "caplacizumab",
+        "outcome": "PAC-1 and CD62P expression on human platelets",
+        "sample_size": "three decedents",
+        "study_type": "ex_vivo",
+        "system": "decedent cross-circulation platform"
+      },
+      "lineage": null,
+      "locator": "Molecular mechanisms - Graft-derived von Willebrand factor and the glycoprotein Ib axis, paragraph 2",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Plasma collected after xenograft connection induced both PAC-1 and CD62P expression on human platelets; caplacizumab completely inhibited this activation.",
+      "quote_offsets": [
+        20983,
+        21137
+      ],
+      "text": "Plasma from a connected xenograft induced PAC-1 and CD62P expression on human platelets, and caplacizumab completely inhibited this activation."
+    },
+    {
+      "citation_token": "c690532830deb",
+      "facets": {
+        "direction": "no_effect",
+        "outcome": "platelet loss",
+        "study_type": "ex_vivo",
+        "system": "pig livers perfused with heparinized human whole blood"
+      },
+      "lineage": null,
+      "locator": "The clinical phenotype: two separate timescales, paragraph 2",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Platelet loss was prompt and profound throughout and was not attenuated by any of the genotypes tested.",
+      "quote_offsets": [
+        16991,
+        17094
+      ],
+      "text": "Early platelet loss during human-blood normothermic machine perfusion of pig livers was prompt and profound but was not attenuated by any of the genotypes tested."
+    },
+    {
+      "citation_token": "ce83fc7f968ca",
+      "facets": {
+        "direction": "decrease",
+        "outcome": "human platelet uptake by porcine livers",
+        "study_type": "ex_vivo",
+        "system": "pig liver"
+      },
+      "lineage": null,
+      "locator": "Molecular mechanisms - Receptor-mediated clearance in the sinusoid",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "asialoglycoprotein receptor 1 mediates this xenogeneic platelet phagocytosis, shown first on porcine vascular endothelium during human-to-pig xenoperfusion (15), and then in the liver itself, where ASGR1-deficient pig livers take up fewer human platelets (16).",
+      "quote_offsets": [
+        22385,
+        22645
+      ],
+      "text": "ASGR1-deficient pig livers take up fewer human platelets, implicating asialoglycoprotein receptor 1 in xenogeneic platelet phagocytosis."
+    },
+    {
+      "citation_token": "c70a039df6ac5",
+      "facets": {
+        "direction": "decrease",
+        "outcome": "early platelet sequestration",
+        "study_type": "ex_vivo",
+        "system": "porcine liver"
+      },
+      "lineage": null,
+      "locator": "The clinical phenotype: two separate timescales, paragraph 1 (Table 1 discussion)",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Humanization of the porcine VWF GPIb-binding region subsequently reduced early platelet sequestration during ex vivo liver perfusion (26).",
+      "quote_offsets": [
+        8293,
+        8431
+      ],
+      "text": "Humanization of the porcine VWF GPIb-binding region reduced early platelet sequestration during ex vivo liver perfusion."
+    },
+    {
+      "citation_token": "c31f7f9557216",
+      "facets": {
+        "direction": "increase",
+        "outcome": "activated protein C production",
+        "study_type": "in_vivo",
+        "system": "transgenic pigs"
+      },
+      "lineage": null,
+      "locator": "Molecular mechanisms - The broken endothelial anticoagulant surface, paragraph 2",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Pigs with the human thrombomodulin gene produce more activated protein C (18)",
+      "quote_offsets": [
+        23962,
+        24039
+      ],
+      "text": "Pigs carrying the human thrombomodulin transgene produce more activated protein C."
+    },
+    {
+      "citation_token": "cb2817ca239c9",
+      "facets": {
+        "direction": "decrease",
+        "outcome": "thrombotic microangiopathy",
+        "sample_size": "four Tibetan macaques",
+        "study_type": "in_vivo",
+        "system": "porcine liver transplanted orthotopically into Tibetan macaques"
+      },
+      "lineage": null,
+      "locator": "Molecular mechanisms - The broken endothelial anticoagulant surface, paragraph 2",
+      "paper_id": "e2137a1ae85443a6942b7b1a033afae6",
+      "quote": "Three of the four recipients had platelet counts above 100 × 109/L without transfusion; neither the graft nor the recipient organs developed thrombotic microangiopathy despite transient hypercoagulability (21).",
+      "quote_offsets": [
+        24466,
+        24676
+      ],
+      "text": "In four macaques given orthotopic porcine livers with five modifications, three had platelet counts above 100 x 10^9/L without transfusion and neither graft nor recipient organs developed thrombotic microangiopathy."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "9b77690aafaf",
+    "run_id": "v6d-13791180"
+  },
+  "mentions": [],
+  "run_id": "v6d-13791180",
+  "session_id": "v6d",
+  "topic_id": null,
+  "version": 1
+}

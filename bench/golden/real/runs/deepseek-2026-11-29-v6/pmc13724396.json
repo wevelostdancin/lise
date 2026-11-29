@@ -1,0 +1,142 @@
+{
+  "claims": [
+    {
+      "citation_token": "c3058e4d1114c",
+      "facets": {
+        "outcome": "splenic angiosarcoma pathology",
+        "sample_size": "42-year-old man",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Pathology showed destruction of the splenic architecture by anastomosing abnormal vascular channels, intraluminal papillary structures, and focal solid areas, with marked atypia, extensive necrosis, a Ki-67 labeling index of approximately 40%, mutant-type p53 expression, and positivity for CD31, FLI-1, and ERG, supporting splenic angiosarcoma.",
+      "quote_offsets": [
+        701,
+        1046
+      ],
+      "text": "Splenectomy pathology showed destructive anastomosing vascular channels, intraluminal papillary structures, focal solid areas, marked atypia, extensive necrosis, Ki-67 labeling index approximately 40%, mutant-type p53 expression, and CD31/FLI-1/ERG positivity, supporting splenic angiosarcoma."
+    },
+    {
+      "citation_token": "c8e220f75ab1f",
+      "facets": {
+        "direction": "increase",
+        "intervention": "first-line EIM chemotherapy",
+        "outcome": "hemangioma-like hepatic lesions and treatment response",
+        "sample_size": "42-year-old man",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion - Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "After two cycles, the hemangioma-like hepatic lesions had enlarged. Metastasis could not be excluded, and the lesions were subsequently assessed as metastatic. The treatment response was assessed as PD.",
+      "quote_offsets": [
+        32130,
+        32332
+      ],
+      "text": "After two cycles of first-line EIM chemotherapy, hemangioma-like hepatic lesions enlarged and treatment response was assessed as progressive disease (PD)."
+    },
+    {
+      "citation_token": "c0a5bd38cc696",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "gemcitabine plus albumin-bound paclitaxel combined with anlotinib",
+        "outcome": "intrahepatic lesions and treatment response",
+        "sample_size": "42-year-old man",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion - Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "After two cycles of this regimen, the intrahepatic lesions, which were being assessed as metastatic, were broadly similar to previous images, and the response was assessed as SD.",
+      "quote_offsets": [
+        32525,
+        32703
+      ],
+      "text": "After two cycles of second-line gemcitabine plus albumin-bound paclitaxel combined with anlotinib, intrahepatic lesions were broadly similar to previous images and response was assessed as stable disease (SD)."
+    },
+    {
+      "citation_token": "c3996a21876c1",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "anlotinib plus sintilimab",
+        "outcome": "hepatic lesions",
+        "sample_size": "42-year-old man",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion - Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "Imaging on October 25, 2024 showed partial shrinkage of hepatic lesions, indicating short-term imaging control with this regimen.",
+      "quote_offsets": [
+        34275,
+        34404
+      ],
+      "text": "Anlotinib plus sintilimab produced partial shrinkage of hepatic lesions on October 25, 2024, indicating short-term imaging control."
+    },
+    {
+      "citation_token": "c8a7cb6e58c2b",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "denosumab",
+        "outcome": "bone lesions",
+        "sample_size": "42-year-old man",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Discussion - Systemic treatment and treatment response in this case",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "The follow-up imaging description that “some thoracic vertebrae, parts of the bilateral ribs, and the thoracolumbar vertebrae showed uneven bone density, broadly similar to the previous scan on May 15, 2025” can be used to state that no definite imaging progression of bone lesions was recorded during denosumab treatment.",
+      "quote_offsets": [
+        35563,
+        35885
+      ],
+      "text": "During denosumab treatment, follow-up imaging showed bone lesions broadly similar to the previous scan and no definite imaging progression of bone lesions was recorded."
+    },
+    {
+      "citation_token": "cbdd5eac51652",
+      "facets": {
+        "direction": "mixed",
+        "outcome": "PD-L1 immunohistochemistry and HER2",
+        "sample_size": "42-year-old man",
+        "study_type": "case_report"
+      },
+      "lineage": null,
+      "locator": "Case presentation - Pathologic examination",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "A supplementary pathology report on September 4, 2024 showed positive PD-L1 immunohistochemistry (SP263, Ventana BenchMark ULTRA), with a combined positive score of approximately 30. HER2 was 0.",
+      "quote_offsets": [
+        15868,
+        16062
+      ],
+      "text": "Supplementary pathology showed positive PD-L1 immunohistochemistry with a combined positive score of approximately 30 and HER2 of 0."
+    },
+    {
+      "citation_token": "c9bfa86ef9135",
+      "facets": {
+        "outcome": "annual incidence",
+        "study_type": "review"
+      },
+      "lineage": null,
+      "locator": "Discussion - Epidemiology and diagnostic challenges",
+      "paper_id": "843d14be5c074610918e2ee17d6e918c",
+      "quote": "PSA is far below either incidence threshold, with a reported annual incidence of approximately 0.14-0.23 cases per million population (5).",
+      "quote_offsets": [
+        23536,
+        23674
+      ],
+      "text": "The reported annual incidence of primary splenic angiosarcoma is approximately 0.14-0.23 cases per million population."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "175ac0b4ea01",
+    "run_id": "v6d-13724396"
+  },
+  "mentions": [],
+  "run_id": "v6d-13724396",
+  "session_id": "v6d",
+  "topic_id": null,
+  "version": 1
+}
