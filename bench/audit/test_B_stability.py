@@ -328,6 +328,53 @@ def test_B19_hydration_bookmark_versions(tmp_path, expect):
     queue.close()
 
 
+def test_B21_closed_hypothesis_keeps_its_status_when_the_artifact_drifts(tmp_path, expect):
+    """The status is historical; the live verdict fails without rewriting it."""
+    expect("status stays supported; show and investigate report live=failed on a drifted artifact")
+    db = copy_corpus("real2", tmp_path, label="drift")
+    from lise.service import update_hypothesis
+
+    with SqliteKernel(db) as kernel:
+        corpus = kernel.corpus()
+        hypothesis = next(iter(corpus.page(kind="hypothesis", limit=10)))
+        update_hypothesis(kernel, hypothesis.id, status="supported", session_id="audit")
+        support = next(link for link in corpus.links_of(hypothesis.id) if link.rel == "supports")
+        claim = corpus.get(support.dst_id)
+        assert claim is not None
+        paper = corpus.get(str(claim.payload["paper_id"]))
+        assert paper is not None
+        sha = str(paper.payload["artifact_sha256"])
+
+    artifacts = Path(str(db) + ".artifacts")
+    path = artifacts / sha[:2] / f"{sha}.txt.gz"
+    text = gzip.decompress(path.read_bytes()).decode("utf-8")
+    path.write_bytes(gzip.compress(("X" + text[1:]).encode("utf-8")))
+
+    shown = run_cli(["show", "--db", db, hypothesis.id, "--artifacts", artifacts])
+    assert shown.returncode == 0, shown.stderr[-400:]
+    payload = json.loads(shown.stdout)
+    assert payload["payload"]["status"] == "supported"
+    assert payload["evidence_status"]["live"] == "failed"
+    assert payload["evidence_status"]["artifacts_checked"] is True
+
+    report = run_cli(
+        [
+            "investigate",
+            "--db",
+            db,
+            "--hypothesis",
+            hypothesis.id,
+            "--artifacts",
+            artifacts,
+            "--json",
+        ]
+    )
+    assert report.returncode == 1, report.stderr[-400:]
+    body = json.loads(report.stdout)
+    assert body["status"] == "supported"
+    assert body["evidence_status"]["live"] == "failed"
+
+
 def test_B20_extract_claims_without_model_or_cache_fails_cleanly(tmp_path, expect):
     """No model -> explicit error; --offline without a cache -> refusal; corpus untouched."""
     expect("both invocations return code 1 with 'model is required' / 'not cached'; 0 new claims")

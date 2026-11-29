@@ -44,7 +44,7 @@ from lise.llm import DEFAULT_BASE_URL, LlmCache, LlmConfig, OpenAiCompatibleClie
 from lise.models import Lineage, ValidationError
 from lise.novelty import judge_novelty
 from lise.profiles import PROFILE_NAMES, resolve_profile
-from lise.report import investigate, render_markdown
+from lise.report import evidence_status, investigate, render_markdown
 from lise.resolve import contradiction_matrix
 from lise.score import QUOTE_MATCH_MODES, load_golden, score_case
 from lise.select import apply_selection, build_selection_prompt, parse_selection
@@ -118,13 +118,14 @@ def _cmd_list(args: argparse.Namespace) -> int:
 
 def _cmd_show(args: argparse.Namespace) -> int:
     """Print one entity and its outgoing links as JSON."""
+    artifacts = FileArtifactStore(args.artifacts) if args.artifacts is not None else None
     with SqliteKernel(args.db) as kernel:
         corpus = SqliteCorpusStore(kernel)
         entity = corpus.get(args.entity_id)
         if entity is None:
             print(f"unknown entity: {args.entity_id}", file=sys.stderr)
             return 1
-        report = {
+        report: dict[str, Any] = {
             "id": entity.id,
             "kind": entity.kind,
             "topic_id": entity.topic_id,
@@ -133,6 +134,13 @@ def _cmd_show(args: argparse.Namespace) -> int:
             "payload": entity.payload,
             "links": [asdict(link) for link in corpus.links_of(entity.id)],
         }
+        if entity.kind == "hypothesis":
+            report["evidence_status"] = evidence_status(
+                kernel,
+                entity.id,
+                artifact_store=artifacts,
+                require_artifact=artifacts is not None,
+            )
     print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
     return 0
 
@@ -1715,6 +1723,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     show = add("show", _cmd_show)
     show.add_argument("entity_id")
+    show.add_argument("--artifacts", type=Path, help="check the evidence quotes against this store")
 
     bib = add("bibtex", _cmd_bibtex)
     bib.add_argument("--topic")

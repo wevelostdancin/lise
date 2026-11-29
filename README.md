@@ -268,7 +268,7 @@ Scholar не подключён: его API под CC BY-NC. Извлечени�
 lise init --db research.db             # создать схему
 lise topics --db research.db           # исследовательские треды
 lise list --db research.db --topic t1 --kind claim --limit 20 --offset 40
-lise show --db research.db <entity-id>
+lise show --db research.db <entity-id> [--artifacts ./artifacts]  # + evidence_status у гипотезы
 lise find --db research.db --query "platelet clearance" --limit 10   # лексический индекс, без модели
 lise bibtex --db research.db --topic t1 --out refs.bib
 lise audit --db research.db --limit 20

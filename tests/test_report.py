@@ -102,6 +102,107 @@ def test_the_report_refuses_unknown_and_wrong_ids(kernel: SqliteKernel) -> None:
         investigate(kernel, claim_id, require_artifact=False)
 
 
+def _closed_corpus_with_artifact(tmp_path):
+    import gzip
+
+    from lise.artifacts import FileArtifactStore
+    from lise.service import update_hypothesis
+
+    text = "ROCK inhibition raised phagocytosis in RPE cells. The effect was dose dependent."
+    quote = text[:35]
+    artifacts = FileArtifactStore(tmp_path / "artifacts")
+    kernel = SqliteKernel(tmp_path / "lise.db")
+    paper_id = attach_paper(
+        kernel, _paper(), session_id="s1", artifact_text=text, artifact_store=artifacts
+    )
+    claim_id = attach_claim(
+        kernel,
+        Claim(
+            text="ROCK inhibition raises phagocytosis",
+            paper_id=paper_id,
+            locator="p.3:fig2",
+            quote=quote,
+            quote_offsets=(0, len(quote)),
+            facets=dict(_FACETS),
+        ),
+        session_id="s1",
+        artifact_store=artifacts,
+    )
+    hypothesis_id = create_hypothesis(kernel, _HYP, session_id="s1")
+    add_evidence(
+        kernel,
+        hypothesis_id,
+        claim_id,
+        relation="supports",
+        justification="the measured increase",
+        session_id="s1",
+    )
+    update_hypothesis(kernel, hypothesis_id, status="supported", session_id="s1")
+    sha = str(kernel.corpus().get(paper_id).payload.get("artifact_sha256"))
+    path = artifacts.root / sha[:2] / f"{sha}.txt.gz"
+    path.write_bytes(gzip.compress(("X" + text[1:]).encode("utf-8")))
+    return kernel, artifacts, hypothesis_id
+
+
+def test_investigate_separates_the_recorded_status_from_a_live_failure(tmp_path) -> None:
+    kernel, artifacts, hypothesis_id = _closed_corpus_with_artifact(tmp_path)
+    try:
+        report = investigate(kernel, hypothesis_id, artifact_store=artifacts)
+    finally:
+        kernel.close()
+
+    assert report["status"] == "supported"
+    assert report["citations"]["ok"] is False
+    live = report["evidence_status"]
+    assert live["recorded"] == "supported"
+    assert live["live"] == "failed"
+    assert live["edges"] == 1
+    assert live["problems"] >= 1
+    assert live["artifacts_checked"] is True
+    assert "live: failed" in render_markdown(report)
+
+
+def test_investigate_without_artifacts_calls_the_live_verdict_unchecked(
+    kernel: SqliteKernel,
+) -> None:
+    hypothesis_id = create_hypothesis(kernel, _HYP, session_id="s1")
+    report = investigate(kernel, hypothesis_id)
+
+    assert report["evidence_status"]["recorded"] == "open"
+    assert report["evidence_status"]["live"] == "unchecked"
+    assert report["evidence_status"]["artifacts_checked"] is False
+
+
+def test_show_names_the_recorded_status_and_the_live_failure(
+    tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    kernel, artifacts, hypothesis_id = _closed_corpus_with_artifact(tmp_path)
+    db = tmp_path / "lise.db"
+    kernel.close()
+
+    code = main(["show", "--db", str(db), hypothesis_id, "--artifacts", str(artifacts.root)])
+
+    assert code == 0
+    shown = json.loads(capsys.readouterr().out)
+    assert shown["payload"]["status"] == "supported"
+    assert shown["evidence_status"]["recorded"] == "supported"
+    assert shown["evidence_status"]["live"] == "failed"
+
+
+def test_show_without_artifacts_says_the_live_verdict_is_unchecked(
+    tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    kernel, _artifacts, hypothesis_id = _closed_corpus_with_artifact(tmp_path)
+    db = tmp_path / "lise.db"
+    kernel.close()
+
+    code = main(["show", "--db", str(db), hypothesis_id])
+
+    assert code == 0
+    shown = json.loads(capsys.readouterr().out)
+    assert shown["evidence_status"]["live"] == "unchecked"
+
+
 def test_the_falsification_block_is_rendered_and_validated(kernel: SqliteKernel) -> None:
     hypothesis_id, _, refutes = _corpus(kernel)
     falsification = {

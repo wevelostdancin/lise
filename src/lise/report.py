@@ -17,7 +17,7 @@ from lise.models import ValidationError
 from lise.resolve import contradiction_matrix
 from lise.service import citecheck
 
-__all__ = ["investigate", "render_markdown"]
+__all__ = ["evidence_status", "investigate", "render_markdown"]
 
 _MAX_EXAMPLES = 3
 
@@ -75,6 +75,51 @@ def _falsification_block(value: object) -> dict[str, Any] | None:
     }
 
 
+def _status_block(recorded: str, check: Any, *, artifacts_checked: bool) -> dict[str, Any]:
+    """The recorded verdict next to the one the evidence supports right now."""
+    if not artifacts_checked:
+        live = "unchecked"
+    elif check.ok:
+        live = "verified"
+    else:
+        live = "failed"
+    return {
+        "recorded": recorded,
+        "live": live,
+        "edges": len(check.evidence),
+        "problems": len(check.problems),
+        "artifacts_checked": artifacts_checked,
+    }
+
+
+def evidence_status(
+    store: LiseStore,
+    hypothesis_id: str,
+    *,
+    artifact_store: Any | None = None,
+    require_artifact: bool = True,
+) -> dict[str, Any]:
+    """Compare the status a hypothesis carries with what its evidence verifies now.
+
+    The status is a historical verdict and is never rewritten here: a hypothesis
+    closed as supported stays supported even after an artifact drifts. Without
+    an artifact store the live verdict is unchecked, not verified, because a
+    quote nobody read against its text is not proof.
+    """
+    corpus = store.corpus()
+    hypothesis = corpus.get(hypothesis_id)
+    if hypothesis is None or hypothesis.kind != "hypothesis":
+        raise ValidationError(f"evidence_status: unknown hypothesis {hypothesis_id!r}")
+    check = citecheck(
+        store,
+        hypothesis_id,
+        artifact_store=artifact_store,
+        require_artifact=require_artifact,
+    )
+    recorded = str(hypothesis.payload.get("status") or "")
+    return _status_block(recorded, check, artifacts_checked=artifact_store is not None)
+
+
 def investigate(
     store: LiseStore,
     hypothesis_id: str,
@@ -115,10 +160,14 @@ def investigate(
         require_artifact=require_artifact,
     )
     cited = {str(item["claim_id"]) for item in check.evidence}
+    status = str(hypothesis.payload.get("status") or "")
     return {
         "hypothesis_id": hypothesis_id,
         "hypothesis": str(hypothesis.payload.get("text") or ""),
-        "status": str(hypothesis.payload.get("status") or ""),
+        "status": status,
+        "evidence_status": _status_block(
+            status, check, artifacts_checked=artifact_store is not None
+        ),
         "evidence": {
             "claims": len(matrix["claims"]),
             "papers": len(papers),
@@ -142,6 +191,21 @@ def investigate(
     }
 
 
+def _live_note(report: Mapping[str, Any]) -> str:
+    """How the recorded status reads against the evidence that verifies now."""
+    live = report.get("evidence_status")
+    if not isinstance(live, Mapping):
+        return ""
+    note = f" · live: {live.get('live')}"
+    if live.get("artifacts_checked") is False and live.get("live") == "unchecked":
+        return note + " (artifacts not checked)"
+    problems = int(live.get("problems") or 0)
+    if live.get("live") == "failed" and problems:
+        suffix = "problem" if problems == 1 else "problems"
+        return f"{note} ({problems} {suffix})"
+    return note
+
+
 def render_markdown(report: Mapping[str, Any]) -> str:
     """Render one report as Markdown: plain text a researcher can read."""
     evidence = report["evidence"]
@@ -149,7 +213,8 @@ def render_markdown(report: Mapping[str, Any]) -> str:
     lines = [
         f"# {report['hypothesis']}",
         "",
-        f"Status: {report['status'] or 'unknown'} · evidence: {evidence['claims']} claims"
+        f"Status: {report['status'] or 'unknown'}{_live_note(report)} · evidence:"
+        f" {evidence['claims']} claims"
         f" from {evidence['papers']} paper{'s' if evidence['papers'] != 1 else ''}"
         f" ({relations or 'none'})",
         "",

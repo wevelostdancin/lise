@@ -1511,6 +1511,8 @@ def attempts(store, hypothesis_id, *, artifacts=None, limit=50) -> dict: ...
 отчёт не может утверждать больше, чем его входы.
 
 ```python
+def evidence_status(store, hypothesis_id, *, artifact_store=None,
+                    require_artifact=True) -> dict: ...
 def investigate(store, hypothesis_id, *, falsification=None,
                 artifact_store=None, require_artifact=True) -> dict: ...
 def render_markdown(report) -> str: ...
@@ -1528,7 +1530,15 @@ def render_markdown(report) -> str: ...
   обоснованием; иначе `ValidationError`;
 - citations — `citecheck` (с артефактами по умолчанию: цитата обязана читаться
   в тексте); `ok=False` печатается в отчёте, а CLI возвращает 1;
-- Markdown — формат рендера; `--json` отдаёт тот же dict машине.
+- **evidence_status — исторический статус рядом с живым вердиктом**:
+  `recorded` (что записано в гипотезе), `live` (`verified` / `failed` /
+  `unchecked`), `edges`, `problems`, `artifacts_checked`. Статус здесь не
+  переписывается: `supported` остаётся `supported`, даже если цитата больше не
+  читается, — расхождение видно, а не затирается. Без `artifact_store` живой
+  вердикт `unchecked`, а не `verified`: цитату, не прочитанную по тексту,
+  нельзя называть проверенной;
+- Markdown — формат рендера; строка `Status:` несёт `live` рядом с записанным
+  статусом; `--json` отдаёт тот же dict машине.
 
 ## lise.novelty
 
@@ -1986,6 +1996,9 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 читает унаследованный корпус без такого требования.
 `--require-edge-provenance` дополнительно требует обоснование и источник у
 каждого ребра доказательства.
+`show --db DB ID [--artifacts DIR]` печатает сущность и её исходящие рёбра; для
+гипотезы добавляет `evidence_status` (тот же смысл, что в `investigate`): с
+`--artifacts` цитаты проверяются по тексту, без него живой вердикт `unchecked`.
 `falsify --record [--artifacts DIR] [--run-id R]` дополнительно пишет отчёт в
 хранилище артефактов (по умолчанию `<db>.artifacts`) и одну строку аудита;
 корпус, рёбра и версии гипотезы не меняются, повтор того же ответа не
