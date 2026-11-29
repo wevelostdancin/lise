@@ -94,10 +94,17 @@ def patch(db_path: Path) -> None:
         conn.close()
 
 
-def verdicts(db_path: Path, hypothesis: str) -> dict[frozenset[str], dict]:
+def verdicts(db_path: Path, prefix: str) -> dict[frozenset[str], dict]:
     store = SqliteKernel(str(db_path))
     try:
-        matrix = contradiction_matrix(store, hypothesis)
+        matches = [
+            node.id
+            for node in store.corpus().page(kind="hypothesis", limit=100)
+            if node.id.startswith(prefix)
+        ]
+        if len(matches) != 1:
+            raise SystemExit(f"hypothesis prefix {prefix} matches {len(matches)} nodes")
+        matrix = contradiction_matrix(store, matches[0])
     finally:
         store.close()
     return {frozenset((p["a"][:8], p["b"][:8])): p for p in matrix["pairs"]}
