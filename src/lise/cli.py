@@ -487,6 +487,82 @@ def _cmd_find(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_ground(args: argparse.Namespace) -> int:
+    """Give corpus entities their ontology identity from a grounding artifact."""
+    from lise import service
+    from lise.grounding import load_terms, propose
+
+    terms = load_terms(args.ontology)
+    rows: list[dict[str, Any]] = []
+    counts = {"grounded": 0, "would_ground": 0, "already": 0, "unmatched": 0, "ambiguous": 0, "conflict": 0}
+    with SqliteKernel(args.db) as kernel:
+        corpus = kernel.corpus()
+        if args.paper is not None:
+            claims = corpus.claims_of(args.paper)
+            targets = {
+                link.dst_id for claim in claims for link in corpus.links_of(claim.id, rel="mentions")
+            }
+            found = [corpus.get(entity_id) for entity_id in sorted(targets)]
+            entities = [
+                entity for entity in found if entity is not None and entity.kind == "entity"
+            ]
+        else:
+            entities = corpus.page(kind="entity", limit=args.limit)
+        for entity in entities:
+            names = [str(entity.payload.get("label") or "")]
+            names.extend(str(alias) for alias in entity.payload.get("aliases") or ())
+            row: dict[str, Any] = {
+                "entity_id": entity.id,
+                "label": str(entity.payload.get("label") or ""),
+                "names": names,
+            }
+            if str(entity.payload.get("curie") or "").strip():
+                row["status"] = "already"
+                row["curie"] = str(entity.payload["curie"])
+            else:
+                term, status = propose(names, terms)
+                if term is None:
+                    row["status"] = status
+                elif args.dry_run:
+                    row["status"] = "would_ground"
+                    row["curie"] = term.curie
+                    row["ontology"] = term.ontology
+                else:
+                    try:
+                        service.ground_entity(
+                            kernel,
+                            entity.id,
+                            term.curie,
+                            session_id=args.session,
+                            run_id=args.run_id,
+                            source=f"ontology:{term.ontology}",
+                        )
+                    except service.EntityConflictError as exc:
+                        row["status"] = "conflict"
+                        row["problem"] = str(exc)
+                    else:
+                        row["status"] = "grounded"
+                        row["curie"] = term.curie
+                        row["ontology"] = term.ontology
+            counts[row["status"]] = counts.get(row["status"], 0) + 1
+            rows.append(row)
+    print(
+        json.dumps(
+            {
+                "ontology": str(args.ontology),
+                "terms": len(terms),
+                "checked": len(rows),
+                "counts": counts,
+                "rows": rows,
+            },
+            ensure_ascii=False,
+            indent=2,
+            sort_keys=True,
+        )
+    )
+    return 0
+
+
 def _cmd_mentions(args: argparse.Namespace) -> int:
     """Run deterministic mention extraction over one scope and print JSON."""
     try:
@@ -1601,6 +1677,14 @@ def build_parser() -> argparse.ArgumentParser:
     select_evidence.add_argument("--reasoning-effort", dest="reasoning_effort")
     select_evidence.add_argument("--offline", action="store_true")
     extract_claims.add_argument("--offline", action="store_true")
+
+    ground = add("ground", _cmd_ground)
+    ground.add_argument("--ontology", required=True, type=Path, help="grounding artifact (JSON)")
+    ground.add_argument("--paper", help="only entities mentioned by this paper")
+    ground.add_argument("--session", required=True)
+    ground.add_argument("--run-id")
+    ground.add_argument("--limit", type=int, default=500)
+    ground.add_argument("--dry-run", action="store_true")
 
     find = add("find", _cmd_find)
     find.add_argument("--query", required=True, help="words to search for; no model is called")

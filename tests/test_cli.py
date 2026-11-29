@@ -1262,3 +1262,61 @@ def test_find_prints_one_line_per_hit(tmp_path: Path, capsys: pytest.CaptureFixt
     assert main(["find", "--db", str(db), "--query", "result"]) == 0
     out = capsys.readouterr().out
     assert out.startswith("1. ") and "The result is clear." in out
+
+
+def _ontology(tmp_path: Path) -> Path:
+    path = tmp_path / "terms.json"
+    path.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "terms": [
+                    {
+                        "name": "HDL-cholesterol",
+                        "curie": "CHEBI:39025",
+                        "label": "high-density lipoprotein",
+                        "ontology": "chebi",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_ground_dry_run_writes_nothing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db) as kernel:
+        entity_id, _ = attach_entity(
+            kernel, EntityNode(type="concept", label="HDL-cholesterol"), session_id="s1"
+        )
+    ontology = _ontology(tmp_path)
+
+    assert main(["ground", "--db", str(db), "--ontology", str(ontology),
+                 "--session", "s1", "--dry-run"]) == 0
+
+    report = json.loads(capsys.readouterr().out)
+    assert report["counts"]["would_ground"] == 1
+    with SqliteKernel(db) as kernel:
+        assert not kernel.corpus().get(entity_id).payload.get("curie")
+
+
+def test_ground_applies_the_curie(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db) as kernel:
+        entity_id, _ = attach_entity(
+            kernel, EntityNode(type="concept", label="HDL-cholesterol"), session_id="s1"
+        )
+    ontology = _ontology(tmp_path)
+
+    assert main(["ground", "--db", str(db), "--ontology", str(ontology), "--session", "s1"]) == 0
+
+    report = json.loads(capsys.readouterr().out)
+    assert report["counts"]["grounded"] == 1
+    assert report["rows"][0]["curie"] == "CHEBI:39025"
+    with SqliteKernel(db) as kernel:
+        assert kernel.corpus().get(entity_id).payload["curie"] == "CHEBI:39025"
+

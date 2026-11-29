@@ -587,6 +587,9 @@ def attach_paper(store, paper: Paper, *, session_id: str,
                  artifact_map: Mapping[str, Any] | None = None,
                  lineage: Lineage | None = None,
                  run_id: str | None = None) -> str: ...
+def ground_entity(store, entity_id: str, curie: str, *, session_id: str,
+                  run_id: str | None = None,
+                  source: str = "ontology") -> dict[str, Any]: ...
 def paper_text(store, paper: CorpusEntity, *,
                 artifact_store: ArtifactStore | None) -> str | None: ...
 def evidence_tier(paper: CorpusEntity) -> str     # "full_text" | "metadata_only"
@@ -1414,6 +1417,41 @@ def query_extras(query: str, known: Mapping[str, frozenset[str]]) -> list[str]: 
 Расширение читает индекс имён на каждый запрос — при десятках тысяч имён это
 отдельное решение с замером, а не бесплатная операция.
 
+## lise.grounding
+
+Онтологическая привязка: локальное имя говорит, **что текст упоминает**, а
+онтология — **чем сущность является**. Артефакт привязки — кэш внешней
+курируемой онтологии (EBI OLS4: ChEBI, Mondo, NCIt, SNOMED, EFO), а не
+рукописный словарь: у каждого термина есть онтология, CURIE, метка, ссылка и
+лицензия.
+
+```python
+@dataclass(frozen=True)
+class OntologyTerm: name, curie, label, ontology, url
+def load_terms(path: str | Path) -> dict[str, OntologyTerm]: ...
+def propose(names: Sequence[str],
+            terms: Mapping[str, OntologyTerm]) -> tuple[OntologyTerm | None, str]: ...
+```
+
+Правила:
+
+- **артефакт читается, а не угадывается**: имя сворачивается тем же
+  `lise.lexicon.fold`, что и поиск; имя, которому две онтологии дают разные
+  CURIE, из карты выбрасывается — выбирать одну молча нельзя;
+- **`propose` отвечает `matched` только при одном термине** на все имена узла;
+  `unmatched` (онтология не знает) и `ambiguous` (имена указывают на разные
+  термины) — это отказы, а не повод выбрать первый;
+- **CURIE — второй ключ идентичности, а не замена локальному**: узел сохраняет
+  метку и alias'ы; `identity_key` становится
+  `entity:{type}:{curie}`, поэтому новая строка с тем же CURIE сливается в
+  этот узел даже под другим написанием;
+- **привязка выполняется один раз**: узел с CURIE не переименовывается
+  (`ValidationError`), CURIE, уже принадлежащий другому узлу, — отказ
+  `EntityConflictError` с кандидатом (слияние решает человек);
+- сборка артефакта — офлайн (`bench/ontology/build.py`), с фиксированным
+  приоритетом онтологий; лицензии: MeSH — с атрибуцией, Mondo/ChEBI — CC BY,
+  UMLS не используется (лицензия запрещает распространение).
+
 ## lise.eval
 
 Детерминированный офлайновый слой качества: читает строки, уже лежащие в корпусе,
@@ -1702,8 +1740,8 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 ## lise.cli
 
 Команда `lise` (entry point `lise.cli:main`): `init`, `topics`, `list`,
-`show`, `bibtex`, `audit`, `check`, `contradictions`, `find`, `score-facets`,
-`eval`, `extract`, `extract-claims`, `select-evidence`, `mentions`,
+`show`, `bibtex`, `audit`, `check`, `contradictions`, `find`, `ground`,
+`score-facets`, `eval`, `extract`, `extract-claims`, `select-evidence`, `mentions`,
 `ingest`, `ingest-pmc`, `hydrate`, `fetch-supplements`, `refresh`, `cache`,
 `sources`.
 У всех, кроме `sources`, `score-facets` и `eval arena`, обязателен `--db`; у `cache`
@@ -1711,7 +1749,8 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 `check`, `contradictions`, `eval corpus`, `find`;
 пишут — `init` (схема), `extract` (батч claim/entity/mention),
 `extract-claims` (вызов модели + батч + манифест рана), `select-evidence`
-(вызов модели + рёбра evidence к гипотезе), `mentions`
+(вызов модели + рёбра evidence к гипотезе), `ground` (CURIE сущностям),
+`mentions`
 (детерминированные рёбра `mentions`), `ingest`, `ingest-pmc`, `hydrate`,
 `fetch-supplements` (сеть + артефакты), `refresh`
 (сеть + корпус), `cache` (своя база кэша). Ни одна команда не придумывает
@@ -1732,6 +1771,14 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 `contradictions --hypothesis ID` печатает матрицу `lise.resolve` как JSON
 (`ensure_ascii=False`, `indent=2`, `sort_keys=True`) и возвращает 1 с
 `contradictions: ...` в stderr для неизвестного id или id не-hypothesis.
+`ground --db DB --ontology PATH --session S [--paper ID] [--run-id R] [--limit N]
+[--dry-run]` привязывает сущности корпуса к онтологии из артефакта
+(`lise.grounding`): узел без CURIE получает CURIE, только если все его имена
+дают ровно один термин; `--dry-run` печатает план и ничего не пишет; CURIE,
+принадлежащий другому узлу, — строка `conflict` в отчёте, а не слияние.
+Печатает JSON `{ontology, terms, checked, counts, rows}`, где `counts` — по
+статусам `grounded|would_ground|already|unmatched|ambiguous|conflict`.
+
 `find --query TEXT [--kind {claim,paper}] [--paper ID] [--limit N] [--json]`
 ранжирует claim'ы (по умолчанию) или статьи лексическим индексом и **не зовёт
 модель и не ходит в сеть**: без `--json` печатает по строке на попадание

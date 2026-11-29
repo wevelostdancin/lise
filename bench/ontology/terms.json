@@ -1,0 +1,161 @@
+{
+ "version": 1,
+ "source": "EBI OLS4 exact search",
+ "names_checked": 44,
+ "matched": 15,
+ "unmatched": 29,
+ "ambiguous": 0,
+ "errors": 0,
+ "terms": [
+  {
+   "name": "myricetin",
+   "status": "matched",
+   "curie": "CHEBI:18152",
+   "label": "myricetin",
+   "ontology": "chebi",
+   "license": "CC BY 4.0",
+   "iri": "http://purl.obolibrary.org/obo/CHEBI_18152",
+   "url": "https://www.ebi.ac.uk/ols4/ontologies/chebi"
+  },
+  {
+   "name": "blood glucose",
+   "status": "matched",
+   "curie": "NCIT:C94312",
+   "label": "Blood Glucose",
+   "ontology": "ncit",
+   "license": "CC BY 4.0 (NCI terms)",
+   "iri": "http://purl.obolibrary.org/obo/NCIT_C94312",
+   "url": "https://www.ebi.ac.uk/ols4/ontologies/ncit"
+  },
+  {
+   "name": "insulin",
+   "status": "matched",
+   "curie": "CHEBI:145810",
+   "label": "insulin",
+   "ontology": "chebi",
+   "license": "CC BY 4.0",
+   "iri": "http://purl.obolibrary.org/obo/CHEBI_145810",
+   "url": "https://www.ebi.ac.uk/ols4/ontologies/chebi"
+  },
+  {
+   "name": "high-density lipoprotein",
+   "status": "matched",
+   "curie": "CHEBI:39025",
+   "label": "high-density lipoprotein",
+   "ontology": "chebi",
+   "license": "CC BY 4.0",
+   "iri": "http://purl.obolibrary.org/obo/CHEBI_39025",
+   "url": "https://www.ebi.ac.uk/ols4/ontologies/chebi"
+  },
+  {
+   "name": "low-density lipoprotein",
+   "status": "matched",
+   "curie": "CHEBI:39026",
+   "label": "low-density lipoprotein",
+   "ontology": "chebi",
+   "license": "CC BY 4.0",
+   "iri": "http://purl.obolibrary.org/obo/CHEBI_39026",
+   "url": "https://www.ebi.ac.uk/ols4/ontologies/chebi"
+  },
+  {
+   "name": "triacylglycerol",
+   "status": "matched",
+   "curie": "SNOMED:85600001",
+   "label": "Triacylglycerol",
+   "ontology": "snomed",
+   "license": "SNOMED CT affiliate licence",
+   "iri": "http://snomed.info/id/85600001",
+   "url": "https://www.ebi.ac.uk/ols4/ontologies/snomed"
+  },
+  {
+   "name": "TAG",
+   "status": "matched",
+   "curie": "SNOMED:80801001",
+   "label": "Tag",
+   "ontology": "snomed",
+   "license": "SNOMED CT affiliate licence",
+   "iri": "http://snomed.info/id/80801001",
+   "url": "https://www.ebi.ac.uk/ols4/ontologies/snomed"
+  },
+  {
+   "name": "type 2 diabetes mellitus",
+   "status": "matched",
+   "curie": "MONDO:0005148",
+   "label": "type 2 diabetes mellitus",
+   "ontology": "mondo",
+   "license": "CC BY 4.0",
+   "iri": "http://purl.obolibrary.org/obo/MONDO_0005148",
+   "url": "https://www.ebi.ac.uk/ols4/ontologies/mondo"
+  },
+  {
+   "name": "psoriatic arthritis",
+   "status": "matched",
+   "curie": "MONDO:0011849",
+   "label": "psoriatic arthritis",
+   "ontology": "mondo",
+   "license": "CC BY 4.0",
+   "iri": "http://purl.obolibrary.org/obo/MONDO_0011849",
+   "url": "https://www.ebi.ac.uk/ols4/ontologies/mondo"
+  },
+  {
+   "name": "probiotic",
+   "status": "matched",
+   "curie": "NCIT:C93144",
+   "label": "Probiotic",
+   "ontology": "ncit",
+   "license": "CC BY 4.0 (NCI terms)",
+   "iri": "http://purl.obolibrary.org/obo/NCIT_C93144",
+   "url": "https://www.ebi.ac.uk/ols4/ontologies/ncit"
+  },
+  {
+   "name": "calprotectin",
+   "status": "matched",
+   "curie": "NCIT:C105971",
+   "label": "Calprotectin",
+   "ontology": "ncit",
+   "license": "CC BY 4.0 (NCI terms)",
+   "iri": "http://purl.obolibrary.org/obo/NCIT_C105971",
+   "url": "https://www.ebi.ac.uk/ols4/ontologies/ncit"
+  },
+  {
+   "name": "serious adverse event",
+   "status": "matched",
+   "curie": "NCIT:C41335",
+   "label": "Serious Adverse Event",
+   "ontology": "ncit",
+   "license": "CC BY 4.0 (NCI terms)",
+   "iri": "http://purl.obolibrary.org/obo/NCIT_C41335",
+   "url": "https://www.ebi.ac.uk/ols4/ontologies/ncit"
+  },
+  {
+   "name": "ketogenic diet",
+   "status": "matched",
+   "curie": "NCIT:C173168",
+   "label": "Ketogenic Diet",
+   "ontology": "ncit",
+   "license": "CC BY 4.0 (NCI terms)",
+   "iri": "http://purl.obolibrary.org/obo/NCIT_C173168",
+   "url": "https://www.ebi.ac.uk/ols4/ontologies/ncit"
+  },
+  {
+   "name": "glucose",
+   "status": "matched",
+   "curie": "CHEBI:17234",
+   "label": "glucose",
+   "ontology": "chebi",
+   "license": "CC BY 4.0",
+   "iri": "http://purl.obolibrary.org/obo/CHEBI_17234",
+   "url": "https://www.ebi.ac.uk/ols4/ontologies/chebi"
+  },
+  {
+   "name": "lactate",
+   "status": "matched",
+   "curie": "CHEBI:24996",
+   "label": "lactate",
+   "ontology": "chebi",
+   "license": "CC BY 4.0",
+   "iri": "http://purl.obolibrary.org/obo/CHEBI_24996",
+   "url": "https://www.ebi.ac.uk/ols4/ontologies/chebi"
+  }
+ ]
+}

@@ -714,6 +714,58 @@ def _merge_entity(
     return node_id, str(resolution.method)
 
 
+def ground_entity(
+    store: LiseStore,
+    entity_id: str,
+    curie: str,
+    *,
+    session_id: str,
+    run_id: str | None = None,
+    source: str = "ontology",
+) -> dict[str, Any]:
+    """Give an existing entity node its ontology identity, once.
+
+    The node keeps its local label and aliases; the CURIE becomes the identity
+    key, so a later attachment that carries the same CURIE merges into this node
+    even under a different spelling. A CURIE that already belongs to another
+    node is a human decision: the function refuses instead of merging, because a
+    wrong merge is a false identity in every future contradiction.
+    """
+    if not isinstance(source, str) or not source.strip():
+        raise ValidationError("ground_entity needs a non-empty source")
+    corpus = _corpus(store)
+    with store.write_transaction():
+        entity = corpus.get(entity_id)
+        if entity is None or entity.kind != "entity":
+            raise ValidationError(f"grounding {entity_id!r} is not an entity")
+        normalized = normalize_curie(curie)
+        current = entity.payload.get("curie")
+        if isinstance(current, str) and current.strip():
+            if normalize_curie(current) == normalized:
+                return {"entity_id": entity_id, "curie": normalized, "status": "already"}
+            raise ValidationError(
+                f"entity {entity_id} is already grounded as {current}; grounding is not a rename"
+            )
+        owner_key = identity_key("entity", {"type": entity.payload["type"], "curie": normalized})
+        owner = corpus.find_by_dedupe_key(owner_key) if owner_key is not None else None
+        if owner is not None and owner.id != entity_id:
+            raise EntityConflictError(
+                f"curie {normalized} already belongs to {owner.id}: a human decides",
+                (owner.id,),
+            )
+        body = dict(entity.payload)
+        body["curie"] = normalized
+        corpus.update_payload(entity_id, canonical_payload("entity", body))
+        store.add_audit(
+            "agent",
+            "ground_entity",
+            session_id,
+            f"entity {entity_id} grounded as {normalized} ({source})",
+            run_id,
+        )
+    return {"entity_id": entity_id, "curie": normalized, "status": "grounded"}
+
+
 def attach_entity(
     store: LiseStore,
     entity: EntityNode,
