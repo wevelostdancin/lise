@@ -6,7 +6,7 @@ from conftest import metadata, file_store
 from lise.kernel import SqliteKernel
 from lise.ingest.http import HostPolicy, HttpClient, RawResponse
 from lise.ingest.pmc_s3 import PmcOaImporter
-from lise.ingest.pmc_queue import PmcQueue, queue_path
+from lise.ingest.bookmark import KIND_PMC, BookmarkQueue, bookmark_path
 
 db = Path(sys.argv[1])
 xmls = {Path(p).name: Path(p).read_bytes() for p in sys.argv[2:4]}
@@ -32,8 +32,8 @@ def transport(request):
 client = HttpClient(policies=[HostPolicy('pmc-oa-opendata.s3.amazonaws.com', min_interval=0.0, retries=0)],
     transport=transport, clock=lambda: 0.0, sleep=lambda _: None)
 with SqliteKernel(db) as kernel:
-    q = PmcQueue(queue_path(db))
-    q.create_run('crash-run', session_id='s1', source={'kind': 'manual'})
+    q = BookmarkQueue(bookmark_path(db))
+    q.create_run('crash-run', kind=KIND_PMC, session_id='s1', source={'kind': 'manual'})
     PmcOaImporter(kernel, file_store(db), client).import_versions(
         versions, session_id='s1', run_id='crash-run', queue=q, chunk=1)
     q.close()

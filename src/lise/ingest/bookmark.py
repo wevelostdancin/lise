@@ -147,6 +147,27 @@ def _status(kind: str, status: str) -> str:
     return status
 
 
+def _legacy_catalogue(row: Mapping[str, Any]) -> dict[str, Any]:
+    """The hydration catalogue row of a pre-4 bookmark, as its payload object."""
+    identifiers: dict[str, str] = {}
+    raw = row.get("identifiers")
+    if isinstance(raw, str) and raw:
+        try:
+            parsed = json.loads(raw)
+        except json.JSONDecodeError:
+            parsed = {}
+        if isinstance(parsed, Mapping):
+            identifiers = {str(key): str(value) for key, value in parsed.items()}
+    return {
+        "identifier": str(row.get("identifier") or ""),
+        "identifiers": identifiers,
+        "title": str(row.get("title") or ""),
+        "year": int(row.get("year") or 0),
+        "quartile": row.get("quartile"),
+        "pmc_version": row.get("pmc_version"),
+    }
+
+
 @dataclass(frozen=True)
 class BookmarkItem:
     """One planned unit of work and what the last attempt made of it."""
@@ -335,6 +356,90 @@ class BookmarkQueue:
             (KIND_HYDRATION,),
         )
 
+    def absorb(self, legacy_path: Path) -> dict[str, int]:
+        """Copy an older bookmark file into this one; the source is not changed.
+
+        The two sidecars of one corpus are being merged into one file, and the
+        files that exist today are the only record of what a killed run had
+        asked for: they are read, never rewritten. The copy is idempotent by run
+        id and work key, so a repeat after a crash adds nothing.
+        """
+        if not self._writable:
+            raise ValueError(f"{legacy_path} can only be absorbed by a writable bookmark")
+        if not legacy_path.exists():
+            return {"runs": 0, "items": 0}
+        source = sqlite3.connect(f"{legacy_path.resolve().as_uri()}?mode=ro", uri=True)
+        source.row_factory = sqlite3.Row
+        try:
+            tables = {
+                str(row[0])
+                for row in source.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+            }
+            if not {"runs", "items"} <= tables:
+                raise ValueError(f"{legacy_path} is not a bookmark file")
+            item_columns = {str(row[1]) for row in source.execute("PRAGMA table_info(items)")}
+            if "version" in item_columns:
+                fallback_kind = KIND_PMC
+            elif "openalex_id" in item_columns or "work_key" in item_columns:
+                fallback_kind = KIND_HYDRATION
+            else:
+                raise ValueError(f"{legacy_path} is not a bookmark file")
+            before_runs = self._conn.total_changes
+            with self._conn:
+                for run in source.execute("SELECT * FROM runs"):
+                    record = dict(run)
+                    self._conn.execute(
+                        "INSERT OR IGNORE INTO runs(run_id, kind, created_at, updated_at,"
+                        " session_id, topic_id, source, options)"
+                        " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                        (
+                            str(record["run_id"]),
+                            str(record.get("kind") or fallback_kind),
+                            str(record["created_at"]),
+                            str(record["updated_at"]),
+                            str(record["session_id"]),
+                            record.get("topic_id"),
+                            str(record.get("source") or "{}"),
+                            str(record.get("options") or "{}"),
+                        ),
+                    )
+            before_items = self._conn.total_changes
+            with self._conn:
+                for item in source.execute("SELECT * FROM items"):
+                    record = dict(item)
+                    payload = record.get("payload")
+                    if payload is None:
+                        payload = (
+                            "{}"
+                            if fallback_kind == KIND_PMC
+                            else json.dumps(_legacy_catalogue(record), sort_keys=True)
+                        )
+                    work_key = record.get("work_key")
+                    if work_key is None:
+                        work_key = record.get("version") or record.get("openalex_id")
+                    self._conn.execute(
+                        "INSERT OR IGNORE INTO items(run_id, work_key, status, payload,"
+                        " paper_id, attempts, last_error, corpus_run_id, updated_at)"
+                        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (
+                            str(record["run_id"]),
+                            str(work_key),
+                            str(record["status"]),
+                            str(payload),
+                            record.get("paper_id"),
+                            int(record.get("attempts") or 0),
+                            str(record.get("last_error") or ""),
+                            str(record.get("corpus_run_id") or ""),
+                            str(record["updated_at"]),
+                        ),
+                    )
+            return {
+                "runs": before_items - before_runs,
+                "items": self._conn.total_changes - before_items,
+            }
+        finally:
+            source.close()
+
     # -- runs -----------------------------------------------------------
 
     def create_run(
@@ -394,8 +499,8 @@ class BookmarkQueue:
                     or _decoded(row["options"]) != dict(options or {})
                 ):
                     raise ValueError(
-                        f"run {run_id!r} was recorded for another session, source, policy or"
-                        " kind; pass a new --run-id or resume the recorded one"
+                        f"run {run_id!r} was recorded for another session, source or policy"
+                        " (or another run kind); pass a new --run-id or resume the recorded one"
                     )
                 self._conn.execute(
                     "UPDATE runs SET updated_at = ? WHERE run_id = ?", (moment, run_id)

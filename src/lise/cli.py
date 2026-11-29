@@ -1031,10 +1031,29 @@ def _pmc_versions(source: Mapping[str, Any], client: HttpClient) -> Iterable[str
     raise ValueError("the recorded run has no readable source")
 
 
+def _adopt_legacy_bookmark(db: Path, path: Path) -> None:
+    """Copy the pre-4 import sidecar into the one bookmark file on first use.
+
+    Before version 4 the import bookmark lived in its own file. The old file is
+    the only record of a killed run, so it is read and never rewritten; the copy
+    is idempotent, and a second run finds the rows already there.
+    """
+    from lise.ingest.bookmark import BookmarkQueue
+
+    legacy = Path(f"{db}.ingest-pmc.db")
+    if legacy == path or not legacy.exists():
+        return
+    opener = BookmarkQueue(path)
+    try:
+        opener.absorb(legacy)
+    finally:
+        opener.close()
+
+
 def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
     """Import PMC Open Access versions from the public S3 bucket."""
+    from lise.ingest.bookmark import KIND_PMC, BookmarkQueue, bookmark_path
     from lise.ingest.license import LicensePolicy
-    from lise.ingest.pmc_queue import PmcQueue, queue_path
     from lise.ingest.pmc_s3 import PmcOaImporter, count_versions
 
     def usage(problem: str) -> int:
@@ -1069,8 +1088,10 @@ def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
     except ValueError as exc:
         return usage(str(exc))
 
-    path = args.queue if args.queue is not None else queue_path(args.db)
-    queue: PmcQueue | None = None
+    path = args.queue if args.queue is not None else bookmark_path(args.db)
+    if args.queue is None and not args.dry_run:
+        _adopt_legacy_bookmark(args.db, path)
+    queue: BookmarkQueue | None = None
     try:
         header: dict[str, Any] | None = None
         if args.resume is not None:
@@ -1080,7 +1101,7 @@ def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
                     file=sys.stderr,
                 )
                 return 1
-            queue = PmcQueue(path, writable=not args.dry_run)
+            queue = BookmarkQueue(path, writable=not args.dry_run)
             header = queue.get_run(args.resume)
             if header is None:
                 print(f"ingest-pmc: unknown run {args.resume!r}", file=sys.stderr)
@@ -1089,7 +1110,7 @@ def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
             # A dry run must not create a bookmark; an existing one for the
             # named run is exactly what makes the count honest.
             if args.run_id is not None and path.exists():
-                queue = PmcQueue(path, writable=False)
+                queue = BookmarkQueue(path, writable=False)
                 header = queue.get_run(args.run_id)
                 if header is not None and dict(header["source"]) != _pmc_source(args):
                     return usage(
@@ -1097,7 +1118,7 @@ def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
                         " pass a new --run-id or use --resume"
                     )
         else:
-            queue = PmcQueue(path)
+            queue = BookmarkQueue(path)
         source = dict(header["source"]) if header is not None else _pmc_source(args)
         options = (
             dict(header["options"])
@@ -1141,7 +1162,7 @@ def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
                 )
             return 0
         assert queue is not None  # a writing run always has a bookmark
-        queue.create_run(run_id, session_id=session, source=source, options=options)
+        queue.create_run(run_id, kind=KIND_PMC, session_id=session, source=source, options=options)
         # The printed command must work as printed, including a custom bookmark.
         queue_flag = f" --queue {args.queue}" if args.queue is not None else ""
         recorded_flags = " --allow-unknown-license" if allow_unknown_license else ""
@@ -1478,9 +1499,7 @@ def build_parser() -> argparse.ArgumentParser:
     ingest_pmc.add_argument("--limit", type=int)
     ingest_pmc.add_argument("--run-id")
     ingest_pmc.add_argument("--resume", metavar="RUN_ID", help="continue a recorded run")
-    ingest_pmc.add_argument(
-        "--queue", type=Path, help="bookmark file (default: <db>.ingest-pmc.db)"
-    )
+    ingest_pmc.add_argument("--queue", type=Path, help="bookmark file (default: <db>.bookmark.db)")
     ingest_pmc.add_argument("--chunk", type=int, default=100, help="versions planned per batch")
     ingest_pmc.add_argument("--dry-run", action="store_true", dest="dry_run")
     ingest_pmc.add_argument("--artifacts", type=Path)

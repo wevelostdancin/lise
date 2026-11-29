@@ -428,3 +428,101 @@ def test_an_unknown_schema_is_refused(tmp_path: Path) -> None:
     )
     with pytest.raises(ValueError, match="schema 99"):
         BookmarkQueue(path)
+
+
+def test_an_older_import_bookmark_is_absorbed_without_loss(tmp_path: Path) -> None:
+    legacy = tmp_path / "old-pmc-sidecar.db"
+    _old_bookmark(
+        legacy,
+        PMC_V1_SCHEMA,
+        [
+            ("INSERT INTO meta(key, value) VALUES ('schema_version', '1')", ()),
+            (
+                "INSERT INTO runs(run_id, created_at, updated_at, session_id, source, options)"
+                " VALUES ('r1', '2026-01-01', '2026-01-02', 's1', '{}',"
+                " '{\"allow_unknown_license\": true}')",
+                (),
+            ),
+            (
+                "INSERT INTO items(run_id, version, status, paper_id, attempts, last_error,"
+                " corpus_run_id, updated_at) VALUES"
+                " ('r1', 'PMC1.1', 'attached', 'p1', 1, '', 'run-a', '2026-01-02'),"
+                " ('r1', 'PMC2.1', 'skipped_license', NULL, 1, 'no licence', '', '2026-01-02')",
+                (),
+            ),
+        ],
+    )
+
+    path = tmp_path / "corpus.db.bookmark.db"
+    queue = BookmarkQueue(path)
+    try:
+        assert queue.absorb(legacy) == {"runs": 1, "items": 2}
+        assert queue.get_run("r1")["kind"] == KIND_PMC  # type: ignore[index]
+        assert queue.counts("r1") == {"planned": 2, "attached": 1, "skipped_license": 1}
+        assert queue.settled_among("r1", ["PMC1.1", "PMC2.1"]) == {"PMC1.1", "PMC2.1"}
+        # The source is the only record of the killed run: it is not rewritten.
+        assert _version(legacy) == "1"
+        # A second absorb adds nothing.
+        assert queue.absorb(legacy) == {"runs": 0, "items": 0}
+    finally:
+        queue.close()
+
+
+def test_an_older_hydration_bookmark_is_absorbed_with_its_payload(tmp_path: Path) -> None:
+    legacy = tmp_path / "old-hydrate-sidecar.db"
+    _old_bookmark(
+        legacy,
+        HYDRATION_V3_SCHEMA,
+        [
+            ("INSERT INTO meta(key, value) VALUES ('schema_version', '3')", ()),
+            (
+                "INSERT INTO runs(run_id, created_at, updated_at, session_id, topic_id, options)"
+                " VALUES ('h1', '2026-01-01', '2026-01-02', 's1', 'topic-a', '{}')",
+                (),
+            ),
+            (
+                "INSERT INTO items(run_id, openalex_id, identifier, identifiers, title, year,"
+                " quartile, pmc_version, status, updated_at) VALUES"
+                " ('h1', 'W1', '10.1000/x', '{\"doi\": \"10.1000/x\"}', 'A title', 2024,"
+                " 'Q1', 'PMC1.2', 'pending', '2026-01-02')",
+                (),
+            ),
+        ],
+    )
+
+    queue = BookmarkQueue(tmp_path / "corpus.db.bookmark.db")
+    try:
+        assert queue.absorb(legacy) == {"runs": 1, "items": 1}
+        assert queue.get_run("h1")["kind"] == KIND_HYDRATION  # type: ignore[index]
+        item = queue.items("h1")[0]
+        assert item.payload["identifier"] == "10.1000/x"
+        assert item.payload["identifiers"] == {"doi": "10.1000/x"}
+        assert item.payload["pmc_version"] == "PMC1.2"
+    finally:
+        queue.close()
+
+
+def test_absorb_refuses_to_write_through_a_read_only_bookmark(tmp_path: Path) -> None:
+    path = tmp_path / "corpus.db.bookmark.db"
+    BookmarkQueue(path).close()
+    queue = BookmarkQueue(path, writable=False)
+    try:
+        with pytest.raises(ValueError, match="writable"):
+            queue.absorb(tmp_path / "legacy.db")
+    finally:
+        queue.close()
+
+
+def test_absorb_refuses_a_foreign_sqlite_file(tmp_path: Path) -> None:
+    foreign = tmp_path / "foreign.db"
+    con = sqlite3.connect(foreign)
+    con.execute("CREATE TABLE something (x INTEGER)")
+    con.commit()
+    con.close()
+
+    queue = BookmarkQueue(tmp_path / "corpus.db.bookmark.db")
+    try:
+        with pytest.raises(ValueError, match="not a bookmark file"):
+            queue.absorb(foreign)
+    finally:
+        queue.close()

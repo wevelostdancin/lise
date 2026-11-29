@@ -20,7 +20,7 @@ from lise.artifacts import FileArtifactStore, normalize_text, sha256_of
 from lise.ingest.http import HostPolicy, HttpClient, RawResponse
 from lise.ingest.license import LicensePolicy
 from lise.ingest.pmc_s3 import PmcOaImporter, article_version
-from lise.ingest.pmc_queue import PmcQueue, queue_path
+from lise.ingest.bookmark import bookmark_path
 from lise.ingest.records import parse_source_id
 from lise.kernel import SqliteKernel
 from lise.models import Claim, Hypothesis, Paper, ValidationError, citation_token
@@ -111,7 +111,7 @@ def test_A01_sigkill_mid_import_leaves_no_orphan_and_replays(tmp_path, expect):
     assert mid == baseline + 1, f"expected exactly one committed paper after crash, got {mid-baseline}"
     orphans, textless = _integrity(db)
     assert not orphans and not textless, (orphans, textless)
-    qcon = sqlite3.connect(str(queue_path(db)))
+    qcon = sqlite3.connect(str(bookmark_path(db)))
     statuses = sorted(row[0] for row in qcon.execute(
         "SELECT status FROM items WHERE run_id='crash-run'"))
     qcon.close()
@@ -123,7 +123,7 @@ def test_A01_sigkill_mid_import_leaves_no_orphan_and_replays(tmp_path, expect):
     assert final == baseline + 2, final - baseline
     orphans, textless = _integrity(db)
     assert not orphans and not textless, (orphans, textless)
-    qcon = sqlite3.connect(str(queue_path(db)))
+    qcon = sqlite3.connect(str(bookmark_path(db)))
     assert sorted(row[0] for row in qcon.execute(
         "SELECT status FROM items WHERE run_id='crash-run'")) == ["attached", "attached"]
     qcon.close()

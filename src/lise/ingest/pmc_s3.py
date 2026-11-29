@@ -23,11 +23,11 @@ from urllib.parse import quote, urlsplit
 from uuid import uuid4
 
 from lise.artifacts import ArtifactStore
+from lise.ingest.bookmark import BookmarkQueue
 from lise.ingest.errors import HttpNotFound, IngestError
 from lise.ingest.http import HttpClient
 from lise.ingest.license import LicensePolicy
 from lise.ingest.pipeline import FullTextParser, ParsedFullText, parse_jats_full_text
-from lise.ingest.pmc_queue import PmcQueue
 from lise.ingest.supplements import supplement_entries
 from lise.ingest.xml import parse_xml
 from lise.kernel import LiseStore
@@ -95,7 +95,7 @@ def read_inventory(path: Path) -> Iterator[str]:
 def count_versions(
     versions: Iterable[str],
     *,
-    queue: PmcQueue | None = None,
+    queue: BookmarkQueue | None = None,
     run_id: str = "",
     limit: int | None = None,
     chunk: int = 100,
@@ -107,7 +107,11 @@ def count_versions(
     network. `retryable` counts recorded versions a resume owes a retry even if
     the source no longer lists them; `todo` is what the run would request now.
     """
-    retry = set(queue.retryable(run_id)) if queue is not None and run_id else set()
+    retry = (
+        {item.work_key for item in queue.retryable(run_id)}
+        if queue is not None and run_id
+        else set()
+    )
     seen = 0
     recorded = 0
     todo = len(retry)
@@ -580,7 +584,7 @@ class PmcOaImporter:
         run_id: str | None = None,
         limit: int | None = None,
         workers: int = 1,
-        queue: PmcQueue | None = None,
+        queue: BookmarkQueue | None = None,
         chunk: int = 100,
         max_items: int = 10_000,
     ) -> PmcImportReport:
@@ -614,7 +618,7 @@ class PmcOaImporter:
         # A resume owes a retry to everything it recorded as unfinished, even
         # when the replayed source no longer lists it: the stream is a snapshot,
         # and a version that failed under it must not become unreachable.
-        recorded = queue.retryable(run) if queue is not None else []
+        recorded = [item.work_key for item in queue.retryable(run)] if queue is not None else []
         # One run, one attempt per version: a version retried here must not be
         # fetched again when the same stream reaches it in this run.
         attempted = set(recorded)
@@ -677,7 +681,7 @@ class PmcOaImporter:
         keep: Callable[[Sequence[PmcImportItem]], None],
         batch: Sequence[str],
         *,
-        queue: PmcQueue | None,
+        queue: BookmarkQueue | None,
         run: str,
         session_id: str,
         moment: datetime,
@@ -701,7 +705,7 @@ class PmcOaImporter:
         self,
         batch: Sequence[str],
         *,
-        queue: PmcQueue | None,
+        queue: BookmarkQueue | None,
         run: str,
         session_id: str,
         moment: datetime,

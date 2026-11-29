@@ -14,8 +14,8 @@ import pytest
 
 from lise.artifacts import FileArtifactStore
 from lise.cli import main
+from lise.ingest.bookmark import KIND_PMC, BookmarkQueue, bookmark_path
 from lise.ingest.http import HostPolicy, HttpClient, RawResponse
-from lise.ingest.pmc_queue import PmcQueue, queue_path
 from lise.ingest.pmc_s3 import PmcOaImporter, count_versions
 from lise.kernel import SqliteKernel
 from lise.models import Paper
@@ -73,7 +73,7 @@ def _client(handler: Any = _ok) -> tuple[HttpClient, list[str]]:
 
 def _attempts(path: Path) -> dict[str, int]:
     with sqlite3.connect(path) as connection:
-        rows = connection.execute("SELECT version, attempts FROM items").fetchall()
+        rows = connection.execute("SELECT work_key, attempts FROM items").fetchall()
     return {str(version): int(attempts) for version, attempts in rows}
 
 
@@ -87,8 +87,8 @@ def _inventory(path: Path, versions: list[str]) -> Path:
 
 
 def test_queue_settles_finished_versions_and_keeps_errors_retryable(tmp_path: Path) -> None:
-    queue = PmcQueue(tmp_path / "q.db")
-    queue.create_run("r1", session_id="s1", source=SOURCE)
+    queue = BookmarkQueue(tmp_path / "q.db")
+    queue.create_run("r1", kind=KIND_PMC, session_id="s1", source=SOURCE)
     queue.plan("r1", ["PMC1.1", "PMC2.1", "PMC3.1"])
 
     assert queue.settled_among("r1", ["PMC1.1", "PMC2.1", "PMC3.1", "PMC4.1"]) == set()
@@ -115,8 +115,8 @@ def test_queue_settles_finished_versions_and_keeps_errors_retryable(tmp_path: Pa
 def test_replanning_a_failed_version_keeps_its_outcome_and_counts_attempts(
     tmp_path: Path,
 ) -> None:
-    queue = PmcQueue(tmp_path / "q.db")
-    queue.create_run("r1", session_id="s1", source=SOURCE)
+    queue = BookmarkQueue(tmp_path / "q.db")
+    queue.create_run("r1", kind=KIND_PMC, session_id="s1", source=SOURCE)
     queue.plan("r1", ["PMC1.1"])
     queue.record_many("r1", [("PMC1.1", "error", None, "boom", "r1")])
 
@@ -131,57 +131,61 @@ def test_replanning_a_failed_version_keeps_its_outcome_and_counts_attempts(
     queue.close()
 
 
-def test_batch_lookup_probes_the_version_key_instead_of_scanning_status(
+def test_batch_lookup_probes_the_work_key_instead_of_scanning_status(
     tmp_path: Path,
 ) -> None:
     """A status filter in this query scanned the run and cost 32 ms per batch.
 
     The bookmark is asked about every batch of a resume, so the lookup must probe
-    (run_id, version), not sift the finished rows of the whole run.
+    (run_id, work_key), not sift the finished rows of the whole run.
     """
-    queue = PmcQueue(tmp_path / "q.db")
-    queue.create_run("r1", session_id="s1", source=SOURCE)
+    queue = BookmarkQueue(tmp_path / "q.db")
+    queue.create_run("r1", kind=KIND_PMC, session_id="s1", source=SOURCE)
     queue.close()
 
     with sqlite3.connect(queue.path) as connection:
         plan = connection.execute(
-            "EXPLAIN QUERY PLAN SELECT version, status FROM items"
-            " WHERE run_id = ? AND version IN (?, ?)",
+            "EXPLAIN QUERY PLAN SELECT work_key, status FROM items"
+            " WHERE run_id = ? AND work_key IN (?, ?)",
             ("r1", "PMC1.1", "PMC2.1"),
         ).fetchall()
 
     detail = " ".join(str(row[-1]) for row in plan)
-    assert "version=?" in detail
+    assert "work_key=?" in detail
     assert "items_status" not in detail
 
 
 def test_a_run_cannot_be_reused_for_another_source_or_session(tmp_path: Path) -> None:
-    queue = PmcQueue(tmp_path / "q.db")
-    first = queue.create_run("r1", session_id="s1", source=SOURCE)
+    queue = BookmarkQueue(tmp_path / "q.db")
+    first = queue.create_run("r1", kind=KIND_PMC, session_id="s1", source=SOURCE)
 
-    again = queue.create_run("r1", session_id="s1", source=SOURCE)
+    again = queue.create_run("r1", kind=KIND_PMC, session_id="s1", source=SOURCE)
     assert again["created_at"] == first["created_at"]
 
     with pytest.raises(ValueError, match="another session, source or policy"):
-        queue.create_run("r1", session_id="s1", source={**SOURCE, "limit": 10})
+        queue.create_run("r1", kind=KIND_PMC, session_id="s1", source={**SOURCE, "limit": 10})
     with pytest.raises(ValueError, match="another session, source or policy"):
-        queue.create_run("r1", session_id="s2", source=SOURCE)
+        queue.create_run("r1", kind=KIND_PMC, session_id="s2", source=SOURCE)
     with pytest.raises(ValueError, match="another session, source or policy"):
         queue.create_run(
-            "r1", session_id="s1", source=SOURCE, options={"allow_non_commercial": True}
+            "r1",
+            kind=KIND_PMC,
+            session_id="s1",
+            source=SOURCE,
+            options={"allow_non_commercial": True},
         )
     queue.close()
 
 
-def test_queue_path_sits_next_to_the_corpus(tmp_path: Path) -> None:
-    assert queue_path(tmp_path / "lise.db") == Path(f"{tmp_path / 'lise.db'}.ingest-pmc.db")
+def test_bookmark_path_sits_next_to_the_corpus(tmp_path: Path) -> None:
+    assert bookmark_path(tmp_path / "lise.db") == Path(f"{tmp_path / 'lise.db'}.bookmark.db")
 
 
 def test_importing_twice_with_a_bookmark_spends_no_second_request(
     kernel: SqliteKernel, tmp_path: Path
 ) -> None:
-    queue = PmcQueue(tmp_path / "q.db")
-    queue.create_run("r1", session_id="s1", source=SOURCE)
+    queue = BookmarkQueue(tmp_path / "q.db")
+    queue.create_run("r1", kind=KIND_PMC, session_id="s1", source=SOURCE)
     client, calls = _client()
     importer = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "a"), client)
     versions = ["PMC1.1", "PMC2.1"]
@@ -203,8 +207,8 @@ def test_importing_twice_with_a_bookmark_spends_no_second_request(
 
 
 def test_resume_retries_only_the_failed_version(kernel: SqliteKernel, tmp_path: Path) -> None:
-    queue = PmcQueue(tmp_path / "q.db")
-    queue.create_run("r1", session_id="s1", source=SOURCE)
+    queue = BookmarkQueue(tmp_path / "q.db")
+    queue.create_run("r1", kind=KIND_PMC, session_id="s1", source=SOURCE)
     healing = {"PMC2.1": False}
 
     def flaky(request: Any) -> RawResponse:
@@ -248,8 +252,8 @@ def test_a_planned_but_unfetched_version_is_picked_up_on_resume(
     kernel: SqliteKernel, tmp_path: Path
 ) -> None:
     """A kill between plan and fetch leaves a pending row, not lost work."""
-    queue = PmcQueue(tmp_path / "q.db")
-    queue.create_run("r1", session_id="s1", source=SOURCE)
+    queue = BookmarkQueue(tmp_path / "q.db")
+    queue.create_run("r1", kind=KIND_PMC, session_id="s1", source=SOURCE)
     queue.plan("r1", ["PMC9.1"])
     assert queue.counts("r1") == {"planned": 1, "pending": 1}
 
@@ -265,8 +269,8 @@ def test_a_planned_but_unfetched_version_is_picked_up_on_resume(
 
 
 def test_count_versions_splits_what_the_bookmark_already_settled(tmp_path: Path) -> None:
-    queue = PmcQueue(tmp_path / "q.db")
-    queue.create_run("r1", session_id="s1", source=SOURCE)
+    queue = BookmarkQueue(tmp_path / "q.db")
+    queue.create_run("r1", kind=KIND_PMC, session_id="s1", source=SOURCE)
     queue.plan("r1", ["PMC1.1", "PMC2.1"])
     queue.record_many("r1", [("PMC1.1", "attached", "p1", "", "r1")])
 
@@ -304,7 +308,7 @@ def test_dry_run_counts_without_creating_anything(
     assert payload["recorded"] == 0
     assert payload["todo"] == 2
     assert not db.exists()
-    assert not queue_path(db).exists()
+    assert not bookmark_path(db).exists()
     assert not Path(f"{db}.artifacts").exists()
 
 
@@ -389,7 +393,7 @@ def test_cli_resume_rejects_a_second_source_and_an_unknown_run(
     assert main(["ingest-pmc", "--db", str(db), "--resume", "nope"]) == 1
     assert "unknown run 'nope'" in capsys.readouterr().err
     assert not db.exists()
-    assert not queue_path(db).exists()
+    assert not bookmark_path(db).exists()
 
 
 def test_cli_requires_a_session_for_a_fresh_run(
@@ -447,8 +451,8 @@ def test_resume_retries_a_recorded_failure_the_source_no_longer_lists(
     kernel: SqliteKernel, tmp_path: Path
 ) -> None:
     """A snapshot moves on: a failed version must not become unreachable."""
-    queue = PmcQueue(tmp_path / "q.db")
-    queue.create_run("r1", session_id="s1", source=SOURCE)
+    queue = BookmarkQueue(tmp_path / "q.db")
+    queue.create_run("r1", kind=KIND_PMC, session_id="s1", source=SOURCE)
     queue.plan("r1", ["PMC7.1"])
     queue.record_many("r1", [("PMC7.1", "error", None, "HTTP 500", "r1")])
     client, calls = _client()
@@ -468,8 +472,8 @@ def test_resume_retries_a_recorded_failure_the_source_no_longer_lists(
 def test_duplicate_versions_in_one_batch_are_one_request(
     kernel: SqliteKernel, tmp_path: Path
 ) -> None:
-    queue = PmcQueue(tmp_path / "q.db")
-    queue.create_run("r1", session_id="s1", source=SOURCE)
+    queue = BookmarkQueue(tmp_path / "q.db")
+    queue.create_run("r1", kind=KIND_PMC, session_id="s1", source=SOURCE)
     client, calls = _client()
 
     report = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "a"), client).import_versions(
@@ -486,8 +490,8 @@ def test_duplicate_versions_in_one_batch_are_one_request(
 def test_a_missing_object_is_terminal_and_never_asked_again(
     kernel: SqliteKernel, tmp_path: Path
 ) -> None:
-    queue = PmcQueue(tmp_path / "q.db")
-    queue.create_run("r1", session_id="s1", source=SOURCE)
+    queue = BookmarkQueue(tmp_path / "q.db")
+    queue.create_run("r1", kind=KIND_PMC, session_id="s1", source=SOURCE)
 
     def gone(request: Any) -> RawResponse:
         return RawResponse(404, {}, b"no such object", request.url)
@@ -515,8 +519,8 @@ def test_a_missing_object_is_terminal_and_never_asked_again(
 def test_a_record_without_a_year_is_incomplete_not_an_error(
     kernel: SqliteKernel, tmp_path: Path
 ) -> None:
-    queue = PmcQueue(tmp_path / "q.db")
-    queue.create_run("r1", session_id="s1", source=SOURCE)
+    queue = BookmarkQueue(tmp_path / "q.db")
+    queue.create_run("r1", kind=KIND_PMC, session_id="s1", source=SOURCE)
 
     def responder(request: Any) -> RawResponse:
         if "/metadata/" in request.url:
@@ -554,8 +558,8 @@ def test_a_known_paper_without_text_gets_the_body(kernel: SqliteKernel, tmp_path
     paper_id = attach_paper(kernel, paper, session_id="s1")
     assert kernel.corpus().get(paper_id).payload.get("artifact_sha256") is None
 
-    queue = PmcQueue(tmp_path / "q.db")
-    queue.create_run("r1", session_id="s1", source=SOURCE)
+    queue = BookmarkQueue(tmp_path / "q.db")
+    queue.create_run("r1", kind=KIND_PMC, session_id="s1", source=SOURCE)
     client, _ = _client()
     report = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "a"), client).import_versions(
         ["PMC1.1"], session_id="s1", run_id="r1", queue=queue
@@ -570,8 +574,8 @@ def test_a_known_paper_without_text_gets_the_body(kernel: SqliteKernel, tmp_path
 def test_a_new_version_does_not_rewrite_the_first_artifact(
     kernel: SqliteKernel, tmp_path: Path
 ) -> None:
-    queue = PmcQueue(tmp_path / "q.db")
-    queue.create_run("r1", session_id="s1", source=SOURCE)
+    queue = BookmarkQueue(tmp_path / "q.db")
+    queue.create_run("r1", kind=KIND_PMC, session_id="s1", source=SOURCE)
     first_client, _ = _client()
     first = PmcOaImporter(kernel, FileArtifactStore(tmp_path / "a"), first_client).import_versions(
         ["PMC1.1"], session_id="s1", run_id="r1", queue=queue
@@ -594,8 +598,8 @@ def test_a_new_version_does_not_rewrite_the_first_artifact(
 
 
 def test_each_batch_registers_its_own_corpus_run(kernel: SqliteKernel, tmp_path: Path) -> None:
-    queue = PmcQueue(tmp_path / "q.db")
-    queue.create_run("r1", session_id="s1", source=SOURCE)
+    queue = BookmarkQueue(tmp_path / "q.db")
+    queue.create_run("r1", kind=KIND_PMC, session_id="s1", source=SOURCE)
     client, _ = _client()
 
     PmcOaImporter(kernel, FileArtifactStore(tmp_path / "a"), client).import_versions(
@@ -639,7 +643,7 @@ def test_cli_resume_hint_keeps_a_custom_bookmark_path(
     assert code == 0
     err = capsys.readouterr().err
     assert f"--queue {custom}" in err
-    assert not queue_path(db).exists()
+    assert not bookmark_path(db).exists()
 
 
 def test_cli_resume_cannot_change_the_licence_policy(
@@ -697,7 +701,7 @@ def test_cli_dry_run_reads_an_existing_bookmark_without_writing(
         == 0
     )
     capsys.readouterr()
-    bookmark = queue_path(db)
+    bookmark = bookmark_path(db)
     before = hashlib.sha256(bookmark.read_bytes()).hexdigest()
 
     code = main(
@@ -745,7 +749,7 @@ def test_cli_resume_refuses_a_corrupt_source_instead_of_listing_the_bucket(
         == 0
     )
     capsys.readouterr()
-    with sqlite3.connect(queue_path(db)) as connection:
+    with sqlite3.connect(bookmark_path(db)) as connection:
         connection.execute("UPDATE runs SET source = '{}'")
         connection.commit()
 
@@ -785,8 +789,8 @@ def test_a_known_textless_paper_that_cannot_be_filled_is_not_called_known(
         retrieved_at=NOW.isoformat(),
     )
     paper_id = attach_paper(kernel, paper, session_id="s1")
-    queue = PmcQueue(tmp_path / "q.db")
-    queue.create_run("r1", session_id="s1", source=SOURCE)
+    queue = BookmarkQueue(tmp_path / "q.db")
+    queue.create_run("r1", kind=KIND_PMC, session_id="s1", source=SOURCE)
 
     def no_authors(request: Any) -> RawResponse:
         if "/metadata/" in request.url:
@@ -809,8 +813,8 @@ def test_a_known_textless_paper_that_cannot_be_filled_is_not_called_known(
 def test_a_retry_that_fails_again_is_not_fetched_twice_in_one_resume(
     kernel: SqliteKernel, tmp_path: Path
 ) -> None:
-    queue = PmcQueue(tmp_path / "q.db")
-    queue.create_run("r1", session_id="s1", source=SOURCE)
+    queue = BookmarkQueue(tmp_path / "q.db")
+    queue.create_run("r1", kind=KIND_PMC, session_id="s1", source=SOURCE)
 
     def broken(request: Any) -> RawResponse:
         if "/metadata/" in request.url:
@@ -850,8 +854,8 @@ def test_the_report_caps_its_rows_but_not_its_counts(kernel: SqliteKernel, tmp_p
 
 
 def test_a_batch_of_refusals_writes_no_manifest(kernel: SqliteKernel, tmp_path: Path) -> None:
-    queue = PmcQueue(tmp_path / "q.db")
-    queue.create_run("r1", session_id="s1", source=SOURCE)
+    queue = BookmarkQueue(tmp_path / "q.db")
+    queue.create_run("r1", kind=KIND_PMC, session_id="s1", source=SOURCE)
 
     def refused(request: Any) -> RawResponse:
         return RawResponse(200, {}, _metadata("PMC9.1", license_code="CC BY-NC"), request.url)
@@ -871,16 +875,16 @@ def test_a_batch_of_refusals_writes_no_manifest(kernel: SqliteKernel, tmp_path: 
 
 def test_a_bookmark_of_another_schema_is_refused(tmp_path: Path) -> None:
     path = tmp_path / "q.db"
-    queue = PmcQueue(path)
+    queue = BookmarkQueue(path)
     queue.close()
     with sqlite3.connect(path) as connection:
         connection.execute("UPDATE meta SET value = '99' WHERE key = 'schema_version'")
         connection.commit()
 
     with pytest.raises(ValueError, match="has schema 99"):
-        PmcQueue(path)
+        BookmarkQueue(path)
     with pytest.raises(ValueError, match="has schema 99"):
-        PmcQueue(path, writable=False)
+        BookmarkQueue(path, writable=False)
 
 
 def test_a_read_only_open_refuses_a_plain_sqlite_file(tmp_path: Path) -> None:
@@ -890,7 +894,7 @@ def test_a_read_only_open_refuses_a_plain_sqlite_file(tmp_path: Path) -> None:
         connection.commit()
 
     with pytest.raises(ValueError, match="not a bookmark file"):
-        PmcQueue(path, writable=False)
+        BookmarkQueue(path, writable=False)
 
 
 def test_cli_exit_code_is_one_when_a_version_fails(
@@ -989,7 +993,7 @@ def test_cli_resume_refuses_a_changed_unknown_license_rule(
         == 0
     )
     capsys.readouterr()
-    queue = PmcQueue(queue_path(db), writable=False)
+    queue = BookmarkQueue(bookmark_path(db), writable=False)
     try:
         options = queue.get_run("r1")["options"]
     finally:
@@ -1044,3 +1048,47 @@ def test_cli_resume_replays_the_recorded_unknown_license_rule(
 
     assert code == 0
     assert seen["allow_unknown"] is True
+
+
+def test_the_old_import_sidecar_is_adopted_once(tmp_path: Path) -> None:
+    """A bookmark from before version 4 is copied, not rewritten."""
+    from lise.cli import _adopt_legacy_bookmark
+
+    db = tmp_path / "corpus.db"
+    legacy = Path(f"{db}.ingest-pmc.db")
+    with sqlite3.connect(legacy) as connection:
+        connection.executescript(
+            "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);"
+            "CREATE TABLE runs (run_id TEXT PRIMARY KEY, created_at TEXT NOT NULL,"
+            " updated_at TEXT NOT NULL, session_id TEXT NOT NULL,"
+            " source TEXT NOT NULL DEFAULT '{}', options TEXT NOT NULL DEFAULT '{}');"
+            "CREATE TABLE items (run_id TEXT NOT NULL, version TEXT NOT NULL,"
+            " status TEXT NOT NULL, paper_id TEXT, attempts INTEGER NOT NULL DEFAULT 0,"
+            " last_error TEXT NOT NULL DEFAULT '', corpus_run_id TEXT NOT NULL DEFAULT '',"
+            " updated_at TEXT NOT NULL, PRIMARY KEY (run_id, version));"
+        )
+        connection.execute("INSERT INTO meta(key, value) VALUES ('schema_version', '1')")
+        connection.execute(
+            "INSERT INTO runs(run_id, created_at, updated_at, session_id)"
+            " VALUES ('r1', '2026-01-01', '2026-01-02', 's1')"
+        )
+        connection.execute(
+            "INSERT INTO items(run_id, version, status, updated_at)"
+            " VALUES ('r1', 'PMC1.1', 'pending', '2026-01-02')"
+        )
+        connection.commit()
+
+    path = bookmark_path(db)
+    _adopt_legacy_bookmark(db, path)
+    _adopt_legacy_bookmark(db, path)  # idempotent
+
+    queue = BookmarkQueue(path, writable=False)
+    try:
+        assert queue.get_run("r1")["kind"] == KIND_PMC  # type: ignore[index]
+        assert [item.work_key for item in queue.retryable("r1")] == ["PMC1.1"]
+    finally:
+        queue.close()
+    # The old file still carries its own schema and rows.
+    with sqlite3.connect(legacy) as connection:
+        stored = connection.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()
+        assert stored[0] == "1"
