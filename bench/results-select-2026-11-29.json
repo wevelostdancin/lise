@@ -1,0 +1,980 @@
+{
+  "answered": 31,
+  "completion_tokens": 34053,
+  "date": "2026-11-29",
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "prompt_tokens": 76997,
+  "prompt_version": "185dd3260e6f",
+  "questions": 35,
+  "recall": 0.8857,
+  "rows": [
+    {
+      "cached": false,
+      "claim": 0,
+      "completion_tokens": 170,
+      "hit": true,
+      "paper": "pmc13656753",
+      "prompt_tokens": 2117,
+      "question": "Does a 12-week multispecies probiotic improve treatment response in psoriatic arthritis?",
+      "selected": [
+        {
+          "id": "cfeaa963b3b7d",
+          "justification": "Primary outcome results show a lower, non-significant treatment response rate with probiotic versus placebo at week 12, contradicting the expected benefit.",
+          "relation": "refutes"
+        },
+        {
+          "id": "c636b82852243",
+          "justification": "Exploratory outcome analyses found no clear probiotic benefit, reinforcing the null primary result on treatment response.",
+          "relation": "refutes"
+        },
+        {
+          "id": "ceeb72d9df2a1",
+          "justification": "No secondary clinical outcome differed between groups over 12 weeks, providing further evidence against improved response.",
+          "relation": "refutes"
+        },
+        {
+          "id": "cf72eb048d040",
+          "justification": "The authors' overall conclusion states probiotics were not superior to placebo for treatment response, microbiome or permeability.",
+          "relation": "refutes"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 1,
+      "completion_tokens": 1284,
+      "hit": true,
+      "paper": "pmc13656753",
+      "prompt_tokens": 2121,
+      "question": "Does probiotic supplementation change gut permeability markers such as zonulin or calprotectin in psoriatic arthritis?",
+      "selected": [
+        {
+          "id": "cc1717cbe652d",
+          "justification": "Reports baseline prevalence of elevated zonulin and calprotectin/alpha-1 antitrypsin but does not test whether probiotic supplementation changes them.",
+          "relation": "neutral"
+        },
+        {
+          "id": "c206ee00cbdb4",
+          "justification": "Directly shows no between-group difference in gut permeability markers at week 12, contradicting a probiotic-induced change.",
+          "relation": "refutes"
+        },
+        {
+          "id": "ccd3626036697",
+          "justification": "Finds no change in permeability markers during open-label probiotic treatment, reinforcing the absence of an effect.",
+          "relation": "refutes"
+        },
+        {
+          "id": "cf72eb048d040",
+          "justification": "Concludes that probiotics did not alter permeability, directly addressing the question.",
+          "relation": "refutes"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 2,
+      "completion_tokens": 1064,
+      "hit": true,
+      "paper": "pmc13656753",
+      "prompt_tokens": 2115,
+      "question": "Does a probiotic change stool microbial richness and diversity in psoriatic arthritis?",
+      "selected": [
+        {
+          "id": "cde2e06f969f6",
+          "justification": "The trial found no significant between-group differences in microbial richness or diversity at baseline or week 12, arguing against a probiotic effect.",
+          "relation": "refutes"
+        },
+        {
+          "id": "c25336354a447",
+          "justification": "Microbial community structure, a diversity-related measure, did not differ significantly between the probiotic and placebo groups.",
+          "relation": "refutes"
+        },
+        {
+          "id": "cf72eb048d040",
+          "justification": "The overall conclusion states that probiotic treatment did not alter the gut microbiome, which encompasses stool microbial richness and diversity.",
+          "relation": "refutes"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 3,
+      "completion_tokens": 297,
+      "hit": true,
+      "paper": "pmc13656753",
+      "prompt_tokens": 2116,
+      "question": "Does probiotic treatment shift T-cell subsets or phagocytosis in psoriatic arthritis?",
+      "selected": [
+        {
+          "id": "c4ab07fed037e",
+          "justification": "T-cell subset composition and phagocytosis tests were similar between probiotic and placebo groups and showed no relevant changes over 12 weeks or during open-label follow-up.",
+          "relation": "refutes"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 4,
+      "completion_tokens": 1927,
+      "hit": true,
+      "paper": "pmc13656753",
+      "prompt_tokens": 2114,
+      "question": "Does the probiotic change the incidence of adverse events over 24 weeks?",
+      "selected": [
+        {
+          "id": "c582e77dc350c",
+          "justification": "Adverse events were similarly frequent in the placebo and probiotic groups over 24 weeks (21% vs 19%), indicating no probiotic-driven increase.",
+          "relation": "refutes"
+        },
+        {
+          "id": "cf23527c82679",
+          "justification": "No serious adverse events were attributed to the study product, arguing against a product-related safety signal.",
+          "relation": "refutes"
+        },
+        {
+          "id": "c9535dd2226cb",
+          "justification": "A single serious adverse event (pancreatitis) occurred in the probiotic group, but its relationship to the probiotic is uncertain and it does not establish an incidence difference.",
+          "relation": "neutral"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 0,
+      "completion_tokens": 288,
+      "hit": true,
+      "paper": "pmc13774026",
+      "prompt_tokens": 2471,
+      "question": "How often is the MMSE used across studies of PSP and corticobasal syndrome?",
+      "selected": [
+        {
+          "id": "cced1ee94773c",
+          "justification": "This claim directly reports that MMSE was used in 72 of 124 cross-sectional PSP/CBS studies, or 58.1%, making it the most frequent screening instrument.",
+          "relation": "supports"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 1,
+      "completion_tokens": 971,
+      "hit": true,
+      "paper": "pmc13774026",
+      "prompt_tokens": 2472,
+      "question": "Do PSP and corticobasal syndrome patients differ in global cognition measured by the MMSE?",
+      "selected": [
+        {
+          "id": "c78bdac8998aa",
+          "justification": "Pooled global cognitive screening results showed CBS performing better than PSP on the MMSE, indicating a between-group difference.",
+          "relation": "supports"
+        },
+        {
+          "id": "c3edf8808f7f7",
+          "justification": "Within-study comparisons found significantly lower MMSE scores in PSP than CBS, directly supporting a difference.",
+          "relation": "supports"
+        },
+        {
+          "id": "caf9227622750",
+          "justification": "Longer disease duration was associated with larger PSP-CBS MMSE differences, further indicating that an MMSE difference exists and is moderated by duration.",
+          "relation": "supports"
+        },
+        {
+          "id": "cf07b7bdbe309",
+          "justification": "Age and education did not explain variability in PSP-CBS differences on global cognitive measures including MMSE, qualifying but not changing the direct evidence for a difference.",
+          "relation": "neutral"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 2,
+      "completion_tokens": 439,
+      "hit": true,
+      "paper": "pmc13774026",
+      "prompt_tokens": 2467,
+      "question": "Which verbal fluency measures differ between PSP and corticobasal syndrome?",
+      "selected": [
+        {
+          "id": "c59294167e21a",
+          "justification": "This claim directly reports that semantic verbal fluency was higher in CBS than PSP, while phonemic verbal fluency showed similar pooled estimates.",
+          "relation": "supports"
+        },
+        {
+          "id": "cd99715d8e363",
+          "justification": "This claim provides contradictory evidence that phonological verbal fluency was poorer in CBS than PSP, whereas semantic verbal fluency was similar between groups.",
+          "relation": "refutes"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 3,
+      "completion_tokens": 369,
+      "hit": true,
+      "paper": "pmc13774026",
+      "prompt_tokens": 2472,
+      "question": "Does longer disease duration increase the PSP versus corticobasal syndrome difference in MMSE performance?",
+      "selected": [
+        {
+          "id": "caf9227622750",
+          "justification": "The meta-analysis found that longer mean disease duration was significantly associated with larger PSP–CBS differences in MMSE performance.",
+          "relation": "supports"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 4,
+      "completion_tokens": 498,
+      "hit": true,
+      "paper": "pmc13774026",
+      "prompt_tokens": 2473,
+      "question": "Is disease burden on clinical and motor severity scales greater in PSP than in corticobasal syndrome?",
+      "selected": [
+        {
+          "id": "cb180c2d1cf4d",
+          "justification": "This meta-analytic comparison directly reports higher H&Y, PSPRS, and UPDRS scores in PSP than CBS, indicating consistently greater clinical and motor disease burden in PSP.",
+          "relation": "supports"
+        },
+        {
+          "id": "cd99715d8e363",
+          "justification": "In within-study comparisons, PSPRS and UPDRS scores did not differ between PSP and CBS, a null result that conflicts with the pooled between-group severity difference.",
+          "relation": "refutes"
+        },
+        {
+          "id": "c5ff980ba0a9a",
+          "justification": "This shows that H&Y staging in PSP rises with longer disease duration, qualifying the severity comparison by indicating that motor stage depends on disease chronicity.",
+          "relation": "neutral"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 0,
+      "completion_tokens": 2880,
+      "hit": true,
+      "paper": "pmc11547919",
+      "prompt_tokens": 2302,
+      "question": "Does myricetin lower blood glucose and insulin in rodent models of metabolic disease?",
+      "selected": [
+        {
+          "id": "c39f19c257a37",
+          "justification": "The pooled meta-analysis found significant reductions in both blood glucose and insulin levels after myricetin supplementation in mice.",
+          "relation": "supports"
+        },
+        {
+          "id": "cc40b7e09d0d4",
+          "justification": "Subgroup analysis showed myricetin improved blood glucose regardless of dose or duration, supporting a glucose-lowering effect.",
+          "relation": "supports"
+        },
+        {
+          "id": "cf32809ea578c",
+          "justification": "The insulin subgroup finding indicates myricetin reduced insulin, with lower doses being more effective than 100–200 mg/kg.",
+          "relation": "supports"
+        },
+        {
+          "id": "c766f0ba4f955",
+          "justification": "Publication bias for blood glucose suggests the pooled glucose-lowering effect may be weaker than reported.",
+          "relation": "neutral"
+        },
+        {
+          "id": "c9e30b6b98d0c",
+          "justification": "High heterogeneity for blood glucose and insulin limits certainty in the pooled effect estimates.",
+          "relation": "neutral"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 1,
+      "completion_tokens": 1181,
+      "hit": true,
+      "paper": "pmc11547919",
+      "prompt_tokens": 2302,
+      "question": "Does myricetin lower triglycerides, total cholesterol and LDL-cholesterol in rodents?",
+      "selected": [
+        {
+          "id": "cc6a5a57d45d5",
+          "justification": "The meta-analysis reports significant reductions in TAG, TC, and LDL-cholesterol after myricetin supplementation in mice.",
+          "relation": "supports"
+        },
+        {
+          "id": "c8594f7800a98",
+          "justification": "Subgroup results show the lipid-lowering effect on TAG, TC, and LDL-cholesterol was consistent across doses and durations, strengthening the answer.",
+          "relation": "supports"
+        },
+        {
+          "id": "c766f0ba4f955",
+          "justification": "Publication bias was detected for these lipid outcomes, so the reported reductions may overstate the true effect.",
+          "relation": "neutral"
+        },
+        {
+          "id": "c9e30b6b98d0c",
+          "justification": "High heterogeneity for cholesterol outcomes qualifies the certainty of the pooled lipid-lowering estimate.",
+          "relation": "neutral"
+        },
+        {
+          "id": "cf1bd626b8c42",
+          "justification": "Most included studies had moderate-to-high risk of bias, which limits confidence in the pooled lipid findings.",
+          "relation": "neutral"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 2,
+      "completion_tokens": 1416,
+      "hit": true,
+      "paper": "pmc11547919",
+      "prompt_tokens": 2297,
+      "question": "Does myricetin change HDL-cholesterol in rodents?",
+      "selected": [
+        {
+          "id": "c2657817d89e7",
+          "justification": "The pooled analysis found no statistically significant overall effect of myricetin on HDL-cholesterol in mice.",
+          "relation": "refutes"
+        },
+        {
+          "id": "c97f7d2263480",
+          "justification": "It reports a significant HDL-cholesterol increase at 100–200 mg/kg but not above 200 mg/kg, indicating a dose-dependent change.",
+          "relation": "supports"
+        },
+        {
+          "id": "c7269f09a8862",
+          "justification": "It reports that doses below 100 mg/kg significantly reduced HDL-cholesterol, showing myricetin can change this outcome.",
+          "relation": "supports"
+        },
+        {
+          "id": "ca1d4e7495fc6",
+          "justification": "It shows longer supplementation (>10 weeks) significantly improved HDL-cholesterol while shorter durations did not.",
+          "relation": "supports"
+        },
+        {
+          "id": "c430331d2683c",
+          "justification": "It is a sensitivity analysis showing HDL-cholesterol became significant after excluding one arm, so it qualifies the robustness of the overall null result.",
+          "relation": "neutral"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 3,
+      "completion_tokens": 548,
+      "hit": true,
+      "paper": "pmc11547919",
+      "prompt_tokens": 2301,
+      "question": "Does the HDL-cholesterol effect of myricetin depend on the dose?",
+      "selected": [
+        {
+          "id": "c97f7d2263480",
+          "justification": "The finding that only 100–200 mg/kg myricetin significantly raised HDL-cholesterol, while >200 mg/kg did not, directly indicates dose-dependent effects.",
+          "relation": "supports"
+        },
+        {
+          "id": "c7269f09a8862",
+          "justification": "The opposite effect at doses below 100 mg/kg, where HDL-cholesterol was significantly reduced, further shows that the HDL response varies by dose.",
+          "relation": "supports"
+        },
+        {
+          "id": "c430331d2683c",
+          "justification": "That excluding a 75 mg/kg myricetin arm made the HDL-cholesterol improvement significant suggests low-dose exposure can alter the overall HDL effect.",
+          "relation": "supports"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 0,
+      "completion_tokens": 451,
+      "hit": true,
+      "paper": "pmc13773271",
+      "prompt_tokens": 2370,
+      "question": "Which murine cancer cell lines deplete beta-hydroxybutyrate from the culture medium?",
+      "selected": [
+        {
+          "id": "c3933f881c5d9",
+          "justification": "It directly identifies B16-F10 and MyC-CaP as murine lines that significantly depleted βHB while CL-13, CT-26, and EO771 did not.",
+          "relation": "supports"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 1,
+      "completion_tokens": 650,
+      "hit": true,
+      "paper": "pmc13773271",
+      "prompt_tokens": 2370,
+      "question": "Which human cancer cell lines deplete beta-hydroxybutyrate from the culture medium?",
+      "selected": [
+        {
+          "id": "c0458efe68d4d",
+          "justification": "This claim directly reports that among human cancer cell lines, MCF-7, SW480, and COLO-205 significantly depleted βHB from medium while H1299 did not.",
+          "relation": "supports"
+        },
+        {
+          "id": "cbd394b5da8d8",
+          "justification": "This claim reinforces the human cell-line depletion classification by describing SW480 as βHB-depleting and H1299 as non-depleting in the context of ketogenic diet experiments.",
+          "relation": "supports"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 2,
+      "completion_tokens": 5355,
+      "hit": true,
+      "paper": "pmc13773271",
+      "prompt_tokens": 2373,
+      "question": "Does a ketogenic diet slow tumour growth more in tumours that deplete beta-hydroxybutyrate?",
+      "selected": [
+        {
+          "id": "c18655fded251",
+          "justification": "This finding weakens βHB depletion as a reliable marker of tumour dependence on βHB, limiting how strongly depletion status can predict diet response.",
+          "relation": "neutral"
+        },
+        {
+          "id": "cd7dc7c9a2db0",
+          "justification": "In two βHB-depleting models, the ketogenic diet failed to slow tumour growth.",
+          "relation": "refutes"
+        },
+        {
+          "id": "c28b4fe09356a",
+          "justification": "A βHB-depleting tumour grew faster, not slower, on the ketogenic diet.",
+          "relation": "refutes"
+        },
+        {
+          "id": "c91eb08436b34",
+          "justification": "A non-depleting tumour was modestly slowed by the diet, opposite to a depleter-specific benefit.",
+          "relation": "refutes"
+        },
+        {
+          "id": "c3441c9a6cf3b",
+          "justification": "No diet effect in non-depleting CT-26 and EO771 is compatible with a differential effect but does not show depleters are slowed more.",
+          "relation": "neutral"
+        },
+        {
+          "id": "c19bec2230630",
+          "justification": "Both human lines slowed on the diet, including the non-depleting H1299 line, so the diet effect was not exclusive to depleters.",
+          "relation": "neutral"
+        },
+        {
+          "id": "cbd394b5da8d8",
+          "justification": "Among human lines, the diet slowed the βHB-depleting SW480 tumour more than the non-depleting H1299 tumour.",
+          "relation": "supports"
+        },
+        {
+          "id": "c46377aff63be",
+          "justification": "Ketosis was not induced in the βHB-depleting B16-F10 and MyC-CaP models, so their lack of diet response may be confounded.",
+          "relation": "neutral"
+        },
+        {
+          "id": "cbf07a3d0decf",
+          "justification": "The model with the clearest diet benefit was also the only one with significantly increased intratumoral βHB, consistent with a βHB-linked effect.",
+          "relation": "supports"
+        },
+        {
+          "id": "cfe73a803c9e1",
+          "justification": "Even when ketosis was induced, two models showed no tumour-growth slowing, so ketosis alone did not ensure benefit.",
+          "relation": "neutral"
+        },
+        {
+          "id": "ce6f3e22b4d5b",
+          "justification": "The proposed explanation attributes the SW480-versus-H1299 difference to glycolysis and lactate rather than βHB depletion, qualifying the interpretation.",
+          "relation": "neutral"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 3,
+      "completion_tokens": 1162,
+      "hit": true,
+      "paper": "pmc13773271",
+      "prompt_tokens": 2369,
+      "question": "Does a ketogenic diet lower blood glucose and plasma insulin in tumour-bearing mice?",
+      "selected": [
+        {
+          "id": "cd3366024bc86",
+          "justification": "The ketogenic diet significantly lowered blood glucose in both SW480- and H1299-implanted tumour-bearing mice.",
+          "relation": "supports"
+        },
+        {
+          "id": "c5ff889e1378c",
+          "justification": "Insulin lowering was model-dependent, occurring in SW480- but not H1299-implanted mice, so it qualifies the general claim.",
+          "relation": "neutral"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 4,
+      "completion_tokens": 418,
+      "hit": true,
+      "paper": "pmc13773271",
+      "prompt_tokens": 2370,
+      "question": "Do H1299 lung cancer cells produce more lactate than SW480 colon cancer cells?",
+      "selected": [
+        {
+          "id": "ca3e85e2aa47b",
+          "justification": "In ketogenic diet-fed mice, SW480 tumor-bearing mice had significantly lower plasma lactate than H1299 tumor-bearing mice, consistent with H1299 producing more lactate.",
+          "relation": "supports"
+        },
+        {
+          "id": "cb7caacb49d6c",
+          "justification": "This claim directly states that H1299 cells produced more lactate into the supernatant than SW480 cells in vitro.",
+          "relation": "supports"
+        },
+        {
+          "id": "ce6f3e22b4d5b",
+          "justification": "The proposed mechanism says SW480 is inherently less glycolytic than H1299, resulting in lower plasma lactate, which directly supports the lactate-production comparison.",
+          "relation": "supports"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 0,
+      "completion_tokens": 248,
+      "hit": false,
+      "paper": "pmc13661952",
+      "prompt_tokens": 1855,
+      "question": "What was the incidence of depression in the UK Biobank cohort analysed for residential greenspace?",
+      "selected": [
+        {
+          "id": "cc0de476f63d6",
+          "justification": "This claim directly reports the incidence of depression in the analysed UK Biobank cohort as 10,766 of 265,311 participants (4.06%).",
+          "relation": "supports"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 1,
+      "completion_tokens": 1781,
+      "hit": true,
+      "paper": "pmc13661952",
+      "prompt_tokens": 1854,
+      "question": "Is residential greenspace associated with lower incident depression risk in the UK Biobank cohort?",
+      "selected": [
+        {
+          "id": "c462bf4600ddd",
+          "justification": "The fully adjusted hazard ratios below 1 for each 10% greenspace increment indicate a statistically significant lower incident depression risk in both buffers.",
+          "relation": "supports"
+        },
+        {
+          "id": "c773e44defbde",
+          "justification": "The significant decreasing trend across greenspace levels supports an inverse exposure-response relationship with depression.",
+          "relation": "supports"
+        },
+        {
+          "id": "c2c703a9971eb",
+          "justification": "Spline results show higher greenspace exposure relates to lower depression risk, though the shape is non-linear.",
+          "relation": "supports"
+        },
+        {
+          "id": "c3e26749dc8b5",
+          "justification": "Subgroup analyses broadly reproduce the inverse greenspace-depression association, supporting its robustness.",
+          "relation": "supports"
+        },
+        {
+          "id": "c7f82d93bbcc9",
+          "justification": "The mediation results are framed around and confirm a protective association of residential greenspace with incident depression.",
+          "relation": "supports"
+        },
+        {
+          "id": "c7cfd6c2a4d06",
+          "justification": "In the 300 m buffer the analysis finds a significant direct greenspace effect plus partial mediation, consistent with lower depression risk.",
+          "relation": "supports"
+        },
+        {
+          "id": "c101f52f2f216",
+          "justification": "In the 1,000 m buffer the significant direct effect and total association support the protective greenspace-depression relationship even though nighttime sound does not mediate.",
+          "relation": "supports"
+        },
+        {
+          "id": "c01235cf11fe1",
+          "justification": "Depression incidence rates decline progressively across higher greenspace levels in both buffers, directly supporting lower risk with more greenspace.",
+          "relation": "supports"
+        },
+        {
+          "id": "c069396095a93",
+          "justification": "Depressed participants having lower baseline greenspace than non-depressed participants is consistent with a protective association, although it is descriptive.",
+          "relation": "supports"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 2,
+      "completion_tokens": 262,
+      "hit": true,
+      "paper": "pmc13661952",
+      "prompt_tokens": 1849,
+      "question": "Is the association between greenspace and depression linear across continuous exposure?",
+      "selected": [
+        {
+          "id": "c2c703a9971eb",
+          "justification": "The spline analysis explicitly reports a non-linear rather than strictly linear association for continuous greenspace exposure.",
+          "relation": "refutes"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 3,
+      "completion_tokens": 740,
+      "hit": true,
+      "paper": "pmc13661952",
+      "prompt_tokens": 1853,
+      "question": "Is the protective association of greenspace against depression mediated by sleep duration and nighttime noise?",
+      "selected": [
+        {
+          "id": "c7f82d93bbcc9",
+          "justification": "The claim directly reports that sleep duration partially mediated the greenspace–depression association in both buffers and nighttime sound level mediated it in the 300 m buffer.",
+          "relation": "supports"
+        },
+        {
+          "id": "c7cfd6c2a4d06",
+          "justification": "It provides specific evidence that both sleep duration and nighttime sound level significantly partially mediated the association in the 300 m buffer.",
+          "relation": "supports"
+        },
+        {
+          "id": "c101f52f2f216",
+          "justification": "It qualifies the mediation answer by showing sleep duration remained a consistent mediator but nighttime sound level was not significant in the 1,000 m buffer.",
+          "relation": "neutral"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 0,
+      "completion_tokens": 434,
+      "hit": true,
+      "paper": "pmc13724396",
+      "prompt_tokens": 1990,
+      "question": "What did pathology show in this case of primary splenic angiosarcoma?",
+      "selected": [
+        {
+          "id": "c3058e4d1114c",
+          "justification": "This claim directly details the splenectomy pathology findings supporting splenic angiosarcoma.",
+          "relation": "supports"
+        },
+        {
+          "id": "c47db997b0dcc",
+          "justification": "It states that the final splenectomy pathology supported splenic angiosarcoma after conflicting preoperative imaging.",
+          "relation": "supports"
+        },
+        {
+          "id": "c2ae513925c28",
+          "justification": "It reports the gross pathology finding of a markedly enlarged spleen measuring 22.2 × 15.8 × 6.2 cm.",
+          "relation": "supports"
+        },
+        {
+          "id": "cbdd5eac51652",
+          "justification": "It provides supplementary pathology results showing PD-L1 positivity with CPS about 30 and HER2 0.",
+          "relation": "supports"
+        },
+        {
+          "id": "c742405457eae",
+          "justification": "It reports bone marrow cytology not supporting hematologic malignancy, which qualifies the pathology workup but is not a splenic tumor finding.",
+          "relation": "neutral"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 1,
+      "completion_tokens": 139,
+      "hit": false,
+      "paper": "pmc13724396",
+      "prompt_tokens": 1992,
+      "question": "Did first-line EIM chemotherapy shrink the hepatic lesions in this angiosarcoma case?",
+      "selected": [
+        {
+          "id": "c8e220f75ab1f",
+          "justification": "After two cycles of first-line EIM therapy the hepatic lesions enlarged and the response was progressive disease, so the lesions did not shrink.",
+          "relation": "refutes"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 2,
+      "completion_tokens": 254,
+      "hit": true,
+      "paper": "pmc13724396",
+      "prompt_tokens": 1996,
+      "question": "Did second-line gemcitabine and nab-paclitaxel plus anlotinib shrink the liver metastases?",
+      "selected": [
+        {
+          "id": "c0a5bd38cc696",
+          "justification": "After two cycles of second-line gemcitabine plus nab-paclitaxel with anlotinib, the hepatic lesions were broadly unchanged and the response was stable disease, indicating no shrinkage.",
+          "relation": "refutes"
+        },
+        {
+          "id": "c27a7eafabf2e",
+          "justification": "Partial shrinkage of hepatic lesions occurred only later under a different regimen (anlotinib plus sintilimab), which bounds the interpretation that the second-line triplet was not the cause of shrinkage.",
+          "relation": "neutral"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 3,
+      "completion_tokens": 215,
+      "hit": false,
+      "paper": "pmc13724396",
+      "prompt_tokens": 1994,
+      "question": "Did anlotinib plus sintilimab shrink hepatic lesions in this PD-L1-positive case?",
+      "selected": [
+        {
+          "id": "c27a7eafabf2e",
+          "justification": "Imaging after anlotinib plus sintilimab showed partial shrinkage of the hepatic lesions with sustained stable disease through 2025 follow-up.",
+          "relation": "supports"
+        },
+        {
+          "id": "cc008f3e4121a",
+          "justification": "The patient remained on anlotinib plus sintilimab with acceptable condition, indicating tolerability and ongoing treatment but not adding direct lesion-response evidence.",
+          "relation": "neutral"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 0,
+      "completion_tokens": 2351,
+      "hit": true,
+      "paper": "pmc13716009",
+      "prompt_tokens": 1692,
+      "question": "How well does a 3D-printed lithophane test-plate recreate a TAVI scene across different X-ray systems?",
+      "selected": [
+        {
+          "id": "c3770a5b86da1",
+          "justification": "It directly reports high cross-system similarity (joint-histogram correlation above 0.9 and global structural similarity above 0.8) when recreating the TAVI scene.",
+          "relation": "supports"
+        },
+        {
+          "id": "cc3a2e13fcd9b",
+          "justification": "It supports high recreation fidelity in Simulation 1, with Protocol 2 showing the lowest NRMSE (<0.05) and closest match to the original patient image.",
+          "relation": "supports"
+        },
+        {
+          "id": "cd835066de037",
+          "justification": "It supports scene fidelity by showing that TAVIPILOT correctly identified all landmarks on the lithophane images during valve alignment and deployment.",
+          "relation": "supports"
+        },
+        {
+          "id": "ccd60e017d737",
+          "justification": "It qualifies cross-protocol reproducibility by noting only minor (~1 mm) translations in correctly placed landmarks between protocols.",
+          "relation": "neutral"
+        },
+        {
+          "id": "c59c6b45053fe",
+          "justification": "It supports perceptual realism because expert volunteers spotted fake lithophane images at rates not significantly different from random.",
+          "relation": "supports"
+        },
+        {
+          "id": "c6b518275f501",
+          "justification": "It supports clinical realism with Adequate or Good scores across all appearance fields while maintaining resemblance to the original image.",
+          "relation": "supports"
+        },
+        {
+          "id": "c66016e095762",
+          "justification": "It bounds fidelity for fine interventional tools, noting that physical stents and guide wires appeared sharper than those printed into the lithophane source image.",
+          "relation": "neutral"
+        },
+        {
+          "id": "c63c220191473",
+          "justification": "It bounds contrast in Simulation 3, where adding a water tank made the lithophane more homogeneously grey and reduced contrast.",
+          "relation": "neutral"
+        },
+        {
+          "id": "c8dae83ed66f1",
+          "justification": "It supports the overall conclusion that lithophanes reliably recreate patient images and provide realistic interventional phantom scenes for AI testing.",
+          "relation": "supports"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 1,
+      "completion_tokens": 717,
+      "hit": true,
+      "paper": "pmc13716009",
+      "prompt_tokens": 1684,
+      "question": "Can the TAVIPILOT software identify and mark anatomical landmarks on lithophane images?",
+      "selected": [
+        {
+          "id": "cd835066de037",
+          "justification": "The paper directly states that TAVIPILOT identified and marked all landmarks correctly on lithophane images in Simulation 1 and during Simulation 2.",
+          "relation": "supports"
+        },
+        {
+          "id": "ccd60e017d737",
+          "justification": "It confirms TAVIPILOT placed dots on the correct features in all lithophane images, while noting only minor protocol-dependent translations.",
+          "relation": "supports"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 2,
+      "completion_tokens": 307,
+      "hit": true,
+      "paper": "pmc13716009",
+      "prompt_tokens": 1682,
+      "question": "Can TAVIPILOT autonomously align a stent phantom under live fluoroscopy?",
+      "selected": [
+        {
+          "id": "c0d670de38dfb",
+          "justification": "In Simulation 3, TAVIPILOT autonomously drove the Caranx Medical robot and achieved successful alignment of the stent phantom, directly answering the question affirmatively.",
+          "relation": "supports"
+        },
+        {
+          "id": "cd835066de037",
+          "justification": "TAVIPILOT correctly identified and marked all landmarks on the fluoroscopic lithophane images, including during valve alignment/deployment, showing the perception needed for autonomous alignment.",
+          "relation": "supports"
+        },
+        {
+          "id": "ccd60e017d737",
+          "justification": "Dot placements were on correct features but shifted by about 1 mm across x-ray protocols, bounding the spatial accuracy of TAVIPILOT's landmark localization.",
+          "relation": "neutral"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 3,
+      "completion_tokens": 462,
+      "hit": true,
+      "paper": "pmc13716009",
+      "prompt_tokens": 1679,
+      "question": "Can expert volunteers tell fake lithophane images from real patient images?",
+      "selected": [
+        {
+          "id": "c59c6b45053fe",
+          "justification": "Expert volunteers identified fake lithophane images only 36% of the time, which was not significantly different from random guessing, indicating they could not reliably tell fakes from real patient images.",
+          "relation": "refutes"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 0,
+      "completion_tokens": 1639,
+      "hit": false,
+      "paper": "pmc13791180",
+      "prompt_tokens": 2726,
+      "question": "How quickly are platelets cleared during porcine liver cross-circulation in brain-dead decedents?",
+      "selected": [
+        {
+          "id": "c4b55d3a0249f",
+          "justification": "It directly reports that 80% to 90% of platelets were cleared within an hour during decedent cross-circulation through an extracorporeal pig liver.",
+          "relation": "supports"
+        },
+        {
+          "id": "c3ceb4344c9ce",
+          "justification": "It reinforces that 80% to 90% of platelets were lost in less than an hour despite the genetic modifications used in the clinical construct.",
+          "relation": "supports"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 1,
+      "completion_tokens": 1166,
+      "hit": true,
+      "paper": "pmc13791180",
+      "prompt_tokens": 2722,
+      "question": "Does porcine von Willebrand factor bind human platelet glycoprotein Ib without shear stress?",
+      "selected": [
+        {
+          "id": "c61d2dc2f4205",
+          "justification": "This claim directly states that porcine von Willebrand factor binds human platelet glycoprotein Ib spontaneously without shear stress or ristocetin.",
+          "relation": "supports"
+        },
+        {
+          "id": "c6b3854b90b22",
+          "justification": "It shows caplacizumab-inhibitable human platelet activation and spontaneous platelet adhesion to porcine endothelium in static assays, implicating vWF–GPIb interaction without requiring shear.",
+          "relation": "supports"
+        },
+        {
+          "id": "ca09ff05bc821",
+          "justification": "It reports that caplacizumab, which blocks the vWF–GPIb axis, abolished plasma-induced human platelet activation in vitro, consistent with shear-independent porcine vWF binding to GPIb.",
+          "relation": "supports"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 2,
+      "completion_tokens": 766,
+      "hit": true,
+      "paper": "pmc13791180",
+      "prompt_tokens": 2717,
+      "question": "Does porcine thrombomodulin activate human protein C efficiently?",
+      "selected": [
+        {
+          "id": "c3e362d37b15b",
+          "justification": "It directly states that porcine thrombomodulin activates human protein C poorly, so it does not provide efficient activation.",
+          "relation": "refutes"
+        },
+        {
+          "id": "cd8d7be721c2d",
+          "justification": "The need for human thrombomodulin transgenes to increase activated protein C indicates that porcine thrombomodulin alone activates human protein C inefficiently.",
+          "relation": "refutes"
+        }
+      ]
+    },
+    {
+      "cached": false,
+      "claim": 3,
+      "completion_tokens": 1204,
+      "hit": true,
+      "paper": "pmc13791180",
+      "prompt_tokens": 2720,
+      "question": "Do current gene edits prevent early platelet loss during pig liver xenoperfusion?",
+      "selected": [
+        {
+          "id": "c4b55d3a0249f",
+          "justification": "In a decedent cross-circulation pig liver perfusion, 80-90% of platelets were cleared within an hour, showing that profound early platelet loss still occurs in this setting.",
+          "relation": "refutes"
+        },
+        {
+          "id": "ca688d1da7717",
+          "justification": "ASGR1-deficient pig livers take up fewer human platelets, indicating that editing this pathway can reduce the platelet loss mechanism.",
+          "relation": "supports"
+        },
+        {
+          "id": "cd71de12cc3ec",
+          "justification": "Three of four macaques receiving five-modification pig livers maintained platelet counts above 100 × 10^9/L without transfusion, suggesting multi-edit pigs can avoid severe early platelet consumption.",
+          "relation": "supports"
+        },
+        {
+          "id": "c690532830deb",
+          "justification": "Platelet loss during perfusion was prompt and profound and was not attenuated by any of the genotypes tested, directly contradicting a protective effect of current edits.",
+          "relation": "refutes"
+        },
+        {
+          "id": "c4e67993ca8ee",
+          "justification": "Even with a six-gene-edited pig liver, platelet numbers fell early in the brain-dead recipient before later recovering.",
+          "relation": "refutes"
+        },
+        {
+          "id": "c3ceb4344c9ce",
+          "justification": "Despite glycan knockouts, human transgenes and PERV inactivation, 80-90% of platelets were lost in under an hour, and no clinically used edit targets vWF or ASGR1.",
+          "relation": "refutes"
+        },
+        {
+          "id": "c9ee62d52d0b9",
+          "justification": "Edits such as vWF A1 humanization and ASGR1 knockout reduce platelet sequestration experimentally, but neither has been incorporated into a clinical construct, so they do not yet establish prevention by current edits.",
+          "relation": "neutral"
+        }
+      ]
+    }
+  ],
+  "run": "bench/golden/real/runs/deepseek-2026-11-29-b20",
+  "selected_mean": 3.31,
+  "selected_total": 116
+}

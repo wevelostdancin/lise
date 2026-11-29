@@ -1,0 +1,181 @@
+{
+  "version": 1,
+  "note": "One question per golden claim, phrased as the hypothesis a researcher would ask. The gate is query-recall: the selector must pick a claim whose quote matches the labelled one.",
+  "questions": [
+    {
+      "paper": "pmc13656753",
+      "claim": 0,
+      "question": "Does a 12-week multispecies probiotic improve treatment response in psoriatic arthritis?"
+    },
+    {
+      "paper": "pmc13656753",
+      "claim": 1,
+      "question": "Does probiotic supplementation change gut permeability markers such as zonulin or calprotectin in psoriatic arthritis?"
+    },
+    {
+      "paper": "pmc13656753",
+      "claim": 2,
+      "question": "Does a probiotic change stool microbial richness and diversity in psoriatic arthritis?"
+    },
+    {
+      "paper": "pmc13656753",
+      "claim": 3,
+      "question": "Does probiotic treatment shift T-cell subsets or phagocytosis in psoriatic arthritis?"
+    },
+    {
+      "paper": "pmc13656753",
+      "claim": 4,
+      "question": "Does the probiotic change the incidence of adverse events over 24 weeks?"
+    },
+    {
+      "paper": "pmc13774026",
+      "claim": 0,
+      "question": "How often is the MMSE used across studies of PSP and corticobasal syndrome?"
+    },
+    {
+      "paper": "pmc13774026",
+      "claim": 1,
+      "question": "Do PSP and corticobasal syndrome patients differ in global cognition measured by the MMSE?"
+    },
+    {
+      "paper": "pmc13774026",
+      "claim": 2,
+      "question": "Which verbal fluency measures differ between PSP and corticobasal syndrome?"
+    },
+    {
+      "paper": "pmc13774026",
+      "claim": 3,
+      "question": "Does longer disease duration increase the PSP versus corticobasal syndrome difference in MMSE performance?"
+    },
+    {
+      "paper": "pmc13774026",
+      "claim": 4,
+      "question": "Is disease burden on clinical and motor severity scales greater in PSP than in corticobasal syndrome?"
+    },
+    {
+      "paper": "pmc11547919",
+      "claim": 0,
+      "question": "Does myricetin lower blood glucose and insulin in rodent models of metabolic disease?"
+    },
+    {
+      "paper": "pmc11547919",
+      "claim": 1,
+      "question": "Does myricetin lower triglycerides, total cholesterol and LDL-cholesterol in rodents?"
+    },
+    {
+      "paper": "pmc11547919",
+      "claim": 2,
+      "question": "Does myricetin change HDL-cholesterol in rodents?"
+    },
+    {
+      "paper": "pmc11547919",
+      "claim": 3,
+      "question": "Does the HDL-cholesterol effect of myricetin depend on the dose?"
+    },
+    {
+      "paper": "pmc13773271",
+      "claim": 0,
+      "question": "Which murine cancer cell lines deplete beta-hydroxybutyrate from the culture medium?"
+    },
+    {
+      "paper": "pmc13773271",
+      "claim": 1,
+      "question": "Which human cancer cell lines deplete beta-hydroxybutyrate from the culture medium?"
+    },
+    {
+      "paper": "pmc13773271",
+      "claim": 2,
+      "question": "Does a ketogenic diet slow tumour growth more in tumours that deplete beta-hydroxybutyrate?"
+    },
+    {
+      "paper": "pmc13773271",
+      "claim": 3,
+      "question": "Does a ketogenic diet lower blood glucose and plasma insulin in tumour-bearing mice?"
+    },
+    {
+      "paper": "pmc13773271",
+      "claim": 4,
+      "question": "Do H1299 lung cancer cells produce more lactate than SW480 colon cancer cells?"
+    },
+    {
+      "paper": "pmc13661952",
+      "claim": 0,
+      "question": "What was the incidence of depression in the UK Biobank cohort analysed for residential greenspace?"
+    },
+    {
+      "paper": "pmc13661952",
+      "claim": 1,
+      "question": "Is residential greenspace associated with lower incident depression risk in the UK Biobank cohort?"
+    },
+    {
+      "paper": "pmc13661952",
+      "claim": 2,
+      "question": "Is the association between greenspace and depression linear across continuous exposure?"
+    },
+    {
+      "paper": "pmc13661952",
+      "claim": 3,
+      "question": "Is the protective association of greenspace against depression mediated by sleep duration and nighttime noise?"
+    },
+    {
+      "paper": "pmc13724396",
+      "claim": 0,
+      "question": "What did pathology show in this case of primary splenic angiosarcoma?"
+    },
+    {
+      "paper": "pmc13724396",
+      "claim": 1,
+      "question": "Did first-line EIM chemotherapy shrink the hepatic lesions in this angiosarcoma case?"
+    },
+    {
+      "paper": "pmc13724396",
+      "claim": 2,
+      "question": "Did second-line gemcitabine and nab-paclitaxel plus anlotinib shrink the liver metastases?"
+    },
+    {
+      "paper": "pmc13724396",
+      "claim": 3,
+      "question": "Did anlotinib plus sintilimab shrink hepatic lesions in this PD-L1-positive case?"
+    },
+    {
+      "paper": "pmc13716009",
+      "claim": 0,
+      "question": "How well does a 3D-printed lithophane test-plate recreate a TAVI scene across different X-ray systems?"
+    },
+    {
+      "paper": "pmc13716009",
+      "claim": 1,
+      "question": "Can the TAVIPILOT software identify and mark anatomical landmarks on lithophane images?"
+    },
+    {
+      "paper": "pmc13716009",
+      "claim": 2,
+      "question": "Can TAVIPILOT autonomously align a stent phantom under live fluoroscopy?"
+    },
+    {
+      "paper": "pmc13716009",
+      "claim": 3,
+      "question": "Can expert volunteers tell fake lithophane images from real patient images?"
+    },
+    {
+      "paper": "pmc13791180",
+      "claim": 0,
+      "question": "How quickly are platelets cleared during porcine liver cross-circulation in brain-dead decedents?"
+    },
+    {
+      "paper": "pmc13791180",
+      "claim": 1,
+      "question": "Does porcine von Willebrand factor bind human platelet glycoprotein Ib without shear stress?"
+    },
+    {
+      "paper": "pmc13791180",
+      "claim": 2,
+      "question": "Does porcine thrombomodulin activate human protein C efficiently?"
+    },
+    {
+      "paper": "pmc13791180",
+      "claim": 3,
+      "question": "Do current gene edits prevent early platelet loss during pig liver xenoperfusion?"
+    }
+  ]
+}
