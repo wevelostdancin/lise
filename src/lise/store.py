@@ -287,6 +287,8 @@ class CorpusStore(Protocol):
 
     def by_session(self, session_id: str) -> list[CorpusEntity]: ...
 
+    def claims_of(self, paper_id: str, *, limit: int = 200) -> list[CorpusEntity]: ...
+
     def links_of(
         self, entity_id: str, *, rel: str | None = None, as_of: str | None = None
     ) -> list[Link]: ...
@@ -1157,5 +1159,22 @@ class SqliteCorpusStore:
                 f"SELECT {_COLUMNS} FROM corpus_entities AS e WHERE e.session_id = ?"
                 " ORDER BY e.rowid",
                 (session_id,),
+            ).fetchall()
+        return [_as_entity(row) for row in rows]
+
+    def claims_of(self, paper_id: str, *, limit: int = 200) -> list[CorpusEntity]:
+        """Return a paper's claims in insertion order.
+
+        The selection step reads one paper at a time, so the scan stays on the
+        paper's own claims instead of paging the whole corpus.
+        """
+        if limit <= 0:
+            return []
+        with self._store.locked() as conn:
+            rows = conn.execute(
+                f"SELECT {_COLUMNS} FROM corpus_entities AS e"
+                " WHERE e.kind = 'claim' AND json_extract(e.payload, '$.paper_id') = ?"
+                " ORDER BY e.rowid LIMIT ?",
+                (paper_id, int(limit)),
             ).fetchall()
         return [_as_entity(row) for row in rows]

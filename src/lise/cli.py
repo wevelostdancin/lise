@@ -38,6 +38,7 @@ from lise.models import Lineage, ValidationError
 from lise.profiles import PROFILE_NAMES, resolve_profile
 from lise.resolve import contradiction_matrix
 from lise.score import QUOTE_MATCH_MODES, load_golden, score_case
+from lise.select import apply_selection, build_selection_prompt, parse_selection
 from lise.service import citecheck, list_entities
 from lise.store import SqliteCorpusStore
 from lise.topics import list_topics
@@ -379,6 +380,77 @@ def _cmd_extract_claims(args: argparse.Namespace) -> int:
         "mentions_written": report.mentions_written,
         "mentions_existing": report.mentions_existing,
         "rejected": [{"index": item.index, "reason": item.reason} for item in batch.rejected],
+    }
+    print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
+
+
+def _cmd_select_evidence(args: argparse.Namespace) -> int:
+    """Ask the model which claims of one paper answer a hypothesis, and link them."""
+    cache_path = args.cache if args.cache is not None else Path(f"{args.db}.llm-cache.db")
+    try:
+        config = _llm_config(args)
+        with SqliteKernel(args.db) as kernel:
+            corpus = kernel.corpus()
+            hypothesis = corpus.get(args.hypothesis)
+            if hypothesis is None or hypothesis.kind != "hypothesis":
+                raise ValidationError(f"unknown hypothesis {args.hypothesis!r}")
+            question = args.question or str(hypothesis.payload.get("text") or "")
+            claims = [
+                {
+                    "id": entity.id,
+                    "text": entity.payload.get("text", ""),
+                    "quote": entity.payload.get("quote", ""),
+                    "facets": entity.payload.get("facets") or {},
+                }
+                for entity in corpus.claims_of(args.paper)
+            ]
+            if not claims:
+                raise ValidationError(f"paper {args.paper!r} has no extracted claims")
+            run_id = args.run_id or "select-" + uuid4().hex[:12]
+            cache = LlmCache(cache_path)
+            try:
+                client = _build_llm_client(args, cache)
+                prompt = build_selection_prompt(args.paper, question, claims)
+                raw = client.complete(prompt)
+            finally:
+                cache.close()
+            selected = parse_selection(raw.raw_json, claims)
+            written = apply_selection(
+                kernel, args.hypothesis, selected, session_id=args.session, run_id=run_id
+            )
+            kernel.add_run(
+                run_id,
+                model=raw.model or config.model,
+                prompt_version=prompt.prompt_version,
+                seed=str(config.seed or ""),
+                payload={
+                    "kind": "selection",
+                    "paper_id": args.paper,
+                    "hypothesis_id": args.hypothesis,
+                    "prompt_tokens": raw.prompt_tokens,
+                    "completion_tokens": raw.completion_tokens,
+                    "cached": raw.cached,
+                    "response_sha256": raw.response_sha256,
+                },
+            )
+    except (TransportError, ValueError, OSError) as exc:
+        print(f"select-evidence: {exc}", file=sys.stderr)
+        return 1
+    result = {
+        "run_id": run_id,
+        "hypothesis_id": args.hypothesis,
+        "paper_id": args.paper,
+        "question": question,
+        "model": raw.model or config.model,
+        "prompt_version": prompt.prompt_version,
+        "prompt_tokens": raw.prompt_tokens,
+        "completion_tokens": raw.completion_tokens,
+        "cached": raw.cached,
+        "claims_shown": len(claims),
+        "selected": [selection.claim_id for selection in selected],
+        "relations": {selection.claim_id: selection.relation for selection in selected},
+        "linked": written,
     }
     print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
     return 0
@@ -1484,6 +1556,19 @@ def build_parser() -> argparse.ArgumentParser:
     extract_claims.add_argument("--base-url")
     extract_claims.add_argument("--timeout", type=float, default=60.0)
     extract_claims.add_argument("--reasoning-effort", dest="reasoning_effort")
+
+    select_evidence = add("select-evidence", _cmd_select_evidence)
+    select_evidence.add_argument("--hypothesis", required=True)
+    select_evidence.add_argument("--paper", required=True)
+    select_evidence.add_argument("--session", required=True)
+    select_evidence.add_argument("--question", help="override the hypothesis text")
+    select_evidence.add_argument("--run-id")
+    select_evidence.add_argument("--cache", type=Path)
+    select_evidence.add_argument("--model")
+    select_evidence.add_argument("--base-url")
+    select_evidence.add_argument("--timeout", type=float, default=60.0)
+    select_evidence.add_argument("--reasoning-effort", dest="reasoning_effort")
+    select_evidence.add_argument("--offline", action="store_true")
     extract_claims.add_argument("--offline", action="store_true")
 
     mentions = add("mentions", _cmd_mentions)

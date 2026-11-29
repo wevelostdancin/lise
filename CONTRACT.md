@@ -1308,6 +1308,46 @@ F1 вознаграждал бы угадывание; раздельные ме
 просто не размечали. Для исчерпывающего набора (синтетика) остаётся дефолт
 `include_extra=True`.
 
+## lise.select
+
+Выбор claim'ов одной статьи, отвечающих вопросу. Модель не пишет claim'ов: она
+выбирает среди уже проверенных дословных утверждений и добавляет только ребро
+`hypothesis → claim` с relation и обоснованием. Релевантность — это ребро
+доказательства, а не score: claim, не отвечающий на вопрос, не связывается, а
+противоречащий — связывается как `refutes`, а не прячется в ранжировании.
+
+```python
+PROMPT_VERSION: str                # 12 hex, sha256 фиксированного материала промпта
+SELECTION_SYSTEM_PROMPT: str
+SELECTION_USER_TEMPLATE: str       # {question}/{paper_id}, входит в PROMPT_VERSION
+@dataclass(frozen=True)
+class Selection: claim_id, relation, justification
+class SelectionClient(Protocol):
+    def complete(self, prompt: ExtractionPrompt) -> RawExtraction: ...
+def build_selection_prompt(paper_id, question, claims) -> ExtractionPrompt: ...
+def parse_selection(raw_json, claims) -> tuple[Selection, ...]: ...
+def select_for_paper(client, paper_id, question, claims) -> tuple[Selection, ...]: ...
+def apply_selection(store, hypothesis_id, selections, *, session_id,
+                    run_id=None) -> list[str]: ...
+```
+
+Правила:
+
+- **на вход идут только claim'ы одной статьи** (10–20 штук), текст статьи не
+  отправляется: выбор дешевле чтения и не может выдумать цитату;
+- **индекс ответа разрешается обратно в id из показанного списка**: выдуманный
+  индекс, дубль, чужой relation, пустое обоснование — отказ, а не предупреждение
+  (`parse_selection` получает тот же список claim'ов, что видел модель);
+- **relation — из `EVIDENCE_RELATIONS`** (`supports`/`refutes`/`neutral`);
+  промпт требует искать и опровергающее, иначе получится машина подтверждения;
+- **пустой список — валидный ответ**: «ни один claim статьи не отвечает на
+  вопрос»; это не ошибка модели и не повод выдумывать связь;
+- **`apply_selection` пишет только `add_evidence`** (relation, обоснование,
+  `run_id`); новых claim'ов не создаёт и провенанс не меняет: цитата и оффсеты
+  остаются теми, что прошли проверку при извлечении;
+- **`claims_of(paper_id)`** в `lise.store` отдаёт claim'ы статьи в порядке
+  вставки, чтобы шаг выбора не листал весь корпус.
+
 ## lise.eval
 
 Детерминированный офлайновый слой качества: читает строки, уже лежащие в корпусе,
@@ -1597,14 +1637,15 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 
 Команда `lise` (entry point `lise.cli:main`): `init`, `topics`, `list`,
 `show`, `bibtex`, `audit`, `check`, `contradictions`, `score-facets`, `eval`,
-`extract`, `extract-claims`, `mentions`,
+`extract`, `extract-claims`, `select-evidence`, `mentions`,
 `ingest`, `ingest-pmc`, `hydrate`, `fetch-supplements`, `refresh`, `cache`,
 `sources`.
 У всех, кроме `sources`, `score-facets` и `eval arena`, обязателен `--db`; у `cache`
 допустим `--cache` вместо `--db`. Читают БД `topics`, `list`, `show`, `bibtex`, `audit`,
 `check`, `contradictions`, `eval corpus`;
 пишут — `init` (схема), `extract` (батч claim/entity/mention),
-`extract-claims` (вызов модели + батч + манифест рана), `mentions`
+`extract-claims` (вызов модели + батч + манифест рана), `select-evidence`
+(вызов модели + рёбра evidence к гипотезе), `mentions`
 (детерминированные рёбра `mentions`), `ingest`, `ingest-pmc`, `hydrate`,
 `fetch-supplements` (сеть + артефакты), `refresh`
 (сеть + корпус), `cache` (своя база кэша). Ни одна команда не придумывает
@@ -1721,6 +1762,19 @@ Unpaywall), `LISE_NCBI_API_KEY` — ключ NCBI, поднимающий пей
 cached, claims, mentions_written, mentions_existing, rejected}`; `rejected` —
 список `{index, reason}` (пустой у строгого прогона). `ValidationError` и
 `TransportError` дают `extract-claims: ...` в stderr и код возврата 1.
+
+`select-evidence` принимает обязательные `--hypothesis`, `--paper` и
+`--session`, необязательный `--question` (переопределяет текст гипотезы) и те
+же `--run-id`, `--cache`, `--model`, `--base-url`, `--timeout`,
+`--reasoning-effort`, `--offline`, что и `extract-claims`. Команда читает
+claim'ы статьи из корпуса (статья без claim'ов — отказ до вызова модели),
+спрашивает модель, какие из них отвечают на вопрос, и пишет рёбра
+`add_evidence` с relation и обоснованием; новых claim'ов не создаёт. Вопрос
+по умолчанию — `hypothesis.text`. Печатает JSON
+`{run_id, hypothesis_id, paper_id, question, model, prompt_version,
+prompt_tokens, completion_tokens, cached, claims_shown, selected, relations,
+linked}` и регистрирует `add_run` с payload вида `selection`.
+`ValidationError`/`TransportError` — `select-evidence: ...` и код 1.
 
 Версия пакета: `lise.__version__ == "0.14.0"`. Runtime-зависимостей нет.
 
