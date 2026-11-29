@@ -794,3 +794,58 @@ def test_find_papers_prefers_a_title_match(store: SqliteCorpusStore) -> None:
     head = store.add_entity("paper", paper("Ketone bodies in tumours"))
 
     assert [entity.id for entity in store.find_papers("ketone bodies")] == [head, body]
+
+
+def test_find_claims_expands_a_long_form_through_the_name_index(store: SqliteCorpusStore) -> None:
+    wanted = store.add_entity("claim", claim_with("HDL-cholesterol rose.", "HDL-cholesterol rose."))
+    store.add_entity(
+        "entity",
+        canonical_payload(
+            "entity",
+            {
+                "type": "concept",
+                "label": "high-density lipoprotein",
+                "aliases": ["HDL-cholesterol"],
+            },
+        ),
+    )
+
+    assert [entity.id for entity in store.find_claims("high-density lipoprotein")] == [wanted]
+
+
+def test_find_claims_needs_the_entity_to_expand_a_long_form(store: SqliteCorpusStore) -> None:
+    store.add_entity("claim", claim_with("HDL-cholesterol rose.", "HDL-cholesterol rose."))
+
+    assert store.find_claims("high-density lipoprotein") == []
+
+
+def test_find_claims_reads_a_greek_abbreviation_as_a_latin_name(store: SqliteCorpusStore) -> None:
+    wanted = store.add_entity(
+        "claim", claim_with("βHB depletion in murine cells.", "βHB depletion in murine cells.")
+    )
+    store.add_entity(
+        "entity",
+        canonical_payload(
+            "entity",
+            {
+                "type": "chemical",
+                "label": "β-hydroxybutyrate",
+                "aliases": ["βHB"],
+            },
+        ),
+    )
+
+    assert [entity.id for entity in store.find_claims("beta-hydroxybutyrate")] == [wanted]
+
+
+def test_find_papers_expands_a_long_form_too(store: SqliteCorpusStore) -> None:
+    wanted = store.add_entity("paper", paper("T2DM risk factors in mice"))
+    store.add_entity(
+        "entity",
+        canonical_payload(
+            "entity",
+            {"type": "disease", "label": "type 2 diabetes mellitus", "aliases": ["T2DM"]},
+        ),
+    )
+
+    assert [entity.id for entity in store.find_papers("type 2 diabetes mellitus")] == [wanted]

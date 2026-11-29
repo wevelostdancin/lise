@@ -22,6 +22,7 @@ from typing import Any, Protocol
 from uuid import uuid4
 
 from lise.kernel import DuplicateKeyError, LiseStore
+from lise.lexicon import query_extras, synonyms
 from lise.models import (
     CorpusEntity,
     EntityKind,
@@ -1241,9 +1242,12 @@ class SqliteCorpusStore:
             f" WHERE {table} MATCH ?{filters}"
             f" ORDER BY {ranking} LIMIT ?"
         )
+        # Synonyms come from the corpus name index and the Greek/Latin map; the
+        # strict tier stays exactly the words that were asked.
+        expanded = quoted + query_extras(query, synonyms(self.all_entity_names()))
         expressions = [" AND ".join(quoted)]
-        if len(quoted) > 1:
-            expressions.append(" OR ".join(quoted))
+        if len(expanded) > 1:
+            expressions.append(" OR ".join(expanded))
         with self._store.locked() as conn:
             for expression in expressions:
                 rows = conn.execute(sql, (expression, *filter_params, limit)).fetchall()
