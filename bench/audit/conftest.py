@@ -15,6 +15,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
 from lise.artifacts import FileArtifactStore  # noqa: E402
+from lise.ingest.bookmark import BookmarkQueue  # noqa: E402
 from lise.ingest.http import HostPolicy, HttpClient, RawResponse  # noqa: E402
 
 REAL = Path("/tmp/lise-real")
@@ -88,6 +89,18 @@ def copy_corpus(name: str, tmp_path: Path, label: str | None = None) -> Path:
         src = REAL / f"{origin}.db{suffix}"
         if src.exists():
             _backup(src, Path(str(db) + suffix))
+    # A corpus recorded before the bookmark merge keeps its progress in a
+    # per-run sidecar; migrate it into the one bookmark on copy, so no case
+    # depends on a hand-prepared file beside the fixture.
+    bookmark = Path(str(db) + ".bookmark.db")
+    if not bookmark.exists():
+        for legacy in (".hydrate.db", ".ingest-pmc.db"):
+            src = REAL / f"{origin}.db{legacy}"
+            if src.exists():
+                _backup(src, bookmark)
+                break
+    if bookmark.exists():
+        BookmarkQueue(bookmark).close()
     con = sqlite3.connect(db)
     try:
         has_arts = con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='corpus_artifacts'").fetchone()

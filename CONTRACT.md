@@ -1648,7 +1648,7 @@ local:), `--session`, `--topic`, `--source`, `--cache`, `--artifacts`,
 `--mailto`, `--no-full-text`, `--no-retraction-check`,
 `--allow-non-commercial`, `--enrich-known`, `--json`; код возврата 1, если хотя
 бы один item — `error`. Пути по умолчанию: кэш `<db>.http-cache.db`, артефакты
-`<db>.artifacts/`, закладка прогона гидратации `<db>.hydrate.db`.
+`<db>.artifacts/`, закладка прогонов `<db>.bookmark.db`.
 
 `ingest --file PATH --id local:SLUG --title T --author A [--author A2] --year Y
 [--license L] [--published-at D]` импортирует локальный UTF-8 текст без сети:
@@ -1664,7 +1664,7 @@ PMC OA (`PmcOaImporter.import_batch`), поэтому supplementary обнару
 `--year-to`, трёхзначные `--has-full-text`/`--license-open`, `--limit`,
 `--offset`; `--topic` — исследовательская нить корпуса, к которой привязываются
 статьи, как у `ingest`. `--run-id` задаёт id, под которым прогон пишется в
-закладку `<db>.hydrate.db` (`--queue` переопределяет путь), `--chunk` — размер
+закладку `<db>.bookmark.db` (`--queue` переопределяет путь), `--chunk` — размер
 батча кандидатов на одну запись. `--resume RUN_ID` продолжает записанный
 прогон: `--pool` и `--session` тогда не нужны, повторяются только `pending` и
 `error`, а статья, уже лежащая в корпусе, закрывается без запроса. `--dry-run`
@@ -2097,7 +2097,7 @@ CLI: `lise ingest-pmc --db DB --session SID (--inventory PATH | --limit N)`,
 (код 2): неограниченный листинг всего бакета — не прогон; `--chunk` меньше
 единицы и `--limit` меньше единицы — тоже код 2.
 
-Каждый пишущий прогон ведёт закладку `<db>.ingest-pmc.db` (`--queue`
+Каждый пишущий прогон ведёт закладку `<db>.bookmark.db` (`--queue`
 переопределяет путь) и печатает `resume with: ...` в stderr, чтобы `--json`
 оставался машиночитаемым. `--run-id` задаёт id прогона. `--resume RUN_ID`
 продолжает записанный прогон: `--session` и флаги источника не нужны — они
@@ -2148,7 +2148,7 @@ KIND_PMC = "pmc-import"; KIND_HYDRATION = "hydration"
 RETRYABLE = ("pending", "error")
 PMC_SETTLED = ("attached", "known", "skipped_retracted", "skipped_license",
                "skipped_incomplete", "not_found")
-HYDRATION_SETTLED = PMC_SETTLED + ("enriched", "skipped")
+HYDRATION_SETTLED = PMC_SETTLED + ("enriched", "skipped", "no_route")
 HYDRATION_REVISITABLE = ("pending", "error", "known", "attached", "enriched")
 def bookmark_path(db_path: Path) -> Path: ...   # <db>.bookmark.db
 @dataclass(frozen=True)
@@ -2200,8 +2200,10 @@ class BookmarkQueue:
   импортёра; другие идентификаторы той же работы — `payload`, а не вторая
   строка;
 - **вид проверяет статус при записи**: `pmc-import` не может записать
-  `enriched`, гидратация — `not_found`; смешение словарей — `ValueError`, до
-  файла оно не доходит. `plan()` и `settled_among()` принадлежат импорту,
+  `enriched`, `skipped` или `no_route` — они принадлежат гидратации; смешение
+  словарей — `ValueError`, до файла оно не доходит. `not_found` — общий
+  терминальный исход обеих дверей, у гидратации он свой по смыслу: ссылка не
+  нашлась. `plan()` и `settled_among()` принадлежат импорту,
   `open_items()` — гидратации; вызов не для своего вида — `ValueError`;
 - **повторный `run_id` обязан описывать тот же прогон**: другой `kind`,
   сессия, `source` или `options` — `ValueError`, а не молчаливая перезапись
@@ -2423,10 +2425,10 @@ def plan_hydration(pool: Pool, corpus: CorpusStore | None,
                    query: HydrationQuery) -> tuple[HydrationCandidate, ...]: ...
 def hydrate(planned, *, ingestor: Ingestor, session_id: str,
             topic_id: str | None = None, policy: IngestPolicy | None = None,
-            queue: HydrationQueue | None = None, run_id: str | None = None,
+            queue: BookmarkQueue | None = None, run_id: str | None = None,
             chunk: int = 50,
             pmc: PmcImporter | None = None) -> HydrationReport: ...
-def resume_hydration(queue: HydrationQueue, run_id: str, *, ingestor: Ingestor,
+def resume_hydration(queue: BookmarkQueue, run_id: str, *, ingestor: Ingestor,
                      corpus: CorpusStore, policy: IngestPolicy | None = None,
                      chunk: int = 50,
                      artifacts: ArtifactStore | None = None,
@@ -2478,7 +2480,7 @@ def resume_hydration(queue: HydrationQueue, run_id: str, *, ingestor: Ingestor,
   завершённый исход, а не `error`: версия объекта неизменяема, и повтор той же
   версии не сделает её полнее или лицензионно чище. Из этого следует осознанное
   расхождение с API-дверью: запись, из которой нельзя собрать статью, пайплайн
-  называет `error` (и повторяет по `REVISITABLE`), а бакет — `skipped`
+  называет `error` (и повторяет по `HYDRATION_REVISITABLE`), а бакет — `skipped`
   (завершено), потому что версия та же самая. Пропавший артефакт повторяем у
   обеих дверей, но называется по-разному: `error` у бакета и `enriched` у
   пайплайна (`attach_paper` не перезаписывает первый артефакт);
@@ -2498,49 +2500,13 @@ def resume_hydration(queue: HydrationQueue, run_id: str, *, ingestor: Ingestor,
   лежащая в корпусе статья, у которой метаданные
   версии объявляют отзыв, этим прогоном не помечается — её флаг ставит
   `refresh` или API-путь.
-### lise.ingest.hydration_queue
+**Повтор на закладке.** Версия 2 старой закладки гидратации добавила
+`items.pmc_version` (повтор после рестарта идёт в ту же дверь — бакет),
+версия 3 — `runs.options` (политика прогона). В общей закладке v4 эти поля
+живут в `payload` и заголовке прогона (`lise.ingest.bookmark`); `resume` с
+другой политикой — `ValueError`, код 2 у `hydrate --resume`.
 
-```python
-QUEUE_SCHEMA_VERSION = 3
-RETRYABLE = ("pending", "error")
-REVISITABLE = ("pending", "error", "known", "attached", "enriched")
-def queue_path(db_path: Path) -> Path: ...  # <db>.hydrate.db
-class QueuedItem: openalex_id, identifier, status, identifiers={}, title="",
-                  year=0, quartile=None, pmc_version=None, paper_id=None,
-                  attempts=0, last_error="", corpus_run_id=""
-class HydrationQueue:
-    def __init__(self, path: Path) -> None: ...
-    def create_run(self, run_id, *, session_id, topic_id, candidates,
-                   options: Mapping[str, Any] | None = None) -> None: ...
-    def get_run(self, run_id) -> dict[str, Any] | None: ...
-    def items(self, run_id) -> list[QueuedItem]: ...
-    def retryable(self, run_id) -> list[QueuedItem]: ...
-    def open_items(self, run_id) -> list[QueuedItem]: ...
-    def record_many(self, run_id, outcomes) -> None: ...
-    def counts(self, run_id) -> dict[str, int]: ...
-    def close(self) -> None: ...
-```
-
-Закладка одного прогона гидратации. Живёт **рядом** с корпусом
-(`<db>.hydrate.db`), а не в каталоге: пересборка среза каталога не должна
-стирать историю прогона, и один срез можно гидрировать в несколько корпусов.
-Своя схема (`QUEUE_SCHEMA_VERSION = 3`, WAL, `synchronous=NORMAL`,
-`busy_timeout=5000`, `wal_autocheckpoint=65536`) не трогает `SCHEMA_VERSION`
-корпуса. Версия 2 добавила `items.pmc_version`: повтор после рестарта должен
-идти в ту же дверь (бакет), иначе он молча деградирует в API и теряет
-supplementary. Версия 3 добавила `runs.options` — лицензионную политику, под
-которой прогон планировался (`allow_non_commercial`, `allow_unknown_license`,
-`full_text`): `resume_hydration` отказывает `ValueError`, если запрошенная
-политика отличается от записанной в любую сторону, — иначе повтор молча
-расширил бы или сузил гейт. Пустые `options` (закладка v2) сравнить не с чем,
-такой повтор разрешён. Закладка версии 1 открывается и мигрирует (`ALTER TABLE`,
-строки сохраняются, версия в колонке пустая — «неизвестна», а не выдумана);
-закладка будущей версии отвергается `ValueError`, потому что это единственная
-запись о том, что прогон успел спросить, и перештамповывать её нельзя.
-Отказ по политике — код 2 у `hydrate --resume`, как у одноимённого отказа на
-закладке `ingest-pmc`.
-
-Правила:
+Правила повтора:
 
 - закладка — не источник истины: перед повтором корпус спрашивается снова,
   потому что крэш между `attach_paper` и записью статуса оставляет закладку
@@ -2560,7 +2526,7 @@ supplementary. Версия 3 добавила `runs.options` — лицензи
   вторым узлом;
 - два кандидата с одним идентификатором — один запрос; исход записывается обеим
   строкам;
-- повтор смотрит на `REVISITABLE` (включая `enriched`), а не только на
+- повтор смотрит на `HYDRATION_REVISITABLE` (включая `enriched`), а не только на
   `pending`/`error`: у статьи может пропасть артефакт, и статус «готово» этого
   не скрывает; статья, найденная в корпусе
   **с** `artifact_sha256`, закрывается статусом `attached`/`known` без
