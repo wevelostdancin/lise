@@ -38,7 +38,7 @@ claim'ами при известной цене, а не совпадение с
 
 | метрика | значение | источник |
 |---|---|---|
-| тесты | **1246 passed** | `pytest tests/ -q` |
+| тесты | **1291 passed** | `pytest tests/ -q` |
 | внешний аудит | 30/30 | `bench/audit` |
 | golden set | 8 статей, 35 claim'ов, `verify.py` **35/35**, exit 0 | `bench/golden/real` |
 | извлечение, полное чтение (`b16534a10428`, бюджет 20) | **31/35** и **29/35** (два прогона), 133/129 claim'ов, 0 дублей спанов | `runs/deepseek-2026-11-29-b20{,_b}` |
@@ -72,7 +72,7 @@ claim'ами при известной цене, а не совпадение с
 | novelty kill-эксперимент 29.11 | 3 claim'а кластера KD\|tumor growth × 3 варианта (порядок, обратный, другая формулировка): **stability 1.0**; known 1, contested 2; prior art 2016–2026; false-novel не измерим (0 novel, нет меток) | `bench/results-m4-novelty-2026-11-29.json` |
 | novelty на продуктовом шве 29.11 | +6 статей (2015–2024), +89 claim'ов, гейт 0; корпус 22 статьи / 365 claim'ов; кластер KD\|tumor growth +1 (19 claim'ов, 6 статей, 2015–2026); `lise novelty`: 3 claim'а × 3 варианта, **stability 1.0**, known 1 / contested 2 / novel 0 | `bench/results-m4-novelty-2026-11-29.json` |
 | prior art после расширения | **0** ключей, пересекающих статьи и даты, на всех уровнях (257/249/240/11) — фасеты не канонизируются, а сравниваются строками | `bench/results-m6-expanded-prior-art-2026-11-29.json` |
-| LOC `src/` | 21 551, 0 runtime-зависимостей | `wc -l` |
+| LOC `src/` | 21 990, 0 runtime-зависимостей | `wc -l` |
 | корпус для замеров | `/tmp/lise-real/real2.db` (8 статей) | — |
 
 **Вехи:** M1 закрыта (4/4). M2 — критерии «0/8 отказов», `study_type`/`direction`
