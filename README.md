@@ -283,6 +283,7 @@ lise extract --db research.db --input batch.json --artifacts ./artifacts  # + с
 lise mentions --db research.db --session s1              # детерминированные рёбра mentions
 lise extract-claims --db research.db --paper p1 --session s1 --model gpt-4o-mini  # LLM: claims + фасеты
 lise falsify --db research.db --hypothesis h1 --model gpt-4o-mini  # LLM: контрпример, граница, тест; read-only
+lise investigate --db research.db --hypothesis h1 --falsification f.json --out report.md  # Markdown-отчёт, 0/1 по citecheck
 lise ingest --db research.db --id doi:10.1038/nature12373 --session s1   # сеть → корпус
 lise refresh --db research.db --session s1 --max-age-days 7              # перепроверка отзывов
 lise cache --db research.db --purge-expired                              # кэш ответов
@@ -291,7 +292,7 @@ lise sources                                                             # ис�
 
 У всех команд, кроме `sources`, `score-facets` и `eval arena`, обязателен `--db`
 (у `cache` допустим `--cache` вместо `--db`). Читают БД `topics`, `list`, `show`,
-`bibtex`, `audit`, `check`, `contradictions`, `falsify`, `find`, `eval corpus`; пишут
+`bibtex`, `audit`, `check`, `contradictions`, `falsify`, `investigate`, `find`, `eval corpus`; пишут
 `init` (схема),
 `extract` (батч claim/entity/mention), `extract-claims` (модель + батч),
 `mentions` (детерминированные рёбра), `ingest` и `refresh` (сеть/файл + корпус),

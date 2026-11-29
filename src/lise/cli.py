@@ -37,6 +37,7 @@ from lise.kernel import SqliteKernel
 from lise.llm import DEFAULT_BASE_URL, LlmCache, LlmConfig, OpenAiCompatibleClient
 from lise.models import Lineage, ValidationError
 from lise.profiles import PROFILE_NAMES, resolve_profile
+from lise.report import investigate, render_markdown
 from lise.resolve import contradiction_matrix
 from lise.score import QUOTE_MATCH_MODES, load_golden, score_case
 from lise.select import apply_selection, build_selection_prompt, parse_selection
@@ -197,6 +198,38 @@ def _cmd_check(args: argparse.Namespace) -> int:
         )
     print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
     return 0 if report.ok else 1
+
+
+def _cmd_investigate(args: argparse.Namespace) -> int:
+    """Print the report of one hypothesis as Markdown or JSON; exit 1 on a failed citecheck."""
+    payload: object | None = None
+    if args.falsification is not None:
+        try:
+            payload = json.loads(args.falsification.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"investigate: {exc}", file=sys.stderr)
+            return 1
+    artifacts = FileArtifactStore(args.artifacts) if args.artifacts is not None else None
+    with SqliteKernel(args.db) as kernel:
+        try:
+            report = investigate(
+                kernel,
+                args.hypothesis,
+                falsification=payload,
+                artifact_store=artifacts,
+                require_artifact=args.require_artifacts,
+            )
+        except ValidationError as exc:
+            print(f"investigate: {exc}", file=sys.stderr)
+            return 1
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
+    else:
+        text = render_markdown(report)
+        if args.out is not None:
+            args.out.write_text(text, encoding="utf-8")
+        print(text, end="")
+    return 0 if report["citations"]["ok"] else 1
 
 
 def _cmd_contradictions(args: argparse.Namespace) -> int:
@@ -1636,6 +1669,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     contradictions = add("contradictions", _cmd_contradictions)
     contradictions.add_argument("--hypothesis", required=True, dest="hypothesis_id")
+
+    investigate_cmd = add("investigate", _cmd_investigate)
+    investigate_cmd.add_argument("--hypothesis", required=True)
+    investigate_cmd.add_argument("--falsification", type=Path, help="JSON printed by lise falsify")
+    investigate_cmd.add_argument("--artifacts", type=Path)
+    investigate_cmd.add_argument(
+        "--require-artifacts", action=argparse.BooleanOptionalAction, default=True
+    )
+    investigate_cmd.add_argument("--json", action="store_true")
+    investigate_cmd.add_argument("--out", type=Path)
 
     # A pure offline command: no corpus, hence no --db.
     score_facets = commands.add_parser("score-facets", help="score one golden facet case")

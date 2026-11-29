@@ -1,0 +1,18 @@
+{
+ "claims_seen": 21,
+ "counterexamples": [
+  {
+   "citation_token": "cfeaa963b3b7d",
+   "claim_id": "5675ebd30eb14ec1b95f52eba4b2c28b",
+   "justification": "At the 12-week primary endpoint, treatment response was numerically lower with probiotic than placebo (43% vs 65%, OR 0.4, 95% CI 0.13-1.18, P=0.167), so the trial found no improvement exactly where the hypothesis predicts one.",
+   "relation": "refutes",
+   "text": "Probiotic supplementation did not significantly increase treatment response compared with placebo at week 12 (43% vs 65%; P = 0.167; OR 0.4, 95% CI 0.13–1.18)."
+  }
+ ],
+ "hypothesis": "Does a 12-week multispecies probiotic improve treatment response in psoriatic arthritis?",
+ "hypothesis_id": "f35e42137cd9484d8226c5c8d0351142",
+ "limitation": "The evidence comes from a single small RCT (n=56) of one multispecies probiotic formulation in patients with PsA over 12 weeks with an open-label extension, so it bounds any conclusion to that product, dose and window and cannot speak to other strains or longer treatment.",
+ "model": "hy4-flash (harness subagent, reasoning max)",
+ "prompt_version": "65fb59d78664",
+ "test": "Compare the week-12 treatment-response rate between probiotic and placebo arms in an adequately powered PsA RCT: a significantly higher response on probiotic would support the hypothesis, whereas the observed null or lower response refutes it."
+}

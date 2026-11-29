@@ -1,0 +1,32 @@
+{
+ "claims_seen": 50,
+ "counterexamples": [
+  {
+   "citation_token": "c28b4fe09356a",
+   "claim_id": "e3676779d98b40298aee8c95f180c1b1",
+   "justification": "This in vivo study reports that MyC-CaP prostate tumors grew faster, not slower, in ketogenic-diet-fed mice, directly contradicting the hypothesis that the diet slows tumour growth.",
+   "relation": "refutes",
+   "text": "MyC-CaP prostate tumors appeared to grow faster, not slower, when the host mice were fed a ketogenic diet."
+  },
+  {
+   "citation_token": "c66ea24995329",
+   "claim_id": "715a8199b9964df0ba3865a60d22e9ad",
+   "justification": "The ketogenic diet failed to slow growth of B16-F10 melanoma and MyC-CaP prostate tumors in syngeneic mice, a no-effect result where the hypothesis predicts slowing.",
+   "relation": "refutes",
+   "text": "A ketogenic diet did not slow the growth of B16-F10 melanoma cells implanted in syngeneic C57BL/6 mice or MyC-CaP prostate cancer cells implanted in syngeneic FVB mice, despite both lines depleting βHB in vitro."
+  },
+  {
+   "citation_token": "c3441c9a6cf3b",
+   "claim_id": "7f16c79571db41f4bd47256f7135bb09",
+   "justification": "CT-26 colon and EO771 breast tumors grew equally well on a ketogenic diet and a Western diet, showing no growth-slowing effect in those models.",
+   "relation": "refutes",
+   "text": "CT-26 colon tumors in BALB/c mice and EO771 breast tumors in C57BL/6 mice grew equally well on a ketogenic diet and a Western diet, despite not depleting βHB in vitro."
+  }
+ ],
+ "hypothesis": "Does a ketogenic diet slow tumour growth in mice?",
+ "hypothesis_id": "a95e1a1189db4911a537684e99ada4fd",
+ "limitation": "The effect is strongly tumor-model-dependent: the ketogenic diet slowed SW480, CL-13, MB49 and spontaneous mammary tumors but had no effect or even accelerated growth in B16-F10, MyC-CaP, CT-26 and EO771 models, so it cannot be generalized to all mouse tumors.",
+ "model": "hy4-flash (harness subagent, reasoning max)",
+ "prompt_version": "65fb59d78664",
+ "test": "Compare tumor growth across several syngeneic mouse models fed a ketogenic diet versus a Western diet and require consistent, significant slowing; if multiple models show unchanged or accelerated growth, the hypothesis that a ketogenic diet slows tumour growth in mice is refuted."
+}

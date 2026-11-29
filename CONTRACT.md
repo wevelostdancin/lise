@@ -1450,6 +1450,33 @@ def falsify(store, hypothesis_id, client, *, candidates=20) -> dict: ...
   отдать промпт субагенту, а разбор — тому же `parse_falsification`, что и в
   CLI (`lise falsify --hypothesis ...`).
 
+## lise.report
+
+Отчёт по одной гипотезе: доказательства, противоречия, фальсификация и цитаты.
+Только читает и **никогда не вызывает модель**: блок фальсификации передаёт
+вызывающий (вывод `lise.falsify`), блок цитат — вердикт `lise.check`, поэтому
+отчёт не может утверждать больше, чем его входы.
+
+```python
+def investigate(store, hypothesis_id, *, falsification=None,
+                artifact_store=None, require_artifact=True) -> dict: ...
+def render_markdown(report) -> str: ...
+```
+
+Правила:
+
+- evidence, matrix и contradictions берутся из `contradiction_matrix`; отчёт не
+  пересчитывает вердикты и не добавляет своих;
+- scope_differences — count и до трёх примеров с наименьшим числом
+  различающихся фасетов: сначала однозначная причина («intervention differs:
+  …»), потом общее «facets differ»;
+- falsification принимается только в форме вывода `lise.falsify`: непустой
+  `test`, `limitation` — строка или null, `counterexamples[]` с `claim_id` и
+  обоснованием; иначе `ValidationError`;
+- citations — `citecheck` (с артефактами по умолчанию: цитата обязана читаться
+  в тексте); `ok=False` печатается в отчёте, а CLI возвращает 1;
+- Markdown — формат рендера; `--json` отдаёт тот же dict машине.
+
 ## lise.lexicon
 
 Словарь сокращений, который корпус читает сам: имя сущности, встретившееся в
