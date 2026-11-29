@@ -283,6 +283,7 @@ lise extract --db research.db --input batch.json          # claims+entities+ment
 lise extract --db research.db --input batch.json --artifacts ./artifacts  # + сверка цитат по тексту
 lise mentions --db research.db --session s1              # детерминированные рёбра mentions
 lise extract-claims --db research.db --paper p1 --session s1 --model gpt-4o-mini  # LLM: claims + фасеты
+lise verify-claims --db research.db --paper p1 --model gpt-4o-mini  # LLM: следует ли claim из своей цитаты; read-only
 lise falsify --db research.db --hypothesis h1 --model gpt-4o-mini  # LLM: контрпример, граница, тест; read-only
 lise falsify --db research.db --hypothesis h1 --record --artifacts ./artifacts  # + запись попытки: артефакт и строка аудита, не ребро
 lise attempts --db research.db --hypothesis h1 --artifacts ./artifacts  # записанные попытки, новые сверху
@@ -297,7 +298,7 @@ lise sources                                                             # ис�
 У всех команд, кроме `sources`, `score-facets` и `eval arena`, обязателен `--db`
 (у `cache` допустим `--cache` вместо `--db`). Читают БД `topics`, `list`, `show`,
 `bibtex`, `audit`, `check`, `contradictions`, `falsify` (без `--record`),
-`investigate`, `novelty`, `attempts`, `find`, `eval corpus`; пишут
+`investigate`, `novelty`, `attempts`, `verify-claims`, `find`, `eval corpus`; пишут
 `init` (схема),
 `extract` (батч claim/entity/mention), `extract-claims` (модель + батч),
 `falsify --record` (артефакт отчёта + строка аудита; корпус не меняет),
@@ -337,8 +338,8 @@ content address: тот же ответ, записанный дважды, да
 Golden-наборов два: синтетический [bench/golden/facets.json](bench/golden/facets.json)
 (8 коротких статей, исчерпывающая разметка) и реальный
 [bench/golden/real/facets.json](bench/golden/real/facets.json) — 8 статей CC BY из
-Europe PMC, 35 claim'ов, разметка Gemini 4 Argon, цитаты проверяются по артефакту
-корпуса. Первый live-прогон (`deepseek-v4.1-flash`) и разбор чисел — в
+Europe PMC, 35 claim'ов, модельная разметка Gemini 4 Argon, цитаты проверяются
+по артефакту корпуса. Первый live-прогон (`deepseek-v4.1-flash`) и разбор чисел — в
 [bench/golden/real/README.md](bench/golden/real/README.md): closed-фасеты 0.59–0.64
 F1, свободный текст почти нулевой, 3 из 8 батчей отклонены за недословную цитату.
 
@@ -349,6 +350,13 @@ F1, свободный текст почти нулевой, 3 из 8 батче
 символ в символ: `exact` измеряет каноничность формулировки, а не только смысл.
 Golden set (`bench/golden/facets.json`) размечен моделью, это регрессионная база
 и эталон формата, а не человеческая истина.
+
+**Человеческой разметки нет и не планируется** (решение 29.11): числа про 35
+claim'ов — согласие с модельной разметкой и между моделями, а не точность против
+эксперта. Семантику claim'а проверяет вторая модель (`lise verify-claims`),
+покрытие считается union'ом моделей (`bench/golden/real/coverage.py`), новизна —
+`combine_novelty` с `unstable` при расхождении; единственная истина остаётся за
+детерминированными гейтами — цитата, смещения, токен, отзыв.
 
 ## Производительность
 

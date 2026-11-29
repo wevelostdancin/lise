@@ -1,7 +1,7 @@
 # CONTRACT.md — публичный контракт Lise
 
 Версия контракта: **0.18.0** (совпадает с `lise.__version__`).
-Версия схемы БД: **5** (`lise.kernel.SCHEMA_VERSION`).
+Версия схемы БД: **7** (`lise.kernel.SCHEMA_VERSION`).
 
 Lise — независимый open-source пакет: типизированная память исследовательского
 корпуса по научной литературе. Корпус хранит статьи, прочитанные из них
@@ -1282,6 +1282,8 @@ class GoldenCase:
     claims: tuple[GoldenClaim, ...]
 
 def load_golden(path: Path) -> tuple[GoldenCase, ...]: ...
+def golden_matches(case: GoldenCase, produced: Sequence[Mapping[str, Any]],
+                   *, match_quotes: str = "exact") -> tuple[bool, ...]: ...
 def score_case(case: GoldenCase, produced: Sequence[Mapping[str, Any]],
                *, include_unmatched: bool = False, include_extra: bool = True,
                match_quotes: str = "exact") -> dict[str, Any]: ...
@@ -1322,7 +1324,15 @@ def score_report(cases: Sequence[GoldenCase],
 discussion, и разметка называет одно предложение, а модель цитирует другое
 (или берёт окно S2+S3 вместо S1+S2): это то же доказательство, и режим
 отвечает на вопрос «нашла ли модель факт», оставляя строгие числа рядом.
-Неизвестный режим — `ValidationError`. Не найденный
+Неизвестный режим — `ValidationError`.
+
+`golden_matches` отвечает на другой вопрос — «какой ожидаемый claim нашла эта
+модель»: по одному `bool` на ожидание, **без расхода** произведённых claim'ов,
+поэтому один длинный спанон может покрыть два ожидания. Это инструмент покрытия
+(union нескольких моделей), а не замена `score_case`; тот остаётся
+один-к-одному.
+
+Не найденный
 claim попадает в `claims.missed` и не меняет счётчики фасетов: сравнивать не с
 чем. Произведённый claim без пары попадает в `claims.extra`, и его фасеты никогда
 не считаются правильными.
@@ -1392,6 +1402,50 @@ F1 вознаграждал бы угадывание; раздельные ме
 стоят recall'у, но лишние произведённые не считаются ошибкой, потому что их
 просто не размечали. Для исчерпывающего набора (синтетика) остаётся дефолт
 `include_extra=True`.
+
+## lise.claimcheck
+
+Семантическая проверка одного claim'а по его собственной цитате. Механический
+гейт уже доказал, что цитата читается по смещениям; этот слой спрашивает, то ли
+самое утверждает claim. Модель видит **только claim и цитату** — не статью, не
+фасеты и не другие claim'ы: фасеты могут приходить из другого предложения, а
+сводное предложение авторов разрешено экстрактору, поэтому судить по ним значило
+бы мерить расхождение с промптом, а не качество claim'а. Слой только читает:
+вердикт — вопрос исследователю, не ребро, не статус и не переписанный claim.
+
+```python
+CLAIM_CHECK_PROMPT_VERSION: str
+CLAIM_CHECK_SYSTEM_PROMPT: str
+CLAIM_CHECK_USER_TEMPLATE: str        # {claim}, {quote}
+VERDICTS: tuple[str, ...] = ("follows", "overstates", "unsupported", "summary")
+@dataclass(frozen=True)
+class ClaimCheck: verdict, reason
+@dataclass(frozen=True)
+class ClaimCheckCall: claim_id, claim, prompt
+class ClaimCheckerClient(Protocol):
+    def complete(self, prompt: ExtractionPrompt) -> RawExtraction: ...
+def build_claim_check_prompt(claim) -> ExtractionPrompt: ...
+def parse_claim_check(raw_json) -> ClaimCheck: ...
+def prepare_claim_check(store, claim_id) -> ClaimCheckCall: ...
+def check_claim(store, claim_id, client) -> dict: ...
+def check_paper(store, paper_id, client, *, limit=200) -> dict: ...
+```
+
+Правила:
+
+- **закрытый словарь**: `follows` — цитата утверждает результат в условиях
+  claim'а, не усиливая; `overstates` — цитата слабее, уже или менее уверена
+  (направление, величина, подгруппа); `unsupported` — цитата вообще не
+  сообщает результат (фон, метод, другой исход); `summary` — claim это сводное
+  заключение авторов, а цитата — одна из его частей, и это **не дефект**;
+- **reason обязателен для всех вердиктов, кроме `follows`**; неизвестный ключ,
+  неизвестный вердикт, пустая причина — `ValidationError`;
+- **rejected** в отчёте — только `overstates + unsupported`; `summary` считается
+  отдельно и не отклоняет claim;
+- `check_paper` обходит claim'ы статьи через `claims_of`; пустая статья — отчёт
+  с нулями, а не ошибка; неизвестная статья или не-claim — `ValidationError`;
+- **ничего не пишется**: ни рёбер, ни статусов, ни версий; отчёт несёт
+  `citation_token` claim'а и версию промпта.
 
 ## lise.select
 
@@ -1556,6 +1610,7 @@ def cluster_key(store, claim_id) -> tuple[str, ...] | None: ...
 NOVELTY_SWAPPED_PROMPT: str
 NOVELTY_USER_TEMPLATE: str
 STATUSES = ("known", "contested", "novel")
+COMBINED_STATUSES = ("known", "contested", "novel", "unstable")
 @dataclass(frozen=True)
 class PriorClaim: claim_id, citation_token, text, quote, published_at
 @dataclass(frozen=True)
@@ -1572,6 +1627,7 @@ def prepare_novelty(store, claim_id, *, as_of=None, limit=20,
 def report_novelty(calls, raws) -> dict: ...
 def judge_novelty(store, claim_id, client, *, as_of=None, limit=20,
                   variants=3) -> dict: ...
+def combine_novelty(verdicts) -> dict: ...
 ```
 
 Правила:
@@ -1599,7 +1655,16 @@ def judge_novelty(store, claim_id, client, *, as_of=None, limit=20,
 - **разбор строгий**: неизвестный статус, индекс вне показанного списка, дубль,
   пустое обоснование, `novel` с индексами — `ValidationError`;
 - **ничего не пишется**: отчёт несёт `citation_token` каждого prior'а и версию
-  промпта.
+  промпта;
+- **кросс-модельный итог** (`combine_novelty`) — это не истина, а согласие:
+  нужно **не меньше двух** моделей, статус каждой — из `STATUSES`; `known`
+  ставится только если **две модели назвали один и тот же prior**
+  (`corroborated_prior`), иначе одиночный `known` — `unstable`; единодушие
+  сохраняет статус, любой раскол — `unstable`, а не `contested` (раскол
+  «novel/contested» говорит, что модели видели разные prior'ы, а не что prior'ы
+  спорят); `agreement` — доля моделей с самым частым одиночным статусом и
+  описывает модели, а не claim. `unstable` живёт только в отчёте и никогда не
+  становится статусом корпуса.
 
 ## lise.lexicon
 
@@ -1967,7 +2032,8 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 Команда `lise` (entry point `lise.cli:main`): `init`, `topics`, `list`,
 `show`, `bibtex`, `audit`, `check`, `contradictions`, `falsify`,
 `investigate`, `novelty`, `attempts`, `find`, `ground`,
-`score-facets`, `eval`, `extract`, `extract-claims`, `select-evidence`, `mentions`,
+`score-facets`, `eval`, `extract`, `extract-claims`, `select-evidence`,
+`verify-claims`, `mentions`,
 `ingest`, `ingest-pmc`, `hydrate`, `fetch-supplements`, `refresh`, `cache`,
 `sources`.
 У всех, кроме `sources`, `score-facets` и `eval arena`, обязателен `--db`; у `cache`
@@ -1996,6 +2062,10 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 читает унаследованный корпус без такого требования.
 `--require-edge-provenance` дополнительно требует обоснование и источник у
 каждого ребра доказательства.
+`verify-claims --db DB --paper P [--model B] [--limit N]` обходит claim'ы
+статьи и печатает `lise.claimcheck`-отчёт `{paper_id, claims, verdicts,
+rejected, results}`; отклонение — это находка, а не ошибка, поэтому код 0; любая
+`ValidationError`/`TransportError` — `verify-claims: ...` в stderr и код 1.
 `show --db DB ID [--artifacts DIR]` печатает сущность и её исходящие рёбра; для
 гипотезы добавляет `evidence_status` (тот же смысл, что в `investigate`): с
 `--artifacts` цитаты проверяются по тексту, без него живой вердикт `unchecked`.

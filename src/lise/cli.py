@@ -17,6 +17,7 @@ from uuid import uuid4
 from lise import __version__
 from lise.artifacts import FileArtifactStore
 from lise.bibtex import export_bibtex
+from lise.claimcheck import check_paper
 from lise.eval import (
     arena,
     citation_fidelity,
@@ -511,6 +512,27 @@ def _cmd_attempts(args: argparse.Namespace) -> int:
     except (ValueError, OSError) as exc:
         print(f"attempts: {exc}", file=sys.stderr)
         return 1
+    print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
+
+
+def _cmd_verify_claims(args: argparse.Namespace) -> int:
+    """Ask a second model whether the paper's claims follow from their quotes."""
+    cache_path = args.cache if args.cache is not None else Path(f"{args.db}.llm-cache.db")
+    try:
+        config = _llm_config(args)
+        with SqliteKernel(args.db) as kernel:
+            cache = LlmCache(cache_path)
+            try:
+                client = _build_llm_client(args, cache)
+                report = check_paper(kernel, args.paper, client, limit=args.limit)
+            finally:
+                cache.close()
+    except (TransportError, ValueError, OSError) as exc:
+        print(f"verify-claims: {exc}", file=sys.stderr)
+        return 1
+    result = dict(report)
+    result["model"] = config.model
     print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
     return 0
 
@@ -1851,6 +1873,16 @@ def build_parser() -> argparse.ArgumentParser:
     falsify_cmd.add_argument("--timeout", type=float, default=60.0)
     falsify_cmd.add_argument("--reasoning-effort", dest="reasoning_effort")
     falsify_cmd.add_argument("--offline", action="store_true")
+
+    verify_cmd = add("verify-claims", _cmd_verify_claims)
+    verify_cmd.add_argument("--paper", required=True)
+    verify_cmd.add_argument("--limit", type=int, default=200)
+    verify_cmd.add_argument("--cache", type=Path)
+    verify_cmd.add_argument("--model")
+    verify_cmd.add_argument("--base-url")
+    verify_cmd.add_argument("--timeout", type=float, default=60.0)
+    verify_cmd.add_argument("--reasoning-effort", dest="reasoning_effort")
+    verify_cmd.add_argument("--offline", action="store_true")
 
     attempts_cmd = add("attempts", _cmd_attempts)
     attempts_cmd.add_argument("--hypothesis", required=True)

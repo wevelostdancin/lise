@@ -32,6 +32,7 @@ from lise.models import OUTCOME_CLASSES, ValidationError, normalize_entity_name
 from lise.resolve import split_condition
 
 __all__ = [
+    "COMBINED_STATUSES",
     "NOVELTY_PROMPT_VERSION",
     "NOVELTY_SWAPPED_PROMPT",
     "NOVELTY_SYSTEM_PROMPT",
@@ -43,6 +44,7 @@ __all__ = [
     "PriorClaim",
     "build_novelty_prompt",
     "cluster_key",
+    "combine_novelty",
     "judge_novelty",
     "parse_novelty",
     "prepare_novelty",
@@ -51,6 +53,12 @@ __all__ = [
 ]
 
 STATUSES = ("known", "contested", "novel")
+
+#: What a combined cross-model verdict can say. "unstable" is added on top of
+#: the single-model vocabulary: the models disagree, or a lone "known" has no
+#: second model citing the same prior. It is a statement about the evidence, not
+#: a fourth kind of novelty, so it never enters a corpus status.
+COMBINED_STATUSES = ("known", "contested", "novel", "unstable")
 
 #: The one class that does not group on its own: it says the list does not name
 #: the quantity, so the cluster stays on the free-text outcome.
@@ -388,6 +396,67 @@ def report_novelty(
         "status": status,
         "stability": round(top / len(verdicts), 3),
         "variants": verdicts,
+    }
+
+
+def _verdict_rows(verdicts: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for item in verdicts:
+        model = str(item.get("model") or "").strip()
+        if not model:
+            raise ValidationError("a novelty verdict needs a model name")
+        status = item.get("status")
+        if status not in STATUSES:
+            raise ValidationError(f"unknown status {status!r}: expected one of {sorted(STATUSES)}")
+        prior = item.get("prior", ())
+        if not isinstance(prior, (list, tuple)) or any(
+            not isinstance(value, str) for value in prior
+        ):
+            raise ValidationError("prior must be a list of claim ids")
+        rows.append(
+            {
+                "model": model,
+                "status": str(status),
+                "prior": list(prior),
+                "justification": str(item.get("justification") or ""),
+            }
+        )
+    return rows
+
+
+def combine_novelty(verdicts: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Combine per-model novelty verdicts without inventing a truth.
+
+    A lone "known" is not knowledge: the status becomes known only when at least
+    two models cite the same prior claim. Unanimity keeps a status; every other
+    split is unstable, because a split between "novel" and "contested" says the
+    models saw different priors, not that the priors disagree. agreement is the
+    share of models carrying the most common single-model status; it describes
+    the models, not the claim.
+    """
+    rows = _verdict_rows(verdicts)
+    if len(rows) < 2:
+        raise ValidationError("combining novelty needs at least two model verdicts")
+    counts = Counter(row["status"] for row in rows)
+    agreement = round(counts.most_common(1)[0][1] / len(rows), 3)
+    known_cited = Counter(
+        claim_id for row in rows if row["status"] == "known" for claim_id in set(row["prior"])
+    )
+    corroborated = sorted(claim_id for claim_id, seen in known_cited.items() if seen >= 2)
+    if corroborated:
+        status = "known"
+    elif len(counts) == 1 and rows[0]["status"] != "known":
+        status = rows[0]["status"]
+    else:
+        # All known without a shared prior, or any split: the models do not
+        # corroborate one another, so the combined answer cannot be factual.
+        status = "unstable"
+    return {
+        "status": status,
+        "agreement": agreement,
+        "corroborated_prior": corroborated,
+        "counts": dict(sorted(counts.items())),
+        "models": rows,
     }
 
 

@@ -209,6 +209,32 @@ def _quotes_match(expected: str, produced: str, mode: str) -> bool:
     )
 
 
+def golden_matches(
+    case: GoldenCase,
+    produced: Sequence[Mapping[str, Any]],
+    *,
+    match_quotes: str = "exact",
+) -> tuple[bool, ...]:
+    """For each golden claim, whether any produced quote matches it.
+
+    Coverage asks a different question than scoring: one produced sentence may
+    cover two golden claims that quote the same span, and a model that found a
+    claim twice still found it. score_case keeps its one-to-one greedy match;
+    this function deliberately does not consume a produced claim.
+    """
+    quotes = [
+        str(candidate.get("quote") or "").strip()
+        for candidate in produced
+        if isinstance(candidate, Mapping)
+    ]
+    return tuple(
+        any(
+            quote and _quotes_match(expected.quote.strip(), quote, match_quotes) for quote in quotes
+        )
+        for expected in case.claims
+    )
+
+
 def score_case(
     case: GoldenCase,
     produced: Sequence[Mapping[str, Any]],

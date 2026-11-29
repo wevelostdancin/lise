@@ -13,6 +13,7 @@ from lise.score import (
     GOLDEN_VERSION,
     GoldenCase,
     GoldenClaim,
+    golden_matches,
     load_golden,
     score_case,
     score_report,
@@ -56,6 +57,21 @@ def _raw_case(
 
 def _payload(cases: list[dict[str, Any]], version: int = GOLDEN_VERSION) -> dict[str, Any]:
     return {"version": version, "cases": cases}
+
+
+def test_golden_matches_names_each_expected_claim_once() -> None:
+    case = _case(claims=(_claim(_QUOTE_A, {}), _claim(_QUOTE_B, {}), _claim(_QUOTE_C, {})))
+    produced = [_produced(_QUOTE_B, {}), _produced("unrelated sentence", {})]
+
+    assert golden_matches(case, produced) == (False, True, False)
+
+
+def test_golden_matches_counts_one_produced_claim_for_several_expectations() -> None:
+    longer = _QUOTE_A + " and the effect was dose dependent"
+    case = _case(claims=(_claim(_QUOTE_A, {}), _claim(longer, {})))
+    produced = [_produced(longer, {})]
+
+    assert golden_matches(case, produced, match_quotes="contains") == (True, True)
 
 
 def test_score_case_exact_match_counts_every_facet_correct() -> None:

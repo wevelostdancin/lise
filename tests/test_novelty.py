@@ -11,12 +11,14 @@ from lise.extractor import RawExtraction
 from lise.kernel import SqliteKernel
 from lise.models import Claim, EntityNode, Paper, ValidationError
 from lise.novelty import (
+    COMBINED_STATUSES,
     NOVELTY_PROMPT_VERSION,
     NOVELTY_SWAPPED_PROMPT,
     NOVELTY_SYSTEM_PROMPT,
     PriorClaim,
     build_novelty_prompt,
     cluster_key,
+    combine_novelty,
     judge_novelty,
     parse_novelty,
     prepare_novelty,
@@ -35,6 +37,79 @@ _FACETS = {
 #: A claim written before outcome_class existed: the free-text outcome is the
 #: only thing that can group it.
 _LEGACY_FACETS = {key: value for key, value in _FACETS.items() if key != "outcome_class"}
+
+
+def _verdict(model: str, status: str, prior: tuple[str, ...] = ()) -> dict[str, object]:
+    return {"model": model, "status": status, "prior": list(prior), "justification": "because"}
+
+
+def test_combine_novelty_needs_two_models() -> None:
+    with pytest.raises(ValidationError, match="at least two"):
+        combine_novelty([_verdict("a", "novel")])
+
+
+def test_combine_novelty_refuses_an_unknown_status() -> None:
+    with pytest.raises(ValidationError, match="unknown status"):
+        combine_novelty([_verdict("a", "novel"), _verdict("b", "maybe")])
+
+
+def test_two_models_that_agree_on_novel_keep_novel() -> None:
+    result = combine_novelty([_verdict("a", "novel"), _verdict("b", "novel")])
+
+    assert result["status"] == "novel"
+    assert result["agreement"] == 1.0
+    assert result["corroborated_prior"] == []
+
+
+def test_known_needs_a_prior_cited_by_at_least_two_models() -> None:
+    result = combine_novelty([_verdict("a", "known", ("c1",)), _verdict("b", "known", ("c1",))])
+
+    assert result["status"] == "known"
+    assert result["corroborated_prior"] == ["c1"]
+
+
+def test_two_known_with_disjoint_priors_are_unstable_not_known() -> None:
+    result = combine_novelty([_verdict("a", "known", ("c1",)), _verdict("b", "known", ("c2",))])
+
+    assert result["status"] == "unstable"
+    assert result["corroborated_prior"] == []
+
+
+def test_one_known_alone_cannot_make_the_combined_status_known() -> None:
+    result = combine_novelty([_verdict("a", "known", ("c1",)), _verdict("b", "novel")])
+
+    assert result["status"] == "unstable"
+
+
+def test_a_corroborated_prior_wins_over_one_model_missing_it() -> None:
+    result = combine_novelty(
+        [
+            _verdict("a", "known", ("c1",)),
+            _verdict("b", "known", ("c1",)),
+            _verdict("c", "novel"),
+        ]
+    )
+
+    assert result["status"] == "known"
+    assert result["corroborated_prior"] == ["c1"]
+
+
+def test_novel_and_contested_split_is_unstable_not_contested() -> None:
+    result = combine_novelty([_verdict("a", "novel"), _verdict("b", "contested", ("c1",))])
+
+    assert result["status"] == "unstable"
+
+
+def test_two_contested_models_keep_contested() -> None:
+    result = combine_novelty(
+        [_verdict("a", "contested", ("c1",)), _verdict("b", "contested", ("c2",))]
+    )
+
+    assert result["status"] == "contested"
+
+
+def test_combined_statuses_are_closed() -> None:
+    assert set(COMBINED_STATUSES) == {"known", "contested", "novel", "unstable"}
 
 
 def _paper(title: str, published_at: str) -> Paper:
