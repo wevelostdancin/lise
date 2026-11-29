@@ -89,6 +89,12 @@ FACET_KEYS = frozenset(
     {"system", "intervention", "outcome", "direction", "study_type", "sample_size"}
 )
 
+#: The facets the contradiction matrix must have before it can compare a claim.
+#: sample_size is deliberately absent: it changes power, not the conditions of
+#: the effect. These five are required at the extraction seam, so a new claim
+#: cannot be written without the context the matrix needs.
+REQUIRED_FACETS = frozenset({"system", "intervention", "outcome", "direction", "study_type"})
+
 #: How the outcome moved. "unclear" is honest, not a synonym for "no_effect".
 EFFECT_DIRECTIONS = frozenset({"increase", "decrease", "no_effect", "mixed", "unclear"})
 

@@ -17,6 +17,7 @@ from lise.kernel import LiseStore
 from lise.models import (
     EVIDENCE_RELATIONS,
     FACET_KEYS,
+    REQUIRED_FACETS,
     CorpusEntity,
     ValidationError,
     canonical_entity_names,
@@ -32,8 +33,9 @@ _DIRECTION = "direction"
 #: not the conditions of the effect.
 _COMPARABLE_FACETS = frozenset({"system", "intervention", "outcome", "study_type"})
 #: A verdict needs these. An unknown condition is never guessed, so a missing
-#: one is "insufficient_scope" rather than a contradiction.
-_REQUIRED_FACETS = frozenset({"system", "intervention", "outcome", _DIRECTION, "study_type"})
+#: one is "insufficient_scope" rather than a contradiction. The extraction seam
+#: requires the same set, so the two cannot drift.
+_REQUIRED_FACETS = REQUIRED_FACETS
 _NEUTRAL = "neutral"
 #: The edge that says a claim is about an entity; it turns a facet value from a
 #: string into a canonical subject.

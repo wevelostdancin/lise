@@ -395,6 +395,13 @@ def test_extract_claims_cli_writes_a_manifest_before_the_claims(
                                 "text": "ROCK inhibition raises phagocytosis",
                                 "quote": quote,
                                 "locator": "p. 1",
+                                "facets": {
+                                    "system": "RPE cells",
+                                    "intervention": "ROCK inhibition",
+                                    "outcome": "phagocytosis",
+                                    "direction": "increase",
+                                    "study_type": "in_vitro",
+                                },
                             }
                         ]
                     }
@@ -478,7 +485,18 @@ def test_extract_claims_out_writes_a_loadable_batch(
                 raw_json=json.dumps(
                     {
                         "claims": [
-                            {"text": "ROCK raises phagocytosis", "quote": quote, "locator": "p. 1"}
+                            {
+                                "text": "ROCK raises phagocytosis",
+                                "quote": quote,
+                                "locator": "p. 1",
+                                "facets": {
+                                    "system": "RPE cells",
+                                    "intervention": "ROCK inhibition",
+                                    "outcome": "phagocytosis",
+                                    "direction": "increase",
+                                    "study_type": "in_vitro",
+                                },
+                            }
                         ]
                     }
                 ),

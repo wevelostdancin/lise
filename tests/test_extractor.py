@@ -26,6 +26,7 @@ from lise.kernel import SqliteKernel
 from lise.models import (
     EFFECT_DIRECTIONS,
     FACET_KEYS,
+    REQUIRED_FACETS,
     STUDY_TYPES,
     Paper,
     ValidationError,
@@ -194,7 +195,7 @@ def test_prompt_refuses_unknown_non_paper_and_retracted(
         kernel,
         compile_extract_batch(
             _prompt(kernel, artifacts),
-            _raw([{"text": CLAIM_TEXT, "quote": QUOTE, "locator": "p.3"}]),
+            _raw([{"text": CLAIM_TEXT, "quote": QUOTE, "locator": "p.3", "facets": FACETS}]),
             session_id="s1",
         ),
         artifact_store=artifacts,
@@ -321,6 +322,53 @@ def test_compile_builds_a_claim_with_verified_offsets(
     assert batch.run_id == "run-1"
     assert batch.entities == ()
     assert batch.mentions == ()
+
+
+def test_prompt_requires_the_five_comparison_facets() -> None:
+    assert "are required, sample_size is optional" in EXTRACTION_SYSTEM_PROMPT
+    for key in REQUIRED_FACETS:
+        assert key in EXTRACTION_SYSTEM_PROMPT
+    assert "leave it out rather than invent a value" in EXTRACTION_SYSTEM_PROMPT
+
+
+def test_compile_refuses_a_claim_without_required_facets(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    prompt = _prompt(kernel, artifacts)
+    claim = {
+        "text": CLAIM_TEXT,
+        "quote": QUOTE,
+        "locator": "p.3",
+        "facets": {"sample_size": "24 rats"},
+    }
+
+    with pytest.raises(
+        ValidationError, match=r"claim\[0\]: a claim needs the five comparison facets"
+    ):
+        compile_extract_batch(prompt, _raw([claim]), session_id="s1", salvage=False)
+
+
+def test_salvage_keeps_faceted_claims_and_rejects_facetless_ones(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    prompt = _prompt(kernel, artifacts)
+    batch = compile_extract_batch(
+        prompt,
+        _raw(
+            [
+                {"text": CLAIM_TEXT, "quote": QUOTE, "locator": "p.3", "facets": FACETS},
+                {"text": "Toxicity was absent", "quote": QUOTE_TWO, "locator": "p.4"},
+            ]
+        ),
+        session_id="s1",
+    )
+
+    assert len(batch.claims) == 1
+    assert batch.claims[0]["facets"] == FACETS
+    assert [item.index for item in batch.rejected] == [1]
+    assert "missing: direction, intervention, outcome, study_type, system" in (
+        batch.rejected[0].reason
+    )
 
 
 @pytest.mark.parametrize(
@@ -512,7 +560,16 @@ def test_prompt_keeps_results_and_reports_the_dropped_section(
     assert "Introduction paragraph" not in prompt.text
     assert prompt.omitted == ("sec:intro/p:1",)
 
-    raw = _raw([{"text": "ROCK raises phagocytosis", "quote": QUOTE, "locator": "sec:results/p:1"}])
+    raw = _raw(
+        [
+            {
+                "text": "ROCK raises phagocytosis",
+                "quote": QUOTE,
+                "locator": "sec:results/p:1",
+                "facets": FACETS,
+            }
+        ]
+    )
     batch = compile_extract_batch(prompt, raw, session_id="s1")
     start, end = batch.claims[0]["quote_offsets"]
     assert (start, end) == (r_start, r_start + len(QUOTE))
@@ -555,7 +612,7 @@ def test_salvage_keeps_valid_claims_and_reports_the_bad_index(
         [
             {"text": CLAIM_TEXT, "quote": QUOTE, "locator": "p.1", "facets": FACETS},
             {"text": "invented", "quote": "NOT IN THE TEXT", "locator": "p.2"},
-            {"text": "no toxicity", "quote": QUOTE_TWO, "locator": "p.3"},
+            {"text": "no toxicity", "quote": QUOTE_TWO, "locator": "p.3", "facets": FACETS},
         ]
     )
 
@@ -608,7 +665,7 @@ def test_no_salvage_refuses_the_whole_batch(
     prompt = _prompt(kernel, artifacts)
     raw = _raw(
         [
-            {"text": CLAIM_TEXT, "quote": QUOTE, "locator": "p.1"},
+            {"text": CLAIM_TEXT, "quote": QUOTE, "locator": "p.1", "facets": FACETS},
             {"text": "invented", "quote": "NOT IN THE TEXT", "locator": "p.2"},
         ]
     )

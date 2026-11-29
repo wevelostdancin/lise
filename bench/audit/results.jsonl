@@ -16,7 +16,7 @@
 {"case": "test_B16_jats_above_8mib_is_refused", "expected": "SourceError with size message; no partially parsed text", "outcome": "passed"}
 {"case": "test_B17_unicode_quotes_normalize_without_breaking_offsets", "expected": "golden quotes verify at normalized JATS offsets; normalize_text is NFC+newlines only, NFKC not applied", "outcome": "passed"}
 {"case": "test_B18_source_errors_are_per_item_and_run_continues", "expected": "404 -> not_found; empty body, 500 and HTML -> per-item error; a valid record still yields ok", "outcome": "passed"}
-{"case": "test_B19_hydration_bookmark_versions", "expected": "99 and 'latest' -> ValueError; v1 -> opens as v3 with all rows preserved, pmc_version and runs.options added", "outcome": "passed"}
+{"case": "test_B19_hydration_bookmark_versions", "expected": "99 and 'latest' -> ValueError; v2/v3 -> opens as v4 with rows, payload and options preserved", "outcome": "passed"}
 {"case": "test_B20_extract_claims_without_model_or_cache_fails_cleanly", "expected": "both invocations return code 1 with 'model is required' / 'not cached'; 0 new claims", "outcome": "passed"}
 {"case": "test_C21_end_to_end_timing_and_request_counts", "expected": "all stages complete; second hydrate 0 requests; 35/35 golden quotes yield claims; arena micro=1.0 for echo run", "outcome": "passed"}
 {"case": "test_C22_pool_sync_incremental_counts", "expected": "first sync: seen=4, unchanged=1, added=1, updated=1, stale=1, duplicate=1; repeat all 0", "outcome": "passed"}

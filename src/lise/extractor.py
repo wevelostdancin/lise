@@ -21,6 +21,7 @@ from lise.kernel import LiseStore
 from lise.models import (
     EFFECT_DIRECTIONS,
     FACET_KEYS,
+    REQUIRED_FACETS,
     STUDY_TYPES,
     Lineage,
     ValidationError,
@@ -86,12 +87,16 @@ EXTRACTION_SYSTEM_PROMPT = (
     "The quote must be a verbatim substring of the text: copy it character for "
     "character, with no paraphrase, ellipsis, normalization or invented offsets. "
     "You must never return character offsets.\n"
-    "Facets are optional and closed; every facet value must be a non-empty string "
-    '(for example, "sample_size": "24 rats", never a bare number). Use only these keys: '
+    "Every claim carries closed facets: system, intervention, outcome, direction "
+    "and study_type are required, sample_size is optional; every facet value must "
+    'be a non-empty string (for example, "sample_size": "24 rats", never a bare number). '
+    "Use only these keys: "
     + ", ".join(sorted(FACET_KEYS))
-    + ". Copy a facet value in the words of the text rather than rewording it. "
-    "study_type and system describe the whole paper: repeat them on every claim "
-    "they apply to. The direction facet names how the outcome moved "
+    + ". A finding you cannot place in all five required facets is not a claim: "
+    "leave it out rather than invent a value, because the comparison matrix "
+    "cannot use it. Copy a facet value in the words of the text rather than "
+    "rewording it. study_type and system describe the whole paper: repeat them "
+    "on every claim they apply to. The direction facet names how the outcome moved "
     "(no_effect only when the text reports no difference, unclear when it does "
     "not say) and must be one of: "
     + ", ".join(sorted(EFFECT_DIRECTIONS))
@@ -103,7 +108,7 @@ EXTRACTION_SYSTEM_PROMPT = (
     "review for a narrative synthesis, modeling for a computational model; use one "
     "of: "
     + ", ".join(sorted(STUDY_TYPES))
-    + ". Omit a facet you cannot read from the text rather than guess it.\n"
+    + ". Omit sample_size when the text does not state it.\n"
     "Answer with JSON only, with no prose before or after it."
 )
 
@@ -422,7 +427,13 @@ def _compile_claim(item: object, prompt: ExtractionPrompt) -> dict[str, Any]:
         "quote_offsets": [start, end],
         "facets": item.get("facets"),
     }
-    return canonical_payload("claim", body)
+    claim = canonical_payload("claim", body)
+    missing = sorted(REQUIRED_FACETS - set(claim.get("facets") or {}))
+    if missing:
+        raise ValidationError(
+            "a claim needs the five comparison facets; missing: " + ", ".join(missing)
+        )
+    return claim
 
 
 def compile_extract_batch(

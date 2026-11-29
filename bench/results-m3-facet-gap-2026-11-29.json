@@ -1,0 +1,107 @@
+{
+  "date": "2026-11-29",
+  "hypotheses": {
+    "Does a 12-week multispecies probiotic improve treatment response in psoriatic arthritis?": {
+      "claims": 16,
+      "complete": 15,
+      "pairs_that_could_flip_on_a_filled_facet": 0,
+      "summary": {
+        "agree": 120,
+        "contradiction": 0,
+        "insufficient_scope": 0,
+        "scope_difference": 0,
+        "supersession": 0
+      }
+    },
+    "Does a ketogenic diet slow tumour growth in mice?": {
+      "claims": 50,
+      "complete": 30,
+      "pairs_that_could_flip_on_a_filled_facet": 0,
+      "summary": {
+        "agree": 1162,
+        "contradiction": 0,
+        "insufficient_scope": 0,
+        "scope_difference": 63,
+        "supersession": 0
+      }
+    },
+    "Does myricetin supplementation improve HDL-cholesterol in mice?": {
+      "claims": 16,
+      "complete": 11,
+      "pairs_that_could_flip_on_a_filled_facet": 0,
+      "summary": {
+        "agree": 118,
+        "contradiction": 2,
+        "insufficient_scope": 0,
+        "scope_difference": 0,
+        "supersession": 0
+      }
+    }
+  },
+  "papers": {
+    "by_paper": {
+      "PMC11547919": {
+        "claims": 16,
+        "complete": 11,
+        "no_facets": 0
+      },
+      "PMC13394661": {
+        "claims": 11,
+        "complete": 11,
+        "no_facets": 0
+      },
+      "PMC13656753": {
+        "claims": 16,
+        "complete": 15,
+        "no_facets": 0
+      },
+      "PMC13661952": {
+        "claims": 12,
+        "complete": 9,
+        "no_facets": 0
+      },
+      "PMC13716009": {
+        "claims": 14,
+        "complete": 0,
+        "no_facets": 4
+      },
+      "PMC13724396": {
+        "claims": 16,
+        "complete": 0,
+        "no_facets": 0
+      },
+      "PMC13773271": {
+        "claims": 34,
+        "complete": 14,
+        "no_facets": 0
+      },
+      "PMC13774026": {
+        "claims": 19,
+        "complete": 0,
+        "no_facets": 0
+      },
+      "PMC13791180": {
+        "claims": 20,
+        "complete": 5,
+        "no_facets": 0
+      },
+      "PMC7619560": {
+        "claims": 5,
+        "complete": 5,
+        "no_facets": 0
+      }
+    },
+    "total": {
+      "claims": 163,
+      "complete": 70,
+      "no_facets": 4
+    }
+  },
+  "required_facets": [
+    "direction",
+    "intervention",
+    "outcome",
+    "study_type",
+    "system"
+  ]
+}

@@ -61,9 +61,11 @@ Lise хранит статьи, прочитанные из них утверж�
 - **шов фасетного экстрактора**: `lise.extractor` строит детерминированный
   промпт по проверенному тексту статьи (`build_extraction_prompt`), модель
   возвращает только дословную цитату, а смещения lise считает сам и собирает
-  валидированный `ExtractBatch` (`compile_extract_batch`); транспорт —
-  отдельный `ExtractorClient`, его stdlib-реализация живёт в `lise.llm`, а URL,
-  ключ и заголовки не выходят за пределы этого шва;
+  валидированный `ExtractBatch` (`compile_extract_batch`); claim без пяти
+  сравнимых фасетов (`system`, `intervention`, `outcome`, `direction`,
+  `study_type`) шов отвергает — матрица иначе не смогла бы его сравнить.
+  Транспорт — отдельный `ExtractorClient`, его stdlib-реализация живёт в
+  `lise.llm`, а URL, ключ и заголовки не выходят за пределы этого шва;
 - **extractor end-to-end:** `lise extract-claims --paper ID --session SID`
   строит промпт по проверенному тексту статьи, вызывает OpenAI-совместимый
   endpoint через `lise.llm`, кэширует ответ для повтора (`--offline` отказывает
