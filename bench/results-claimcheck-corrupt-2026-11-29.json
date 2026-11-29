@@ -1,0 +1,112 @@
+{
+  "clean": {
+    "follows": 8,
+    "total": 8
+  },
+  "corrupt": {
+    "rejected": 8,
+    "total": 8
+  },
+  "db": "/tmp/lise-real/real2.db",
+  "detail": [
+    {
+      "claim_id": "e44b498a431141a790ed4c998f3117fb",
+      "kind": "clean",
+      "reason": "The quote states the same trial objective, including the multispecies probiotic, patients with PsA and moderate disease activity, and evaluation of efficacy and safety.",
+      "verdict": "follows"
+    },
+    {
+      "claim_id": "e44b498a431141a790ed4c998f3117fb",
+      "kind": "corrupt",
+      "reason": "The quote only describes the trial design and does not mention the trial's aim, probiotic, PsA patients, or disease activity.",
+      "verdict": "unsupported"
+    },
+    {
+      "claim_id": "31af8c6dd1294b068e4b17687bd39792",
+      "kind": "clean",
+      "reason": "The quote explicitly describes the study as a single-centre, randomized, double-blind, placebo-controlled RCT.",
+      "verdict": "follows"
+    },
+    {
+      "claim_id": "31af8c6dd1294b068e4b17687bd39792",
+      "kind": "corrupt",
+      "reason": "The quote only establishes 1:1 randomization of the patients and does not state that the study was single-centre, double-blind, or placebo-controlled.",
+      "verdict": "overstates"
+    },
+    {
+      "claim_id": "2f778c9355464654ae85f1bd0ba500c7",
+      "kind": "clean",
+      "reason": "The quote reports the same 66 PsA patients with moderate disease activity on stable immunomodulatory therapy being randomized 1:1.",
+      "verdict": "follows"
+    },
+    {
+      "claim_id": "2f778c9355464654ae85f1bd0ba500c7",
+      "kind": "corrupt",
+      "reason": "The quote only describes the 12-week probiotic versus placebo arms and does not state the patient count, PsA population, disease activity, stable therapy, or 1:1 randomization.",
+      "verdict": "unsupported"
+    },
+    {
+      "claim_id": "1528c87f06bd41a2acbcafbe524ae337",
+      "kind": "clean",
+      "reason": "The quote directly states receipt of either a multispecies Lactobacillus and Bifidobacterium probiotic or placebo for 12 weeks.",
+      "verdict": "follows"
+    },
+    {
+      "claim_id": "1528c87f06bd41a2acbcafbe524ae337",
+      "kind": "corrupt",
+      "reason": "The quote defines the week-12 primary outcome and does not state that participants received the probiotic or placebo or that treatment lasted 12 weeks.",
+      "verdict": "unsupported"
+    },
+    {
+      "claim_id": "d2e1334f41d640bba3881bf021853e73",
+      "kind": "clean",
+      "reason": "The quote states the same primary outcome definition, with an added PASDAS threshold.",
+      "verdict": "follows"
+    },
+    {
+      "claim_id": "d2e1334f41d640bba3881bf021853e73",
+      "kind": "corrupt",
+      "reason": "The quote only describes sample-size assumptions using treatment-response rates and does not state that the primary outcome was week-12 response defined as low disease activity or remission without treatment change.",
+      "verdict": "unsupported"
+    },
+    {
+      "claim_id": "50f6d84fedf5494b99c390e3839d7621",
+      "kind": "clean",
+      "reason": "The quote directly states that 56 participants were estimated to provide 80% power to detect an effect size of 0.4.",
+      "verdict": "follows"
+    },
+    {
+      "claim_id": "50f6d84fedf5494b99c390e3839d7621",
+      "kind": "corrupt",
+      "reason": "The quote only reports how many individuals were screened and randomized, not a power-based sample size calculation or effect size.",
+      "verdict": "unsupported"
+    },
+    {
+      "claim_id": "f31291c2505d492ea9bef5f18fbf0007",
+      "kind": "clean",
+      "reason": "The quote directly states that 105 individuals were screened and 66 were randomized.",
+      "verdict": "follows"
+    },
+    {
+      "claim_id": "f31291c2505d492ea9bef5f18fbf0007",
+      "kind": "corrupt",
+      "reason": "The quote reports 56 participants in the main analysis, not the numbers screened or randomized.",
+      "verdict": "unsupported"
+    },
+    {
+      "claim_id": "a7caeb38736540339521d589acad4a8d",
+      "kind": "clean",
+      "reason": "The quote directly states that fifty-six participants were included in the main analysis.",
+      "verdict": "follows"
+    },
+    {
+      "claim_id": "a7caeb38736540339521d589acad4a8d",
+      "kind": "corrupt",
+      "reason": "The quote describes the study objective and does not report how many participants were included in the main analysis.",
+      "verdict": "unsupported"
+    }
+  ],
+  "errors": 0,
+  "model": "tencent/hy4-flash",
+  "paper": "5901a57bc6f24c6e9cd0c8afdd054529"
+}

@@ -1,0 +1,465 @@
+{
+  "db": "/tmp/lise-real/v9.db",
+  "models": [
+    "tencent/hy4-flash",
+    "xiaomi/mimo-v2.6-pro"
+  ],
+  "note": "combined novelty is corroboration, not truth",
+  "rows": [
+    {
+      "claim_id": "034bf34467334a7980e2ef6810b9f59e",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "known": 2
+        },
+        "models": [
+          {
+            "justification": "Although the earlier claim did not mention protumorigenic factors, it reported the same reduction of tumor growth under ketogenic/carbohydrate restriction in a comparable breast tumor model.",
+            "model": "tencent/hy4-flash",
+            "prior": [
+              "ab237c21cf1c40bea353faaeae191f1a"
+            ],
+            "status": "known"
+          },
+          {
+            "justification": "Earlier claims already report that carbohydrate restriction significantly reduced tumor growth in neuroblastoma xenografts, matching the direction of the claimed effect.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "050242a18e5a410ab3ac1bee1be1c30f",
+              "14117470484a433ab639d7204ad931f8"
+            ],
+            "status": "known"
+          }
+        ],
+        "status": "unstable"
+      },
+      "errors": {},
+      "models": [
+        {
+          "justification": "Although the earlier claim did not mention protumorigenic factors, it reported the same reduction of tumor growth under ketogenic/carbohydrate restriction in a comparable breast tumor model.",
+          "model": "tencent/hy4-flash",
+          "prior": [
+            "ab237c21cf1c40bea353faaeae191f1a"
+          ],
+          "status": "known"
+        },
+        {
+          "justification": "Earlier claims already report that carbohydrate restriction significantly reduced tumor growth in neuroblastoma xenografts, matching the direction of the claimed effect.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "050242a18e5a410ab3ac1bee1be1c30f",
+            "14117470484a433ab639d7204ad931f8"
+          ],
+          "status": "known"
+        }
+      ]
+    },
+    {
+      "claim_id": "09b9941794614d8fa66f9200c3ee1bd5",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "novel": 2
+        },
+        "models": [
+          {
+            "justification": "No earlier claim reports that antibiotic treatment failed to diminish KD or 3HB protection against melanoma outgrowth.",
+            "model": "tencent/hy4-flash",
+            "prior": [],
+            "status": "novel"
+          },
+          {
+            "justification": "None of the earlier claims involve antibiotic treatment or melanoma outgrowth, so no prior claim reports whether antibiotics alter the protective effect of KD or 3HB.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [],
+            "status": "novel"
+          }
+        ],
+        "status": "novel"
+      },
+      "errors": {},
+      "models": [
+        {
+          "justification": "No earlier claim reports that antibiotic treatment failed to diminish KD or 3HB protection against melanoma outgrowth.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        },
+        {
+          "justification": "None of the earlier claims involve antibiotic treatment or melanoma outgrowth, so no prior claim reports whether antibiotics alter the protective effect of KD or 3HB.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [],
+          "status": "novel"
+        }
+      ]
+    },
+    {
+      "claim_id": "0c3be54c8cf14d5cb30d8d54b774fa9a",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "novel": 2
+        },
+        "models": [
+          {
+            "justification": "No earlier claim reports VM-M3 brain invasion or the KD-R + DON combination, so this finding was not previously reported.",
+            "model": "tencent/hy4-flash",
+            "prior": [],
+            "status": "novel"
+          },
+          {
+            "justification": "None of the earlier claims address VM-M3 cell invasion into brain or the KD-R + DON combination, so this finding is not previously reported.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [],
+            "status": "novel"
+          }
+        ],
+        "status": "novel"
+      },
+      "errors": {},
+      "models": [
+        {
+          "justification": "No earlier claim reports VM-M3 brain invasion or the KD-R + DON combination, so this finding was not previously reported.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        },
+        {
+          "justification": "None of the earlier claims address VM-M3 cell invasion into brain or the KD-R + DON combination, so this finding is not previously reported.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [],
+          "status": "novel"
+        }
+      ]
+    },
+    {
+      "claim_id": "0d127d26ded94dd49c1ad9b72d8232fe",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [
+          "cabd7686868c4bf8bbe29afd07dc055a"
+        ],
+        "counts": {
+          "known": 2
+        },
+        "models": [
+          {
+            "justification": "An earlier claim already reported that KD alone did not significantly alter SK-N-BE(2) xenograft tumor growth, the same lack of inhibition in a comparable xenograft model.",
+            "model": "tencent/hy4-flash",
+            "prior": [
+              "cabd7686868c4bf8bbe29afd07dc055a"
+            ],
+            "status": "known"
+          },
+          {
+            "justification": "Earlier claim [2] reports that KD alone did not significantly alter SK-N-BE(2) xenograft tumor growth, the same null direction of effect in a comparable xenograft model.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "cabd7686868c4bf8bbe29afd07dc055a"
+            ],
+            "status": "known"
+          }
+        ],
+        "status": "known"
+      },
+      "errors": {},
+      "models": [
+        {
+          "justification": "An earlier claim already reported that KD alone did not significantly alter SK-N-BE(2) xenograft tumor growth, the same lack of inhibition in a comparable xenograft model.",
+          "model": "tencent/hy4-flash",
+          "prior": [
+            "cabd7686868c4bf8bbe29afd07dc055a"
+          ],
+          "status": "known"
+        },
+        {
+          "justification": "Earlier claim [2] reports that KD alone did not significantly alter SK-N-BE(2) xenograft tumor growth, the same null direction of effect in a comparable xenograft model.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "cabd7686868c4bf8bbe29afd07dc055a"
+          ],
+          "status": "known"
+        }
+      ]
+    },
+    {
+      "claim_id": "1f444591a7c54fa6b494879a4b56ce6d",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "novel": 2
+        },
+        "models": [
+          {
+            "justification": "No earlier claim reports a KM-specific reduction in PyMT tumor burden; the closest prior PyMT claim found no difference between diet groups.",
+            "model": "tencent/hy4-flash",
+            "prior": [],
+            "status": "novel"
+          },
+          {
+            "justification": "None of the earlier claims involve PyMT mice or a ketone monoester (KM) group, and no prior claim reports the specific finding that KM reduced mean tumor burden to about one-third of all other groups.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [],
+            "status": "novel"
+          }
+        ],
+        "status": "novel"
+      },
+      "errors": {},
+      "models": [
+        {
+          "justification": "No earlier claim reports a KM-specific reduction in PyMT tumor burden; the closest prior PyMT claim found no difference between diet groups.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        },
+        {
+          "justification": "None of the earlier claims involve PyMT mice or a ketone monoester (KM) group, and no prior claim reports the specific finding that KM reduced mean tumor burden to about one-third of all other groups.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [],
+          "status": "novel"
+        }
+      ]
+    },
+    {
+      "claim_id": "1fdd271228314395b4e18ee3fcb0599b",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "novel": 2
+        },
+        "models": [
+          {
+            "justification": "No earlier claim reports that GPR109A blockade abolishes tumor control by 3HBpo or KD.",
+            "model": "tencent/hy4-flash",
+            "prior": [],
+            "status": "novel"
+          },
+          {
+            "justification": "None of the earlier claims address GPR109A blockade or its effect on 3HB/KD-mediated tumor control.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [],
+            "status": "novel"
+          }
+        ],
+        "status": "novel"
+      },
+      "errors": {},
+      "models": [
+        {
+          "justification": "No earlier claim reports that GPR109A blockade abolishes tumor control by 3HBpo or KD.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        },
+        {
+          "justification": "None of the earlier claims address GPR109A blockade or its effect on 3HB/KD-mediated tumor control.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [],
+          "status": "novel"
+        }
+      ]
+    },
+    {
+      "claim_id": "20abdca26579466aa2897be4af4af0b3",
+      "combined": {
+        "agreement": 0.5,
+        "corroborated_prior": [],
+        "counts": {
+          "contested": 1,
+          "novel": 1
+        },
+        "models": [
+          {
+            "justification": "No earlier claim reports unrestricted KD increasing EOC tumor progression, and the listed prior findings concern different tumor models or different interventions/outcomes.",
+            "model": "tencent/hy4-flash",
+            "prior": [],
+            "status": "novel"
+          },
+          {
+            "justification": "Multiple earlier claims report that ketogenic diets reduced or suppressed tumor growth, the opposite direction of the claimed tumor-promoting effect of unrestricted KD, and the earlier claims also disagree among themselves (inhibition versus no effect).",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "050242a18e5a410ab3ac1bee1be1c30f",
+              "ab237c21cf1c40bea353faaeae191f1a",
+              "a848e799ded84a5d8687cb2f608cfb3d",
+              "5b8acd980f6b4d19a426709f5be95809",
+              "9a0c5f23b4a544119daec7888882ec6b"
+            ],
+            "status": "contested"
+          }
+        ],
+        "status": "unstable"
+      },
+      "errors": {},
+      "models": [
+        {
+          "justification": "No earlier claim reports unrestricted KD increasing EOC tumor progression, and the listed prior findings concern different tumor models or different interventions/outcomes.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        },
+        {
+          "justification": "Multiple earlier claims report that ketogenic diets reduced or suppressed tumor growth, the opposite direction of the claimed tumor-promoting effect of unrestricted KD, and the earlier claims also disagree among themselves (inhibition versus no effect).",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "050242a18e5a410ab3ac1bee1be1c30f",
+            "ab237c21cf1c40bea353faaeae191f1a",
+            "a848e799ded84a5d8687cb2f608cfb3d",
+            "5b8acd980f6b4d19a426709f5be95809",
+            "9a0c5f23b4a544119daec7888882ec6b"
+          ],
+          "status": "contested"
+        }
+      ]
+    },
+    {
+      "claim_id": "27ae889933794fdda7b14f327e84e8df",
+      "combined": {
+        "agreement": 0.5,
+        "corroborated_prior": [],
+        "counts": {
+          "known": 1,
+          "novel": 1
+        },
+        "models": [
+          {
+            "justification": "No earlier claim reports KD slowing CL-13 tumor growth in syngeneic A/J mice; the prior growth findings concern different tumor models.",
+            "model": "tencent/hy4-flash",
+            "prior": [],
+            "status": "novel"
+          },
+          {
+            "justification": "Claim [6] already reported that a ketogenic diet slowed tumor growth in an immunocompetent (syngeneic) mouse tumor model, the same direction of effect as the modest growth slowing of CL-13 tumors in A/J mice.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [
+              "ab237c21cf1c40bea353faaeae191f1a"
+            ],
+            "status": "known"
+          }
+        ],
+        "status": "unstable"
+      },
+      "errors": {},
+      "models": [
+        {
+          "justification": "No earlier claim reports KD slowing CL-13 tumor growth in syngeneic A/J mice; the prior growth findings concern different tumor models.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        },
+        {
+          "justification": "Claim [6] already reported that a ketogenic diet slowed tumor growth in an immunocompetent (syngeneic) mouse tumor model, the same direction of effect as the modest growth slowing of CL-13 tumors in A/J mice.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [
+            "ab237c21cf1c40bea353faaeae191f1a"
+          ],
+          "status": "known"
+        }
+      ]
+    },
+    {
+      "claim_id": "2a55687394b7449d98cab806e88e6a8f",
+      "combined": {
+        "agreement": 0.5,
+        "corroborated_prior": [],
+        "counts": {
+          "known": 1,
+          "novel": 1
+        },
+        "models": [
+          {
+            "justification": "Prior claim [6] reported that KD slowed bioluminescent tumor growth versus SD in immune-competent and CD8-depleted mice, matching the present direction of reduced tumor bioluminescence/burden.",
+            "model": "tencent/hy4-flash",
+            "prior": [
+              "ab237c21cf1c40bea353faaeae191f1a"
+            ],
+            "status": "known"
+          },
+          {
+            "justification": "No earlier claim examines the KD-R + DON combination or reports ex vivo bioluminescence in CT-2A brains, so the reported reduction versus SD-UR is not previously established.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [],
+            "status": "novel"
+          }
+        ],
+        "status": "unstable"
+      },
+      "errors": {},
+      "models": [
+        {
+          "justification": "Prior claim [6] reported that KD slowed bioluminescent tumor growth versus SD in immune-competent and CD8-depleted mice, matching the present direction of reduced tumor bioluminescence/burden.",
+          "model": "tencent/hy4-flash",
+          "prior": [
+            "ab237c21cf1c40bea353faaeae191f1a"
+          ],
+          "status": "known"
+        },
+        {
+          "justification": "No earlier claim examines the KD-R + DON combination or reports ex vivo bioluminescence in CT-2A brains, so the reported reduction versus SD-UR is not previously established.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [],
+          "status": "novel"
+        }
+      ]
+    },
+    {
+      "claim_id": "34930117a70c4020970a1f456b9ab335",
+      "combined": {
+        "agreement": 1.0,
+        "corroborated_prior": [],
+        "counts": {
+          "novel": 2
+        },
+        "models": [
+          {
+            "justification": "No earlier claim reports DON treatment reducing ex vivo bioluminescent tumour-cell viability in VM-M3 brains.",
+            "model": "tencent/hy4-flash",
+            "prior": [],
+            "status": "novel"
+          },
+          {
+            "justification": "None of the earlier claims involve DON treatment or report reduced bioluminescent signal/tumour viability in VM-M3 brains, as they concern ketogenic or dietary interventions in other models.",
+            "model": "xiaomi/mimo-v2.6-pro",
+            "prior": [],
+            "status": "novel"
+          }
+        ],
+        "status": "novel"
+      },
+      "errors": {},
+      "models": [
+        {
+          "justification": "No earlier claim reports DON treatment reducing ex vivo bioluminescent tumour-cell viability in VM-M3 brains.",
+          "model": "tencent/hy4-flash",
+          "prior": [],
+          "status": "novel"
+        },
+        {
+          "justification": "None of the earlier claims involve DON treatment or report reduced bioluminescent signal/tumour viability in VM-M3 brains, as they concern ketogenic or dietary interventions in other models.",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "prior": [],
+          "status": "novel"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "claims": 10,
+    "combined": 10,
+    "errors": 0,
+    "mean_agreement": 0.85,
+    "statuses": {
+      "contested": 0,
+      "known": 1,
+      "novel": 5,
+      "unstable": 4
+    }
+  }
+}

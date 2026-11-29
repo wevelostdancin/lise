@@ -1,0 +1,70 @@
+{
+  "claims": 8,
+  "model": "tencent/hy4-flash",
+  "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+  "rejected": 0,
+  "results": [
+    {
+      "citation_token": "c53127fe94735",
+      "claim_id": "e44b498a431141a790ed4c998f3117fb",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "reason": "The quote states the same trial objective, including the multispecies probiotic, patients with PsA and moderate disease activity, and evaluation of efficacy and safety.",
+      "verdict": "follows"
+    },
+    {
+      "citation_token": "cc156d8be1f2c",
+      "claim_id": "31af8c6dd1294b068e4b17687bd39792",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "reason": "The quote explicitly describes the study as a single-centre, randomized, double-blind, placebo-controlled RCT.",
+      "verdict": "follows"
+    },
+    {
+      "citation_token": "c9085c71b0b98",
+      "claim_id": "2f778c9355464654ae85f1bd0ba500c7",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "reason": "The quote reports the same 66 PsA patients with moderate disease activity on stable immunomodulatory therapy being randomized 1:1.",
+      "verdict": "follows"
+    },
+    {
+      "citation_token": "c766d3ac37d6e",
+      "claim_id": "1528c87f06bd41a2acbcafbe524ae337",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "reason": "The quote directly states receipt of either a multispecies Lactobacillus and Bifidobacterium probiotic or placebo for 12 weeks.",
+      "verdict": "follows"
+    },
+    {
+      "citation_token": "c06eb711c4498",
+      "claim_id": "d2e1334f41d640bba3881bf021853e73",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "reason": "The quote states the same primary outcome definition, with an added PASDAS threshold.",
+      "verdict": "follows"
+    },
+    {
+      "citation_token": "c5421d9cac21b",
+      "claim_id": "50f6d84fedf5494b99c390e3839d7621",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "reason": "The quote directly states that 56 participants were estimated to provide 80% power to detect an effect size of 0.4.",
+      "verdict": "follows"
+    },
+    {
+      "citation_token": "c87bc9587760f",
+      "claim_id": "f31291c2505d492ea9bef5f18fbf0007",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "reason": "The quote directly states that 105 individuals were screened and 66 were randomized.",
+      "verdict": "follows"
+    },
+    {
+      "citation_token": "ca94ef2294ca4",
+      "claim_id": "a7caeb38736540339521d589acad4a8d",
+      "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
+      "reason": "The quote directly states that fifty-six participants were included in the main analysis.",
+      "verdict": "follows"
+    }
+  ],
+  "verdicts": {
+    "follows": 8,
+    "overstates": 0,
+    "summary": 0,
+    "unsupported": 0
+  }
+}

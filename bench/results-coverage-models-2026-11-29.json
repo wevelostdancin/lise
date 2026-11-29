@@ -1,0 +1,129 @@
+{
+  "cases": [
+    {
+      "case": "pmc13656753",
+      "found_by_all": 4,
+      "found_by_at_least_one": 5,
+      "found_by_none": 0,
+      "golden": 5,
+      "per_model": {
+        "deepseek": 5,
+        "hy4": 4,
+        "mimo": 5
+      }
+    },
+    {
+      "case": "pmc13774026",
+      "found_by_all": 2,
+      "found_by_at_least_one": 4,
+      "found_by_none": 1,
+      "golden": 5,
+      "per_model": {
+        "deepseek": 4,
+        "hy4": 3,
+        "mimo": 3
+      }
+    },
+    {
+      "case": "pmc11547919",
+      "found_by_all": 1,
+      "found_by_at_least_one": 4,
+      "found_by_none": 0,
+      "golden": 4,
+      "per_model": {
+        "deepseek": 2,
+        "hy4": 3,
+        "mimo": 4
+      }
+    },
+    {
+      "case": "pmc13773271",
+      "found_by_all": 1,
+      "found_by_at_least_one": 5,
+      "found_by_none": 0,
+      "golden": 5,
+      "per_model": {
+        "deepseek": 3,
+        "hy4": 3,
+        "mimo": 4
+      }
+    },
+    {
+      "case": "pmc13661952",
+      "found_by_all": 1,
+      "found_by_at_least_one": 3,
+      "found_by_none": 1,
+      "golden": 4,
+      "per_model": {
+        "deepseek": 3,
+        "hy4": 1,
+        "mimo": 2
+      }
+    },
+    {
+      "case": "pmc13724396",
+      "found_by_all": 1,
+      "found_by_at_least_one": 4,
+      "found_by_none": 0,
+      "golden": 4,
+      "per_model": {
+        "deepseek": 4,
+        "hy4": 1,
+        "mimo": 1
+      }
+    },
+    {
+      "case": "pmc13716009",
+      "found_by_all": 2,
+      "found_by_at_least_one": 4,
+      "found_by_none": 0,
+      "golden": 4,
+      "per_model": {
+        "deepseek": 4,
+        "hy4": 4,
+        "mimo": 2
+      }
+    },
+    {
+      "case": "pmc13791180",
+      "found_by_all": 0,
+      "found_by_at_least_one": 3,
+      "found_by_none": 1,
+      "golden": 4,
+      "per_model": {
+        "deepseek": 0,
+        "hy4": 3,
+        "mimo": 1
+      }
+    }
+  ],
+  "golden": "bench/golden/real/facets.json",
+  "match_quotes": "contains",
+  "models": [
+    "deepseek",
+    "mimo",
+    "hy4"
+  ],
+  "note": "union coverage is an upper bound on model recall, not truth",
+  "runs": {
+    "deepseek": "bench/golden/real/runs/deepseek-2026-11-29-budget",
+    "hy4": "bench/golden/real/runs/hy4-2026-11-29-budget",
+    "mimo": "bench/golden/real/runs/mimo-2026-11-29-budget"
+  },
+  "totals": {
+    "found_by_all": 12,
+    "found_by_at_least_one": 32,
+    "found_by_none": 3,
+    "golden": 35,
+    "only_this_model": {
+      "deepseek": 4,
+      "hy4": 3,
+      "mimo": 0
+    },
+    "per_model": {
+      "deepseek": 25,
+      "hy4": 22,
+      "mimo": 22
+    }
+  }
+}
