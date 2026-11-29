@@ -183,9 +183,7 @@ def main() -> int:
         failures = check(before_keto, before_hdl, after_keto, after_hdl)
         print()
         if failures:
-            print("FAIL")
-            for line in failures:
-                print(" -", line)
+            print(f"FAIL: {len(failures)} acceptance checks did not hold; rerun with --keep")
             return 1
         print(
             "OK: 3 timepoint, 2 analysis_scope, 1 co_intervention, insulin split, "
