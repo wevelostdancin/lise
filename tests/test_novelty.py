@@ -433,7 +433,15 @@ def test_a_claim_outside_a_cluster_is_refused(kernel: SqliteKernel) -> None:
     paper = attach_paper(kernel, _paper("Odd", "2026-01-01"), session_id="s1")
     claim = attach_claim(
         kernel,
-        _claim(paper, "Something else", {**_FACETS, "intervention": "unrelated compound"}),
+        _claim(
+            paper,
+            "Something else",
+            {
+                **_LEGACY_FACETS,
+                "intervention": "unrelated compound",
+                "outcome": "unrelated readout",
+            },
+        ),
         session_id="s1",
         require_artifact=False,
     )
@@ -545,3 +553,53 @@ def test_the_novelty_command_prints_the_report(
     report = json.loads(capsys.readouterr().out)
     assert report["status"] == "known"
     assert report["model"] == "fake"
+
+
+def test_a_combined_arm_clusters_by_its_whole_entity_set(kernel: SqliteKernel) -> None:
+    _entities(kernel)
+    epa, _ = attach_entity(kernel, EntityNode(type="chemical", label="EPA"), session_id="s1")
+    ssri, _ = attach_entity(kernel, EntityNode(type="chemical", label="SSRI"), session_id="s1")
+    old = attach_paper(kernel, _paper("Old", "2016-05-13"), session_id="s1")
+    combo = attach_paper(kernel, _paper("Combo", "2018-05-13"), session_id="s1")
+    new = attach_paper(kernel, _paper("New", "2026-11-16"), session_id="s1")
+    first = attach_claim(
+        kernel,
+        _claim_with(old, "EPA plus SSRI slowed tumor growth", intervention="EPA + SSRI"),
+        session_id="s1",
+        require_artifact=False,
+    )
+    second = attach_claim(
+        kernel,
+        _claim_with(combo, "SSRI with EPA slowed tumor growth", intervention="SSRI + EPA"),
+        session_id="s1",
+        require_artifact=False,
+    )
+    single = attach_claim(
+        kernel,
+        _claim_with(new, "EPA slowed tumor growth", intervention="EPA"),
+        session_id="s1",
+        require_artifact=False,
+    )
+
+    assert cluster_key(kernel, first) == cluster_key(kernel, second)
+    assert cluster_key(kernel, first) != cluster_key(kernel, single)
+    assert cluster_key(kernel, first) is not None
+    arm, _ = cluster_key(kernel, first)
+    assert set(arm.removeprefix("intervention:").split("+")) == {epa, ssri}
+    assert [item.claim_id for item in prior_claims(kernel, second)] == [first]
+
+
+def test_an_unrecognised_arm_gets_a_text_key(kernel: SqliteKernel) -> None:
+    _entities(kernel)
+    paper = attach_paper(kernel, _paper("Odd", "2026-01-01"), session_id="s1")
+    claim = attach_claim(
+        kernel,
+        _claim_with(paper, "Something else", intervention="unrelated compound"),
+        session_id="s1",
+        require_artifact=False,
+    )
+
+    assert cluster_key(kernel, claim) == (
+        "intervention:unrelated compound",
+        "outcome_class:tumor_burden",
+    )

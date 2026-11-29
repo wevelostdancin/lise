@@ -280,8 +280,9 @@ ENTITY_TYPES: frozenset[str] = frozenset(
     }
 )
 
-#: How an entity name was resolved to a node: by CURIE, label, alias or by hand.
-RESOLVE_METHODS: frozenset[str] = frozenset({"curie", "label", "alias", "manual"})
+#: How an entity name was resolved to a node: by CURIE, label, alias, a facet
+#: value, or by hand.
+RESOLVE_METHODS: frozenset[str] = frozenset({"curie", "label", "alias", "facet", "manual"})
 
 #: One entity name is a label, not a paragraph.
 MAX_ENTITY_NAME_CHARS = 200

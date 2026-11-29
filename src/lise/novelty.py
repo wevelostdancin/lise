@@ -178,17 +178,39 @@ def _entity_names(corpus: Any) -> list[tuple[str, str]]:
     return names
 
 
-def _entity_in(names: Sequence[tuple[str, str]], value: str) -> str | None:
-    raw = str(value or "").strip()
+def _entities_in(names: Sequence[tuple[str, str]], value: str) -> frozenset[str]:
+    """The entities a value names by whole word, on resolve._entity_set's terms.
+
+    Several different names in one value name all of them: "EPA + SSRI" is a
+    combination, not an ambiguity. One spelling owned by several nodes names
+    none of them, because guessing would equate different subjects.
+    """
+    raw = " ".join(str(value or "").split())
     if not raw:
-        return None
+        return frozenset()
     text = normalize_entity_name(raw)
-    hits = {
-        node
-        for name, node in names
-        if re.search(r"(?<![a-z0-9])" + re.escape(name) + r"(?![a-z0-9])", text)
-    }
-    return next(iter(hits)) if len(hits) == 1 else None
+    owners: dict[str, set[str]] = {}
+    for name, node in names:
+        owners.setdefault(name, set()).add(node)
+    found: set[str] = set()
+    for name, nodes in owners.items():
+        if len(nodes) == 1 and re.search(
+            r"(?<![a-z0-9])" + re.escape(name) + r"(?![a-z0-9])", text
+        ):
+            found.update(nodes)
+    return frozenset(found)
+
+
+def _entity_key(tag: str, value: str, ids: frozenset[str]) -> str:
+    """A tagged key of the sorted id set, or of the text when the set is empty.
+
+    Sorting makes string equality an equality on sets: a reordered combination
+    shares its cluster, an arm naming only one of its entities does not. An arm
+    no corpus entity names still gets a key, the whole-value fallback of
+    resolve._same_entities, so the claim is visible to the graph.
+    """
+    text = "+".join(sorted(ids)) if ids else normalize_entity_name(value) if value.strip() else ""
+    return f"{tag}:{text}"
 
 
 def _cluster_key(
@@ -205,9 +227,7 @@ def _cluster_key(
     """
     facets = claim.payload.get("facets") or {}
     arm, _ = split_condition(str(facets.get("intervention") or ""))
-    arm_node = _entity_in(names, arm)
-    if arm_node is None:
-        return None
+    arm_key = _entity_key("intervention", arm, _entities_in(names, arm))
     outcome_class = str(facets.get("outcome_class") or "").strip()
     if not outcome_class:
         # A claim written before the closed vocabulary has no class. Its wording
@@ -216,11 +236,12 @@ def _cluster_key(
         # quantity, so that declaration is kept and not second-guessed.
         outcome_class = classify_outcome(str(facets.get("outcome") or "")) or ""
     if outcome_class in OUTCOME_CLASSES and outcome_class != _OTHER_OUTCOME:
-        return (f"intervention:{arm_node}", f"outcome_class:{outcome_class}")
-    outcome_node = _entity_in(names, str(facets.get("outcome") or ""))
-    if outcome_node is None:
+        return (arm_key, f"outcome_class:{outcome_class}")
+    outcome = str(facets.get("outcome") or "")
+    outcome_ids = _entities_in(names, outcome)
+    if not outcome_ids:
         return None
-    return (f"intervention:{arm_node}", f"outcome:{outcome_node}")
+    return (arm_key, _entity_key("outcome", outcome, outcome_ids))
 
 
 _CO_CONNECTORS = frozenset(

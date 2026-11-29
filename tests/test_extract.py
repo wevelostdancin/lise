@@ -499,3 +499,32 @@ def test_apply_extract_batch_dates_mentions_from_the_paper(kernel: SqliteKernel)
     assert len(links) == 1
     assert links[0].source == paper_id
     assert links[0].valid_from == "2020-05-06"
+
+
+def test_extract_mentions_reads_facets_without_duplicating_the_quote(
+    kernel: SqliteKernel,
+) -> None:
+    paper_id = attach_paper(kernel, _paper(), session_id="s1")
+    claim = replace(
+        _claim(paper_id),
+        facets={
+            "system": "C57BL/6 mice",
+            "intervention": "ROCK + rapamycin",
+            "outcome": "tumor growth",
+            "direction": "decrease",
+            "study_type": "in_vivo",
+        },
+    )
+    claim_id = attach_claim(kernel, claim, session_id="s1", require_artifact=False)
+    rock, _ = attach_entity(kernel, EntityNode(type="chemical", label="ROCK"), session_id="s1")
+    rapamycin, _ = attach_entity(
+        kernel, EntityNode(type="chemical", label="rapamycin"), session_id="s1"
+    )
+
+    report = extract_mentions(kernel, MentionScope(session_id="s1"))
+
+    assert _mention_targets(kernel, claim_id) == {rock, rapamycin}
+    links = {link.dst_id: link for link in kernel.corpus().links_of(claim_id, rel="mentions")}
+    assert links[rock].resolve_method == "alias"
+    assert links[rapamycin].resolve_method == "facet"
+    assert (report.mentions_written, report.mentions_existing) == (2, 0)

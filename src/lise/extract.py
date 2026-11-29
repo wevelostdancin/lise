@@ -275,28 +275,43 @@ def extract_mentions(
                 skipped.append({"claim_id": claim_id, "reason": "empty quote"})
                 continue
             targets, ambiguous = _match_quote(index, quote)
+            facet_targets: list[str] = []
+            facets = claim.payload.get("facets")
+            if isinstance(facets, Mapping):
+                for key in ("intervention", "outcome", "system"):
+                    value = facets.get(key)
+                    if not isinstance(value, str):
+                        continue
+                    found, found_ambiguous = _match_quote(index, value)
+                    for item in found_ambiguous:
+                        if item not in ambiguous:
+                            ambiguous.append(item)
+                    for node_id in found:
+                        if node_id not in targets and node_id not in facet_targets:
+                            facet_targets.append(node_id)
             for item in ambiguous:
                 ambiguous_rows.append({"claim_id": claim_id, **item})
-            if not targets:
+            if not targets and not facet_targets:
                 continue
             current = {link.dst_id for link in corpus.links_of(claim_id, rel=REL_CLAIM_ENTITY)}
-            for entity_id in targets:
-                if entity_id in current:
-                    existing += 1
-                    continue
-                written_rows.append(
-                    link_mention(
-                        store,
-                        claim_id,
-                        entity_id,
-                        resolve_method="alias",
-                        confidence=1.0,
-                        session_id=scope.session_id or claim.session_id or "",
-                        audit=f"extract_mentions {run_id or '-'}",
-                        run_id=run_id,
+            for method, ids in (("alias", targets), ("facet", facet_targets)):
+                for entity_id in ids:
+                    if entity_id in current:
+                        existing += 1
+                        continue
+                    written_rows.append(
+                        link_mention(
+                            store,
+                            claim_id,
+                            entity_id,
+                            resolve_method=method,
+                            confidence=1.0,
+                            session_id=scope.session_id or claim.session_id or "",
+                            audit=f"extract_mentions {run_id or '-'}",
+                            run_id=run_id,
+                        )
                     )
-                )
-                written += 1
+                    written += 1
         store.add_audit(
             "agent",
             "extract_mentions",
