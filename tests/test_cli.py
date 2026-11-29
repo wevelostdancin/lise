@@ -782,7 +782,7 @@ def test_score_facets_matching_batch_prints_clean_report(
     )
     report = json.loads(capsys.readouterr().out)
     assert report["name"] == "rock"
-    assert report["claims"] == {"expected": 1, "matched": 1, "missed": 0, "extra": 0}
+    assert report["claims"] == {"expected": 1, "matched": 1, "missed": 0, "extra": 0, "shared": 0}
     assert set(report["facets"]) == set(FACET_KEYS)
     for counts in report["facets"].values():
         assert counts == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
@@ -812,7 +812,7 @@ def test_score_facets_accepts_quote_matching_and_sampled_gold_flags(
         == 0
     )
     report = json.loads(capsys.readouterr().out)
-    assert report["claims"] == {"expected": 1, "matched": 1, "missed": 0, "extra": 0}
+    assert report["claims"] == {"expected": 1, "matched": 1, "missed": 0, "extra": 0, "shared": 0}
 
 
 def test_score_facets_unknown_case_returns_one(

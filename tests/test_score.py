@@ -72,7 +72,7 @@ def test_score_case_exact_match_counts_every_facet_correct() -> None:
     report = score_case(case, [_produced(f"  {_QUOTE_A}  ", facets)])
 
     assert report["name"] == "c1"
-    assert report["claims"] == {"expected": 1, "matched": 1, "missed": 0, "extra": 0}
+    assert report["claims"] == {"expected": 1, "matched": 1, "missed": 0, "extra": 0, "shared": 0}
     assert set(report["facets"]) == set(FACET_KEYS)
     assert all(
         report["facets"][key] == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
@@ -117,7 +117,7 @@ def test_score_case_missing_claim_is_missed_without_touching_facet_counters() ->
 
     report = score_case(case, [_produced(_QUOTE_A, {"system": "gut"})])
 
-    assert report["claims"] == {"expected": 2, "matched": 1, "missed": 1, "extra": 0}
+    assert report["claims"] == {"expected": 2, "matched": 1, "missed": 1, "extra": 0, "shared": 0}
     assert report["facets"]["system"] == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
     # A facet neither side claims is not measured; the missed claim adds nothing.
     assert report["facets"]["outcome"] == {"correct": 0, "wrong": 0, "missed": 0, "extra": 0}
@@ -134,7 +134,7 @@ def test_score_case_extra_claim_never_counts_its_facets() -> None:
         ],
     )
 
-    assert report["claims"] == {"expected": 1, "matched": 1, "missed": 0, "extra": 1}
+    assert report["claims"] == {"expected": 1, "matched": 1, "missed": 0, "extra": 1, "shared": 0}
     assert report["facets"]["system"] == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
     # Only the matched pair is counted, and only for facets either side claims:
     # the extra claim's direction facet adds no extra or wrong.
@@ -151,7 +151,7 @@ def test_two_expected_claims_with_one_quote_consume_the_match_once() -> None:
 
     report = score_case(case, [_produced(_QUOTE_A, {"system": "gut"})])
 
-    assert report["claims"] == {"expected": 2, "matched": 1, "missed": 1, "extra": 0}
+    assert report["claims"] == {"expected": 2, "matched": 1, "missed": 1, "extra": 0, "shared": 0}
     assert report["facets"]["system"] == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
 
 
@@ -163,7 +163,9 @@ def test_two_produced_claims_with_one_quote_are_matched_and_extra() -> None:
         [_produced(_QUOTE_A, {"system": "gut"}), _produced(_QUOTE_A, {"system": "gut"})],
     )
 
-    assert report["claims"] == {"expected": 1, "matched": 1, "missed": 0, "extra": 1}
+    # One quoted sentence, two rows: the second row is extra work of the batch,
+    # but it is the same evidence, so it is counted apart as shared.
+    assert report["claims"] == {"expected": 1, "matched": 1, "missed": 0, "extra": 1, "shared": 1}
     assert report["facets"]["system"] == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
 
 
@@ -188,7 +190,13 @@ def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
     report = score_report([case_a, case_b], {"a": produced_a, "b": produced_b})
 
     assert [item["name"] for item in report["cases"]] == ["a", "b"]
-    assert report["totals"]["claims"] == {"expected": 3, "matched": 2, "missed": 1, "extra": 1}
+    assert report["totals"]["claims"] == {
+        "expected": 3,
+        "matched": 2,
+        "missed": 1,
+        "extra": 1,
+        "shared": 0,
+    }
     totals = report["totals"]["facets"]
     assert set(totals) == set(FACET_KEYS)
     assert totals["system"] == {
@@ -204,6 +212,9 @@ def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
         "hallucination_rate": 0.0,
         "token_f1": 0.0,
         "token_pairs": 0,
+        # A correct free facet counts as full overlap on the all-answered view.
+        "token_all_f1": 1.0,
+        "token_all_pairs": 1,
     }
     assert totals["direction"] == {
         "correct": 0,
@@ -218,6 +229,8 @@ def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
         "hallucination_rate": 1.0,
         "token_f1": 0.0,
         "token_pairs": 0,
+        "token_all_f1": 0.0,
+        "token_all_pairs": 0,
     }
     assert totals["study_type"] == {
         "correct": 0,
@@ -232,6 +245,8 @@ def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
         "hallucination_rate": 1.0,
         "token_f1": 0.0,
         "token_pairs": 0,
+        "token_all_f1": 0.0,
+        "token_all_pairs": 0,
     }
     assert totals["outcome"] == {
         "correct": 1,
@@ -246,6 +261,8 @@ def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
         "hallucination_rate": 0.0,
         "token_f1": 0.0,
         "token_pairs": 0,
+        "token_all_f1": 1.0,
+        "token_all_pairs": 1,
     }
     assert totals["sample_size"] == {
         "correct": 0,
@@ -260,6 +277,8 @@ def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
         "hallucination_rate": 1.0,
         "token_f1": 0.0,
         "token_pairs": 0,
+        "token_all_f1": 0.0,
+        "token_all_pairs": 0,
     }
     assert totals["intervention"] == {
         "correct": 0,
@@ -274,6 +293,8 @@ def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
         "hallucination_rate": 0.0,
         "token_f1": 0.0,
         "token_pairs": 0,
+        "token_all_f1": 0.0,
+        "token_all_pairs": 0,
     }
 
 
@@ -307,7 +328,13 @@ def test_score_report_zero_counters_give_zero_rates() -> None:
 
     report = score_report([case], {"c1": [_produced(_QUOTE_B, {"system": "skin"})]})
 
-    assert report["totals"]["claims"] == {"expected": 1, "matched": 0, "missed": 1, "extra": 1}
+    assert report["totals"]["claims"] == {
+        "expected": 1,
+        "matched": 0,
+        "missed": 1,
+        "extra": 1,
+        "shared": 0,
+    }
     for key in FACET_KEYS:
         assert report["totals"]["facets"][key] == {
             "correct": 0,
@@ -322,6 +349,8 @@ def test_score_report_zero_counters_give_zero_rates() -> None:
             "hallucination_rate": 0.0,
             "token_f1": 0.0,
             "token_pairs": 0,
+            "token_all_f1": 0.0,
+            "token_all_pairs": 0,
         }
 
 
@@ -342,7 +371,7 @@ def test_contains_matching_accepts_a_longer_produced_quote() -> None:
     assert score_case(case, produced)["claims"]["matched"] == 0
     report = score_case(case, produced, match_quotes="contains")
 
-    assert report["claims"] == {"expected": 1, "matched": 1, "missed": 0, "extra": 0}
+    assert report["claims"] == {"expected": 1, "matched": 1, "missed": 0, "extra": 0, "shared": 0}
     assert report["facets"]["system"] == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
 
 
@@ -359,7 +388,7 @@ def test_contains_matching_consumes_one_produced_quote_once() -> None:
 
     report = score_case(case, produced, match_quotes="contains")
 
-    assert report["claims"] == {"expected": 2, "matched": 1, "missed": 1, "extra": 0}
+    assert report["claims"] == {"expected": 2, "matched": 1, "missed": 1, "extra": 0, "shared": 0}
 
 
 def test_contains_matching_never_matches_an_empty_quote() -> None:
@@ -367,7 +396,13 @@ def test_contains_matching_never_matches_an_empty_quote() -> None:
 
     for blank in ("", "   ", "\n"):
         report = score_case(case, [_produced(blank, {"system": "gut"})], match_quotes="contains")
-        assert report["claims"] == {"expected": 1, "matched": 0, "missed": 1, "extra": 1}
+        assert report["claims"] == {
+            "expected": 1,
+            "matched": 0,
+            "missed": 1,
+            "extra": 1,
+            "shared": 0,
+        }
 
 
 def test_an_unknown_quote_match_mode_is_refused() -> None:
@@ -581,6 +616,43 @@ def test_score_report_coverage_lowers_recall_for_a_missed_claim() -> None:
     strict = score_report([case], produced, include_unmatched=True)
     assert plain["totals"]["facets"]["system"]["recall"] == 1.0
     assert strict["totals"]["facets"]["system"]["recall"] == 0.5
+
+
+def test_overlap_mode_accepts_another_window_over_the_same_evidence() -> None:
+    # The label quotes S1+S2, the model quotes S2+S3: the same sentence carries
+    # the finding, but neither quote contains the other.
+    golden = (
+        "The regimen was chemotherapy. After two cycles the tumour shrank by thirty"
+        " percent and the patient reported less pain."
+    )
+    produced = (
+        "After two cycles the tumour shrank by thirty percent and the patient"
+        " reported less pain. Disease was stable afterwards."
+    )
+    case = _case(claims=(_claim(golden, {"outcome": "tumour size"}),))
+
+    for mode in ("exact", "contains"):
+        report = score_case(
+            case, [_produced(produced, {"outcome": "tumour size"})], match_quotes=mode
+        )
+        assert report["claims"]["matched"] == 0
+    report = score_case(
+        case, [_produced(produced, {"outcome": "tumour size"})], match_quotes="overlap"
+    )
+    assert report["claims"]["matched"] == 1
+    assert report["facets"]["outcome"]["correct"] == 1
+
+
+def test_overlap_mode_ignores_a_shared_few_words() -> None:
+    case = _case(claims=(_claim("the patient reported less pain after two cycles of therapy", {}),))
+
+    report = score_case(
+        case,
+        [_produced("the patient was stable and the disease did not progress", {})],
+        match_quotes="overlap",
+    )
+
+    assert report["claims"]["matched"] == 0
 
 
 def test_token_f1_separates_a_paraphrase_from_an_invention() -> None:

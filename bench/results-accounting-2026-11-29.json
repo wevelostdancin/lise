@@ -1,0 +1,336 @@
+{
+  "date": "2026-11-29",
+  "protocol": "same saved batches as bench/results-cross-model-2026-11-29.json; coverage mode (include_unmatched=True, include_extra=False), no new model calls",
+  "configs": {
+    "deepseek": {
+      "run_dir": "bench/golden/real/runs/deepseek-2026-11-29-budget",
+      "modes": {
+        "exact": {
+          "claims": {
+            "expected": 35,
+            "matched": 11,
+            "missed": 24,
+            "extra": 51,
+            "shared": 0
+          },
+          "facets_f1": {
+            "direction": 0.4737,
+            "intervention": 0.0,
+            "outcome": 0.0435,
+            "sample_size": 0.3448,
+            "study_type": 0.4091,
+            "system": 0.0465
+          },
+          "token_f1_wrong_only": {
+            "direction": 0.0,
+            "intervention": 0.3435,
+            "outcome": 0.4764,
+            "sample_size": 0.45,
+            "study_type": 0.0,
+            "system": 0.4346
+          },
+          "token_all_f1": {
+            "direction": 0.0,
+            "intervention": 0.3435,
+            "outcome": 0.524,
+            "sample_size": 0.8428,
+            "study_type": 0.0,
+            "system": 0.5052
+          },
+          "token_f1_free_macro_wrong_only": 0.4261,
+          "token_all_f1_free_macro": 0.5539
+        },
+        "contains": {
+          "claims": {
+            "expected": 35,
+            "matched": 25,
+            "missed": 10,
+            "extra": 37,
+            "shared": 0
+          },
+          "facets_f1": {
+            "direction": 0.7755,
+            "intervention": 0.0851,
+            "outcome": 0.0667,
+            "sample_size": 0.4242,
+            "study_type": 0.75,
+            "system": 0.1154
+          },
+          "token_f1_wrong_only": {
+            "direction": 0.0,
+            "intervention": 0.3807,
+            "outcome": 0.462,
+            "sample_size": 0.45,
+            "study_type": 0.0,
+            "system": 0.3082
+          },
+          "token_all_f1": {
+            "direction": 0.0,
+            "intervention": 0.4397,
+            "outcome": 0.505,
+            "sample_size": 0.8778,
+            "study_type": 0.0,
+            "system": 0.4303
+          },
+          "token_f1_free_macro_wrong_only": 0.4002,
+          "token_all_f1_free_macro": 0.5632
+        },
+        "overlap": {
+          "claims": {
+            "expected": 35,
+            "matched": 27,
+            "missed": 8,
+            "extra": 35,
+            "shared": 0
+          },
+          "facets_f1": {
+            "direction": 0.8235,
+            "intervention": 0.1633,
+            "outcome": 0.0645,
+            "sample_size": 0.4,
+            "study_type": 0.7931,
+            "system": 0.1111
+          },
+          "token_f1_wrong_only": {
+            "direction": 0.0,
+            "intervention": 0.3807,
+            "outcome": 0.4799,
+            "sample_size": 0.3952,
+            "study_type": 0.0,
+            "system": 0.2697
+          },
+          "token_all_f1": {
+            "direction": 0.0,
+            "intervention": 0.4884,
+            "outcome": 0.5184,
+            "sample_size": 0.8186,
+            "study_type": 0.0,
+            "system": 0.385
+          },
+          "token_f1_free_macro_wrong_only": 0.3814,
+          "token_all_f1_free_macro": 0.5526
+        }
+      }
+    },
+    "mimo": {
+      "run_dir": "bench/golden/real/runs/mimo-2026-11-29-budget",
+      "modes": {
+        "exact": {
+          "claims": {
+            "expected": 35,
+            "matched": 12,
+            "missed": 23,
+            "extra": 52,
+            "shared": 1
+          },
+          "facets_f1": {
+            "direction": 0.4878,
+            "intervention": 0.0571,
+            "outcome": 0.0851,
+            "sample_size": 0.0,
+            "study_type": 0.5106,
+            "system": 0.0
+          },
+          "token_f1_wrong_only": {
+            "direction": 0.0,
+            "intervention": 0.5488,
+            "outcome": 0.5034,
+            "sample_size": 0.3762,
+            "study_type": 0.0,
+            "system": 0.5846
+          },
+          "token_all_f1": {
+            "direction": 0.0,
+            "intervention": 0.599,
+            "outcome": 0.5862,
+            "sample_size": 0.3762,
+            "study_type": 0.0,
+            "system": 0.5846
+          },
+          "token_f1_free_macro_wrong_only": 0.5032,
+          "token_all_f1_free_macro": 0.5365
+        },
+        "contains": {
+          "claims": {
+            "expected": 35,
+            "matched": 22,
+            "missed": 13,
+            "extra": 42,
+            "shared": 1
+          },
+          "facets_f1": {
+            "direction": 0.6667,
+            "intervention": 0.1818,
+            "outcome": 0.1404,
+            "sample_size": 0.0,
+            "study_type": 0.7018,
+            "system": 0.0
+          },
+          "token_f1_wrong_only": {
+            "direction": 0.0,
+            "intervention": 0.5461,
+            "outcome": 0.5033,
+            "sample_size": 0.3874,
+            "study_type": 0.0,
+            "system": 0.5746
+          },
+          "token_all_f1": {
+            "direction": 0.0,
+            "intervention": 0.647,
+            "outcome": 0.5937,
+            "sample_size": 0.3874,
+            "study_type": 0.0,
+            "system": 0.5746
+          },
+          "token_f1_free_macro_wrong_only": 0.5029,
+          "token_all_f1_free_macro": 0.5507
+        },
+        "overlap": {
+          "claims": {
+            "expected": 35,
+            "matched": 23,
+            "missed": 12,
+            "extra": 41,
+            "shared": 1
+          },
+          "facets_f1": {
+            "direction": 0.6923,
+            "intervention": 0.1778,
+            "outcome": 0.1379,
+            "sample_size": 0.0,
+            "study_type": 0.7241,
+            "system": 0.0
+          },
+          "token_f1_wrong_only": {
+            "direction": 0.0,
+            "intervention": 0.5689,
+            "outcome": 0.5108,
+            "sample_size": 0.3874,
+            "study_type": 0.0,
+            "system": 0.5764
+          },
+          "token_all_f1": {
+            "direction": 0.0,
+            "intervention": 0.6597,
+            "outcome": 0.5959,
+            "sample_size": 0.3874,
+            "study_type": 0.0,
+            "system": 0.5764
+          },
+          "token_f1_free_macro_wrong_only": 0.5109,
+          "token_all_f1_free_macro": 0.5548
+        }
+      }
+    },
+    "hy4": {
+      "run_dir": "bench/golden/real/runs/hy4-2026-11-29-budget",
+      "modes": {
+        "exact": {
+          "claims": {
+            "expected": 35,
+            "matched": 8,
+            "missed": 27,
+            "extra": 56,
+            "shared": 3
+          },
+          "facets_f1": {
+            "direction": 0.4324,
+            "intervention": 0.1818,
+            "outcome": 0.0,
+            "sample_size": 0.069,
+            "study_type": 0.3721,
+            "system": 0.186
+          },
+          "token_f1_wrong_only": {
+            "direction": 0.0,
+            "intervention": 0.5456,
+            "outcome": 0.5312,
+            "sample_size": 0.4214,
+            "study_type": 0.0,
+            "system": 0.2272
+          },
+          "token_all_f1": {
+            "direction": 0.0,
+            "intervention": 0.7403,
+            "outcome": 0.5312,
+            "sample_size": 0.5371,
+            "study_type": 0.0,
+            "system": 0.6136
+          },
+          "token_f1_free_macro_wrong_only": 0.4314,
+          "token_all_f1_free_macro": 0.6056
+        },
+        "contains": {
+          "claims": {
+            "expected": 35,
+            "matched": 22,
+            "missed": 13,
+            "extra": 42,
+            "shared": 3
+          },
+          "facets_f1": {
+            "direction": 0.72,
+            "intervention": 0.1905,
+            "outcome": 0.0,
+            "sample_size": 0.125,
+            "study_type": 0.7368,
+            "system": 0.1404
+          },
+          "token_f1_wrong_only": {
+            "direction": 0.0,
+            "intervention": 0.3315,
+            "outcome": 0.4672,
+            "sample_size": 0.4371,
+            "study_type": 0.0,
+            "system": 0.2353
+          },
+          "token_all_f1": {
+            "direction": 0.0,
+            "intervention": 0.5098,
+            "outcome": 0.4672,
+            "sample_size": 0.598,
+            "study_type": 0.0,
+            "system": 0.3743
+          },
+          "token_f1_free_macro_wrong_only": 0.3678,
+          "token_all_f1_free_macro": 0.4873
+        },
+        "overlap": {
+          "claims": {
+            "expected": 35,
+            "matched": 24,
+            "missed": 11,
+            "extra": 40,
+            "shared": 3
+          },
+          "facets_f1": {
+            "direction": 0.7308,
+            "intervention": 0.1818,
+            "outcome": 0.0,
+            "sample_size": 0.1212,
+            "study_type": 0.7797,
+            "system": 0.1356
+          },
+          "token_f1_wrong_only": {
+            "direction": 0.0,
+            "intervention": 0.3796,
+            "outcome": 0.4665,
+            "sample_size": 0.3881,
+            "study_type": 0.0,
+            "system": 0.23
+          },
+          "token_all_f1": {
+            "direction": 0.0,
+            "intervention": 0.5256,
+            "outcome": 0.4665,
+            "sample_size": 0.5411,
+            "study_type": 0.0,
+            "system": 0.3583
+          },
+          "token_f1_free_macro_wrong_only": 0.366,
+          "token_all_f1_free_macro": 0.4729
+        }
+      }
+    }
+  }
+}

@@ -37,7 +37,7 @@ from lise.llm import DEFAULT_BASE_URL, LlmCache, LlmConfig, OpenAiCompatibleClie
 from lise.models import Lineage, ValidationError
 from lise.profiles import PROFILE_NAMES, resolve_profile
 from lise.resolve import contradiction_matrix
-from lise.score import load_golden, score_case
+from lise.score import QUOTE_MATCH_MODES, load_golden, score_case
 from lise.service import citecheck, list_entities
 from lise.store import SqliteCorpusStore
 from lise.topics import list_topics
@@ -1411,7 +1411,7 @@ def build_parser() -> argparse.ArgumentParser:
     score_facets.add_argument("--batch", required=True, type=Path)
     score_facets.add_argument("--coverage", action="store_true")
     score_facets.add_argument("--no-extra", action="store_false", dest="include_extra")
-    score_facets.add_argument("--match-quotes", choices=("exact", "contains"), default="exact")
+    score_facets.add_argument("--match-quotes", choices=QUOTE_MATCH_MODES, default="exact")
     score_facets.set_defaults(handler=_cmd_score_facets)
 
     # Offline reports: corpus needs a database, arena only reads JSON files.
@@ -1433,7 +1433,7 @@ def build_parser() -> argparse.ArgumentParser:
     eval_arena.add_argument("--a", required=True, type=Path)
     eval_arena.add_argument("--b", type=Path)
     eval_arena.add_argument("--no-extra", action="store_false", dest="include_extra")
-    eval_arena.add_argument("--match-quotes", choices=("exact", "contains"), default="exact")
+    eval_arena.add_argument("--match-quotes", choices=QUOTE_MATCH_MODES, default="exact")
     eval_arena.set_defaults(handler=_cmd_eval_arena)
 
     extract = add("extract", _cmd_extract)

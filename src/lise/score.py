@@ -13,6 +13,7 @@ import re
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
 
@@ -33,7 +34,12 @@ __all__ = [
 GOLDEN_VERSION = 1
 
 _COUNTERS = ("correct", "wrong", "missed", "extra")
-_CLAIM_COUNTERS = ("expected", "matched", "missed", "extra")
+#: "shared" is not a claim outcome of its own: it counts produced claims whose
+#: quote repeats the evidence of an already matched claim (one sentence that
+#: reports several biomarkers, or the same fact quoted twice). They are extra
+#: rows of the batch but not extra findings, so the number is reported apart
+#: instead of being folded into "extra".
+_CLAIM_COUNTERS = ("expected", "matched", "missed", "extra", "shared")
 
 
 @dataclass(frozen=True)
@@ -162,7 +168,24 @@ def token_f1(expected: str, produced: str) -> float:
 #: How a produced quote is matched to a golden one. "exact" is the v0.11 rule;
 #: "contains" accepts a longer or shorter span that contains the labelled one,
 #: because a model may quote the surrounding sentence and still cite the fact.
-QUOTE_MATCH_MODES: tuple[str, ...] = ("exact", "contains")
+#: "overlap" also accepts a different window over the same evidence: a real
+#: paper repeats a result in the abstract, the results and the discussion, and a
+#: gold label names one of those sentences while the model quotes another. It is
+#: a reading of the same finding, not a second one, and it is reported next to
+#: (never instead of) the stricter numbers.
+QUOTE_MATCH_MODES: tuple[str, ...] = ("exact", "contains", "overlap")
+#: A shared stretch of this many characters, and this share of the shorter
+#: quote, is the same evidence quoted with another window.
+_OVERLAP_CHARS = 40
+_OVERLAP_SHARE = 0.6
+
+
+def _longest_shared(left: str, right: str) -> int:
+    """Length of the longest common substring of two quotes."""
+    match = SequenceMatcher(None, left, right, autojunk=False).find_longest_match(
+        0, len(left), 0, len(right)
+    )
+    return match.size
 
 
 def _quotes_match(expected: str, produced: str, mode: str) -> bool:
@@ -172,7 +195,14 @@ def _quotes_match(expected: str, produced: str, mode: str) -> bool:
         return False
     if mode == "exact":
         return produced == expected
-    return expected in produced or produced in expected
+    if expected in produced or produced in expected:
+        return True
+    if mode != "overlap":
+        return False
+    longest = _longest_shared(expected, produced)
+    return longest >= _OVERLAP_CHARS and longest >= _OVERLAP_SHARE * min(
+        len(expected), len(produced)
+    )
 
 
 def score_case(
@@ -199,6 +229,10 @@ def score_case(
     facets = {key: _counters() for key in sorted(FACET_KEYS)}
     token_sums = {key: 0.0 for key in sorted(FACET_KEYS)}
     token_pairs = {key: 0 for key in sorted(FACET_KEYS)}
+    #: The same overlap over every answered pair, correct ones counted as 1.0:
+    #: the wrong-only mean cannot show that a model agrees with the label.
+    token_all_sums = {key: 0.0 for key in sorted(FACET_KEYS)}
+    token_all_pairs = {key: 0 for key in sorted(FACET_KEYS)}
     claims = {key: 0 for key in _CLAIM_COUNTERS}
     claims["expected"] = len(case.claims)
     used = [False] * len(produced)
@@ -238,16 +272,35 @@ def score_case(
                 outcome = "missed"
             elif expected_value == produced_value:
                 outcome = "correct"
+                if key in FREE_FACETS:
+                    token_all_sums[key] += 1.0
+                    token_all_pairs[key] += 1
             else:
                 outcome = "wrong"
                 # Same finding in other words, or a different finding? The
                 # exact counter cannot tell; the overlap can.
                 if key in FREE_FACETS:
-                    token_sums[key] += token_f1(expected_value, produced_value)
+                    overlap = token_f1(expected_value, produced_value)
+                    token_sums[key] += overlap
                     token_pairs[key] += 1
+                    token_all_sums[key] += overlap
+                    token_all_pairs[key] += 1
             counts[outcome] += 1
 
     claims["extra"] = len(produced) - used.count(True)
+    matched_quotes = [
+        str(candidate.get("quote") or "").strip()
+        for index, candidate in enumerate(produced)
+        if used[index]
+    ]
+    shared = 0
+    for index, candidate in enumerate(produced):
+        if used[index]:
+            continue
+        quote = str(candidate.get("quote") or "").strip()
+        if quote and any(_quotes_match(matched, quote, match_quotes) for matched in matched_quotes):
+            shared += 1
+    claims["shared"] = shared
     if include_unmatched:
         for expected in unmatched_expected:
             for key in expected.facets:
@@ -265,9 +318,12 @@ def score_case(
     token: dict[str, dict[str, float | int]] = {}
     for key in sorted(FACET_KEYS):
         pairs = token_pairs[key]
+        all_pairs = token_all_pairs[key]
         token[key] = {
             "pairs": pairs,
             "mean": round(token_sums[key] / pairs, 4) if pairs else 0.0,
+            "all_pairs": all_pairs,
+            "all_mean": round(token_all_sums[key] / all_pairs, 4) if all_pairs else 0.0,
         }
     return {"name": case.name, "claims": claims, "facets": facets, "token_f1": token}
 
@@ -300,6 +356,8 @@ def score_report(
     totals = {key: _counters() for key in sorted(FACET_KEYS)}
     token_sums = {key: 0.0 for key in sorted(FACET_KEYS)}
     token_pairs = {key: 0 for key in sorted(FACET_KEYS)}
+    token_all_sums = {key: 0.0 for key in sorted(FACET_KEYS)}
+    token_all_pairs = {key: 0 for key in sorted(FACET_KEYS)}
     for report in reports:
         for key, counts in report["facets"].items():
             for outcome in _COUNTERS:
@@ -308,6 +366,9 @@ def score_report(
             pairs = int(token["pairs"])
             token_sums[key] += float(token["mean"]) * pairs
             token_pairs[key] += pairs
+            all_pairs = int(token.get("all_pairs") or 0)
+            token_all_sums[key] += float(token.get("all_mean") or 0.0) * all_pairs
+            token_all_pairs[key] += all_pairs
 
     facets: dict[str, dict[str, float | int]] = {}
     for key, counts in totals.items():
@@ -337,5 +398,12 @@ def score_report(
             # Overlap of the wording where exact comparison said "wrong".
             "token_f1": round(token_sums[key] / token_pairs[key], 4) if token_pairs[key] else 0.0,
             "token_pairs": token_pairs[key],
+            # The same overlap over every answered pair, correct counted as 1.0.
+            "token_all_f1": (
+                round(token_all_sums[key] / token_all_pairs[key], 4)
+                if token_all_pairs[key]
+                else 0.0
+            ),
+            "token_all_pairs": token_all_pairs[key],
         }
     return {"cases": reports, "totals": {"claims": claims, "facets": facets}}
