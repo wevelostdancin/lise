@@ -410,15 +410,43 @@ def _same_side(
     return _same_entities(a_value, b_value, index, a_mentions, b_mentions)
 
 
-#: Words that name a second intervention next to the arm under test. When one
-#: side of a pair carries one and the other does not, the arm entities can still
-#: match while the experiment does not: monotherapy against a combination.
-_CO_MARKER = re.compile(r"\+|\bplus\b|\bcombined with\b|\bsupplemented with\b", re.IGNORECASE)
+#: Connectors of a combination, not part of the condition itself.
+_CO_CONNECTORS = frozenset(
+    {
+        "plus",
+        "and",
+        "with",
+        "vs",
+        "versus",
+        "compared",
+        "to",
+        "supplemented",
+        "enriched",
+        "combined",
+        "alone",
+        "the",
+        "of",
+        "in",
+        "on",
+    }
+)
 
 
-def _names_co_intervention(value: str) -> bool:
-    """Whether an arm string names a second intervention beside its main one."""
-    return bool(_CO_MARKER.search(value))
+def _co_tokens(arm: str, index: Mapping[str, frozenset[str]]) -> tuple[str, ...]:
+    """What an arm adds beside the entity names it already resolves to.
+
+    A boolean "the arm mentions a +" is not enough: "EPA + DHA" and "EPA and
+    DHA" are one combination while "KD + rapamycin" and "KD + bevacizumab" are
+    two different ones, and both pairs resolve to the same entity set when the
+    second drug is not in the table.  The residual tokens tell them apart.
+    """
+    text = normalize_entity_name(arm)
+    for name in index:
+        text = re.sub(r"(?<![a-z0-9])" + re.escape(name) + r"(?![a-z0-9])", " ", text)
+    tokens = re.findall(r"[a-z0-9β-]+", text)
+    return tuple(
+        sorted({token for token in tokens if token not in _CO_CONNECTORS and len(token) > 2})
+    )
 
 
 def _same_value(
@@ -561,8 +589,12 @@ def _classify(
                             axes.append("analysis_scope")
                     a_arm, _ = split_condition(str(a_facets.get("intervention") or ""))
                     b_arm, _ = split_condition(str(b_facets.get("intervention") or ""))
-                    if _names_co_intervention(a_arm) != _names_co_intervention(b_arm):
+                    if _co_tokens(a_arm, index) != _co_tokens(b_arm, index):
                         axes.append("co_intervention")
+                    if not _same_population(
+                        str(a_facets.get("system") or ""), str(b_facets.get("system") or "")
+                    ):
+                        axes.append("population")
                     axes.sort()
                     if a_facets[_DIRECTION] == b_facets[_DIRECTION]:
                         reason = f"same conditions, opposite effects: {ea} vs {eb}"
@@ -672,13 +704,14 @@ def _system_words(value: str) -> frozenset[str]:
     )
 
 
-def _system_compatible(a_value: str, b_value: str) -> bool:
+def _same_population(a_value: str, b_value: str) -> bool:
     """Whether two system phrases describe the same population.
 
     Entities alone are too coarse: "patients with epilepsy" and "patients with
-    glioma" can share a generic entity and would be paired as one population.
-    Half of the distinctive words must agree; a system reworded past that is
-    missed, which is the safe direction for a conflict report.
+    glioma" can share a generic entity and would look like one population.  Half
+    of the distinctive words must agree; below that the pair is still reported,
+    but as a divergence explained by the population axis, not as a contradiction
+    between the same conditions.
     """
     first, second = _system_words(a_value), _system_words(b_value)
     if not first or not second:
@@ -752,11 +785,6 @@ def corpus_conflicts(
     for group in groups.values():
         for first, second in combinations(group, 2):
             if first["paper_id"] == second["paper_id"]:
-                continue
-            if not _system_compatible(
-                str(first["facets"].get("system") or ""),
-                str(second["facets"].get("system") or ""),
-            ):
                 continue
             pair = _classify(first, second, index, first["mentions"], second["mentions"])
             if pair["verdict"] not in _CONFLICT_VERDICTS:

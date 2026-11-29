@@ -1444,7 +1444,9 @@ def test_corpus_conflicts_keeps_different_systems_apart(kernel: SqliteKernel) ->
     _mention(kernel, first, shared)
     _mention(kernel, second, shared)
 
-    assert corpus_conflicts(kernel)["pairs"] == []
+    (pair,) = corpus_conflicts(kernel)["pairs"]
+    assert pair["verdict"] == "conditional_divergence"
+    assert pair["axes"] == ["population"]
 
 
 def test_corpus_conflicts_counts_claims_without_required_facets(
@@ -1460,3 +1462,60 @@ def test_corpus_conflicts_counts_claims_without_required_facets(
 
     assert report["claims"] == 0
     assert report["skipped"] == 1
+
+
+def test_the_same_combination_spelled_two_ways_has_no_axis(kernel: SqliteKernel) -> None:
+    _entity(kernel, label="EPA")
+    _entity(kernel, label="DHA")
+    hypothesis_id = create_hypothesis(kernel, "Combination and growth", session_id="s1")
+    facets = {
+        **_BASE_FACETS,
+        "outcome_class": "tumor_burden",
+        "outcome": "tumour growth",
+    }
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="One",
+        facets={**facets, "intervention": "EPA + DHA", "direction": "decrease"},
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={**facets, "intervention": "EPA and DHA", "direction": "increase"},
+    )
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "contradiction"
+    assert pair["axes"] == []
+
+
+def test_two_unindexed_combinations_are_a_co_intervention_axis(
+    kernel: SqliteKernel,
+) -> None:
+    _entity(kernel, label="ketogenic diet", aliases=("KD",))
+    hypothesis_id = create_hypothesis(kernel, "Combination and growth", session_id="s1")
+    facets = {
+        **_BASE_FACETS,
+        "outcome_class": "tumor_burden",
+        "outcome": "tumour growth",
+    }
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="One",
+        facets={**facets, "intervention": "KD + rapamycin", "direction": "decrease"},
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={**facets, "intervention": "KD + bevacizumab", "direction": "increase"},
+    )
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "conditional_divergence"
+    assert pair["axes"] == ["co_intervention"]
