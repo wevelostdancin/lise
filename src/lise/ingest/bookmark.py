@@ -62,7 +62,8 @@ PMC_SETTLED = (
 )
 
 #: Hydration outcomes that need no new request. "skipped" is the row the
-#: hydrator could not turn into a paper at all.
+#: hydrator could not turn into a paper at all; "not_found" and "no_route" are
+#: its own terminal reasons, kept by name so a resumed report still says why.
 HYDRATION_SETTLED = (
     "attached",
     "known",
@@ -71,6 +72,8 @@ HYDRATION_SETTLED = (
     "skipped_retracted",
     "skipped_license",
     "skipped_incomplete",
+    "not_found",
+    "no_route",
 )
 
 #: Statuses that may hide unrequested work: a paper can be present without its

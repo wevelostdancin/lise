@@ -498,18 +498,9 @@ def _payload_of(candidate: HydrationCandidate) -> dict[str, Any]:
     }
 
 
-#: Pipeline reasons with no separate bookmark status are recorded as "skipped";
-#: the in-memory report keeps the precise reason. "not_found" belongs to the
-#: import kind, and a row without a route offers nothing a resume could request.
-_BOOKMARK_STATUS = {"not_found": "skipped", "no_route": "skipped"}
-
-
 def _planned(candidates: Sequence[HydrationCandidate]) -> list[tuple[str, dict[str, Any], str]]:
     """The plan as bookmark rows: the OpenAlex id is the unit of work."""
-    return [
-        (item.openalex_id, _payload_of(item), _BOOKMARK_STATUS.get(item.status, item.status))
-        for item in candidates
-    ]
+    return [(item.openalex_id, _payload_of(item), item.status) for item in candidates]
 
 
 def candidate_of(item: BookmarkItem) -> HydrationCandidate:
@@ -559,15 +550,8 @@ def _record(
     *,
     attempt: bool = True,
 ) -> None:
-    """Write outcomes using the bookmark's per-kind status vocabulary."""
-    queue.record_many(
-        run_id,
-        [
-            (key, _BOOKMARK_STATUS.get(status, status), paper_id, error, corpus_run)
-            for key, status, paper_id, error, corpus_run in rows
-        ],
-        attempt=attempt,
-    )
+    """Write outcomes into the bookmark, which validates them per kind."""
+    queue.record_many(run_id, rows, attempt=attempt)
 
 
 def _in_corpus(corpus: CorpusStore, identifiers: Mapping[str, str]) -> str | None:

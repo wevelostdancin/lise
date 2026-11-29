@@ -247,9 +247,22 @@ def test_a_status_from_the_other_kind_is_refused(tmp_path: Path) -> None:
         with pytest.raises(ValueError, match="unknown status"):
             queue.record_many("p", [("PMC1.1", "enriched", None, "", "")])
 
-        queue.create_run("h", kind=KIND_HYDRATION, session_id="s", topic_id=None, planned=[])
-        with pytest.raises(ValueError, match="unknown status"):
-            queue.record_many("h", [("W1", "not_found", None, "", "")])
+        queue.create_run(
+            "h",
+            kind=KIND_HYDRATION,
+            session_id="s",
+            topic_id=None,
+            planned=[("W1", {}, "pending"), ("W2", {}, "pending")],
+        )
+        # Both kinds settle a row as not_found, and hydration has its own
+        # terminal "no_route": neither is folded into "skipped", because the
+        # reason is what a resumed run reports back.
+        queue.record_many("h", [("W1", "not_found", None, "", "")])
+        queue.record_many("h", [("W2", "no_route", None, "", "")])
+        assert [(item.work_key, item.status) for item in queue.items("h")] == [
+            ("W1", "not_found"),
+            ("W2", "no_route"),
+        ]
         with pytest.raises(ValueError, match="import"):
             queue.plan("h", ["W1"])
     finally:

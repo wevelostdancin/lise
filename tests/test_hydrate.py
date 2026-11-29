@@ -492,6 +492,30 @@ def test_hydrate_flushes_the_queue_per_chunk(tmp_path: Path) -> None:
         sidecar.close()
 
 
+def test_a_terminal_reason_survives_the_bookmark(tmp_path: Path) -> None:
+    """The bookmark keeps why a row settled: a 404 is not a generic "skipped"."""
+    planned = (
+        HydrationCandidate("W1", "A", 2024, identifier="pmcid:PMC1"),
+        # The plan marks a row with no identifier as no_route, not as pending.
+        HydrationCandidate("W2", "B", 2024, status="no_route"),
+    )
+    sidecar = BookmarkQueue(tmp_path / "run.db")
+    try:
+        fake = _FakeIngestor(
+            (IngestItem(source="europepmc", key="pmcid:PMC1", status="not_found"),)
+        )
+        report = hydrate(
+            planned,
+            ingestor=fake,  # type: ignore[arg-type]
+            session_id="s1",
+            queue=sidecar,
+            run_id="r1",
+        )
+        assert report.counts() == {"planned": 2, "not_found": 1, "no_route": 1}
+    finally:
+        sidecar.close()
+
+
 def test_resume_settles_work_the_corpus_already_holds(kernel: SqliteKernel, tmp_path: Path) -> None:
     """A crash after attaching but before recording is repaired by the corpus."""
 
