@@ -1,5 +1,6 @@
 {
  "db": "/tmp/lise-real/expanded.db",
+ "class_source": "facet",
  "papers": 22,
  "claims": 365,
  "classes": {
@@ -7,10 +8,13 @@
  },
  "other_share": 0.0,
  "arm_failed": 154,
+ "claims_in_a_class_cluster": 53,
+ "claims_in_a_free_text_cluster": 53,
+ "multi_claim_class_clusters": 10,
  "clusters_by_class": [
   {
    "arm": "ketogenic diet",
-   "measures": "dc1a245b2dab476bb8edcb05ba5b9dc9",
+   "measures": "tumor growth",
    "claims": 19,
    "papers": 6,
    "first": "2015-06-08",
@@ -18,7 +22,7 @@
   },
   {
    "arm": "myricetin",
-   "measures": "8c1eda1289464035b11f8eb3a01a0508",
+   "measures": "HDL-cholesterol",
    "claims": 5,
    "papers": 1,
    "first": "2024-10-31",
@@ -26,7 +30,7 @@
   },
   {
    "arm": "ketogenic diet",
-   "measures": "5c968e135f5d488d9d14b50ea59db73e",
+   "measures": "β-hydroxybutyrate",
    "claims": 5,
    "papers": 3,
    "first": "2018-09-05",
@@ -34,7 +38,7 @@
   },
   {
    "arm": "ketogenic diet",
-   "measures": "2fcf733c5f994e8baa3b35f6a6010986",
+   "measures": "insulin",
    "claims": 4,
    "papers": 3,
    "first": "2015-07-20",
@@ -42,7 +46,7 @@
   },
   {
    "arm": "ketogenic diet",
-   "measures": "4abec39cc53546e2ace67b5430b65031",
+   "measures": "glucose",
    "claims": 4,
    "papers": 3,
    "first": "2019-05-29",
@@ -50,7 +54,7 @@
   },
   {
    "arm": "multispecies probiotic",
-   "measures": "36942595e46d4244822100733309558c",
+   "measures": "gut permeability markers",
    "claims": 3,
    "papers": 1,
    "first": "2026-10-01",
@@ -58,7 +62,7 @@
   },
   {
    "arm": "myricetin",
-   "measures": "2fcf733c5f994e8baa3b35f6a6010986",
+   "measures": "insulin",
    "claims": 2,
    "papers": 1,
    "first": "2024-10-31",
@@ -66,7 +70,7 @@
   },
   {
    "arm": "β-hydroxybutyrate",
-   "measures": "dc1a245b2dab476bb8edcb05ba5b9dc9",
+   "measures": "tumor growth",
    "claims": 2,
    "papers": 1,
    "first": "2026-06-11",
@@ -74,7 +78,7 @@
   },
   {
    "arm": "multispecies probiotic",
-   "measures": "59b23891d6d54af6ac18a1e15814cfa7",
+   "measures": "adverse events",
    "claims": 2,
    "papers": 1,
    "first": "2026-10-01",
@@ -82,7 +86,7 @@
   },
   {
    "arm": "multispecies probiotic",
-   "measures": "ee062814aa2a4214ab28d98ece583e1a",
+   "measures": "gut microbiome",
    "claims": 2,
    "papers": 1,
    "first": "2026-10-01",
@@ -90,7 +94,7 @@
   },
   {
    "arm": "glucose",
-   "measures": "9d5cd86363ee46f9bd251570e5f61835",
+   "measures": "lactate",
    "claims": 1,
    "papers": 1,
    "first": "2026-11-16",
@@ -98,7 +102,7 @@
   },
   {
    "arm": "multispecies probiotic",
-   "measures": "1459a1d97a634161bd2a2c4b7b0052b4",
+   "measures": "treatment response",
    "claims": 1,
    "papers": 1,
    "first": "2026-10-01",
@@ -106,7 +110,7 @@
   },
   {
    "arm": "ketogenic diet",
-   "measures": "20137779dc3841568eaa9306b213cd7c",
+   "measures": "BDH1",
    "claims": 1,
    "papers": 1,
    "first": "2026-06-16",
@@ -114,7 +118,7 @@
   },
   {
    "arm": "ketogenic diet",
-   "measures": "9d5cd86363ee46f9bd251570e5f61835",
+   "measures": "lactate",
    "claims": 1,
    "papers": 1,
    "first": "2026-11-16",
@@ -122,7 +126,7 @@
   },
   {
    "arm": "ketogenic diet",
-   "measures": "a1621210a2604d8eabed25ea18732b0e",
+   "measures": "ketogenic diet",
    "claims": 1,
    "papers": 1,
    "first": "2018-02-05",
@@ -206,9 +210,6 @@
    "claims": 1
   }
  ],
- "claims_in_a_class_cluster": 53,
- "claims_in_a_free_text_cluster": 53,
- "multi_claim_class_clusters": 10,
  "rows": [
   {
    "claim_id": "04fcc269d96f44e08a9f4f8ec9fcf341",

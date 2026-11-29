@@ -1,0 +1,9 @@
+{
+  "status": "contested",
+  "prior": [
+    26,
+    5,
+    3
+  ],
+  "justification": "A 2016 study found KD slowed tumor growth even in CD8-depleted mice, but a 2021 study reported T-cell depletion abolishing KD's anticancer effects and a 2023 study reported KD increasing tumor progression, so the direction conflicts."
+}

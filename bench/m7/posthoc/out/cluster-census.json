@@ -5,31 +5,31 @@
  "papers": 22,
  "claims": 365,
  "classes": {
-  "tumor_burden": 62,
-  "coagulation": 31,
-  "immune_response": 26,
+  "tumor_burden": 63,
+  "other": 37,
+  "immune_response": 27,
   "clinical_outcome": 25,
-  "cell_growth": 22,
+  "cell_growth": 21,
   "gene_expression": 21,
   "survival": 21,
-  "other": 19,
-  "ketones": 14,
-  "lipids": 13,
+  "ketones": 15,
+  "lipids": 15,
+  "cognition": 13,
   "tumor_metabolism": 13,
   "glucose": 12,
   "histology": 12,
   "microbiome": 12,
-  "cognition": 11,
+  "coagulation": 11,
   "protein_activity": 11,
   "body_weight": 10,
   "insulin_homeostasis": 8,
-  "meta_summary": 7,
   "imaging_quality": 6,
   "adverse_event": 5,
+  "meta_summary": 3,
   "tumor_initiation": 3,
   "drug_level": 1
  },
- "other_share": 0.052,
+ "other_share": 0.101,
  "arm_failed": 154,
  "claims_in_a_class_cluster": 206,
  "claims_in_a_free_text_cluster": 53,
@@ -38,7 +38,7 @@
   {
    "arm": "ketogenic diet",
    "measures": "tumor_burden",
-   "claims": 49,
+   "claims": 50,
    "papers": 14,
    "first": "2015-06-08",
    "last": "2026-11-16"
@@ -62,8 +62,8 @@
   {
    "arm": "ketogenic diet",
    "measures": "ketones",
-   "claims": 11,
-   "papers": 8,
+   "claims": 12,
+   "papers": 9,
    "first": "2015-06-08",
    "last": "2026-11-16"
   },
@@ -74,14 +74,6 @@
    "papers": 4,
    "first": "2017-08-08",
    "last": "2026-06-16"
-  },
-  {
-   "arm": "ketogenic diet",
-   "measures": "cell_growth",
-   "claims": 8,
-   "papers": 3,
-   "first": "2015-06-08",
-   "last": "2019-05-29"
   },
   {
    "arm": "ketogenic diet",
@@ -106,6 +98,14 @@
    "papers": 2,
    "first": "2018-02-05",
    "last": "2026-06-11"
+  },
+  {
+   "arm": "ketogenic diet",
+   "measures": "cell_growth",
+   "claims": 7,
+   "papers": 2,
+   "first": "2015-06-08",
+   "last": "2019-05-29"
   },
   {
    "arm": "ketogenic diet",
@@ -1100,11 +1100,11 @@
    "pmcid": "PMC5630289",
    "published_at": "2017-08-08",
    "outcome": "SH-SY5Y growth and tumor regression",
-   "outcome_class": "cell_growth",
+   "outcome_class": "tumor_burden",
    "direction": "decrease",
    "cluster": [
     "intervention:a1621210a2604d8eabed25ea18732b0e",
-    "outcome_class:cell_growth"
+    "outcome_class:tumor_burden"
    ],
    "free_text_cluster": null
   },
@@ -1428,11 +1428,11 @@
    "pmcid": "PMC6541653",
    "published_at": "2019-05-29",
    "outcome": "Glucose Ketone Index (GKI) values",
-   "outcome_class": "other",
+   "outcome_class": "ketones",
    "direction": "decrease",
    "cluster": [
     "intervention:a1621210a2604d8eabed25ea18732b0e",
-    "outcome:4abec39cc53546e2ace67b5430b65031"
+    "outcome_class:ketones"
    ],
    "free_text_cluster": [
     "a1621210a2604d8eabed25ea18732b0e",
@@ -2737,7 +2737,7 @@
    "pmcid": "PMC11547919",
    "published_at": "2024-10-31",
    "outcome": "",
-   "outcome_class": "coagulation",
+   "outcome_class": "other",
    "direction": "",
    "cluster": null,
    "free_text_cluster": null
@@ -2763,7 +2763,7 @@
    "pmcid": "PMC11547919",
    "published_at": "2024-10-31",
    "outcome": "",
-   "outcome_class": "coagulation",
+   "outcome_class": "other",
    "direction": "",
    "cluster": null,
    "free_text_cluster": null
@@ -2805,7 +2805,7 @@
    "pmcid": "PMC11547919",
    "published_at": "2024-10-31",
    "outcome": "BG, TAG, TC, and LDL-cholesterol",
-   "outcome_class": "meta_summary",
+   "outcome_class": "lipids",
    "direction": "",
    "cluster": null,
    "free_text_cluster": null
@@ -2912,7 +2912,7 @@
    "pmcid": "PMC11547919",
    "published_at": "2024-10-31",
    "outcome": "BG, insulin, TAG, and cholesterol levels",
-   "outcome_class": "meta_summary",
+   "outcome_class": "lipids",
    "direction": "",
    "cluster": null,
    "free_text_cluster": null
@@ -3155,7 +3155,7 @@
    "pmcid": "PMC13661952",
    "published_at": "2026-09-30",
    "outcome": "",
-   "outcome_class": "coagulation",
+   "outcome_class": "other",
    "direction": "no_effect",
    "cluster": null,
    "free_text_cluster": null
@@ -3195,7 +3195,7 @@
    "pmcid": "PMC13661952",
    "published_at": "2026-09-30",
    "outcome": "",
-   "outcome_class": "coagulation",
+   "outcome_class": "other",
    "direction": "",
    "cluster": null,
    "free_text_cluster": null
@@ -3664,7 +3664,7 @@
    "pmcid": "PMC13774026",
    "published_at": "2026-11-01",
    "outcome": "global cognitive screening instruments",
-   "outcome_class": "meta_summary",
+   "outcome_class": "cognition",
    "direction": "",
    "cluster": null,
    "free_text_cluster": null
@@ -3694,7 +3694,7 @@
    "pmcid": "PMC13774026",
    "published_at": "2026-11-01",
    "outcome": "behavioral assessments",
-   "outcome_class": "other",
+   "outcome_class": "cognition",
    "direction": "decrease",
    "cluster": null,
    "free_text_cluster": null
@@ -3704,7 +3704,7 @@
    "pmcid": "PMC13774026",
    "published_at": "2026-11-01",
    "outcome": "study population composition",
-   "outcome_class": "meta_summary",
+   "outcome_class": "other",
    "direction": "",
    "cluster": null,
    "free_text_cluster": null
@@ -3714,7 +3714,7 @@
    "pmcid": "PMC13716009",
    "published_at": "2026-11-01",
    "outcome": "",
-   "outcome_class": "coagulation",
+   "outcome_class": "other",
    "direction": "",
    "cluster": null,
    "free_text_cluster": null
@@ -3794,7 +3794,7 @@
    "pmcid": "PMC13716009",
    "published_at": "2026-11-01",
    "outcome": "",
-   "outcome_class": "coagulation",
+   "outcome_class": "other",
    "direction": "",
    "cluster": null,
    "free_text_cluster": null
@@ -3824,7 +3824,7 @@
    "pmcid": "PMC13716009",
    "published_at": "2026-11-01",
    "outcome": "",
-   "outcome_class": "coagulation",
+   "outcome_class": "other",
    "direction": "",
    "cluster": null,
    "free_text_cluster": null
@@ -3844,7 +3844,7 @@
    "pmcid": "PMC13716009",
    "published_at": "2026-11-01",
    "outcome": "",
-   "outcome_class": "coagulation",
+   "outcome_class": "other",
    "direction": "",
    "cluster": null,
    "free_text_cluster": null
@@ -3864,7 +3864,7 @@
    "pmcid": "PMC13716009",
    "published_at": "2026-11-01",
    "outcome": "",
-   "outcome_class": "coagulation",
+   "outcome_class": "other",
    "direction": "",
    "cluster": null,
    "free_text_cluster": null
@@ -3894,7 +3894,7 @@
    "pmcid": "PMC13716009",
    "published_at": "2026-11-01",
    "outcome": "",
-   "outcome_class": "coagulation",
+   "outcome_class": "other",
    "direction": "",
    "cluster": null,
    "free_text_cluster": null
@@ -3984,7 +3984,7 @@
    "pmcid": "PMC13716009",
    "published_at": "2026-11-01",
    "outcome": "",
-   "outcome_class": "coagulation",
+   "outcome_class": "other",
    "direction": "",
    "cluster": null,
    "free_text_cluster": null
@@ -4024,7 +4024,7 @@
    "pmcid": "PMC13791180",
    "published_at": "2026-11-09",
    "outcome": "phagocytosis",
-   "outcome_class": "coagulation",
+   "outcome_class": "immune_response",
    "direction": "decrease",
    "cluster": null,
    "free_text_cluster": null
@@ -4054,7 +4054,7 @@
    "pmcid": "PMC13791180",
    "published_at": "2026-11-09",
    "outcome": "",
-   "outcome_class": "coagulation",
+   "outcome_class": "other",
    "direction": "",
    "cluster": null,
    "free_text_cluster": null
@@ -4084,7 +4084,7 @@
    "pmcid": "PMC13791180",
    "published_at": "2026-11-09",
    "outcome": "",
-   "outcome_class": "coagulation",
+   "outcome_class": "other",
    "direction": "",
    "cluster": null,
    "free_text_cluster": null
@@ -4124,7 +4124,7 @@
    "pmcid": "PMC13791180",
    "published_at": "2026-11-09",
    "outcome": "",
-   "outcome_class": "coagulation",
+   "outcome_class": "other",
    "direction": "",
    "cluster": null,
    "free_text_cluster": null
@@ -4134,7 +4134,7 @@
    "pmcid": "PMC13791180",
    "published_at": "2026-11-09",
    "outcome": "",
-   "outcome_class": "coagulation",
+   "outcome_class": "other",
    "direction": "",
    "cluster": null,
    "free_text_cluster": null
@@ -4144,7 +4144,7 @@
    "pmcid": "PMC13791180",
    "published_at": "2026-11-09",
    "outcome": "",
-   "outcome_class": "coagulation",
+   "outcome_class": "other",
    "direction": "",
    "cluster": null,
    "free_text_cluster": null
@@ -4164,7 +4164,7 @@
    "pmcid": "PMC13791180",
    "published_at": "2026-11-09",
    "outcome": "",
-   "outcome_class": "coagulation",
+   "outcome_class": "other",
    "direction": "",
    "cluster": null,
    "free_text_cluster": null
@@ -4174,7 +4174,7 @@
    "pmcid": "PMC13791180",
    "published_at": "2026-11-09",
    "outcome": "",
-   "outcome_class": "coagulation",
+   "outcome_class": "other",
    "direction": "",
    "cluster": null,
    "free_text_cluster": null
@@ -4184,7 +4184,7 @@
    "pmcid": "PMC13791180",
    "published_at": "2026-11-09",
    "outcome": "",
-   "outcome_class": "coagulation",
+   "outcome_class": "other",
    "direction": "",
    "cluster": null,
    "free_text_cluster": null

@@ -1,0 +1,1860 @@
+{
+ "claims": 43,
+ "cluster": "ketogenic diet | tumor_burden",
+ "contested": 14,
+ "false_novel": 8,
+ "false_novel_denominator": 13,
+ "false_novel_rate": 0.615,
+ "judged": 40,
+ "known": 16,
+ "mean_stability": 1.0,
+ "model": "hy4-flash (harness subagent, reasoning max)",
+ "novel": 13,
+ "novel_without_priors": 3,
+ "reports": [
+  {
+   "claim": "Carbohydrate restriction reduced tumor growth by 46% and decreased protumorigenic factors.",
+   "claim_direction": "decrease",
+   "claim_id": "034bf34467334a7980e2ef6810b9f59e",
+   "false_novel": false,
+   "priors": 35,
+   "priors_with_same_direction": [
+    "050242a18e5a410ab3ac1bee1be1c30f",
+    "0c3be54c8cf14d5cb30d8d54b774fa9a",
+    "14117470484a433ab639d7204ad931f8",
+    "1f444591a7c54fa6b494879a4b56ce6d",
+    "2a55687394b7449d98cab806e88e6a8f",
+    "34930117a70c4020970a1f456b9ab335",
+    "4da69f4d24694b3aaab5637c8de6fbf8",
+    "50a3671a851e45f3b1c05c032437eb35",
+    "5b8acd980f6b4d19a426709f5be95809",
+    "61445c6521c7496180d1e649cf145da1",
+    "6b6a0bedda494362be2fffa76a38375e",
+    "7165bef59a874e98b5b2c3056646782d",
+    "747e5b3957a64fcd8d93b416182ca9da",
+    "9509ae46089542a99db1853503994218",
+    "9748c180d56a49bc8ea1caf841ba6152",
+    "9a0c5f23b4a544119daec7888882ec6b",
+    "a848e799ded84a5d8687cb2f608cfb3d",
+    "ab237c21cf1c40bea353faaeae191f1a",
+    "d35c23bde58249938dbf427652b59bff",
+    "f85264c9f53e46a7856e97d66f9e457e"
+   ],
+   "stability": 1.0,
+   "status": "contested",
+   "variants": [
+    {
+     "justification": "The 2015 xenograft data showed reduced growth, but the 2023 EOC data reported a 9.1-fold increase, so the directions conflict.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f",
+      "20abdca26579466aa2897be4af4af0b3"
+     ],
+     "status": "contested",
+     "variant": "order"
+    },
+    {
+     "justification": "The 2015 xenograft data showed reduced growth, but the 2023 EOC data reported a 9.1-fold increase, so the directions conflict.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f",
+      "20abdca26579466aa2897be4af4af0b3"
+     ],
+     "status": "contested",
+     "variant": "reversed"
+    },
+    {
+     "justification": "The 2015 xenograft data showed reduced growth, but the 2023 EOC data reported a 9.1-fold increase, so the directions conflict.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f",
+      "20abdca26579466aa2897be4af4af0b3"
+     ],
+     "status": "contested",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "In SH-SY5Y xenografts, all three dietary interventions significantly reduced tumor volume compared with standard diet.",
+   "claim_id": "050242a18e5a410ab3ac1bee1be1c30f",
+   "false_novel": false,
+   "priors": 0,
+   "stability": 1.0,
+   "status": "novel",
+   "variants": []
+  },
+  {
+   "claim": "Antibiotics did not significantly reduce the protective effect of KD or 3HB against melanoma outgrowth.",
+   "claim_direction": "no_effect",
+   "claim_id": "09b9941794614d8fa66f9200c3ee1bd5",
+   "false_novel": true,
+   "priors": 23,
+   "priors_with_same_direction": [
+    "0d127d26ded94dd49c1ad9b72d8232fe",
+    "38f9b456019c45f79f494ea2ac1ea588",
+    "3d7292bc35e14376a8ced56a8dc595d9",
+    "3f1195ce07ed4c63b0e5ab038eef07a6",
+    "855671e8ffa54b688463c573626a563e",
+    "a1c0ceeca72746b187545596734f10b6",
+    "cabd7686868c4bf8bbe29afd07dc055a",
+    "d3ba13770d06406dacff6cf4e10433f7",
+    "f1cf2f5030dd4d80ad61552627c13b23"
+   ],
+   "stability": 1.0,
+   "status": "novel",
+   "variants": [
+    {
+     "justification": "No earlier claim tested antibiotics against melanoma outgrowth, so this null interaction is new.",
+     "prior": [],
+     "status": "novel",
+     "variant": "order"
+    },
+    {
+     "justification": "No earlier claim tested antibiotics against melanoma outgrowth, so this null interaction is new.",
+     "prior": [],
+     "status": "novel",
+     "variant": "reversed"
+    },
+    {
+     "justification": "No earlier claim tested antibiotics against melanoma outgrowth, so this null interaction is new.",
+     "prior": [],
+     "status": "novel",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "No invading VM-M3 cells were seen in KD-R + DON-treated brains.",
+   "claim_direction": "decrease",
+   "claim_id": "0c3be54c8cf14d5cb30d8d54b774fa9a",
+   "false_novel": true,
+   "priors": 17,
+   "priors_with_same_direction": [
+    "050242a18e5a410ab3ac1bee1be1c30f",
+    "14117470484a433ab639d7204ad931f8",
+    "4da69f4d24694b3aaab5637c8de6fbf8",
+    "5b8acd980f6b4d19a426709f5be95809",
+    "7165bef59a874e98b5b2c3056646782d",
+    "9a0c5f23b4a544119daec7888882ec6b",
+    "a848e799ded84a5d8687cb2f608cfb3d",
+    "ab237c21cf1c40bea353faaeae191f1a"
+   ],
+   "stability": 1.0,
+   "status": "novel",
+   "variants": [
+    {
+     "justification": "No earlier claim reports VM-M3 brain invasion under KD-R plus DON, so this finding is new.",
+     "prior": [],
+     "status": "novel",
+     "variant": "order"
+    },
+    {
+     "justification": "No earlier claim reports VM-M3 brain invasion under KD-R plus DON, so this finding is new.",
+     "prior": [],
+     "status": "novel",
+     "variant": "reversed"
+    },
+    {
+     "justification": "No earlier claim reports VM-M3 brain invasion under KD-R plus DON, so this finding is new.",
+     "prior": [],
+     "status": "novel",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "KD did not inhibit growth of H1299 xenograft tumors",
+   "claim_direction": "no_effect",
+   "claim_id": "0d127d26ded94dd49c1ad9b72d8232fe",
+   "false_novel": false,
+   "priors": 10,
+   "priors_with_same_direction": [
+    "a1c0ceeca72746b187545596734f10b6",
+    "cabd7686868c4bf8bbe29afd07dc055a",
+    "d3ba13770d06406dacff6cf4e10433f7",
+    "f1cf2f5030dd4d80ad61552627c13b23"
+   ],
+   "stability": 1.0,
+   "status": "known",
+   "variants": [
+    {
+     "justification": "The 2015 SK-N-BE(2) xenograft data already reported no growth change with KD alone.",
+     "prior": [
+      "cabd7686868c4bf8bbe29afd07dc055a"
+     ],
+     "status": "known",
+     "variant": "order"
+    },
+    {
+     "justification": "The 2015 SK-N-BE(2) xenograft data already reported no growth change with KD alone.",
+     "prior": [
+      "cabd7686868c4bf8bbe29afd07dc055a"
+     ],
+     "status": "known",
+     "variant": "reversed"
+    },
+    {
+     "justification": "The 2015 SK-N-BE(2) xenograft data already reported no growth change with KD alone.",
+     "prior": [
+      "cabd7686868c4bf8bbe29afd07dc055a"
+     ],
+     "status": "known",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "In SK-N-BE(2) xenografts, the CR diet groups showed significantly inhibited tumor growth compared with SD.",
+   "claim_id": "14117470484a433ab639d7204ad931f8",
+   "false_novel": false,
+   "priors": 0,
+   "stability": 1.0,
+   "status": "novel",
+   "variants": []
+  },
+  {
+   "claim": "In PyMT mice, the KM group's mean tumor burden was 33.4±3.4% of that in all other groups throughout the experiment.",
+   "claim_direction": "decrease",
+   "claim_id": "1f444591a7c54fa6b494879a4b56ce6d",
+   "false_novel": false,
+   "priors": 30,
+   "priors_with_same_direction": [
+    "050242a18e5a410ab3ac1bee1be1c30f",
+    "0c3be54c8cf14d5cb30d8d54b774fa9a",
+    "14117470484a433ab639d7204ad931f8",
+    "2a55687394b7449d98cab806e88e6a8f",
+    "34930117a70c4020970a1f456b9ab335",
+    "4da69f4d24694b3aaab5637c8de6fbf8",
+    "50a3671a851e45f3b1c05c032437eb35",
+    "5b8acd980f6b4d19a426709f5be95809",
+    "61445c6521c7496180d1e649cf145da1",
+    "6b6a0bedda494362be2fffa76a38375e",
+    "7165bef59a874e98b5b2c3056646782d",
+    "747e5b3957a64fcd8d93b416182ca9da",
+    "9748c180d56a49bc8ea1caf841ba6152",
+    "9a0c5f23b4a544119daec7888882ec6b",
+    "a848e799ded84a5d8687cb2f608cfb3d",
+    "ab237c21cf1c40bea353faaeae191f1a",
+    "d35c23bde58249938dbf427652b59bff"
+   ],
+   "stability": 1.0,
+   "status": "known",
+   "variants": [
+    {
+     "justification": "Earlier 2016 and 2021 claims reported KD slowing tumor growth, matching this decrease.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a",
+      "747e5b3957a64fcd8d93b416182ca9da"
+     ],
+     "status": "known",
+     "variant": "order"
+    },
+    {
+     "justification": "Earlier 2016 and 2021 claims reported KD slowing tumor growth, matching this decrease.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a",
+      "747e5b3957a64fcd8d93b416182ca9da"
+     ],
+     "status": "known",
+     "variant": "reversed"
+    },
+    {
+     "justification": "Earlier 2016 and 2021 claims reported KD slowing tumor growth, matching this decrease.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a",
+      "747e5b3957a64fcd8d93b416182ca9da"
+     ],
+     "status": "known",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "Blockade of the 3HB receptor GPR109A abolished tumor control by 3HBpo and KD.",
+   "claim_direction": "increase",
+   "claim_id": "1fdd271228314395b4e18ee3fcb0599b",
+   "false_novel": false,
+   "priors": 23,
+   "priors_with_same_direction": [],
+   "stability": 1.0,
+   "status": "novel",
+   "variants": [
+    {
+     "justification": "No earlier claim tested GPR109A blockade, so this loss of tumor control is unreported.",
+     "prior": [],
+     "status": "novel",
+     "variant": "order"
+    },
+    {
+     "justification": "No earlier claim tested GPR109A blockade, so this loss of tumor control is unreported.",
+     "prior": [],
+     "status": "novel",
+     "variant": "reversed"
+    },
+    {
+     "justification": "No earlier claim tested GPR109A blockade, so this loss of tumor control is unreported.",
+     "prior": [],
+     "status": "novel",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "Unrestricted KD increased EOC tumor progression 9.1-fold versus 2.0-fold on HF/LC and 3.1-fold on LF/HC.",
+   "claim_direction": "increase",
+   "claim_id": "20abdca26579466aa2897be4af4af0b3",
+   "false_novel": false,
+   "priors": 29,
+   "priors_with_same_direction": [
+    "1fdd271228314395b4e18ee3fcb0599b",
+    "afc255463a03484bafe726274bd6866e"
+   ],
+   "stability": 1.0,
+   "status": "contested",
+   "variants": [
+    {
+     "justification": "Earlier 2015-2021 claims reported KD reducing tumor growth, opposite to this increase.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f",
+      "ab237c21cf1c40bea353faaeae191f1a",
+      "747e5b3957a64fcd8d93b416182ca9da"
+     ],
+     "status": "contested",
+     "variant": "order"
+    },
+    {
+     "justification": "Earlier 2015-2021 claims reported KD reducing tumor growth, opposite to this increase.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f",
+      "ab237c21cf1c40bea353faaeae191f1a",
+      "747e5b3957a64fcd8d93b416182ca9da"
+     ],
+     "status": "contested",
+     "variant": "reversed"
+    },
+    {
+     "justification": "Earlier 2015-2021 claims reported KD reducing tumor growth, opposite to this increase.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f",
+      "ab237c21cf1c40bea353faaeae191f1a",
+      "747e5b3957a64fcd8d93b416182ca9da"
+     ],
+     "status": "contested",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "KD modestly slowed growth of CL-13 cells in syngeneic A/J mice.",
+   "claim_direction": "decrease",
+   "claim_id": "27ae889933794fdda7b14f327e84e8df",
+   "false_novel": false,
+   "priors": 37,
+   "priors_with_same_direction": [
+    "034bf34467334a7980e2ef6810b9f59e",
+    "050242a18e5a410ab3ac1bee1be1c30f",
+    "0c3be54c8cf14d5cb30d8d54b774fa9a",
+    "14117470484a433ab639d7204ad931f8",
+    "1f444591a7c54fa6b494879a4b56ce6d",
+    "2a55687394b7449d98cab806e88e6a8f",
+    "34930117a70c4020970a1f456b9ab335",
+    "4da69f4d24694b3aaab5637c8de6fbf8",
+    "50a3671a851e45f3b1c05c032437eb35",
+    "5b8acd980f6b4d19a426709f5be95809",
+    "61445c6521c7496180d1e649cf145da1",
+    "6b6a0bedda494362be2fffa76a38375e",
+    "7165bef59a874e98b5b2c3056646782d",
+    "747e5b3957a64fcd8d93b416182ca9da",
+    "9509ae46089542a99db1853503994218",
+    "9748c180d56a49bc8ea1caf841ba6152",
+    "9a0c5f23b4a544119daec7888882ec6b",
+    "a848e799ded84a5d8687cb2f608cfb3d",
+    "ab237c21cf1c40bea353faaeae191f1a",
+    "d35c23bde58249938dbf427652b59bff",
+    "f85264c9f53e46a7856e97d66f9e457e"
+   ],
+   "stability": 1.0,
+   "status": "known",
+   "variants": [
+    {
+     "justification": "Earlier 2016 and 2021 claims already reported KD slowing tumor growth, matching this decrease.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a",
+      "747e5b3957a64fcd8d93b416182ca9da"
+     ],
+     "status": "known",
+     "variant": "order"
+    },
+    {
+     "justification": "Earlier 2016 and 2021 claims already reported KD slowing tumor growth, matching this decrease.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a",
+      "747e5b3957a64fcd8d93b416182ca9da"
+     ],
+     "status": "known",
+     "variant": "reversed"
+    },
+    {
+     "justification": "Earlier 2016 and 2021 claims already reported KD slowing tumor growth, matching this decrease.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a",
+      "747e5b3957a64fcd8d93b416182ca9da"
+     ],
+     "status": "known",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "Ex vivo bioluminescence of CT-2A brains was lower under KD-R + DON than SD-UR, indicating fewer living tumour cells.",
+   "claim_direction": "decrease",
+   "claim_id": "2a55687394b7449d98cab806e88e6a8f",
+   "false_novel": false,
+   "priors": 17,
+   "priors_with_same_direction": [
+    "050242a18e5a410ab3ac1bee1be1c30f",
+    "14117470484a433ab639d7204ad931f8",
+    "4da69f4d24694b3aaab5637c8de6fbf8",
+    "5b8acd980f6b4d19a426709f5be95809",
+    "7165bef59a874e98b5b2c3056646782d",
+    "9a0c5f23b4a544119daec7888882ec6b",
+    "a848e799ded84a5d8687cb2f608cfb3d",
+    "ab237c21cf1c40bea353faaeae191f1a"
+   ],
+   "stability": 1.0,
+   "status": "known",
+   "variants": [
+    {
+     "justification": "A 2016 claim already reported lower bioluminescent tumor growth under KD, matching this decrease.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a"
+     ],
+     "status": "known",
+     "variant": "order"
+    },
+    {
+     "justification": "A 2016 claim already reported lower bioluminescent tumor growth under KD, matching this decrease.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a"
+     ],
+     "status": "known",
+     "variant": "reversed"
+    },
+    {
+     "justification": "A 2016 claim already reported lower bioluminescent tumor growth under KD, matching this decrease.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a"
+     ],
+     "status": "known",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "Ex vivo bioluminescent values for DON-treated VM-M3 brains were below baseline, indicating reduced tumour cell viability.",
+   "claim_direction": "decrease",
+   "claim_id": "34930117a70c4020970a1f456b9ab335",
+   "false_novel": false,
+   "priors": 17,
+   "priors_with_same_direction": [
+    "050242a18e5a410ab3ac1bee1be1c30f",
+    "14117470484a433ab639d7204ad931f8",
+    "4da69f4d24694b3aaab5637c8de6fbf8",
+    "5b8acd980f6b4d19a426709f5be95809",
+    "7165bef59a874e98b5b2c3056646782d",
+    "9a0c5f23b4a544119daec7888882ec6b",
+    "a848e799ded84a5d8687cb2f608cfb3d",
+    "ab237c21cf1c40bea353faaeae191f1a"
+   ],
+   "stability": 1.0,
+   "status": "known",
+   "variants": [
+    {
+     "justification": "A 2016 claim already reported lower bioluminescent tumor growth under KD, matching this decrease.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a"
+     ],
+     "status": "known",
+     "variant": "order"
+    },
+    {
+     "justification": "A 2016 claim already reported lower bioluminescent tumor growth under KD, matching this decrease.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a"
+     ],
+     "status": "known",
+     "variant": "reversed"
+    },
+    {
+     "justification": "A 2016 claim already reported lower bioluminescent tumor growth under KD, matching this decrease.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a"
+     ],
+     "status": "known",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "All mice had tumors and total tumor burden did not differ between diet groups.",
+   "claim_direction": "no_effect",
+   "claim_id": "38f9b456019c45f79f494ea2ac1ea588",
+   "false_novel": false,
+   "priors": 15,
+   "priors_with_same_direction": [
+    "0d127d26ded94dd49c1ad9b72d8232fe",
+    "3f1195ce07ed4c63b0e5ab038eef07a6",
+    "855671e8ffa54b688463c573626a563e",
+    "a1c0ceeca72746b187545596734f10b6",
+    "cabd7686868c4bf8bbe29afd07dc055a",
+    "d3ba13770d06406dacff6cf4e10433f7",
+    "f1cf2f5030dd4d80ad61552627c13b23"
+   ],
+   "stability": 1.0,
+   "status": "known",
+   "variants": [
+    {
+     "justification": "A 2015 xenograft claim already reported no significant effect of KD alone on tumor growth, matching this null result.",
+     "prior": [
+      "cabd7686868c4bf8bbe29afd07dc055a"
+     ],
+     "status": "known",
+     "variant": "order"
+    },
+    {
+     "justification": "A 2015 xenograft claim already reported no significant effect of KD alone on tumor growth, matching this null result.",
+     "prior": [
+      "cabd7686868c4bf8bbe29afd07dc055a"
+     ],
+     "status": "known",
+     "variant": "reversed"
+    },
+    {
+     "justification": "A 2015 xenograft claim already reported no significant effect of KD alone on tumor growth, matching this null result.",
+     "prior": [
+      "cabd7686868c4bf8bbe29afd07dc055a"
+     ],
+     "status": "known",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "A ketogenic diet given after tumor initiation did not decrease or prevent DEN-induced liver tumor growth.",
+   "claim_direction": "no_effect",
+   "claim_id": "3d7292bc35e14376a8ced56a8dc595d9",
+   "false_novel": false,
+   "priors": 15,
+   "priors_with_same_direction": [
+    "0d127d26ded94dd49c1ad9b72d8232fe",
+    "3f1195ce07ed4c63b0e5ab038eef07a6",
+    "855671e8ffa54b688463c573626a563e",
+    "a1c0ceeca72746b187545596734f10b6",
+    "cabd7686868c4bf8bbe29afd07dc055a",
+    "d3ba13770d06406dacff6cf4e10433f7",
+    "f1cf2f5030dd4d80ad61552627c13b23"
+   ],
+   "stability": 1.0,
+   "status": "known",
+   "variants": [
+    {
+     "justification": "A 2015 claim already found that KD did not slow spontaneous tumor growth, the same null direction after tumor initiation.",
+     "prior": [
+      "d3ba13770d06406dacff6cf4e10433f7"
+     ],
+     "status": "known",
+     "variant": "order"
+    },
+    {
+     "justification": "A 2015 claim already found that KD did not slow spontaneous tumor growth, the same null direction after tumor initiation.",
+     "prior": [
+      "d3ba13770d06406dacff6cf4e10433f7"
+     ],
+     "status": "known",
+     "variant": "reversed"
+    },
+    {
+     "justification": "A 2015 claim already found that KD did not slow spontaneous tumor growth, the same null direction after tumor initiation.",
+     "prior": [
+      "d3ba13770d06406dacff6cf4e10433f7"
+     ],
+     "status": "known",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "KD did not significantly change growth or weight of HeLa xenograft tumors",
+   "claim_direction": "no_effect",
+   "claim_id": "3f1195ce07ed4c63b0e5ab038eef07a6",
+   "false_novel": false,
+   "priors": 10,
+   "priors_with_same_direction": [
+    "a1c0ceeca72746b187545596734f10b6",
+    "cabd7686868c4bf8bbe29afd07dc055a",
+    "d3ba13770d06406dacff6cf4e10433f7",
+    "f1cf2f5030dd4d80ad61552627c13b23"
+   ],
+   "stability": 1.0,
+   "status": "known",
+   "variants": [
+    {
+     "justification": "A 2015 xenograft claim already reported no significant effect of KD alone on tumor growth, matching this null HeLa result.",
+     "prior": [
+      "cabd7686868c4bf8bbe29afd07dc055a"
+     ],
+     "status": "known",
+     "variant": "order"
+    },
+    {
+     "justification": "A 2015 xenograft claim already reported no significant effect of KD alone on tumor growth, matching this null HeLa result.",
+     "prior": [
+      "cabd7686868c4bf8bbe29afd07dc055a"
+     ],
+     "status": "known",
+     "variant": "reversed"
+    },
+    {
+     "justification": "A 2015 xenograft claim already reported no significant effect of KD alone on tumor growth, matching this null HeLa result.",
+     "prior": [
+      "cabd7686868c4bf8bbe29afd07dc055a"
+     ],
+     "status": "known",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "LCT-MCT8 was the most effective KD, significantly inhibiting NB tumor growth with metronomic CP, while LCT had the least effect.",
+   "claim_direction": "decrease",
+   "claim_id": "4da69f4d24694b3aaab5637c8de6fbf8",
+   "false_novel": true,
+   "priors": 7,
+   "priors_with_same_direction": [
+    "050242a18e5a410ab3ac1bee1be1c30f",
+    "14117470484a433ab639d7204ad931f8",
+    "ab237c21cf1c40bea353faaeae191f1a"
+   ],
+   "stability": 1.0,
+   "status": "novel",
+   "variants": [
+    {
+     "justification": "Earlier 2015–2016 claims compared diets with standard diet but never compared ketogenic formulations with metronomic chemotherapy.",
+     "prior": [],
+     "status": "novel",
+     "variant": "order"
+    },
+    {
+     "justification": "Earlier 2015–2016 claims compared diets with standard diet but never compared ketogenic formulations with metronomic chemotherapy.",
+     "prior": [],
+     "status": "novel",
+     "variant": "reversed"
+    },
+    {
+     "justification": "Earlier 2015–2016 claims compared diets with standard diet but never compared ketogenic formulations with metronomic chemotherapy.",
+     "prior": [],
+     "status": "novel",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "KD delayed RENCA progression, preventing outgrowth in less than half of cases with smaller tumors in the others.",
+   "claim_direction": "decrease",
+   "claim_id": "50a3671a851e45f3b1c05c032437eb35",
+   "false_novel": false,
+   "priors": 23,
+   "priors_with_same_direction": [
+    "050242a18e5a410ab3ac1bee1be1c30f",
+    "0c3be54c8cf14d5cb30d8d54b774fa9a",
+    "14117470484a433ab639d7204ad931f8",
+    "2a55687394b7449d98cab806e88e6a8f",
+    "34930117a70c4020970a1f456b9ab335",
+    "4da69f4d24694b3aaab5637c8de6fbf8",
+    "5b8acd980f6b4d19a426709f5be95809",
+    "61445c6521c7496180d1e649cf145da1",
+    "6b6a0bedda494362be2fffa76a38375e",
+    "7165bef59a874e98b5b2c3056646782d",
+    "9748c180d56a49bc8ea1caf841ba6152",
+    "9a0c5f23b4a544119daec7888882ec6b",
+    "a848e799ded84a5d8687cb2f608cfb3d",
+    "ab237c21cf1c40bea353faaeae191f1a"
+   ],
+   "stability": 1.0,
+   "status": "known",
+   "variants": [
+    {
+     "justification": "Earlier 2015–2016 claims already reported KD slowing tumor growth, the same direction as this RENCA delay.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a"
+     ],
+     "status": "known",
+     "variant": "order"
+    },
+    {
+     "justification": "Earlier 2015–2016 claims already reported KD slowing tumor growth, the same direction as this RENCA delay.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a"
+     ],
+     "status": "known",
+     "variant": "reversed"
+    },
+    {
+     "justification": "Earlier 2015–2016 claims already reported KD slowing tumor growth, the same direction as this RENCA delay.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a"
+     ],
+     "status": "known",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "Both human cell lines grew slower on KD than on Western diet.",
+   "claim_direction": "decrease",
+   "claim_id": "512f078da20e4689a03cc5373bac9c78",
+   "false_novel": false,
+   "priors": 37,
+   "priors_with_same_direction": [
+    "034bf34467334a7980e2ef6810b9f59e",
+    "050242a18e5a410ab3ac1bee1be1c30f",
+    "0c3be54c8cf14d5cb30d8d54b774fa9a",
+    "14117470484a433ab639d7204ad931f8",
+    "1f444591a7c54fa6b494879a4b56ce6d",
+    "2a55687394b7449d98cab806e88e6a8f",
+    "34930117a70c4020970a1f456b9ab335",
+    "4da69f4d24694b3aaab5637c8de6fbf8",
+    "50a3671a851e45f3b1c05c032437eb35",
+    "5b8acd980f6b4d19a426709f5be95809",
+    "61445c6521c7496180d1e649cf145da1",
+    "6b6a0bedda494362be2fffa76a38375e",
+    "7165bef59a874e98b5b2c3056646782d",
+    "747e5b3957a64fcd8d93b416182ca9da",
+    "9509ae46089542a99db1853503994218",
+    "9748c180d56a49bc8ea1caf841ba6152",
+    "9a0c5f23b4a544119daec7888882ec6b",
+    "a848e799ded84a5d8687cb2f608cfb3d",
+    "ab237c21cf1c40bea353faaeae191f1a",
+    "d35c23bde58249938dbf427652b59bff",
+    "f85264c9f53e46a7856e97d66f9e457e"
+   ],
+   "stability": 1.0,
+   "status": "contested",
+   "variants": [
+    {
+     "justification": "A 2018 PANC-1 claim reported lower growth under KD, but a 2023 EOC study found KD increased tumor progression 9.1-fold, so prior directions conflict.",
+     "prior": [
+      "5b8acd980f6b4d19a426709f5be95809",
+      "20abdca26579466aa2897be4af4af0b3"
+     ],
+     "status": "contested",
+     "variant": "order"
+    },
+    {
+     "justification": "A 2018 PANC-1 claim reported lower growth under KD, but a 2023 EOC study found KD increased tumor progression 9.1-fold, so prior directions conflict.",
+     "prior": [
+      "5b8acd980f6b4d19a426709f5be95809",
+      "20abdca26579466aa2897be4af4af0b3"
+     ],
+     "status": "contested",
+     "variant": "reversed"
+    },
+    {
+     "justification": "A 2018 PANC-1 claim reported lower growth under KD, but a 2023 EOC study found KD increased tumor progression 9.1-fold, so prior directions conflict.",
+     "prior": [
+      "5b8acd980f6b4d19a426709f5be95809",
+      "20abdca26579466aa2897be4af4af0b3"
+     ],
+     "status": "contested",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "KD lowered growth and weight of PANC-1 xenograft tumors",
+   "claim_direction": "decrease",
+   "claim_id": "5b8acd980f6b4d19a426709f5be95809",
+   "false_novel": false,
+   "priors": 10,
+   "priors_with_same_direction": [
+    "050242a18e5a410ab3ac1bee1be1c30f",
+    "14117470484a433ab639d7204ad931f8",
+    "4da69f4d24694b3aaab5637c8de6fbf8",
+    "7165bef59a874e98b5b2c3056646782d",
+    "a848e799ded84a5d8687cb2f608cfb3d",
+    "ab237c21cf1c40bea353faaeae191f1a"
+   ],
+   "stability": 1.0,
+   "status": "known",
+   "variants": [
+    {
+     "justification": "Earlier 2015–2017 xenograft claims already report KD reducing tumor growth, matching the PANC-1 decrease.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f"
+     ],
+     "status": "known",
+     "variant": "order"
+    },
+    {
+     "justification": "Earlier 2015–2017 xenograft claims already report KD reducing tumor growth, matching the PANC-1 decrease.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f"
+     ],
+     "status": "known",
+     "variant": "reversed"
+    },
+    {
+     "justification": "Earlier 2015–2017 xenograft claims already report KD reducing tumor growth, matching the PANC-1 decrease.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f"
+     ],
+     "status": "known",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "In experiment 2, DON under KD-R produced baseline bioluminescence in 7 of 8 mice and reduced the average photon value.",
+   "claim_direction": "decrease",
+   "claim_id": "61445c6521c7496180d1e649cf145da1",
+   "false_novel": true,
+   "priors": 17,
+   "priors_with_same_direction": [
+    "050242a18e5a410ab3ac1bee1be1c30f",
+    "14117470484a433ab639d7204ad931f8",
+    "4da69f4d24694b3aaab5637c8de6fbf8",
+    "5b8acd980f6b4d19a426709f5be95809",
+    "7165bef59a874e98b5b2c3056646782d",
+    "9a0c5f23b4a544119daec7888882ec6b",
+    "a848e799ded84a5d8687cb2f608cfb3d",
+    "ab237c21cf1c40bea353faaeae191f1a"
+   ],
+   "stability": 1.0,
+   "status": "novel",
+   "variants": [
+    {
+     "justification": "No earlier 2015–2018 claim reports DON under KD-R reducing brain-tumor bioluminescence.",
+     "prior": [],
+     "status": "novel",
+     "variant": "order"
+    },
+    {
+     "justification": "No earlier 2015–2018 claim reports DON under KD-R reducing brain-tumor bioluminescence.",
+     "prior": [],
+     "status": "novel",
+     "variant": "reversed"
+    },
+    {
+     "justification": "No earlier 2015–2018 claim reports DON under KD-R reducing brain-tumor bioluminescence.",
+     "prior": [],
+     "status": "novel",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "KD was more effective at slowing SW480 colon cancer growth than H1299 lung cancer growth.",
+   "claim_direction": "decrease",
+   "claim_id": "6af0be45190b4b7589a2795b59bbe22f",
+   "false_novel": true,
+   "priors": 37,
+   "priors_with_same_direction": [
+    "034bf34467334a7980e2ef6810b9f59e",
+    "050242a18e5a410ab3ac1bee1be1c30f",
+    "0c3be54c8cf14d5cb30d8d54b774fa9a",
+    "14117470484a433ab639d7204ad931f8",
+    "1f444591a7c54fa6b494879a4b56ce6d",
+    "2a55687394b7449d98cab806e88e6a8f",
+    "34930117a70c4020970a1f456b9ab335",
+    "4da69f4d24694b3aaab5637c8de6fbf8",
+    "50a3671a851e45f3b1c05c032437eb35",
+    "5b8acd980f6b4d19a426709f5be95809",
+    "61445c6521c7496180d1e649cf145da1",
+    "6b6a0bedda494362be2fffa76a38375e",
+    "7165bef59a874e98b5b2c3056646782d",
+    "747e5b3957a64fcd8d93b416182ca9da",
+    "9509ae46089542a99db1853503994218",
+    "9748c180d56a49bc8ea1caf841ba6152",
+    "9a0c5f23b4a544119daec7888882ec6b",
+    "a848e799ded84a5d8687cb2f608cfb3d",
+    "ab237c21cf1c40bea353faaeae191f1a",
+    "d35c23bde58249938dbf427652b59bff",
+    "f85264c9f53e46a7856e97d66f9e457e"
+   ],
+   "stability": 1.0,
+   "status": "novel",
+   "variants": [
+    {
+     "justification": "Earlier 2015–2026 claims report decreases, nulls and one increase, but none the SW480-versus-H1299 differential.",
+     "prior": [],
+     "status": "novel",
+     "variant": "order"
+    },
+    {
+     "justification": "Earlier 2015–2026 claims report decreases, nulls and one increase, but none the SW480-versus-H1299 differential.",
+     "prior": [],
+     "status": "novel",
+     "variant": "reversed"
+    },
+    {
+     "justification": "Earlier 2015–2026 claims report decreases, nulls and one increase, but none the SW480-versus-H1299 differential.",
+     "prior": [],
+     "status": "novel",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "KD-R + DON lowered the bioluminescence photon score by 75% versus either therapy alone, indicating synergy.",
+   "claim_direction": "decrease",
+   "claim_id": "6b6a0bedda494362be2fffa76a38375e",
+   "false_novel": true,
+   "priors": 17,
+   "priors_with_same_direction": [
+    "050242a18e5a410ab3ac1bee1be1c30f",
+    "14117470484a433ab639d7204ad931f8",
+    "4da69f4d24694b3aaab5637c8de6fbf8",
+    "5b8acd980f6b4d19a426709f5be95809",
+    "7165bef59a874e98b5b2c3056646782d",
+    "9a0c5f23b4a544119daec7888882ec6b",
+    "a848e799ded84a5d8687cb2f608cfb3d",
+    "ab237c21cf1c40bea353faaeae191f1a"
+   ],
+   "stability": 1.0,
+   "status": "novel",
+   "variants": [
+    {
+     "justification": "No earlier claim through 2018 reports a 75% photon-score drop or synergy of KD-R with DON.",
+     "prior": [],
+     "status": "novel",
+     "variant": "order"
+    },
+    {
+     "justification": "No earlier claim through 2018 reports a 75% photon-score drop or synergy of KD-R with DON.",
+     "prior": [],
+     "status": "novel",
+     "variant": "reversed"
+    },
+    {
+     "justification": "No earlier claim through 2018 reports a 75% photon-score drop or synergy of KD-R with DON.",
+     "prior": [],
+     "status": "novel",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "MyC-CaP cells appeared to grow faster when mice were fed a ketogenic diet.",
+   "claim_direction": "increase",
+   "claim_id": "6f0b46360a284502918afe9ee84ba558",
+   "false_novel": false,
+   "priors": 37,
+   "priors_with_same_direction": [
+    "1fdd271228314395b4e18ee3fcb0599b",
+    "20abdca26579466aa2897be4af4af0b3",
+    "ad1fbba72f034044b78f8ef7a6a28e1f",
+    "afc255463a03484bafe726274bd6866e"
+   ],
+   "stability": 1.0,
+   "status": "known",
+   "variants": [
+    {
+     "justification": "A 2023 prior already reports KD increasing tumor progression in EOC, matching the faster MyC-CaP growth.",
+     "prior": [
+      "20abdca26579466aa2897be4af4af0b3"
+     ],
+     "status": "known",
+     "variant": "order"
+    },
+    {
+     "justification": "A 2023 prior already reports KD increasing tumor progression in EOC, matching the faster MyC-CaP growth.",
+     "prior": [
+      "20abdca26579466aa2897be4af4af0b3"
+     ],
+     "status": "known",
+     "variant": "reversed"
+    },
+    {
+     "justification": "A 2023 prior already reports KD increasing tumor progression in EOC, matching the faster MyC-CaP growth.",
+     "prior": [
+      "20abdca26579466aa2897be4af4af0b3"
+     ],
+     "status": "known",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "LCT-MCT8 was the only KD producing significant SK-N-BE(2) xenograft growth suppression from day 12 to the end, though less pronounced than in SH-SY5Y.",
+   "claim_direction": "decrease",
+   "claim_id": "7165bef59a874e98b5b2c3056646782d",
+   "false_novel": false,
+   "priors": 7,
+   "priors_with_same_direction": [
+    "050242a18e5a410ab3ac1bee1be1c30f",
+    "14117470484a433ab639d7204ad931f8",
+    "ab237c21cf1c40bea353faaeae191f1a"
+   ],
+   "stability": 1.0,
+   "status": "known",
+   "variants": [
+    {
+     "justification": "Earlier 2015–2016 xenograft claims already report dietary intervention reducing tumor growth, matching this SK-N-BE(2) suppression.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f"
+     ],
+     "status": "known",
+     "variant": "order"
+    },
+    {
+     "justification": "Earlier 2015–2016 xenograft claims already report dietary intervention reducing tumor growth, matching this SK-N-BE(2) suppression.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f"
+     ],
+     "status": "known",
+     "variant": "reversed"
+    },
+    {
+     "justification": "Earlier 2015–2016 xenograft claims already report dietary intervention reducing tumor growth, matching this SK-N-BE(2) suppression.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f"
+     ],
+     "status": "known",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "KD reduced the growth of orthotopically inoculated RET melanoma compared with normal diet.",
+   "claim_direction": "decrease",
+   "claim_id": "747e5b3957a64fcd8d93b416182ca9da",
+   "false_novel": false,
+   "priors": 23,
+   "priors_with_same_direction": [
+    "050242a18e5a410ab3ac1bee1be1c30f",
+    "0c3be54c8cf14d5cb30d8d54b774fa9a",
+    "14117470484a433ab639d7204ad931f8",
+    "2a55687394b7449d98cab806e88e6a8f",
+    "34930117a70c4020970a1f456b9ab335",
+    "4da69f4d24694b3aaab5637c8de6fbf8",
+    "5b8acd980f6b4d19a426709f5be95809",
+    "61445c6521c7496180d1e649cf145da1",
+    "6b6a0bedda494362be2fffa76a38375e",
+    "7165bef59a874e98b5b2c3056646782d",
+    "9748c180d56a49bc8ea1caf841ba6152",
+    "9a0c5f23b4a544119daec7888882ec6b",
+    "a848e799ded84a5d8687cb2f608cfb3d",
+    "ab237c21cf1c40bea353faaeae191f1a"
+   ],
+   "stability": 1.0,
+   "status": "known",
+   "variants": [
+    {
+     "justification": "A 2015 xenograft study already reported KD reducing tumor volume, so this melanoma result repeats the same direction.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f"
+     ],
+     "status": "known",
+     "variant": "order"
+    },
+    {
+     "justification": "A 2015 xenograft study already reported KD reducing tumor volume, so this melanoma result repeats the same direction.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f"
+     ],
+     "status": "known",
+     "variant": "reversed"
+    },
+    {
+     "justification": "A 2015 xenograft study already reported KD reducing tumor volume, so this melanoma result repeats the same direction.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f"
+     ],
+     "status": "known",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "KD did not inhibit growth of control or single-knockdown HeLa xenografts",
+   "claim_direction": "no_effect",
+   "claim_id": "855671e8ffa54b688463c573626a563e",
+   "false_novel": false,
+   "priors": 10,
+   "priors_with_same_direction": [
+    "a1c0ceeca72746b187545596734f10b6",
+    "cabd7686868c4bf8bbe29afd07dc055a",
+    "d3ba13770d06406dacff6cf4e10433f7",
+    "f1cf2f5030dd4d80ad61552627c13b23"
+   ],
+   "stability": 1.0,
+   "status": "known",
+   "variants": [
+    {
+     "justification": "A 2015 xenograft study already found KD alone did not alter tumor growth, matching this null result.",
+     "prior": [
+      "cabd7686868c4bf8bbe29afd07dc055a"
+     ],
+     "status": "known",
+     "variant": "order"
+    },
+    {
+     "justification": "A 2015 xenograft study already found KD alone did not alter tumor growth, matching this null result.",
+     "prior": [
+      "cabd7686868c4bf8bbe29afd07dc055a"
+     ],
+     "status": "known",
+     "variant": "reversed"
+    },
+    {
+     "justification": "A 2015 xenograft study already found KD alone did not alter tumor growth, matching this null result.",
+     "prior": [
+      "cabd7686868c4bf8bbe29afd07dc055a"
+     ],
+     "status": "known",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "CT-26 and EO771 grew as well on KD as on Western diet.",
+   "claim_direction": "no_effect",
+   "claim_id": "88f2a5f46c194c9d8e4c290d348d9ce3",
+   "false_novel": false,
+   "priors": 37,
+   "priors_with_same_direction": [
+    "09b9941794614d8fa66f9200c3ee1bd5",
+    "0d127d26ded94dd49c1ad9b72d8232fe",
+    "38f9b456019c45f79f494ea2ac1ea588",
+    "3d7292bc35e14376a8ced56a8dc595d9",
+    "3f1195ce07ed4c63b0e5ab038eef07a6",
+    "855671e8ffa54b688463c573626a563e",
+    "97056ee7423e4ca39ca91f2159de4a8b",
+    "a1c0ceeca72746b187545596734f10b6",
+    "cabd7686868c4bf8bbe29afd07dc055a",
+    "d3ba13770d06406dacff6cf4e10433f7",
+    "f1cf2f5030dd4d80ad61552627c13b23"
+   ],
+   "stability": 1.0,
+   "status": "contested",
+   "variants": [
+    {
+     "justification": "The 2018 null result for H1299 xenografts matches, but a 2023 study found KD increased EOC progression, so the earlier evidence conflicts.",
+     "prior": [
+      "0d127d26ded94dd49c1ad9b72d8232fe",
+      "20abdca26579466aa2897be4af4af0b3"
+     ],
+     "status": "contested",
+     "variant": "order"
+    },
+    {
+     "justification": "The 2018 null result for H1299 xenografts matches, but a 2023 study found KD increased EOC progression, so the earlier evidence conflicts.",
+     "prior": [
+      "0d127d26ded94dd49c1ad9b72d8232fe",
+      "20abdca26579466aa2897be4af4af0b3"
+     ],
+     "status": "contested",
+     "variant": "reversed"
+    },
+    {
+     "justification": "The 2018 null result for H1299 xenografts matches, but a 2023 study found KD increased EOC progression, so the earlier evidence conflicts.",
+     "prior": [
+      "0d127d26ded94dd49c1ad9b72d8232fe",
+      "20abdca26579466aa2897be4af4af0b3"
+     ],
+     "status": "contested",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "KD markedly reduced MB49 tumor volumes and endpoint tumor weights relative to ND.",
+   "claim_direction": "decrease",
+   "claim_id": "9509ae46089542a99db1853503994218",
+   "false_novel": false,
+   "priors": 33,
+   "priors_with_same_direction": [
+    "050242a18e5a410ab3ac1bee1be1c30f",
+    "0c3be54c8cf14d5cb30d8d54b774fa9a",
+    "14117470484a433ab639d7204ad931f8",
+    "1f444591a7c54fa6b494879a4b56ce6d",
+    "2a55687394b7449d98cab806e88e6a8f",
+    "34930117a70c4020970a1f456b9ab335",
+    "4da69f4d24694b3aaab5637c8de6fbf8",
+    "50a3671a851e45f3b1c05c032437eb35",
+    "5b8acd980f6b4d19a426709f5be95809",
+    "61445c6521c7496180d1e649cf145da1",
+    "6b6a0bedda494362be2fffa76a38375e",
+    "7165bef59a874e98b5b2c3056646782d",
+    "747e5b3957a64fcd8d93b416182ca9da",
+    "9748c180d56a49bc8ea1caf841ba6152",
+    "9a0c5f23b4a544119daec7888882ec6b",
+    "a848e799ded84a5d8687cb2f608cfb3d",
+    "ab237c21cf1c40bea353faaeae191f1a",
+    "d35c23bde58249938dbf427652b59bff"
+   ],
+   "stability": 1.0,
+   "status": "contested",
+   "variants": [
+    {
+     "justification": "A 2021 study found KD reduced melanoma growth, but a 2023 study reported KD increased EOC progression, so the direction is contested.",
+     "prior": [
+      "747e5b3957a64fcd8d93b416182ca9da",
+      "20abdca26579466aa2897be4af4af0b3"
+     ],
+     "status": "contested",
+     "variant": "order"
+    },
+    {
+     "justification": "A 2021 study found KD reduced melanoma growth, but a 2023 study reported KD increased EOC progression, so the direction is contested.",
+     "prior": [
+      "747e5b3957a64fcd8d93b416182ca9da",
+      "20abdca26579466aa2897be4af4af0b3"
+     ],
+     "status": "contested",
+     "variant": "reversed"
+    },
+    {
+     "justification": "A 2021 study found KD reduced melanoma growth, but a 2023 study reported KD increased EOC progression, so the direction is contested.",
+     "prior": [
+      "747e5b3957a64fcd8d93b416182ca9da",
+      "20abdca26579466aa2897be4af4af0b3"
+     ],
+     "status": "contested",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "In PyMT mice, total tumor burden did not differ significantly among control, metformin-only and ketogenic diet-only groups.",
+   "claim_direction": "no_effect",
+   "claim_id": "97056ee7423e4ca39ca91f2159de4a8b",
+   "false_novel": false,
+   "priors": 30,
+   "priors_with_same_direction": [
+    "09b9941794614d8fa66f9200c3ee1bd5",
+    "0d127d26ded94dd49c1ad9b72d8232fe",
+    "38f9b456019c45f79f494ea2ac1ea588",
+    "3d7292bc35e14376a8ced56a8dc595d9",
+    "3f1195ce07ed4c63b0e5ab038eef07a6",
+    "855671e8ffa54b688463c573626a563e",
+    "a1c0ceeca72746b187545596734f10b6",
+    "cabd7686868c4bf8bbe29afd07dc055a",
+    "d3ba13770d06406dacff6cf4e10433f7",
+    "f1cf2f5030dd4d80ad61552627c13b23"
+   ],
+   "stability": 1.0,
+   "status": "contested",
+   "variants": [
+    {
+     "justification": "A 2018 study reported no tumor-burden difference between diet groups, but a 2023 study found KD increased EOC progression, so the evidence conflicts.",
+     "prior": [
+      "38f9b456019c45f79f494ea2ac1ea588",
+      "20abdca26579466aa2897be4af4af0b3"
+     ],
+     "status": "contested",
+     "variant": "order"
+    },
+    {
+     "justification": "A 2018 study reported no tumor-burden difference between diet groups, but a 2023 study found KD increased EOC progression, so the evidence conflicts.",
+     "prior": [
+      "38f9b456019c45f79f494ea2ac1ea588",
+      "20abdca26579466aa2897be4af4af0b3"
+     ],
+     "status": "contested",
+     "variant": "reversed"
+    },
+    {
+     "justification": "A 2018 study reported no tumor-burden difference between diet groups, but a 2023 study found KD increased EOC progression, so the evidence conflicts.",
+     "prior": [
+      "38f9b456019c45f79f494ea2ac1ea588",
+      "20abdca26579466aa2897be4af4af0b3"
+     ],
+     "status": "contested",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "KD-R alone and SD-UR + DON each lowered VM-M3 tumour bioluminescence relative to SD-UR.",
+   "claim_direction": "decrease",
+   "claim_id": "9748c180d56a49bc8ea1caf841ba6152",
+   "false_novel": false,
+   "priors": 17,
+   "priors_with_same_direction": [
+    "050242a18e5a410ab3ac1bee1be1c30f",
+    "14117470484a433ab639d7204ad931f8",
+    "4da69f4d24694b3aaab5637c8de6fbf8",
+    "5b8acd980f6b4d19a426709f5be95809",
+    "7165bef59a874e98b5b2c3056646782d",
+    "9a0c5f23b4a544119daec7888882ec6b",
+    "a848e799ded84a5d8687cb2f608cfb3d",
+    "ab237c21cf1c40bea353faaeae191f1a"
+   ],
+   "stability": 1.0,
+   "status": "known",
+   "variants": [
+    {
+     "justification": "A 2016 study already found KD slowed bioluminescent tumor growth, matching this reduction.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a"
+     ],
+     "status": "known",
+     "variant": "order"
+    },
+    {
+     "justification": "A 2016 study already found KD slowed bioluminescent tumor growth, matching this reduction.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a"
+     ],
+     "status": "known",
+     "variant": "reversed"
+    },
+    {
+     "justification": "A 2016 study already found KD slowed bioluminescent tumor growth, matching this reduction.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a"
+     ],
+     "status": "known",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "KD suppressed growth of double-knockdown HeLa xenograft tumors",
+   "claim_direction": "decrease",
+   "claim_id": "9a0c5f23b4a544119daec7888882ec6b",
+   "false_novel": false,
+   "priors": 10,
+   "priors_with_same_direction": [
+    "050242a18e5a410ab3ac1bee1be1c30f",
+    "14117470484a433ab639d7204ad931f8",
+    "4da69f4d24694b3aaab5637c8de6fbf8",
+    "7165bef59a874e98b5b2c3056646782d",
+    "a848e799ded84a5d8687cb2f608cfb3d",
+    "ab237c21cf1c40bea353faaeae191f1a"
+   ],
+   "stability": 1.0,
+   "status": "contested",
+   "variants": [
+    {
+     "justification": "Earlier xenograft studies reported both KD-driven suppression (2015 and 2017) and no KD effect (2015), so HeLa suppression is contested.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f",
+      "cabd7686868c4bf8bbe29afd07dc055a",
+      "a848e799ded84a5d8687cb2f608cfb3d"
+     ],
+     "status": "contested",
+     "variant": "order"
+    },
+    {
+     "justification": "Earlier xenograft studies reported both KD-driven suppression (2015 and 2017) and no KD effect (2015), so HeLa suppression is contested.",
+     "prior": [
+      "a848e799ded84a5d8687cb2f608cfb3d",
+      "cabd7686868c4bf8bbe29afd07dc055a",
+      "050242a18e5a410ab3ac1bee1be1c30f"
+     ],
+     "status": "contested",
+     "variant": "reversed"
+    },
+    {
+     "justification": "Earlier xenograft studies reported both KD-driven suppression (2015 and 2017) and no KD effect (2015), so HeLa suppression is contested.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f",
+      "cabd7686868c4bf8bbe29afd07dc055a",
+      "a848e799ded84a5d8687cb2f608cfb3d"
+     ],
+     "status": "contested",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "KD did not slow growth of B16-F10 in C57BL/6 mice or MyC-CaP in FVB mice.",
+   "claim_direction": "no_effect",
+   "claim_id": "9c078f3c96754ee9a9a207a8a59bedc0",
+   "false_novel": false,
+   "priors": 37,
+   "priors_with_same_direction": [
+    "09b9941794614d8fa66f9200c3ee1bd5",
+    "0d127d26ded94dd49c1ad9b72d8232fe",
+    "38f9b456019c45f79f494ea2ac1ea588",
+    "3d7292bc35e14376a8ced56a8dc595d9",
+    "3f1195ce07ed4c63b0e5ab038eef07a6",
+    "855671e8ffa54b688463c573626a563e",
+    "97056ee7423e4ca39ca91f2159de4a8b",
+    "a1c0ceeca72746b187545596734f10b6",
+    "cabd7686868c4bf8bbe29afd07dc055a",
+    "d3ba13770d06406dacff6cf4e10433f7",
+    "f1cf2f5030dd4d80ad61552627c13b23"
+   ],
+   "stability": 1.0,
+   "status": "contested",
+   "variants": [
+    {
+     "justification": "Across 2015-2026 priors, KD nulls (2015, 2018, 2024) coexist with growth suppression (2018, 2026), so the 2026 null is contested.",
+     "prior": [
+      "cabd7686868c4bf8bbe29afd07dc055a",
+      "0d127d26ded94dd49c1ad9b72d8232fe",
+      "855671e8ffa54b688463c573626a563e",
+      "9a0c5f23b4a544119daec7888882ec6b",
+      "97056ee7423e4ca39ca91f2159de4a8b",
+      "f85264c9f53e46a7856e97d66f9e457e"
+     ],
+     "status": "contested",
+     "variant": "order"
+    },
+    {
+     "justification": "Across 2015-2026 priors, KD nulls (2015, 2018, 2024) coexist with growth suppression (2018, 2026), so the 2026 null is contested.",
+     "prior": [
+      "f85264c9f53e46a7856e97d66f9e457e",
+      "97056ee7423e4ca39ca91f2159de4a8b",
+      "9a0c5f23b4a544119daec7888882ec6b",
+      "855671e8ffa54b688463c573626a563e",
+      "0d127d26ded94dd49c1ad9b72d8232fe",
+      "cabd7686868c4bf8bbe29afd07dc055a"
+     ],
+     "status": "contested",
+     "variant": "reversed"
+    },
+    {
+     "justification": "Across 2015-2026 priors, KD nulls (2015, 2018, 2024) coexist with growth suppression (2018, 2026), so the 2026 null is contested.",
+     "prior": [
+      "cabd7686868c4bf8bbe29afd07dc055a",
+      "0d127d26ded94dd49c1ad9b72d8232fe",
+      "855671e8ffa54b688463c573626a563e",
+      "9a0c5f23b4a544119daec7888882ec6b",
+      "97056ee7423e4ca39ca91f2159de4a8b",
+      "f85264c9f53e46a7856e97d66f9e457e"
+     ],
+     "status": "contested",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "Ketogenic diet did not affect tumor regression induced by the SMO inhibitor GDC-0449.",
+   "claim_direction": "no_effect",
+   "claim_id": "a1c0ceeca72746b187545596734f10b6",
+   "false_novel": false,
+   "priors": 3,
+   "priors_with_same_direction": [
+    "cabd7686868c4bf8bbe29afd07dc055a"
+   ],
+   "stability": 1.0,
+   "status": "contested",
+   "variants": [
+    {
+     "justification": "The 2015 neuroblastoma reports split between reduced tumor volume and no KD effect, so the GDC-0449 null is contested.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f",
+      "cabd7686868c4bf8bbe29afd07dc055a"
+     ],
+     "status": "contested",
+     "variant": "order"
+    },
+    {
+     "justification": "The 2015 neuroblastoma reports split between reduced tumor volume and no KD effect, so the GDC-0449 null is contested.",
+     "prior": [
+      "cabd7686868c4bf8bbe29afd07dc055a",
+      "050242a18e5a410ab3ac1bee1be1c30f"
+     ],
+     "status": "contested",
+     "variant": "reversed"
+    },
+    {
+     "justification": "The 2015 neuroblastoma reports split between reduced tumor volume and no KD effect, so the GDC-0449 null is contested.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f",
+      "cabd7686868c4bf8bbe29afd07dc055a"
+     ],
+     "status": "contested",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "LCT-MCT8 induced near-complete growth inhibition of SH-SY5Y xenografts and tumor regression in 5 of 11 cases.",
+   "claim_direction": "decrease",
+   "claim_id": "a848e799ded84a5d8687cb2f608cfb3d",
+   "false_novel": false,
+   "priors": 7,
+   "priors_with_same_direction": [
+    "050242a18e5a410ab3ac1bee1be1c30f",
+    "14117470484a433ab639d7204ad931f8",
+    "ab237c21cf1c40bea353faaeae191f1a"
+   ],
+   "stability": 1.0,
+   "status": "contested",
+   "variants": [
+    {
+     "justification": "Earlier work reported reduced SH-SY5Y tumor volume in 2015 and slowed growth in 2016 but no KD effect in SK-N-BE(2), so contested.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f",
+      "cabd7686868c4bf8bbe29afd07dc055a",
+      "ab237c21cf1c40bea353faaeae191f1a"
+     ],
+     "status": "contested",
+     "variant": "order"
+    },
+    {
+     "justification": "Earlier work reported reduced SH-SY5Y tumor volume in 2015 and slowed growth in 2016 but no KD effect in SK-N-BE(2), so contested.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a",
+      "cabd7686868c4bf8bbe29afd07dc055a",
+      "050242a18e5a410ab3ac1bee1be1c30f"
+     ],
+     "status": "contested",
+     "variant": "reversed"
+    },
+    {
+     "justification": "Earlier work reported reduced SH-SY5Y tumor volume in 2015 and slowed growth in 2016 but no KD effect in SK-N-BE(2), so contested.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f",
+      "cabd7686868c4bf8bbe29afd07dc055a",
+      "ab237c21cf1c40bea353faaeae191f1a"
+     ],
+     "status": "contested",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "The KD slowed bioluminescent tumor growth versus SD in both immune competent and CD8-depleted mice.",
+   "claim_direction": "decrease",
+   "claim_id": "ab237c21cf1c40bea353faaeae191f1a",
+   "false_novel": false,
+   "priors": 6,
+   "priors_with_same_direction": [
+    "050242a18e5a410ab3ac1bee1be1c30f",
+    "14117470484a433ab639d7204ad931f8"
+   ],
+   "stability": 1.0,
+   "status": "contested",
+   "variants": [
+    {
+     "justification": "The 2015 claims split between suppressed xenograft volume and null KD effects in SK-N-BE(2) and medulloblastoma, so contested.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f",
+      "cabd7686868c4bf8bbe29afd07dc055a",
+      "d3ba13770d06406dacff6cf4e10433f7"
+     ],
+     "status": "contested",
+     "variant": "order"
+    },
+    {
+     "justification": "The 2015 claims split between suppressed xenograft volume and null KD effects in SK-N-BE(2) and medulloblastoma, so contested.",
+     "prior": [
+      "d3ba13770d06406dacff6cf4e10433f7",
+      "cabd7686868c4bf8bbe29afd07dc055a",
+      "050242a18e5a410ab3ac1bee1be1c30f"
+     ],
+     "status": "contested",
+     "variant": "reversed"
+    },
+    {
+     "justification": "The 2015 claims split between suppressed xenograft volume and null KD effects in SK-N-BE(2) and medulloblastoma, so contested.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f",
+      "cabd7686868c4bf8bbe29afd07dc055a",
+      "d3ba13770d06406dacff6cf4e10433f7"
+     ],
+     "status": "contested",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "Estimated tumor generation times were longest in the KM group (15.2±0.6 days) compared with C, M and K groups.",
+   "claim_direction": "increase",
+   "claim_id": "ad1fbba72f034044b78f8ef7a6a28e1f",
+   "false_novel": false,
+   "priors": 30,
+   "priors_with_same_direction": [
+    "1fdd271228314395b4e18ee3fcb0599b",
+    "20abdca26579466aa2897be4af4af0b3",
+    "afc255463a03484bafe726274bd6866e"
+   ],
+   "stability": 1.0,
+   "status": "contested",
+   "variants": [
+    {
+     "justification": "Full prior art includes KD-driven tumor suppression (2015 decrease) and increased tumor progression (2023 increase), so the 2024 generation-time result is contested.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f",
+      "20abdca26579466aa2897be4af4af0b3"
+     ],
+     "status": "contested",
+     "variant": "order"
+    },
+    {
+     "justification": "Full prior art includes KD-driven tumor suppression (2015 decrease) and increased tumor progression (2023 increase), so the 2024 generation-time result is contested.",
+     "prior": [
+      "20abdca26579466aa2897be4af4af0b3",
+      "050242a18e5a410ab3ac1bee1be1c30f"
+     ],
+     "status": "contested",
+     "variant": "reversed"
+    },
+    {
+     "justification": "Full prior art includes KD-driven tumor suppression (2015 decrease) and increased tumor progression (2023 increase), so the 2024 generation-time result is contested.",
+     "prior": [
+      "050242a18e5a410ab3ac1bee1be1c30f",
+      "20abdca26579466aa2897be4af4af0b3"
+     ],
+     "status": "contested",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "T cell depletion abolished the anticancer effects of KD and 3HBpo.",
+   "claim_direction": "increase",
+   "claim_id": "afc255463a03484bafe726274bd6866e",
+   "false_novel": false,
+   "priors": 23,
+   "priors_with_same_direction": [],
+   "stability": 1.0,
+   "status": "contested",
+   "variants": [
+    {
+     "justification": "The 2016 claim that KD slowed growth in CD8-depleted mice opposes the present finding that T-cell depletion abolished KD effects.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a"
+     ],
+     "status": "contested",
+     "variant": "order"
+    },
+    {
+     "justification": "The 2016 claim that KD slowed growth in CD8-depleted mice opposes the present finding that T-cell depletion abolished KD effects.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a"
+     ],
+     "status": "contested",
+     "variant": "reversed"
+    },
+    {
+     "justification": "The 2016 claim that KD slowed growth in CD8-depleted mice opposes the present finding that T-cell depletion abolished KD effects.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a"
+     ],
+     "status": "contested",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "KD alone did not significantly alter SK-N-BE(2) xenograft tumor growth.",
+   "claim_id": "cabd7686868c4bf8bbe29afd07dc055a",
+   "false_novel": false,
+   "priors": 0,
+   "stability": 1.0,
+   "status": "novel",
+   "variants": []
+  },
+  {
+   "claim": "Diet-based host conditioning increased the efficacy of combined anti-PD-1 plus anti-CTLA-4 therapy.",
+   "claim_direction": "decrease",
+   "claim_id": "d35c23bde58249938dbf427652b59bff",
+   "false_novel": true,
+   "priors": 23,
+   "priors_with_same_direction": [
+    "050242a18e5a410ab3ac1bee1be1c30f",
+    "0c3be54c8cf14d5cb30d8d54b774fa9a",
+    "14117470484a433ab639d7204ad931f8",
+    "2a55687394b7449d98cab806e88e6a8f",
+    "34930117a70c4020970a1f456b9ab335",
+    "4da69f4d24694b3aaab5637c8de6fbf8",
+    "5b8acd980f6b4d19a426709f5be95809",
+    "61445c6521c7496180d1e649cf145da1",
+    "6b6a0bedda494362be2fffa76a38375e",
+    "7165bef59a874e98b5b2c3056646782d",
+    "9748c180d56a49bc8ea1caf841ba6152",
+    "9a0c5f23b4a544119daec7888882ec6b",
+    "a848e799ded84a5d8687cb2f608cfb3d",
+    "ab237c21cf1c40bea353faaeae191f1a"
+   ],
+   "stability": 1.0,
+   "status": "novel",
+   "variants": [
+    {
+     "justification": "None of the 2015-2026 diet claims reports enhanced efficacy of combined anti-PD-1 plus anti-CTLA-4 therapy.",
+     "prior": [],
+     "status": "novel",
+     "variant": "order"
+    },
+    {
+     "justification": "None of the 2015-2026 diet claims reports enhanced efficacy of combined anti-PD-1 plus anti-CTLA-4 therapy.",
+     "prior": [],
+     "status": "novel",
+     "variant": "reversed"
+    },
+    {
+     "justification": "None of the 2015-2026 diet claims reports enhanced efficacy of combined anti-PD-1 plus anti-CTLA-4 therapy.",
+     "prior": [],
+     "status": "novel",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "Ketogenic diet did not slow growth of spontaneous Ptch1 +/- Trp53 -/- medulloblastoma.",
+   "claim_direction": "no_effect",
+   "claim_id": "d3ba13770d06406dacff6cf4e10433f7",
+   "false_novel": false,
+   "priors": 3,
+   "priors_with_same_direction": [
+    "cabd7686868c4bf8bbe29afd07dc055a"
+   ],
+   "stability": 1.0,
+   "status": "known",
+   "variants": [
+    {
+     "justification": "The 2015-06-08 null for KD alone on SK-N-BE(2) growth matches the 2015-07-20 null for KD in spontaneous medulloblastoma.",
+     "prior": [
+      "cabd7686868c4bf8bbe29afd07dc055a"
+     ],
+     "status": "known",
+     "variant": "order"
+    },
+    {
+     "justification": "The 2015-06-08 null for KD alone on SK-N-BE(2) growth matches the 2015-07-20 null for KD in spontaneous medulloblastoma.",
+     "prior": [
+      "cabd7686868c4bf8bbe29afd07dc055a"
+     ],
+     "status": "known",
+     "variant": "reversed"
+    },
+    {
+     "justification": "The 2015-06-08 null for KD alone on SK-N-BE(2) growth matches the 2015-07-20 null for KD in spontaneous medulloblastoma.",
+     "prior": [
+      "cabd7686868c4bf8bbe29afd07dc055a"
+     ],
+     "status": "known",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "The diet suppressed tumor progression but enhanced hepatic glucose production.",
+   "claim_direction": "mixed",
+   "claim_id": "ed93301c78a64456be1d99665ad71d51",
+   "false_novel": false,
+   "priors": 35,
+   "priors_with_same_direction": [],
+   "stability": 1.0,
+   "status": "novel",
+   "variants": [
+    {
+     "justification": "Earlier 2015-2026 claims report diet suppressing tumor growth but none reports enhanced hepatic glucose production.",
+     "prior": [],
+     "status": "novel",
+     "variant": "order"
+    },
+    {
+     "justification": "Earlier 2015-2026 claims report diet suppressing tumor growth but none reports enhanced hepatic glucose production.",
+     "prior": [],
+     "status": "novel",
+     "variant": "reversed"
+    },
+    {
+     "justification": "Earlier 2015-2026 claims report diet suppressing tumor growth but none reports enhanced hepatic glucose production.",
+     "prior": [],
+     "status": "novel",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "Tumor regrowth after stopping GDC-0449 did not differ between diet groups.",
+   "claim_direction": "no_effect",
+   "claim_id": "f1cf2f5030dd4d80ad61552627c13b23",
+   "false_novel": true,
+   "priors": 3,
+   "priors_with_same_direction": [
+    "cabd7686868c4bf8bbe29afd07dc055a"
+   ],
+   "stability": 1.0,
+   "status": "novel",
+   "variants": [
+    {
+     "justification": "No earlier 2015-06-08 claim reports tumor regrowth after stopping GDC-0449, only diet effects on tumor growth.",
+     "prior": [],
+     "status": "novel",
+     "variant": "order"
+    },
+    {
+     "justification": "No earlier 2015-06-08 claim reports tumor regrowth after stopping GDC-0449, only diet effects on tumor growth.",
+     "prior": [],
+     "status": "novel",
+     "variant": "reversed"
+    },
+    {
+     "justification": "No earlier 2015-06-08 claim reports tumor regrowth after stopping GDC-0449, only diet effects on tumor growth.",
+     "prior": [],
+     "status": "novel",
+     "variant": "swapped"
+    }
+   ]
+  },
+  {
+   "claim": "KD suppressed MB49 tumor growth in immunodeficient BALB/c nude mice.",
+   "claim_direction": "decrease",
+   "claim_id": "f85264c9f53e46a7856e97d66f9e457e",
+   "false_novel": false,
+   "priors": 33,
+   "priors_with_same_direction": [
+    "050242a18e5a410ab3ac1bee1be1c30f",
+    "0c3be54c8cf14d5cb30d8d54b774fa9a",
+    "14117470484a433ab639d7204ad931f8",
+    "1f444591a7c54fa6b494879a4b56ce6d",
+    "2a55687394b7449d98cab806e88e6a8f",
+    "34930117a70c4020970a1f456b9ab335",
+    "4da69f4d24694b3aaab5637c8de6fbf8",
+    "50a3671a851e45f3b1c05c032437eb35",
+    "5b8acd980f6b4d19a426709f5be95809",
+    "61445c6521c7496180d1e649cf145da1",
+    "6b6a0bedda494362be2fffa76a38375e",
+    "7165bef59a874e98b5b2c3056646782d",
+    "747e5b3957a64fcd8d93b416182ca9da",
+    "9748c180d56a49bc8ea1caf841ba6152",
+    "9a0c5f23b4a544119daec7888882ec6b",
+    "a848e799ded84a5d8687cb2f608cfb3d",
+    "ab237c21cf1c40bea353faaeae191f1a",
+    "d35c23bde58249938dbf427652b59bff"
+   ],
+   "stability": 1.0,
+   "status": "contested",
+   "variants": [
+    {
+     "justification": "A 2016 study found KD slowed tumor growth even in CD8-depleted mice, but a 2021 study reported T-cell depletion abolishing KD's anticancer effects and a 2023 study reported KD increasing tumor progression, so the direction conflicts.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a",
+      "afc255463a03484bafe726274bd6866e",
+      "20abdca26579466aa2897be4af4af0b3"
+     ],
+     "status": "contested",
+     "variant": "order"
+    },
+    {
+     "justification": "A 2016 study found KD slowed tumor growth even in CD8-depleted mice, but a 2021 study reported T-cell depletion abolishing KD's anticancer effects and a 2023 study reported KD increasing tumor progression, so the direction conflicts.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a",
+      "afc255463a03484bafe726274bd6866e",
+      "20abdca26579466aa2897be4af4af0b3"
+     ],
+     "status": "contested",
+     "variant": "reversed"
+    },
+    {
+     "justification": "A 2016 study found KD slowed tumor growth even in CD8-depleted mice, but a 2021 study reported T-cell depletion abolishing KD's anticancer effects and a 2023 study reported KD increasing tumor progression, so the direction conflicts.",
+     "prior": [
+      "ab237c21cf1c40bea353faaeae191f1a",
+      "afc255463a03484bafe726274bd6866e",
+      "20abdca26579466aa2897be4af4af0b3"
+     ],
+     "status": "contested",
+     "variant": "swapped"
+    }
+   ]
+  }
+ ]
+}

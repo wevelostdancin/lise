@@ -53,12 +53,12 @@ def _targets(kernel: SqliteKernel) -> list[str]:
     return sorted(claim.id for claim in claims if cluster_key(kernel, claim.id) == wanted)
 
 
-def build(db: Path, out: Path, variants: int) -> int:
+def build(db: Path, out: Path, variants: int, limit: int) -> int:
     out.mkdir(parents=True, exist_ok=True)
     manifest: list[dict[str, Any]] = []
     with SqliteKernel(db) as kernel:
         for claim_id in _targets(kernel):
-            calls = prepare_novelty(kernel, claim_id, variants=variants)
+            calls = prepare_novelty(kernel, claim_id, variants=variants, limit=limit)
             for call in calls:
                 body = "\n\n".join(f"### {m['role']}\n{m['content']}" for m in call.prompt.messages)
                 (out / f"{claim_id}.{call.variant}.prompt.md").write_text(body, encoding="utf-8")
@@ -93,13 +93,13 @@ def _directions(kernel: SqliteKernel, claim_ids: list[str]) -> dict[str, str]:
     }
 
 
-def apply(db: Path, out: Path, report_path: Path | None) -> int:
+def apply(db: Path, out: Path, report_path: Path | None, limit: int) -> int:
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     reports: list[dict[str, Any]] = []
     with SqliteKernel(db) as kernel:
         for item in manifest:
             claim_id = str(item["claim_id"])
-            calls = prepare_novelty(kernel, claim_id, variants=len(item["variants"]))
+            calls = prepare_novelty(kernel, claim_id, variants=len(item["variants"]), limit=limit)
             if not calls[0].priors:
                 reports.append(
                     {
@@ -177,13 +177,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--db", type=Path, required=True)
     parser.add_argument("--dir", type=Path, required=True)
     parser.add_argument("--variants", type=int, default=3)
+    #: How many earlier claims the judge sees. The product default is 20; a
+    #: measurement that asks "is novel a window artefact" has to show them all.
+    parser.add_argument("--limit", type=int, default=20)
     parser.add_argument("--json", type=Path)
     parser.add_argument("action", choices=("build", "apply"))
     args = parser.parse_args(argv)
     args.dir.mkdir(parents=True, exist_ok=True)
     if args.action == "build":
-        return build(args.db, args.dir, args.variants)
-    return apply(args.db, args.dir, args.json)
+        return build(args.db, args.dir, args.variants, args.limit)
+    return apply(args.db, args.dir, args.json, args.limit)
 
 
 if __name__ == "__main__":
