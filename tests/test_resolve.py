@@ -1329,7 +1329,7 @@ def test_an_unclear_direction_against_a_clear_one_is_insufficient(
     assert pair["verdict"] == "insufficient_scope"
 
 
-def test_two_unclear_directions_agree(kernel: SqliteKernel) -> None:
+def test_two_unclear_directions_are_not_agreement(kernel: SqliteKernel) -> None:
     hypothesis_id = create_hypothesis(kernel, "Lipids move", session_id="s1")
     facets = {**_BASE_FACETS, "outcome_class": "lipids", "outcome": "HDL-cholesterol"}
     _attach_evidence(kernel, hypothesis_id, title="One", facets={**facets, "direction": "unclear"})
@@ -1337,7 +1337,7 @@ def test_two_unclear_directions_agree(kernel: SqliteKernel) -> None:
 
     (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
 
-    assert pair["verdict"] == "agree"
+    assert pair["verdict"] == "insufficient_scope"
 
 
 def test_an_agreement_carries_no_axes(kernel: SqliteKernel) -> None:
@@ -1360,3 +1360,9 @@ def test_an_agreement_carries_no_axes(kernel: SqliteKernel) -> None:
 
     assert pair["verdict"] == "agree"
     assert pair["axes"] == []
+
+
+def test_split_condition_keeps_unicode_indices() -> None:
+    assert split_condition("Weiß vs chow") == ("Weiß", "chow")
+    assert split_condition("Straße versus control") == ("Straße", "control")
+    assert split_condition("ßeta vs chow") == ("ßeta", "chow")

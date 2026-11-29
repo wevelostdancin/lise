@@ -157,6 +157,13 @@ _COMPARATOR_MARKERS: tuple[str, ...] = (
     " against ",
 )
 
+#: One pattern for every marker, matched with IGNORECASE on the original text.
+#: Searching a casefolded copy would return an index that no longer lines up
+#: with the original when casefolding changes length ("Weiß" -> "weiss").
+_COMPARATOR_RE = re.compile(
+    "|".join(re.escape(marker) for marker in _COMPARATOR_MARKERS), re.IGNORECASE
+)
+
 
 #: Words that name an outcome class without an entity match. Conservative on
 #: purpose: a claim whose outcome hits two classes is not classified, because a
@@ -352,14 +359,10 @@ def split_condition(value: str) -> tuple[str, str | None]:
     text = " ".join(str(value or "").split())
     if not text:
         return "", None
-    lowered = f" {text.casefold()} "
-    for marker in _COMPARATOR_MARKERS:
-        at = lowered.find(marker)
-        if at < 1:
-            continue
-        start = at - 1
-        arm = text[:start].strip(" ,;:")
-        comparator = text[start + len(marker) :].strip(" ,;:")
+    match = _COMPARATOR_RE.search(text)
+    if match is not None and match.start() > 0:
+        arm = text[: match.start()].strip(" ,;:")
+        comparator = text[match.end() :].strip(" ,;:")
         if arm and comparator:
             return arm, comparator
     return text, None
@@ -511,10 +514,13 @@ def _classify(
                 a_direction = a_facets.get(_DIRECTION)
                 b_direction = b_facets.get(_DIRECTION)
                 unknown = {"mixed", "unclear"} & {a_direction, b_direction}
-                if ea in ("better", "worse", "none") and eb in ("better", "worse", "none"):
-                    opposite: bool | None = {ea, eb} == {"better", "worse"} or (ea == "none") != (
-                        eb == "none"
-                    )
+                opposite: bool | None
+                if "unclear" in (a_direction, b_direction):
+                    # "unclear" is the absence of a direction, not a direction
+                    # two claims can share: it cannot make them agree.
+                    opposite = None
+                elif ea in ("better", "worse", "none") and eb in ("better", "worse", "none"):
+                    opposite = {ea, eb} == {"better", "worse"} or (ea == "none") != (eb == "none")
                 elif unknown and a_direction != b_direction:
                     opposite = None
                 else:
