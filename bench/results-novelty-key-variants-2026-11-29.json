@@ -1,0 +1,65 @@
+{
+  "db": "/tmp/lise-real/m6.db",
+  "report": "bench/results-m4-novelty-24-2026-11-29.json",
+  "variants": [
+    {
+      "false_novel": 10,
+      "false_novel_ids": [
+        "2ee9b209f4df4b979871fc61d8c5deca",
+        "f20916b273274980936d537a769b7072",
+        "b9d0129ea4264648b0d8ed1ee9e5cac6",
+        "33b4b52f81c1415ab2448221f811cb65",
+        "3d7ecd595d714019b65f9661c7a6f6ec",
+        "5a8c72d1073c47238e1e7d144ac755f8",
+        "d04d15a705634e0b9c0f36c88b5b5ff1",
+        "ec0505e2b3a2446db78f936ef56b84c6",
+        "4bc069196c1c4627abf4e04d0af77ca5",
+        "3af2fb8346af47928d5dd5e5713e10f6"
+      ],
+      "judged_claims_with_prior": 24,
+      "keys": 43,
+      "keys_crossing_papers": 22,
+      "novel_verdicts": 10,
+      "variant": "current"
+    },
+    {
+      "false_novel": 1,
+      "false_novel_ids": [
+        "ec0505e2b3a2446db78f936ef56b84c6"
+      ],
+      "judged_claims_with_prior": 4,
+      "keys": 205,
+      "keys_crossing_papers": 10,
+      "novel_verdicts": 10,
+      "variant": "co"
+    },
+    {
+      "false_novel": 9,
+      "false_novel_ids": [
+        "2ee9b209f4df4b979871fc61d8c5deca",
+        "f20916b273274980936d537a769b7072",
+        "b9d0129ea4264648b0d8ed1ee9e5cac6",
+        "33b4b52f81c1415ab2448221f811cb65",
+        "5a8c72d1073c47238e1e7d144ac755f8",
+        "d04d15a705634e0b9c0f36c88b5b5ff1",
+        "ec0505e2b3a2446db78f936ef56b84c6",
+        "4bc069196c1c4627abf4e04d0af77ca5",
+        "3af2fb8346af47928d5dd5e5713e10f6"
+      ],
+      "judged_claims_with_prior": 20,
+      "keys": 65,
+      "keys_crossing_papers": 35,
+      "novel_verdicts": 10,
+      "variant": "endpoint"
+    },
+    {
+      "false_novel": 0,
+      "false_novel_ids": [],
+      "judged_claims_with_prior": 0,
+      "keys": 226,
+      "keys_crossing_papers": 13,
+      "novel_verdicts": 10,
+      "variant": "both"
+    }
+  ]
+}
