@@ -195,6 +195,9 @@ def test_the_system_prompt_defines_the_closed_outcome_classes() -> None:
         assert name in EXTRACTION_SYSTEM_PROMPT
     assert "what kind of quantity the outcome is" in EXTRACTION_SYSTEM_PROMPT
     assert "Choose the class the claim's direction refers to" in EXTRACTION_SYSTEM_PROMPT
+    # A class that does not fit must not cost the corpus a finding: the escape
+    # hatch is "other", not a dropped claim.
+    assert "A finding is never left out because no class fits it" in EXTRACTION_SYSTEM_PROMPT
 
 
 def test_the_system_prompt_defines_the_closed_study_types() -> None:

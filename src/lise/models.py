@@ -115,8 +115,16 @@ REQUIRED_FACETS = frozenset({"system", "intervention", "outcome", "direction", "
 OUTCOME_CLASSES = frozenset(
     {
         #: How much tumour there is and where it goes: growth, volume, weight,
-        #: burden, incidence, multiplicity, latency, regression, spread.
+        #: burden, regression, spread.
         "tumor_burden",
+        #: Whether tumours arise at all: incidence, multiplicity, latency. Kept
+        #: apart from burden because an intervention can stop initiation without
+        #: slowing growth, and one class for both reads as a contradiction.
+        "tumor_initiation",
+        #: Proliferation, viability or survival of cells, including the
+        #: proliferation markers (Ki67, mitotic figures) of a tumour section:
+        #: a cell's growth is not the tumour's.
+        "cell_growth",
         #: How long the host (or a graft) lived.
         "survival",
         #: Body mass of the host, including fat and organ weight.
@@ -130,8 +138,10 @@ OUTCOME_CLASSES = frozenset(
         "tumor_metabolism",
         #: Lipids and lipoproteins in blood.
         "lipids",
-        #: Insulin and the response to it: levels, resistance, sensitivity.
-        "insulin_sensitivity",
+        #: Insulin in the blood, and the body's response to it: levels,
+        #: resistance, sensitivity. A level is not a sensitivity, so the class
+        #: names the axis rather than one of its ends.
+        "insulin_homeostasis",
         #: Cells, populations, cytokines and markers of the immune response.
         "immune_response",
         #: Expression of a gene or a pathway programme (mRNA, protein level).
