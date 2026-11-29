@@ -1,0 +1,69 @@
+{
+ "claims": [
+  {
+   "text": "Carbohydrate restriction with a ketogenic diet slowed tumor growth in a mouse model of spontaneous mammary tumors.",
+   "quote": "We found that carbohydrate restriction reduced tumor growth by 46% and was associated with decreased expression of protumorigenic factors (Ang2, Hgf, and Mki67).",
+   "locator": "section:Abstract",
+   "facets": {
+    "system": "FVB/N-Tg(MMTV-PyVT)634Mul/J mice with spontaneous mammary tumors",
+    "intervention": "ketogenic diet (high-fat, low-carbohydrate)",
+    "outcome": "tumor growth and expression of protumorigenic factors Ang2, Hgf and Mki67",
+    "direction": "decrease",
+    "study_type": "in_vivo",
+    "sample_size": "not stated"
+   }
+  },
+  {
+   "text": "The ketogenic diet reduced tumor expression of metabolic enzymes, pointing to limited metabolic flexibility and a strong dependency of tumor cells on glucose.",
+   "quote": "Moreover, a decrease of metabolic enzymes (Pfk, Bdh1, and Scot1) highlighted the lack of metabolic flexibility of the tumor cells and underscored their strong dependency on glucose.",
+   "locator": "section:Abstract",
+   "facets": {
+    "system": "FVB/N-Tg(MMTV-PyVT)634Mul/J mouse mammary tumors",
+    "intervention": "ketogenic diet (high-fat, low-carbohydrate)",
+    "outcome": "expression of metabolic enzymes Pfk, Bdh1 and Scot1",
+    "direction": "decrease",
+    "study_type": "in_vivo",
+    "sample_size": "not stated"
+   }
+  },
+  {
+   "text": "In the liver, the ketogenic diet produced an adaptive response with increased ketogenesis and gluconeogenesis and elevated blood glucose.",
+   "quote": "Conversely, the liver exhibited a strong adaptive response with enhanced ketogenesis and gluconeogenesis, evidenced by elevated blood glucose and upregulation of Pepck, Foxo1, and CREB.",
+   "locator": "section:Abstract",
+   "facets": {
+    "system": "FVB/N-Tg(MMTV-PyVT)634Mul/J mice",
+    "intervention": "ketogenic diet (high-fat, low-carbohydrate)",
+    "outcome": "hepatic ketogenesis and gluconeogenesis, blood glucose, Pepck/Foxo1/CREB expression",
+    "direction": "increase",
+    "study_type": "in_vivo",
+    "sample_size": "not stated"
+   }
+  },
+  {
+   "text": "The diet acts in two opposing directions at once, restraining tumor progression locally while boosting hepatic glucose output.",
+   "quote": "A high-fat, low-carbohydrate diet exerts a dual metabolic effect: it suppresses tumor progression through local metabolic reprogramming but simultaneously enhances hepatic glucose production.",
+   "locator": "section:Abstract",
+   "facets": {
+    "system": "FVB/N-Tg(MMTV-PyVT)634Mul/J mouse breast cancer model",
+    "intervention": "high-fat, low-carbohydrate ketogenic diet",
+    "outcome": "tumor progression and hepatic glucose production",
+    "direction": "mixed",
+    "study_type": "in_vivo",
+    "sample_size": "not stated"
+   }
+  },
+  {
+   "text": "The authors conclude that systemic glucose availability drives tumorigenesis, so liver metabolism must be accounted for when designing dietary cancer therapy.",
+   "quote": "This highlights the pivotal role of systemic glucose availability in tumorigenesis and underscores the need to consider liver metabolism when designing dietary interventions for cancer therapy.",
+   "locator": "section:Abstract",
+   "facets": {
+    "system": "FVB/N-Tg(MMTV-PyVT)634Mul/J mouse breast cancer model",
+    "intervention": "high-fat, low-carbohydrate ketogenic diet",
+    "outcome": "systemic glucose availability and tumorigenesis",
+    "direction": "unclear",
+    "study_type": "in_vivo",
+    "sample_size": "not stated"
+   }
+  }
+ ]
+}

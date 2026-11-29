@@ -4,10 +4,10 @@
       "claims": 16,
       "claims_with_mentions": 13,
       "evidence_edges": 16,
-      "hypothesis": "e4592874be5044178e912488eee57212",
+      "hypothesis": "e66ef00f896c44bdbe5a62c0f9427248",
       "mentions": 25,
-      "mentions_existing": 0,
-      "mentions_written": 25,
+      "mentions_existing": 24,
+      "mentions_written": 0,
       "name": "hdl",
       "notable_pairs": [
         {
@@ -17,7 +17,7 @@
         },
         {
           "differs": [],
-          "reason": "same conditions, direction increase vs no_effect",
+          "reason": "same conditions, direction no_effect vs increase",
           "verdict": "contradiction"
         }
       ],
@@ -35,10 +35,10 @@
       "claims": 16,
       "claims_with_mentions": 13,
       "evidence_edges": 16,
-      "hypothesis": "211a6bee492f4efaa9cedfcedcf17d9f",
+      "hypothesis": "f35e42137cd9484d8226c5c8d0351142",
       "mentions": 23,
-      "mentions_existing": 0,
-      "mentions_written": 23,
+      "mentions_existing": 23,
+      "mentions_written": 0,
       "name": "probiotic",
       "notable_pairs": [],
       "paper_id": "5901a57bc6f24c6e9cd0c8afdd054529",
@@ -52,55 +52,404 @@
       }
     },
     {
-      "claims": 20,
-      "claims_with_mentions": 19,
+      "claims": 50,
+      "claims_with_mentions": 38,
       "evidence_edges": 20,
-      "hypothesis": "35eb59890c3d47f5b95cb5e3d0db23fc",
-      "mentions": 29,
-      "mentions_existing": 0,
-      "mentions_written": 29,
+      "hypothesis": "a95e1a1189db4911a537684e99ada4fd",
+      "mentions": 54,
+      "mentions_existing": 47,
+      "mentions_written": 0,
       "name": "keto",
       "notable_pairs": [
         {
           "differs": [
+            "intervention",
             "outcome"
           ],
-          "reason": "outcome differs: CT-26 and EO771 tumor growth vs CL-13 tumor growth",
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
           "verdict": "scope_difference"
         },
         {
           "differs": [
             "outcome"
           ],
-          "reason": "outcome differs: CT-26 and EO771 tumor growth vs human cancer cell line tumor growth",
+          "reason": "outcome differs: MyC-CaP tumor growth vs tumor volume and endpoint tumor weight",
           "verdict": "scope_difference"
         },
         {
           "differs": [
             "outcome"
           ],
-          "reason": "outcome differs: tumor growth vs CL-13 tumor growth",
+          "reason": "outcome differs: MyC-CaP tumor growth vs human cancer cell line tumor growth",
           "verdict": "scope_difference"
         },
         {
           "differs": [
             "outcome"
           ],
-          "reason": "outcome differs: tumor growth vs human cancer cell line tumor growth",
+          "reason": "outcome differs: MyC-CaP tumor growth vs CL-13 tumor growth",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome",
+            "system"
+          ],
+          "reason": "facets differ: intervention, outcome, system",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome",
+            "system"
+          ],
+          "reason": "facets differ: intervention, outcome, system",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome",
+            "system"
+          ],
+          "reason": "facets differ: intervention, outcome, system",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "system"
+          ],
+          "reason": "system differs: syngeneic A/J mice implanted with CL-13 lung cancer cells vs syngeneic C57BL/6 mice with B16-F10 melanoma and syngeneic FVB mice with MyC-CaP prostate tumors",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "system"
+          ],
+          "reason": "system differs: syngeneic A/J mice implanted with CL-13 lung cancer cells vs syngeneic BALB/c mice with CT-26 colon tumors and C57BL/6 mice with EO771 breast tumors",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention"
+          ],
+          "reason": "intervention differs: ketogenic diet versus Western diet vs ketogenic diet",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "system"
+          ],
+          "reason": "system differs: syngeneic A/J mice implanted with CL-13 lung cancer cells vs syngeneic FVB mice implanted with MyC-CaP prostate cancer cells",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention"
+          ],
+          "reason": "intervention differs: ketogenic diet versus Western diet vs ketogenic diet",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "system"
+          ],
+          "reason": "system differs: NRG immunocompromised mice implanted with human SW480 colon and H1299 lung cancer cells vs syngeneic C57BL/6 mice with B16-F10 melanoma and syngeneic FVB mice with MyC-CaP prostate tumors",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "system"
+          ],
+          "reason": "system differs: NRG immunocompromised mice implanted with human SW480 colon and H1299 lung cancer cells vs syngeneic BALB/c mice with CT-26 colon tumors and C57BL/6 mice with EO771 breast tumors",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention"
+          ],
+          "reason": "intervention differs: ketogenic diet versus Western diet vs ketogenic diet",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "system"
+          ],
+          "reason": "system differs: NRG immunocompromised mice implanted with human SW480 colon and H1299 lung cancer cells vs syngeneic FVB mice implanted with MyC-CaP prostate cancer cells",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention"
+          ],
+          "reason": "intervention differs: ketogenic diet versus Western diet vs ketogenic diet",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome",
+            "system"
+          ],
+          "reason": "facets differ: intervention, outcome, system",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome",
+            "system"
+          ],
+          "reason": "facets differ: intervention, outcome, system",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome",
+            "system"
+          ],
+          "reason": "facets differ: intervention, outcome, system",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "system"
+          ],
+          "reason": "system differs: syngeneic C57BL/6 mice with B16-F10 melanoma and syngeneic FVB mice with MyC-CaP prostate tumors vs NRG immunocompromised mice implanted with human SW480 colon and H1299 lung cancer cells",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome",
+            "system"
+          ],
+          "reason": "facets differ: intervention, outcome, system",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome",
+            "system"
+          ],
+          "reason": "facets differ: intervention, outcome, system",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome",
+            "system"
+          ],
+          "reason": "facets differ: intervention, outcome, system",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "system"
+          ],
+          "reason": "system differs: syngeneic BALB/c mice with CT-26 colon tumors and C57BL/6 mice with EO771 breast tumors vs NRG immunocompromised mice implanted with human SW480 colon and H1299 lung cancer cells",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome",
+            "system"
+          ],
+          "reason": "facets differ: intervention, outcome, system",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
           "verdict": "scope_difference"
         },
         {
           "differs": [
             "outcome"
           ],
-          "reason": "outcome differs: CL-13 tumor growth vs tumor growth",
+          "reason": "outcome differs: tumor volume and endpoint tumor weight vs tumor growth",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome",
+            "system"
+          ],
+          "reason": "facets differ: intervention, outcome, system",
           "verdict": "scope_difference"
         },
         {
           "differs": [
             "outcome"
           ],
-          "reason": "outcome differs: CL-13 tumor growth vs MyC-CaP tumor growth",
+          "reason": "outcome differs: tumor volume and endpoint tumor weight vs CT-26 and EO771 tumor growth",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "outcome"
+          ],
+          "reason": "outcome differs: tumor volume and endpoint tumor weight vs tumor growth",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "outcome"
+          ],
+          "reason": "outcome differs: human cancer cell line tumor growth vs tumor growth",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "outcome"
+          ],
+          "reason": "outcome differs: human cancer cell line tumor growth vs CT-26 and EO771 tumor growth",
           "verdict": "scope_difference"
         },
         {
@@ -114,17 +463,101 @@
           "differs": [
             "outcome"
           ],
-          "reason": "outcome differs: human cancer cell line tumor growth vs MyC-CaP tumor growth",
+          "reason": "outcome differs: CL-13 tumor growth vs tumor growth",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "outcome"
+          ],
+          "reason": "outcome differs: CL-13 tumor growth vs CT-26 and EO771 tumor growth",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "outcome"
+          ],
+          "reason": "outcome differs: CL-13 tumor growth vs tumor growth",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention"
+          ],
+          "reason": "intervention differs: ketogenic diet vs ketogenic diet versus Western diet",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome",
+            "system"
+          ],
+          "reason": "facets differ: intervention, outcome, system",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "system"
+          ],
+          "reason": "system differs: NRG immunocompromised mice implanted with human SW480 colon and H1299 lung cancer cells vs syngeneic FVB mice implanted with MyC-CaP prostate cancer cells",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention"
+          ],
+          "reason": "intervention differs: ketogenic diet versus Western diet vs ketogenic diet",
           "verdict": "scope_difference"
         }
       ],
       "paper_id": "060e663abbf0407093b9152899c25cbe",
       "pmcid": "PMC13773271",
       "summary": {
-        "agree": 182,
+        "agree": 1162,
         "contradiction": 0,
         "insufficient_scope": 0,
-        "scope_difference": 8,
+        "scope_difference": 63,
         "supersession": 0
       }
     }
@@ -146,7 +579,7 @@
           "differs": [
             "outcome"
           ],
-          "reason": "outcome differs: HDL-cholesterol levels vs HDL-cholesterol",
+          "reason": "outcome differs: HDL-cholesterol vs HDL-cholesterol levels",
           "verdict": "scope_difference"
         }
       ],
@@ -174,7 +607,7 @@
           "differs": [
             "outcome"
           ],
-          "reason": "outcome differs: HDL-cholesterol levels vs HDL-cholesterol",
+          "reason": "outcome differs: HDL-cholesterol vs HDL-cholesterol levels",
           "verdict": "scope_difference"
         }
       ],
@@ -188,10 +621,10 @@
     }
   },
   "corpus": {
-    "claims": 133,
+    "claims": 163,
     "entities": 22,
-    "mentions": 77,
-    "refutes": 8,
-    "supports": 3
+    "mentions": 102,
+    "refutes": 11,
+    "supports": 10
   }
 }

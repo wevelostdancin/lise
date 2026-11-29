@@ -1,0 +1,59 @@
+{
+  "selections": [
+    {
+      "text": "In syngeneic MB49 tumor-bearing mice, a ketogenic diet reduced tumor volumes and endpoint tumor weights compared with a normal diet.",
+      "relation": "supports",
+      "justification": "A ketogenic diet directly reduced tumor volume and endpoint tumor weight in MB49 tumor-bearing mice versus a normal diet, which is exactly the hypothesis' predicted effect."
+    },
+    {
+      "text": "Exogenous β-hydroxybutyrate reduced the viability of human and murine bladder cancer cell lines relative to control medium.",
+      "relation": "neutral",
+      "justification": "This is an in vitro cell-viability result for exogenous β-hydroxybutyrate, not a measurement of tumor growth in mice on a ketogenic diet."
+    },
+    {
+      "text": "β-hydroxybutyrate reduced the migration and invasion capacity of bladder cancer cells in wound healing and Transwell assays.",
+      "relation": "neutral",
+      "justification": "Migration and invasion in cultured bladder cancer cells is a different outcome and system from tumor growth in ketogenic-diet-fed mice."
+    },
+    {
+      "text": "β-hydroxybutyrate treatment raised intracellular reactive oxygen species levels in bladder cancer cell lines compared with controls.",
+      "relation": "neutral",
+      "justification": "Raised intracellular ROS in cell lines is a mechanistic in vitro observation that does not measure tumor growth in mice."
+    },
+    {
+      "text": "β-hydroxybutyrate induced apoptosis in bladder cancer cell lines in a concentration-dependent manner.",
+      "relation": "neutral",
+      "justification": "Concentration-dependent apoptosis in cell lines is an in vitro mechanism rather than an in vivo tumor-growth endpoint."
+    },
+    {
+      "text": "β-hydroxybutyrate increased PD-L1 mRNA transcription and protein expression in human and murine bladder cancer cell lines in a concentration-dependent way.",
+      "relation": "neutral",
+      "justification": "Increased PD-L1 expression in vitro concerns an immune-evasion marker, not whether a ketogenic diet slows tumor growth in mice."
+    },
+    {
+      "text": "Blocking GPR109A with mepenzolate bromide reduced β-hydroxybutyrate-induced JAK2 and STAT3 phosphorylation.",
+      "relation": "neutral",
+      "justification": "GPR109A-dependent JAK2/STAT3 phosphorylation describes the signaling mechanism of β-hydroxybutyrate and does not address tumor growth in vivo."
+    },
+    {
+      "text": "Intraperitoneal β-hydroxybutyrate supplementation under a normal diet inhibited MB49 tumor growth, mimicking the effect of the ketogenic diet.",
+      "relation": "supports",
+      "justification": "Intraperitoneal β-hydroxybutyrate reproduced the ketogenic diet's tumor-growth inhibition in mice, showing the diet's key mediator slows MB49 tumors in vivo."
+    },
+    {
+      "text": "Combining β-hydroxybutyrate supplementation with anti-PD-L1 enhanced checkpoint blockade efficacy beyond anti-PD-L1 alone, similarly to the ketogenic diet combination.",
+      "relation": "neutral",
+      "justification": "The endpoint here is enhanced anti-PD-L1 checkpoint blockade efficacy in combination therapy, not tumor growth under a ketogenic diet alone."
+    },
+    {
+      "text": "Tumors from β-hydroxybutyrate-treated mice contained higher frequencies of CD8+ T cells and NK cells than controls.",
+      "relation": "neutral",
+      "justification": "Higher intratumoral CD8+ T cell and NK cell frequencies describe an immune correlate of β-hydroxybutyrate treatment rather than the tumor-growth effect of the diet."
+    },
+    {
+      "text": "β-hydroxybutyrate treatment reduced intratumoral immunosuppressive MDSC, dendritic cell and regulatory T cell populations relative to controls.",
+      "relation": "neutral",
+      "justification": "Reduced MDSC, dendritic cell and Treg populations constitute an immunosuppression mechanism, not a direct measure of slowed tumor growth."
+    }
+  ]
+}

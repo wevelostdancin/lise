@@ -1,0 +1,160 @@
+{
+ "claims": [
+  {
+   "text": "In syngeneic MB49 tumor-bearing mice, a ketogenic diet reduced tumor volumes and endpoint tumor weights compared with a normal diet.",
+   "quote": "Tumor growth showed that KD markedly reduced tumor volumes and endpoint tumor weights relative to ND (Figure 1D–G).",
+   "locator": "section:Results",
+   "facets": {
+    "system": "C57BL/6J mice bearing subcutaneous MB49 bladder tumors",
+    "intervention": "ketogenic diet",
+    "outcome": "tumor volume and endpoint tumor weight",
+    "direction": "decrease",
+    "study_type": "in_vivo",
+    "sample_size": "n=6 mice per group"
+   }
+  },
+  {
+   "text": "Ketogenic diet suppressed MB49 tumor growth even in immunodeficient nude mice, indicating an anti-tumor effect independent of adaptive immunity.",
+   "quote": "As shown in Figure S1A–G, KD significantly suppressed tumor growth in these immunodeficient animals, with reduced tumor volumes and weights compared to ND controls, demonstrating direct anti-tumor effects independent of adaptive immunity.",
+   "locator": "section:Results",
+   "facets": {
+    "system": "BALB/c nude mice bearing MB49 bladder tumors",
+    "intervention": "ketogenic diet",
+    "outcome": "tumor volume and tumor weight",
+    "direction": "decrease",
+    "study_type": "in_vivo",
+    "sample_size": "not stated"
+   }
+  },
+  {
+   "text": "Exogenous β-hydroxybutyrate reduced the viability of human and murine bladder cancer cell lines relative to control medium.",
+   "quote": "T24, 5637, and MB49 cells cultured in media supplemented with exogenous β‐HB exhibited significantly reduced viability compared to those grown in control media (Figure 2A).",
+   "locator": "section:Results",
+   "facets": {
+    "system": "human T24 and 5637 and murine MB49 bladder cancer cell lines",
+    "intervention": "exogenous β-hydroxybutyrate (10 mM, 24 h)",
+    "outcome": "cell viability",
+    "direction": "decrease",
+    "study_type": "in_vitro",
+    "sample_size": "not stated"
+   }
+  },
+  {
+   "text": "β-hydroxybutyrate reduced the migration and invasion capacity of bladder cancer cells in wound healing and Transwell assays.",
+   "quote": "Furthermore, we found that β‐HB markedly reduced the migration and invasion capacity of bladder cancer cells in vitro, as evidenced by both wound healing assays and Transwell invasion assays (Figure 2G–L).",
+   "locator": "section:Results",
+   "facets": {
+    "system": "human T24 and 5637 and murine MB49 bladder cancer cell lines",
+    "intervention": "β-hydroxybutyrate (10 mM)",
+    "outcome": "migration and invasion",
+    "direction": "decrease",
+    "study_type": "in_vitro",
+    "sample_size": "not stated"
+   }
+  },
+  {
+   "text": "β-hydroxybutyrate treatment raised intracellular reactive oxygen species levels in bladder cancer cell lines compared with controls.",
+   "quote": "A significant increase in ROS levels across bladder cancer cell lines treated with exogenous β‐HB was observed compared to controls (Figure 3A,B).",
+   "locator": "section:Results",
+   "facets": {
+    "system": "human T24 and 5637 and murine MB49 bladder cancer cell lines",
+    "intervention": "exogenous β-hydroxybutyrate (10 mM)",
+    "outcome": "intracellular reactive oxygen species levels",
+    "direction": "increase",
+    "study_type": "in_vitro",
+    "sample_size": "not stated"
+   }
+  },
+  {
+   "text": "β-hydroxybutyrate induced apoptosis in bladder cancer cell lines in a concentration-dependent manner.",
+   "quote": "Consistent with these changes, flow cytometry analysis revealed that apoptosis was significantly induced in T24, 5637, and MB49 cells exposed to β‐HB when compared to those under standard culture conditions, with the level of apoptosis showing a positive correlation with the concentration of β‐HB (Figure 3G–I).",
+   "locator": "section:Results",
+   "facets": {
+    "system": "human T24 and 5637 and murine MB49 bladder cancer cell lines",
+    "intervention": "β-hydroxybutyrate",
+    "outcome": "apoptosis",
+    "direction": "increase",
+    "study_type": "in_vitro",
+    "sample_size": "not stated"
+   }
+  },
+  {
+   "text": "β-hydroxybutyrate increased PD-L1 mRNA transcription and protein expression in human and murine bladder cancer cell lines in a concentration-dependent way.",
+   "quote": "We found that β‐HB treatment enhanced the mRNA transcription and protein expression of PD‐L1 in human‐derived bladder cancer cell lines T24 and 5637, as well as in the murine‐derived bladder cancer MB49 cell line, with the levels of upregulation exhibiting a concentration gradient correlation (Figure 5A–C).",
+   "locator": "section:Results",
+   "facets": {
+    "system": "human T24 and 5637 and murine MB49 bladder cancer cell lines",
+    "intervention": "β-hydroxybutyrate (5, 10 and 20 mM for 48 h)",
+    "outcome": "PD-L1 mRNA and protein expression",
+    "direction": "increase",
+    "study_type": "in_vitro",
+    "sample_size": "not stated"
+   }
+  },
+  {
+   "text": "Blocking GPR109A with mepenzolate bromide reduced β-hydroxybutyrate-induced JAK2 and STAT3 phosphorylation.",
+   "quote": "Notably, GPR109A inhibition significantly reduced β‐HB‐induced JAK2 and STAT3 phosphorylation, as evidenced by Western blot analysis showing reduced p‐JAK2 and p‐STAT3 levels (Figure 6D).",
+   "locator": "section:Results",
+   "facets": {
+    "system": "human bladder cancer cell lines T24 and 5637",
+    "intervention": "mepenzolate bromide (GPR109A antagonist) with β-hydroxybutyrate",
+    "outcome": "JAK2 and STAT3 phosphorylation",
+    "direction": "decrease",
+    "study_type": "in_vitro",
+    "sample_size": "not stated"
+   }
+  },
+  {
+   "text": "Intraperitoneal β-hydroxybutyrate supplementation under a normal diet inhibited MB49 tumor growth, mimicking the effect of the ketogenic diet.",
+   "quote": "Exogenous β‐HB supplementation under normal diet significantly inhibited MB49 subcutaneous tumor growth compared with control group.",
+   "locator": "section:Results",
+   "facets": {
+    "system": "C57BL/6J mice bearing subcutaneous MB49 tumors",
+    "intervention": "intraperitoneal β-hydroxybutyrate (40 mg per mouse daily)",
+    "outcome": "subcutaneous tumor growth",
+    "direction": "decrease",
+    "study_type": "in_vivo",
+    "sample_size": "not stated"
+   }
+  },
+  {
+   "text": "Combining β-hydroxybutyrate supplementation with anti-PD-L1 enhanced checkpoint blockade efficacy beyond anti-PD-L1 alone, similarly to the ketogenic diet combination.",
+   "quote": "When combined with anti‐PD‐L1 therapy, β‐HBi.p. produced a significant enhancement of checkpoint blockade efficacy relative to anti‐PD‐L1 alone, similar to the enhancement observed with KD + anti‐PD‐L1.",
+   "locator": "section:Results",
+   "facets": {
+    "system": "C57BL/6J mice bearing subcutaneous MB49 tumors",
+    "intervention": "β-hydroxybutyrate plus anti-PD-L1 antibody",
+    "outcome": "checkpoint blockade efficacy (tumor growth control)",
+    "direction": "increase",
+    "study_type": "in_vivo",
+    "sample_size": "not stated"
+   }
+  },
+  {
+   "text": "Tumors from β-hydroxybutyrate-treated mice contained higher frequencies of CD8+ T cells and NK cells than controls.",
+   "quote": "Compared with control group, tumors from β‐HBi.p. mice contained higher frequencies of immune effector populations, including CD8+ T cells and NK cells (Figure 8A,B).",
+   "locator": "section:Results",
+   "facets": {
+    "system": "C57BL/6J mice bearing MB49 tumors",
+    "intervention": "intraperitoneal β-hydroxybutyrate supplementation",
+    "outcome": "intratumoral CD8+ T cell and NK cell frequencies",
+    "direction": "increase",
+    "study_type": "in_vivo",
+    "sample_size": "not stated"
+   }
+  },
+  {
+   "text": "β-hydroxybutyrate treatment reduced intratumoral immunosuppressive MDSC, dendritic cell and regulatory T cell populations relative to controls.",
+   "quote": "Conversely, immunosuppressive populations—CD11b+Gr‐1+ myeloid‐derived suppressor cells (MDSCs), a subset of CD11c+ dendritic cells, and CD4+FoxP3+ regulatory T cells—were reduced in β‐HBi.p. tumors relative to control group (Figure 8C–E).",
+   "locator": "section:Results",
+   "facets": {
+    "system": "C57BL/6J mice bearing MB49 tumors",
+    "intervention": "intraperitoneal β-hydroxybutyrate supplementation",
+    "outcome": "intratumoral MDSC, dendritic cell and Treg frequencies",
+    "direction": "decrease",
+    "study_type": "in_vivo",
+    "sample_size": "not stated"
+   }
+  }
+ ]
+}

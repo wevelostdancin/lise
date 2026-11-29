@@ -1,0 +1,29 @@
+{
+  "selections": [
+    {
+      "text": "Carbohydrate restriction with a ketogenic diet slowed tumor growth in a mouse model of spontaneous mammary tumors.",
+      "relation": "supports",
+      "justification": "The claim directly states that carbohydrate restriction with a ketogenic diet slowed tumor growth in a mouse model of spontaneous mammary tumors, which is exactly the hypothesis."
+    },
+    {
+      "text": "The ketogenic diet reduced tumor expression of metabolic enzymes, pointing to limited metabolic flexibility and a strong dependency of tumor cells on glucose.",
+      "relation": "neutral",
+      "justification": "The claim concerns tumor expression of metabolic enzymes (Pfk, Bdh1, Scot1) as a mechanism of glucose dependency, not tumor growth itself."
+    },
+    {
+      "text": "In the liver, the ketogenic diet produced an adaptive response with increased ketogenesis and gluconeogenesis and elevated blood glucose.",
+      "relation": "neutral",
+      "justification": "The claim reports hepatic ketogenesis/gluconeogenesis and elevated blood glucose in the liver, a different outcome from tumor growth and only a mechanistic qualifier."
+    },
+    {
+      "text": "The diet acts in two opposing directions at once, restraining tumor progression locally while boosting hepatic glucose output.",
+      "relation": "supports",
+      "justification": "The claim asserts that the diet restrains tumor progression locally in the MMTV-PyVT mouse model, which is evidence that tumour growth is slowed, while the hepatic glucose output is a contextual qualifier."
+    },
+    {
+      "text": "The authors conclude that systemic glucose availability drives tumorigenesis, so liver metabolism must be accounted for when designing dietary cancer therapy.",
+      "relation": "neutral",
+      "justification": "The claim is an interpretive conclusion that systemic glucose availability drives tumorigenesis and liver metabolism matters for dietary therapy design, without stating a direction of effect on tumour growth."
+    }
+  ]
+}

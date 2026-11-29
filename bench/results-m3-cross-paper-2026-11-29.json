@@ -1,0 +1,171 @@
+{
+  "cases": [
+    {
+      "claims": 50,
+      "hypothesis": "Does a ketogenic diet slow tumour growth in mice?",
+      "id": "a95e1a1189db4911a537684e99ada4fd",
+      "notable": [
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "outcome"
+          ],
+          "reason": "outcome differs: MyC-CaP tumor growth vs tumor volume and endpoint tumor weight",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "outcome"
+          ],
+          "reason": "outcome differs: MyC-CaP tumor growth vs human cancer cell line tumor growth",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "outcome"
+          ],
+          "reason": "outcome differs: MyC-CaP tumor growth vs CL-13 tumor growth",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome",
+            "system"
+          ],
+          "reason": "facets differ: intervention, outcome, system",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome",
+            "system"
+          ],
+          "reason": "facets differ: intervention, outcome, system",
+          "verdict": "scope_difference"
+        },
+        {
+          "differs": [
+            "intervention",
+            "outcome"
+          ],
+          "reason": "facets differ: intervention, outcome",
+          "verdict": "scope_difference"
+        }
+      ],
+      "relations": {
+        "neutral": 34,
+        "refutes": 7,
+        "supports": 9
+      },
+      "summary": {
+        "agree": 1162,
+        "contradiction": 0,
+        "insufficient_scope": 0,
+        "scope_difference": 63,
+        "supersession": 0
+      }
+    },
+    {
+      "claims": 16,
+      "hypothesis": "Does a 12-week multispecies probiotic improve treatment response in psoriatic arthritis?",
+      "id": "f35e42137cd9484d8226c5c8d0351142",
+      "notable": [],
+      "relations": {
+        "neutral": 14,
+        "refutes": 2
+      },
+      "summary": {
+        "agree": 120,
+        "contradiction": 0,
+        "insufficient_scope": 0,
+        "scope_difference": 0,
+        "supersession": 0
+      }
+    },
+    {
+      "claims": 16,
+      "hypothesis": "Does myricetin supplementation improve HDL-cholesterol in mice?",
+      "id": "e66ef00f896c44bdbe5a62c0f9427248",
+      "notable": [
+        {
+          "differs": [],
+          "reason": "same conditions, direction decrease vs increase",
+          "verdict": "contradiction"
+        },
+        {
+          "differs": [],
+          "reason": "same conditions, direction no_effect vs increase",
+          "verdict": "contradiction"
+        }
+      ],
+      "relations": {
+        "neutral": 13,
+        "refutes": 2,
+        "supports": 1
+      },
+      "summary": {
+        "agree": 118,
+        "contradiction": 2,
+        "insufficient_scope": 0,
+        "scope_difference": 0,
+        "supersession": 0
+      }
+    }
+  ],
+  "corpus": {
+    "claims": 163,
+    "entities": 22,
+    "mentions": 102,
+    "papers": 10
+  },
+  "date": "2026-11-29"
+}
