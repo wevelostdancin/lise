@@ -46,7 +46,7 @@ from lise.models import Lineage, ValidationError
 from lise.novelty import judge_novelty
 from lise.profiles import PROFILE_NAMES, resolve_profile
 from lise.report import evidence_status, investigate, render_markdown
-from lise.resolve import contradiction_matrix
+from lise.resolve import contradiction_matrix, corpus_conflicts
 from lise.score import QUOTE_MATCH_MODES, load_golden, score_case
 from lise.select import apply_selection, build_selection_prompt, parse_selection
 from lise.service import citecheck, list_entities
@@ -285,6 +285,28 @@ def _cmd_contradictions(args: argparse.Namespace) -> int:
             print(f"contradictions: {exc}", file=sys.stderr)
             return 1
     print(json.dumps(matrix, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
+
+
+def _cmd_deltas(args: argparse.Namespace) -> int:
+    """Scan the whole corpus for cross-paper disagreements and print them."""
+    with SqliteKernel(args.db) as kernel:
+        report = corpus_conflicts(kernel, topic_id=args.topic, limit=args.limit)
+    if args.format == "json":
+        print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
+        return 0
+    summary = report["summary"]
+    print(
+        f"claims={report['claims']} skipped={report['skipped']} groups={report['groups']}"
+        f" contradictions={summary['contradiction']}"
+        f" divergences={summary['conditional_divergence']}"
+    )
+    for pair in report["pairs"]:
+        axes = ", ".join(pair["axes"]) or "-"
+        print(
+            f"{pair['verdict']:<22} {pair['a'][:8]} vs {pair['b'][:8]}"
+            f"  axes={axes}  {pair['reason']}"
+        )
     return 0
 
 
@@ -1772,6 +1794,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     contradictions = add("contradictions", _cmd_contradictions)
     contradictions.add_argument("--hypothesis", required=True, dest="hypothesis_id")
+
+    deltas = add("deltas", _cmd_deltas)
+    deltas.add_argument("--topic")
+    deltas.add_argument("--limit", type=int, default=None)
+    deltas.add_argument("--format", choices=("json", "table"), default="json")
 
     novelty_cmd = add("novelty", _cmd_novelty)
     novelty_cmd.add_argument("--claim", required=True)

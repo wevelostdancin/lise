@@ -14,6 +14,7 @@ otherwise; each pair records which of the two decided it as "basis".
 from __future__ import annotations
 
 import re
+from collections import defaultdict
 from collections.abc import Mapping
 from itertools import combinations
 from typing import Any
@@ -33,7 +34,12 @@ from lise.models import (
 )
 from lise.store import Link
 
-__all__ = ["classify_outcome", "contradiction_matrix", "split_condition"]
+__all__ = [
+    "classify_outcome",
+    "contradiction_matrix",
+    "corpus_conflicts",
+    "split_condition",
+]
 
 _DIRECTION = "direction"
 #: Facets whose difference explains a disagreement. sample_size is reported but
@@ -627,6 +633,148 @@ def contradiction_matrix(store: LiseStore, hypothesis_id: str) -> dict[str, Any]
     return {
         "hypothesis_id": hypothesis_id,
         "claims": claims,
+        "pairs": pairs,
+        "summary": summary,
+    }
+
+
+#: The verdicts a corpus-wide scan reports. Agreement is not a finding and a
+#: scope difference is not a conflict, so neither leaves this module.
+_CONFLICT_VERDICTS = ("contradiction", "conditional_divergence")
+
+
+#: Words too common in a system description to tell two systems apart. Grouping
+#: on them would pair a mouse model with a patient cohort.
+_SYSTEM_STOPWORDS = frozenset(
+    {"the", "and", "with", "from", "into", "treated", "using", "under", "were", "was", "for"}
+)
+
+
+def _facet_key(
+    index: Mapping[str, frozenset[str]],
+    mentions: Mapping[str, frozenset[str]],
+    value: str,
+) -> tuple[str, tuple[str, ...] | str]:
+    """A grouping key for one facet value: entity ids when known, text otherwise."""
+    entities = _entity_set(index, mentions, value)
+    if entities:
+        return ("nodes", tuple(sorted(entities)))
+    return ("text", normalize_entity_name(value))
+
+
+def _system_key(
+    index: Mapping[str, frozenset[str]],
+    mentions: Mapping[str, frozenset[str]],
+    value: str,
+) -> tuple[Any, ...]:
+    """Group systems by entities *and* by their distinctive words.
+
+    Entities alone are too coarse here: "patients with epilepsy" and "patients
+    with glioma" can share a generic entity and would then be paired as if they
+    studied one population.  The word signature keeps that pair apart; a system
+    reworded with an extra qualifier is missed, which is the safe direction.
+    """
+    text = normalize_entity_name(value)
+    words = tuple(
+        sorted(
+            {
+                word
+                for word in re.findall(r"[a-z0-9β-]+", text)
+                if len(word) > 2 and word not in _SYSTEM_STOPWORDS
+            }
+        )
+    )
+    return (_facet_key(index, mentions, value), words)
+
+
+def corpus_conflicts(
+    store: LiseStore,
+    *,
+    topic_id: str | None = None,
+    limit: int | None = None,
+) -> dict[str, Any]:
+    """Read the whole corpus and name its cross-paper disagreements.
+
+    A hypothesis is a lens, not a gate: this scan asks the corpus itself where
+    two papers tested the same arm, system, outcome and study type in opposite
+    directions.  Claims are grouped by that core first, so only comparable
+    claims are paired; pairs inside one paper are skipped, because a difference
+    between two statements of one experiment is not a disagreement between
+    authors.  Claims missing a required facet are counted, not paired: an
+    unknown condition cannot be reported as a conflict.
+    """
+    corpus = store.corpus()
+    total = corpus.count(kind="claim", topic_id=topic_id)
+    claims = corpus.page(kind="claim", topic_id=topic_id, limit=limit or total)
+    index = _name_index(corpus)
+    groups: dict[tuple[Any, ...], list[dict[str, Any]]] = defaultdict(list)
+    skipped = 0
+    seen = 0
+    for entity in claims:
+        payload = entity.payload
+        raw_facets = payload.get("facets")
+        facets = dict(raw_facets) if isinstance(raw_facets, Mapping) else {}
+        missing = sorted(FACET_KEYS - set(facets))
+        if REQUIRED_FACETS & set(missing):
+            skipped += 1
+            continue
+        mentions = _mention_names(corpus, entity.id)
+        arm, _comparator = split_condition(str(facets.get("intervention") or ""))
+        outcome_class = _outcome_class(facets)
+        outcome_key: tuple[str, str] = (
+            ("class", outcome_class)
+            if outcome_class
+            else ("text", normalize_entity_name(str(facets.get("outcome") or "")))
+        )
+        key = (
+            _facet_key(index, mentions, arm),
+            _system_key(index, mentions, str(facets.get("system") or "")),
+            outcome_key,
+            str(facets.get("study_type") or ""),
+        )
+        paper_id = payload.get("paper_id")
+        groups[key].append(
+            {
+                "claim_id": entity.id,
+                "paper_id": paper_id if isinstance(paper_id, str) else None,
+                "relation": None,
+                "confidence": None,
+                "valid_from": None,
+                "valid_to": None,
+                "facets": facets,
+                "missing_facets": missing,
+                "mentions": mentions,
+                "citation_token": payload.get("citation_token"),
+            }
+        )
+        seen += 1
+
+    pairs: list[dict[str, Any]] = []
+    for group in groups.values():
+        for first, second in combinations(group, 2):
+            if first["paper_id"] == second["paper_id"]:
+                continue
+            pair = _classify(first, second, index, first["mentions"], second["mentions"])
+            if pair["verdict"] not in _CONFLICT_VERDICTS:
+                continue
+            pair["papers"] = (first["paper_id"], second["paper_id"])
+            pair["citations"] = (first["citation_token"], second["citation_token"])
+            pairs.append(pair)
+    pairs.sort(
+        key=lambda pair: (
+            pair["verdict"] != "contradiction",
+            len(pair["axes"]),
+            pair["a"],
+            pair["b"],
+        )
+    )
+    summary = {verdict: 0 for verdict in _CONFLICT_VERDICTS}
+    for pair in pairs:
+        summary[pair["verdict"]] += 1
+    return {
+        "claims": seen,
+        "skipped": skipped,
+        "groups": len(groups),
         "pairs": pairs,
         "summary": summary,
     }

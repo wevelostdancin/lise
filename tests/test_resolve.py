@@ -6,7 +6,12 @@ import pytest
 
 from lise.kernel import SqliteKernel
 from lise.models import FACET_KEYS, Claim, EntityNode, Paper, ValidationError
-from lise.resolve import classify_outcome, contradiction_matrix, split_condition
+from lise.resolve import (
+    classify_outcome,
+    contradiction_matrix,
+    corpus_conflicts,
+    split_condition,
+)
 from lise.service import (
     add_evidence,
     attach_claim,
@@ -1366,3 +1371,92 @@ def test_split_condition_keeps_unicode_indices() -> None:
     assert split_condition("Weiß vs chow") == ("Weiß", "chow")
     assert split_condition("Straße versus control") == ("Straße", "control")
     assert split_condition("ßeta vs chow") == ("ßeta", "chow")
+
+
+# --- corpus_conflicts: the hypothesis is a lens, not a gate -------------------
+
+
+def _corpus_claim(
+    kernel: SqliteKernel,
+    title: str,
+    facets: dict[str, str],
+) -> tuple[str, str]:
+    paper_id = attach_paper(kernel, _paper(title, "2024-01-01"), session_id="s1")
+    claim_id = attach_claim(
+        kernel, _claim(paper_id, facets), session_id="s1", require_artifact=False
+    )
+    return paper_id, claim_id
+
+
+def test_corpus_conflicts_finds_a_cross_paper_contradiction(kernel: SqliteKernel) -> None:
+    facets = {
+        **_BASE_FACETS,
+        "system": "mice",
+        "intervention": "rapamycin",
+        "outcome": "tumour growth",
+        "outcome_class": "tumor_burden",
+    }
+    _corpus_claim(kernel, "One", {**facets, "direction": "decrease"})
+    _corpus_claim(kernel, "Two", {**facets, "direction": "increase"})
+
+    report = corpus_conflicts(kernel)
+
+    (pair,) = report["pairs"]
+    assert pair["verdict"] == "contradiction"
+    assert pair["axes"] == []
+    assert pair["papers"][0] != pair["papers"][1]
+    assert report["summary"] == {"contradiction": 1, "conditional_divergence": 0}
+
+
+def test_corpus_conflicts_skips_pairs_inside_one_paper(kernel: SqliteKernel) -> None:
+    facets = {
+        **_BASE_FACETS,
+        "system": "mice",
+        "intervention": "rapamycin",
+        "outcome": "tumour growth",
+        "outcome_class": "tumor_burden",
+    }
+    _corpus_claim(kernel, "One", {**facets, "direction": "decrease"})
+    _corpus_claim(kernel, "One", {**facets, "direction": "increase"})
+
+    assert corpus_conflicts(kernel)["pairs"] == []
+
+
+def test_corpus_conflicts_keeps_different_systems_apart(kernel: SqliteKernel) -> None:
+    shared = _entity(kernel, type_="disease", label="patients")
+    facets = {
+        **_BASE_FACETS,
+        "intervention": "ketogenic diet",
+        "outcome": "adverse events",
+        "outcome_class": "adverse_event",
+        "study_type": "observational",
+    }
+    _, first = _corpus_claim(
+        kernel,
+        "One",
+        {**facets, "system": "patients with epilepsy", "direction": "increase"},
+    )
+    _, second = _corpus_claim(
+        kernel,
+        "Two",
+        {**facets, "system": "patients with glioma", "direction": "no_effect"},
+    )
+    _mention(kernel, first, shared)
+    _mention(kernel, second, shared)
+
+    assert corpus_conflicts(kernel)["pairs"] == []
+
+
+def test_corpus_conflicts_counts_claims_without_required_facets(
+    kernel: SqliteKernel,
+) -> None:
+    _corpus_claim(
+        kernel,
+        "One",
+        {"direction": "decrease", "intervention": "rapamycin", "outcome": "tumour growth"},
+    )
+
+    report = corpus_conflicts(kernel)
+
+    assert report["claims"] == 0
+    assert report["skipped"] == 1

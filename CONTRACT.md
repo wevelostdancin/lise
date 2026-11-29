@@ -839,6 +839,8 @@ class CiteCheck:
 
 ```python
 def contradiction_matrix(store, hypothesis_id: str) -> dict[str, Any]: ...
+def corpus_conflicts(store, *, topic_id: str | None = None,
+                     limit: int | None = None) -> dict[str, Any]: ...
 def split_condition(value: str) -> tuple[str, str | None]: ...
 def classify_outcome(text: str) -> str | None: ...
 ```
@@ -849,6 +851,15 @@ def classify_outcome(text: str) -> str | None: ...
 Голое `tumor` ключевым словом не считается, иначе `tumor incidence` стал бы
 `tumor_burden`; объявленный `outcome_class` (включая `other`) не
 переспрашивается.
+
+`corpus_conflicts` — тот же вердикт, но без гипотезы: claim'ы группируются по
+плечу, системе, исходу и типу исследования, пары внутри одной статьи
+пропускаются, а возвращаются только `contradiction` и
+`conditional_divergence`. Claim'ы без обязательного фасета считаются в
+`skipped`, а не сравниваются. Ключ группы для `system` включает и сущности, и
+отличительные слова: иначе «patients with epilepsy» и «patients with glioma»
+слились бы через общую сущность. `lise deltas --db … [--topic …]
+[--format json|table]` печатает этот отчёт.
 
 `contradiction_matrix` — читаемая модель противоречий гипотезы: по её evidence-рёбрам
 и фасетам claim'ов она для каждой пары называет причину разногласия. Возвращаемый dict:

@@ -1344,3 +1344,33 @@ def test_ground_applies_the_curie(tmp_path: Path, capsys: pytest.CaptureFixture[
     assert report["rows"][0]["curie"] == "CHEBI:39025"
     with SqliteKernel(db) as kernel:
         assert kernel.corpus().get(entity_id).payload["curie"] == "CHEBI:39025"
+
+
+def test_deltas_scans_the_corpus_without_a_hypothesis(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "cli.db"
+    facets = {
+        "system": "rat",
+        "intervention": "ROCK inhibition",
+        "outcome": "phagocytosis",
+        "study_type": "in_vivo",
+        "outcome_class": "immune_response",
+    }
+    with SqliteKernel(db) as kernel:
+        for pmid, direction in (("1", "increase"), ("2", "decrease")):
+            paper_id = attach_paper(kernel, _paper(pmid=pmid), session_id="s1")
+            attach_claim(
+                kernel,
+                _claim(paper_id, {**facets, "direction": direction}),
+                session_id="s1",
+                require_artifact=False,
+            )
+
+    assert main(["deltas", "--db", str(db), "--format", "json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["summary"]["contradiction"] == 1
+    assert len(report["pairs"]) == 1
+
+    assert main(["deltas", "--db", str(db), "--format", "table"]) == 0
+    assert "contradiction" in capsys.readouterr().out
