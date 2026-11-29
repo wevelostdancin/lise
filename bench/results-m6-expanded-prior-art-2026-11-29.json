@@ -4,6 +4,43 @@
     "keys_spanning_dates": 0,
     "keys_spanning_papers": 0
   },
+  "condition_entities": {
+    "clusters": [
+      {
+        "dates": [
+          "2016-05-13",
+          "2017-08-08",
+          "2018-02-05",
+          "2026-06-16",
+          "2026-11-16"
+        ],
+        "intervention": "ketogenic diet",
+        "outcome": "tumor growth",
+        "papers": [
+          "PMC13773271",
+          "PMC4866042",
+          "PMC5630289",
+          "PMC5880499",
+          "PMC7619560"
+        ]
+      },
+      {
+        "dates": [
+          "2019-05-29",
+          "2026-06-16"
+        ],
+        "intervention": "ketogenic diet",
+        "outcome": "glucose",
+        "papers": [
+          "PMC6541653",
+          "PMC7619560"
+        ]
+      }
+    ],
+    "keys": 15,
+    "keys_spanning_dates": 2,
+    "keys_spanning_papers": 2
+  },
   "corpus": {
     "claims": 276,
     "papers": 16
@@ -32,5 +69,5 @@
       "keys_with_several_claims": 13
     }
   },
-  "verdict": "no prior-art substrate"
+  "verdict": "prior-art substrate present"
 }

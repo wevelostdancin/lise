@@ -25,7 +25,7 @@ from lise.models import (
 )
 from lise.store import Link
 
-__all__ = ["contradiction_matrix"]
+__all__ = ["contradiction_matrix", "split_condition"]
 
 _DIRECTION = "direction"
 #: Facets whose difference explains a disagreement. sample_size is reported but
@@ -105,14 +105,51 @@ def _canonical_node(
     return next(iter(touched)) if len(touched) == 1 else None
 
 
-def _same_value(
+#: How a facet value names a comparison: "arm versus comparator". The arm is the
+#: condition under test, the comparator is what it was tested against; the two
+#: are compared apart, because "KD vs Western diet" and "KD vs chow" are
+#: different experiments even though both arms are a ketogenic diet.
+_COMPARATOR_MARKERS: tuple[str, ...] = (
+    " versus ",
+    " vs. ",
+    " vs ",
+    " compared with ",
+    " compared to ",
+    " relative to ",
+    " against ",
+)
+
+
+def split_condition(value: str) -> tuple[str, str | None]:
+    """Split "arm versus comparator" into its two named conditions.
+
+    No marker means no comparator: the whole value is the arm. An empty side is
+    not a comparison, so the value stays whole rather than inventing one.
+    """
+    text = " ".join(str(value or "").split())
+    if not text:
+        return "", None
+    lowered = f" {text.casefold()} "
+    for marker in _COMPARATOR_MARKERS:
+        at = lowered.find(marker)
+        if at < 1:
+            continue
+        start = at - 1
+        arm = text[:start].strip(" ,;:")
+        comparator = text[start + len(marker) :].strip(" ,;:")
+        if arm and comparator:
+            return arm, comparator
+    return text, None
+
+
+def _same_side(
     index: Mapping[str, frozenset[str]],
     a_mentions: Mapping[str, frozenset[str]],
     a_value: str,
     b_mentions: Mapping[str, frozenset[str]],
     b_value: str,
 ) -> bool:
-    """Whether two facet values name the same thing.
+    """Whether two named conditions name the same thing.
 
     Two resolved nodes agree only when they are the same node: two spellings of
     one entity are equal, the same spelling on two entities is not. When neither
@@ -127,6 +164,29 @@ def _same_value(
     if a_node is None or b_node is None:
         return False
     return a_node == b_node
+
+
+def _same_value(
+    index: Mapping[str, frozenset[str]],
+    a_mentions: Mapping[str, frozenset[str]],
+    a_value: str,
+    b_mentions: Mapping[str, frozenset[str]],
+    b_value: str,
+) -> bool:
+    """Whether two facet values describe the same condition.
+
+    A value is an arm, optionally followed by the comparator it was tested
+    against. Both sides must agree on the arm and on the comparator: a named
+    comparator against none, or two different comparators, is a scope
+    difference — the experiment changed, not only the spelling.
+    """
+    a_arm, a_comparator = split_condition(a_value)
+    b_arm, b_comparator = split_condition(b_value)
+    if not _same_side(index, a_mentions, a_arm, b_mentions, b_arm):
+        return False
+    if a_comparator is None or b_comparator is None:
+        return a_comparator is None and b_comparator is None
+    return _same_side(index, a_mentions, a_comparator, b_mentions, b_comparator)
 
 
 def _classify(

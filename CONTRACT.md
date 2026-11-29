@@ -799,6 +799,7 @@ class CiteCheck:
 
 ```python
 def contradiction_matrix(store, hypothesis_id: str) -> dict[str, Any]: ...
+def split_condition(value: str) -> tuple[str, str | None]: ...
 ```
 
 `contradiction_matrix` — читаемая модель противоречий гипотезы: по её evidence-рёбрам
@@ -829,6 +830,10 @@ def contradiction_matrix(store, hypothesis_id: str) -> dict[str, Any]: ...
    утверждение замещено, а не опровергнуто;
 3. `scope_difference` — сравнимый фасет есть в обоих claim'ах и различается:
    `system`, `intervention`, `outcome`, `study_type`; `differs` — эти ключи.
+   Значение, называющее сравнение («KD versus Western diet», «compared with»),
+   делится на **плечо и компаратор** (`split_condition`), и равенство требует
+   совпадения обоих: названный компаратор против отсутствующего и два разных
+   компаратора — это разные эксперименты, а не разные написания.
    Значение фасета сравнивается **по канонической сущности, а не по написанию**:
    если ровно одна из упомянутых claim'ом сущностей владеет этим значением как
    label или alias (то есть `mentions` claim'а указывает на неё), ключом

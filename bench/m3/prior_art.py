@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections import defaultdict
 from datetime import date
@@ -35,6 +36,7 @@ from typing import Any
 
 from lise.kernel import SqliteKernel
 from lise.models import normalize_entity_name
+from lise.resolve import split_condition
 
 TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("exact", ("system", "intervention", "outcome", "direction")),
@@ -67,6 +69,76 @@ def _tier(claims: list[tuple[str, dict[str, Any]]], fields: tuple[str, ...], pap
         "keys_spanning_dates": sum(
             len({day for day, _, _ in owners if day}) > 1 for owners in multi
         ),
+    }
+
+
+def _entity_names(corpus: Any) -> list[tuple[str, str]]:
+    """Every corpus entity name, longest first, so the widest phrase wins."""
+    names = [
+        (normalize_entity_name(name), node_id) for _, name, node_id in corpus.all_entity_names()
+    ]
+    names.sort(key=lambda item: -len(item[0]))
+    return names
+
+
+def _entity_in(names: list[tuple[str, str]], value: str) -> str | None:
+    """The one entity whose name appears as a phrase in the value, or None."""
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    text = normalize_entity_name(raw)
+    hits = {
+        node
+        for name, node in names
+        if re.search(r"(?<![a-z0-9])" + re.escape(name) + r"(?![a-z0-9])", text)
+    }
+    return next(iter(hits)) if len(hits) == 1 else None
+
+
+def _conditions(
+    claims: list[tuple[str, dict[str, Any]]], corpus: Any, papers: dict
+) -> dict[str, Any]:
+    """Group by the arm entity and the outcome entity the facet values name.
+
+    This is the most generous defensible matcher: a value names an entity when
+    that entity's name appears in it as a phrase, and the intervention is split
+    into arm and comparator first. It is a measurement, not product semantics.
+    """
+    names = _entity_names(corpus)
+    groups: dict[tuple[str, str], set[tuple[str, str]]] = defaultdict(set)
+    for _, payload in claims:
+        facets = payload.get("facets") or {}
+        arm, _ = split_condition(str(facets.get("intervention") or ""))
+        arm_node = _entity_in(names, arm)
+        outcome_node = _entity_in(names, str(facets.get("outcome") or ""))
+        if not arm_node or not outcome_node:
+            continue
+        paper = papers.get(str(payload.get("paper_id") or ""), {})
+        groups[(arm_node, outcome_node)].add(
+            (str(paper.get("published_at") or ""), str(paper.get("pmcid") or ""))
+        )
+    labels = {
+        node_id: str(node.payload.get("label") or node_id)
+        for node_id in {node for key in groups for node in key}
+        if (node := corpus.get(node_id)) is not None
+    }
+    clusters = [
+        {
+            "intervention": labels.get(key[0], key[0]),
+            "outcome": labels.get(key[1], key[1]),
+            "papers": sorted({pmcid for _, pmcid in owners}),
+            "dates": sorted({day for day, _ in owners if day}),
+        }
+        for key, owners in groups.items()
+        if len({pmcid for _, pmcid in owners}) > 1
+    ]
+    return {
+        "keys": len(groups),
+        "keys_spanning_papers": len(clusters),
+        "keys_spanning_dates": sum(
+            len({day for day, _ in owners if day}) > 1 for owners in groups.values()
+        ),
+        "clusters": clusters,
     }
 
 
@@ -124,15 +196,17 @@ def main(argv: list[str] | None = None) -> int:
         claims = [(str(node.id), node.payload) for node in corpus.page(kind="claim", limit=100_000)]
         tiers = {name: _tier(claims, fields, papers) for name, fields in TIERS}
         canonical = _canonical_pair(claims, corpus, papers)
+        conditions = _conditions(claims, corpus, papers)
         report = {
             "date": date.today().isoformat(),
             "corpus": {"papers": len(papers), "claims": len(claims)},
             "tiers": tiers,
             "canonical_pair": canonical,
+            "condition_entities": conditions,
             "verdict": "no prior-art substrate"
             if not any(
                 [tier["keys_spanning_dates"] for tier in tiers.values()]
-                + [canonical["keys_spanning_dates"]]
+                + [canonical["keys_spanning_dates"], conditions["keys_spanning_dates"]]
             )
             else "prior-art substrate present",
         }

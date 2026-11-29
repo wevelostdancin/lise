@@ -6,7 +6,7 @@ import pytest
 
 from lise.kernel import SqliteKernel
 from lise.models import FACET_KEYS, Claim, EntityNode, Paper, ValidationError
-from lise.resolve import contradiction_matrix
+from lise.resolve import contradiction_matrix, split_condition
 from lise.service import (
     add_evidence,
     attach_claim,
@@ -543,6 +543,114 @@ def test_a_resolved_and_an_unresolved_value_are_not_equal(kernel: SqliteKernel) 
         hypothesis_id,
         title="Two",
         facets={**_BASE_FACETS, "intervention": "KD", "direction": "decrease"},
+        relation="refutes",
+    )
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "scope_difference"
+    assert pair["differs"] == ["intervention"]
+
+
+def test_split_condition_reads_the_arm_and_the_comparator() -> None:
+    assert split_condition("ketogenic diet versus Western diet") == (
+        "ketogenic diet",
+        "Western diet",
+    )
+    assert split_condition("KD vs. ND") == ("KD", "ND")
+    assert split_condition("KD compared with ND") == ("KD", "ND")
+    assert split_condition("metformin plus exercise") == ("metformin plus exercise", None)
+    assert split_condition("   ") == ("", None)
+    # A dangling marker is not a comparison: the value stays whole.
+    assert split_condition("vs placebo") == ("vs placebo", None)
+
+
+def test_one_arm_and_one_comparator_are_the_same_condition_in_other_words(
+    kernel: SqliteKernel,
+) -> None:
+    hypothesis_id = create_hypothesis(
+        kernel, "A ketogenic diet slows tumour growth", session_id="s1"
+    )
+    entity_id = _entity(kernel, label="ketogenic diet", aliases=("KD",))
+    _, first = _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="One",
+        facets={**_BASE_FACETS, "intervention": "ketogenic diet versus Western diet"},
+        relation="supports",
+    )
+    _, second = _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={
+            **_BASE_FACETS,
+            "intervention": "KD vs. western diet",
+            "direction": "decrease",
+        },
+        relation="refutes",
+    )
+    _mention(kernel, first, entity_id)
+    _mention(kernel, second, entity_id)
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    # The whole strings differ; the arm and the comparator do not.
+    assert pair["verdict"] == "contradiction"
+    assert pair["differs"] == []
+
+
+def test_a_different_comparator_is_a_scope_difference(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(
+        kernel, "A ketogenic diet slows tumour growth", session_id="s1"
+    )
+    _entity(kernel, label="ketogenic diet", aliases=("KD",))
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="One",
+        facets={**_BASE_FACETS, "intervention": "KD versus Western diet"},
+        relation="supports",
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={
+            **_BASE_FACETS,
+            "intervention": "KD versus normal diet",
+            "direction": "decrease",
+        },
+        relation="refutes",
+    )
+
+    (pair,) = contradiction_matrix(kernel, hypothesis_id)["pairs"]
+
+    assert pair["verdict"] == "scope_difference"
+    assert pair["differs"] == ["intervention"]
+
+
+def test_an_arm_without_a_comparator_is_not_the_arm_with_one(kernel: SqliteKernel) -> None:
+    hypothesis_id = create_hypothesis(
+        kernel, "A ketogenic diet slows tumour growth", session_id="s1"
+    )
+    _entity(kernel, label="ketogenic diet", aliases=("KD",))
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="One",
+        facets={**_BASE_FACETS, "intervention": "KD"},
+        relation="supports",
+    )
+    _attach_evidence(
+        kernel,
+        hypothesis_id,
+        title="Two",
+        facets={
+            **_BASE_FACETS,
+            "intervention": "KD versus Western diet",
+            "direction": "decrease",
+        },
         relation="refutes",
     )
 
