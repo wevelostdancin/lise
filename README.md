@@ -264,6 +264,7 @@ lise init --db research.db             # создать схему
 lise topics --db research.db           # исследовательские треды
 lise list --db research.db --topic t1 --kind claim --limit 20 --offset 40
 lise show --db research.db <entity-id>
+lise find --db research.db --query "platelet clearance" --limit 10   # лексический индекс, без модели
 lise bibtex --db research.db --topic t1 --out refs.bib
 lise audit --db research.db --limit 20
 lise check --db research.db <hypothesis-id>      # JSON-отчёт citecheck, код 0/1
@@ -284,7 +285,7 @@ lise sources                                                             # ис�
 
 У всех команд, кроме `sources`, `score-facets` и `eval arena`, обязателен `--db`
 (у `cache` допустим `--cache` вместо `--db`). Читают БД `topics`, `list`, `show`,
-`bibtex`, `audit`, `check`, `contradictions`, `eval corpus`; пишут `init` (схема),
+`bibtex`, `audit`, `check`, `contradictions`, `find`, `eval corpus`; пишут `init` (схема),
 `extract` (батч claim/entity/mention), `extract-claims` (модель + батч),
 `mentions` (детерминированные рёбра), `ingest` и `refresh` (сеть/файл + корпус),
 `cache` (своя база кэша). Ни одна команда не выдумывает цитаты.

@@ -26,7 +26,7 @@ __all__ = [
     "SqliteKernel",
 ]
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 #: One step of a migration: a statement, or Python work the SQL cannot express.
 MigrationStep = str | Callable[[sqlite3.Connection], None]
@@ -384,6 +384,70 @@ V6_STATEMENTS: tuple[MigrationStep, ...] = (
 )
 
 
+# Schema v7 gives the corpus a lexical door of its own: a claim is found by its
+# verified text and quote, a paper by its title and abstract. Both indexes are
+# standalone FTS5 tables keyed by the entity rowid, so a corpus written before
+# v7 needs one backfill; triggers keep them current afterwards.
+def _backfill_text_index(conn: sqlite3.Connection) -> None:
+    """Index the claims and papers that were written before schema v7."""
+    conn.execute(
+        "INSERT INTO corpus_claims_fts (rowid, text, quote)"
+        " SELECT rowid, json_extract(payload, '$.text'), json_extract(payload, '$.quote')"
+        " FROM corpus_entities WHERE kind = 'claim'"
+    )
+    conn.execute(
+        "INSERT INTO corpus_papers_fts (rowid, title, abstract)"
+        " SELECT rowid, json_extract(payload, '$.title'), json_extract(payload, '$.abstract')"
+        " FROM corpus_entities WHERE kind = 'paper'"
+    )
+
+
+V7_STATEMENTS: tuple[MigrationStep, ...] = (
+    """CREATE VIRTUAL TABLE IF NOT EXISTS corpus_claims_fts USING fts5(
+  text, quote, tokenize="porter unicode61 remove_diacritics 2"
+)""",
+    """CREATE VIRTUAL TABLE IF NOT EXISTS corpus_papers_fts USING fts5(
+  title, abstract, tokenize="porter unicode61 remove_diacritics 2"
+)""",
+    """CREATE TRIGGER IF NOT EXISTS corpus_claims_fts_ai AFTER INSERT ON corpus_entities
+WHEN new.kind = 'claim' BEGIN
+  INSERT INTO corpus_claims_fts (rowid, text, quote)
+  VALUES (new.rowid, json_extract(new.payload, '$.text'),
+          json_extract(new.payload, '$.quote'));
+END""",
+    """CREATE TRIGGER IF NOT EXISTS corpus_claims_fts_ad AFTER DELETE ON corpus_entities
+WHEN old.kind = 'claim' BEGIN
+  DELETE FROM corpus_claims_fts WHERE rowid = old.rowid;
+END""",
+    """CREATE TRIGGER IF NOT EXISTS corpus_claims_fts_au AFTER UPDATE ON corpus_entities
+WHEN old.kind = 'claim' OR new.kind = 'claim' BEGIN
+  DELETE FROM corpus_claims_fts WHERE rowid = old.rowid;
+  INSERT INTO corpus_claims_fts (rowid, text, quote)
+  SELECT new.rowid, json_extract(new.payload, '$.text'),
+         json_extract(new.payload, '$.quote')
+  WHERE new.kind = 'claim';
+END""",
+    """CREATE TRIGGER IF NOT EXISTS corpus_papers_fts_ai AFTER INSERT ON corpus_entities
+WHEN new.kind = 'paper' BEGIN
+  INSERT INTO corpus_papers_fts (rowid, title, abstract)
+  VALUES (new.rowid, json_extract(new.payload, '$.title'),
+          json_extract(new.payload, '$.abstract'));
+END""",
+    """CREATE TRIGGER IF NOT EXISTS corpus_papers_fts_ad AFTER DELETE ON corpus_entities
+WHEN old.kind = 'paper' BEGIN
+  DELETE FROM corpus_papers_fts WHERE rowid = old.rowid;
+END""",
+    """CREATE TRIGGER IF NOT EXISTS corpus_papers_fts_au AFTER UPDATE ON corpus_entities
+WHEN old.kind = 'paper' OR new.kind = 'paper' BEGIN
+  DELETE FROM corpus_papers_fts WHERE rowid = old.rowid;
+  INSERT INTO corpus_papers_fts (rowid, title, abstract)
+  SELECT new.rowid, json_extract(new.payload, '$.title'),
+         json_extract(new.payload, '$.abstract')
+  WHERE new.kind = 'paper';
+END""",
+    _backfill_text_index,
+)
+
 MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {
     1: V1_STATEMENTS,
     2: V2_STATEMENTS,
@@ -391,6 +455,7 @@ MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {
     4: V4_STATEMENTS,
     5: V5_STATEMENTS,
     6: V6_STATEMENTS,
+    7: V7_STATEMENTS,
 }
 
 

@@ -456,6 +456,37 @@ def _cmd_select_evidence(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_find(args: argparse.Namespace) -> int:
+    """Rank claims or papers for a query with the lexical index; no model, no network."""
+    if args.kind == "paper" and args.paper is not None:
+        print("find: --paper applies to claims, not to papers", file=sys.stderr)
+        return 2
+    with SqliteKernel(args.db) as kernel:
+        corpus = kernel.corpus()
+        if args.kind == "paper":
+            found = corpus.find_papers(args.query, limit=args.limit)
+        else:
+            found = corpus.find_claims(args.query, paper_id=args.paper, limit=args.limit)
+    rows = [
+        {
+            "id": entity.id,
+            "kind": entity.kind,
+            "paper_id": str(entity.payload.get("paper_id") or ""),
+            "title": str(entity.payload.get("title") or ""),
+            "text": str(entity.payload.get("text") or ""),
+            "quote": str(entity.payload.get("quote") or ""),
+        }
+        for entity in found
+    ]
+    if args.json:
+        print(json.dumps(rows, ensure_ascii=False, indent=2, sort_keys=True))
+        return 0
+    for rank, row in enumerate(rows, start=1):
+        label = row["title"] or row["text"] or row["quote"]
+        print(f"{rank}. {row['id']} [{row['kind']}] {label}")
+    return 0
+
+
 def _cmd_mentions(args: argparse.Namespace) -> int:
     """Run deterministic mention extraction over one scope and print JSON."""
     try:
@@ -1570,6 +1601,13 @@ def build_parser() -> argparse.ArgumentParser:
     select_evidence.add_argument("--reasoning-effort", dest="reasoning_effort")
     select_evidence.add_argument("--offline", action="store_true")
     extract_claims.add_argument("--offline", action="store_true")
+
+    find = add("find", _cmd_find)
+    find.add_argument("--query", required=True, help="words to search for; no model is called")
+    find.add_argument("--kind", choices=("claim", "paper"), default="claim")
+    find.add_argument("--paper", help="restrict claims to one paper id")
+    find.add_argument("--limit", type=int, default=10)
+    find.add_argument("--json", action="store_true")
 
     mentions = add("mentions", _cmd_mentions)
     mentions_scope = mentions.add_mutually_exclusive_group(required=True)

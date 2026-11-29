@@ -1231,3 +1231,34 @@ def test_hydrate_helpers_pass_unknown_license_to_both_doors() -> None:
     )
     assert _hydrate_policy(args).allow_unknown_license is True
     assert _hydrate_pmc(None, args, None, None)._policy.allow_unknown is True
+
+
+def test_find_prints_ranked_claims(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db) as kernel:
+        paper_id = attach_paper(kernel, _paper(), session_id="s1")
+        claim_id = attach_claim(kernel, _claim(paper_id), session_id="s1", require_artifact=False)
+    assert main(["find", "--db", str(db), "--query", "result", "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert [row["id"] for row in report] == [claim_id]
+    assert report[0]["kind"] == "claim"
+    assert report[0]["paper_id"] == paper_id
+
+
+def test_find_papers_by_title(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db) as kernel:
+        paper_id = attach_paper(kernel, _paper(title="Glucose metabolism"), session_id="s1")
+    assert main(["find", "--db", str(db), "--query", "glucose", "--kind", "paper", "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert [(row["id"], row["title"]) for row in report] == [(paper_id, "Glucose metabolism")]
+
+
+def test_find_prints_one_line_per_hit(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db) as kernel:
+        paper_id = attach_paper(kernel, _paper(), session_id="s1")
+        attach_claim(kernel, _claim(paper_id), session_id="s1", require_artifact=False)
+    assert main(["find", "--db", str(db), "--query", "result"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("1. ") and "The result is clear." in out

@@ -330,7 +330,7 @@ class FileArtifactStore:
 ## lise.kernel
 
 ```python
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 class SchemaError(RuntimeError): ...
 
@@ -385,8 +385,10 @@ class SqliteKernel:
 добавляет `paper_supplements(paper_id, filename, source_url, media_type,
 license, allowed_use, status, artifact_sha256, bytes, retrieved_at, run_id,
 problem)` — с CHECK на `allowed_use` и `status` — и индекс по `status`;
-существующие статьи и рёбра не трогаются. Повторная инициализация текущей
-схемы не меняет результат.
+существующие статьи и рёбра не трогаются. Версия 7 добавляет лексические
+индексы `corpus_claims_fts` и `corpus_papers_fts` (FTS5, самостоятельные
+таблицы) с триггерами на `corpus_entities` и заполняет их из уже лежащих
+claim'ов и статей. Повторная инициализация текущей схемы не меняет результат.
 
 ## lise.store
 
@@ -424,6 +426,9 @@ class CorpusStore(Protocol):
     def search(self, query: str, *, kind: str | None = None,
                topic_id: str | None = None, limit: int = 20,
                published_before: str | None = None) -> list[CorpusEntity]: ...
+    def find_claims(self, query: str, *, paper_id: str | None = None,
+                    limit: int = 10) -> list[CorpusEntity]: ...
+    def find_papers(self, query: str, *, limit: int = 10) -> list[CorpusEntity]: ...
     def page(self, *, kind: str | None = None, topic_id: str | None = None,
              session_id: str | None = None, limit: int = 50,
              offset: int = 0, before_id: str | None = None,
@@ -539,6 +544,21 @@ class SqliteCorpusStore:
 - `topic_summaries` отдаёт все топики с счётчиками по видам одним запросом;
 - поиск: FTS5 с токенизатором `unicode61` и рангом `bm25`; запрос AND с
   fallback на OR; при отсутствии индекса — substring-сканирование.
+- `find_claims` и `find_papers` — отдельный лексический вход, а не общий
+  `search` по payload: claim индексируется по `text` + `quote`, статья — по
+  `title` + `abstract`. Обе таблицы FTS5 самостоятельные (хранят свои колонки,
+  а не внешний контент), ключ — `rowid` сущности; триггеры на
+  `corpus_entities` держат их в актуальном состоянии, поэтому прочитать claim
+  можно сразу после записи, без переиндексации. Токенизатор
+  `porter unicode61 remove_diacritics 2`: вопрос «probiotic» находит
+  «Probiotics», число и регистр не важны. Запрос — те же слова, что у
+  `search`: AND, при пустом результате OR; пустой запрос и запрос без слов
+  возвращают `[]`, а не весь корпус. Ранг — `bm25`; `find_papers` весит
+  заголовок вчетверо против аннотации, `find_claims` — текст и цитату поровну
+  (пересказ и дословная фраза одинаково правомерны). `paper_id` в
+  `find_claims` — фильтр по статье, а не по топику: шаг выбора читает одну
+  статью. Возвращаются `CorpusEntity`, а не score: число — метаданные
+  ранжирования, а релевантность остаётся ребром доказательства.
 
 ## lise.service
 
@@ -1636,13 +1656,13 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 ## lise.cli
 
 Команда `lise` (entry point `lise.cli:main`): `init`, `topics`, `list`,
-`show`, `bibtex`, `audit`, `check`, `contradictions`, `score-facets`, `eval`,
-`extract`, `extract-claims`, `select-evidence`, `mentions`,
+`show`, `bibtex`, `audit`, `check`, `contradictions`, `find`, `score-facets`,
+`eval`, `extract`, `extract-claims`, `select-evidence`, `mentions`,
 `ingest`, `ingest-pmc`, `hydrate`, `fetch-supplements`, `refresh`, `cache`,
 `sources`.
 У всех, кроме `sources`, `score-facets` и `eval arena`, обязателен `--db`; у `cache`
 допустим `--cache` вместо `--db`. Читают БД `topics`, `list`, `show`, `bibtex`, `audit`,
-`check`, `contradictions`, `eval corpus`;
+`check`, `contradictions`, `eval corpus`, `find`;
 пишут — `init` (схема), `extract` (батч claim/entity/mention),
 `extract-claims` (вызов модели + батч + манифест рана), `select-evidence`
 (вызов модели + рёбра evidence к гипотезе), `mentions`
@@ -1666,6 +1686,14 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 `contradictions --hypothesis ID` печатает матрицу `lise.resolve` как JSON
 (`ensure_ascii=False`, `indent=2`, `sort_keys=True`) и возвращает 1 с
 `contradictions: ...` в stderr для неизвестного id или id не-hypothesis.
+`find --query TEXT [--kind {claim,paper}] [--paper ID] [--limit N] [--json]`
+ранжирует claim'ы (по умолчанию) или статьи лексическим индексом и **не зовёт
+модель и не ходит в сеть**: без `--json` печатает по строке на попадание
+`rank. id [kind] text`, с `--json` — список объектов `{id, kind, paper_id,
+title, text, quote}` в порядке `bm25`; `--paper` сужает claim'ы до одной
+статьи и несовместим с `--kind paper` (код 2), `--limit` меньше единицы даёт
+пустой список, неизвестный id статьи — пустой список, а не ошибку.
+
 `score-facets --golden PATH --case NAME --batch PATH [--coverage] [--no-extra]
 [--match-quotes {exact,contains}]` не трогает корпус:
 загружает golden, находит кейс по имени (неизвестное имя — `score-facets: ...`
@@ -2725,7 +2753,7 @@ def resume_hydration(queue: BookmarkQueue, run_id: str, *, ingestor: Ingestor,
 
 ## Миграция схемы
 
-- `SCHEMA_VERSION = 6`; версия хранится в `schema_meta`.
+- `SCHEMA_VERSION = 7`; версия хранится в `schema_meta`.
 - База версии 1 открывается и мигрирует на месте: добавляются `dedupe_key`,
   `run_id`, `paper_identifiers`, `corpus_artifacts`, `corpus_runs` и колонки
   `run_id` в `audit` и `corpus_hypothesis_versions`.
@@ -2742,6 +2770,11 @@ def resume_hydration(queue: BookmarkQueue, run_id: str, *, ingestor: Ingestor,
   `valid_to >= valid_from`), `valid_from` бэкфиллится из `published_at` статьи-
   источника, иначе из статьи по `claim_of`; невалидная дата остаётся `NULL`,
   индекс и триггеры append-only воссоздаются.
+- версия 6 мигрирует в 7 одним проходом: создаются самостоятельные FTS5-таблицы
+  `corpus_claims_fts` (`text`, `quote`) и `corpus_papers_fts` (`title`,
+  `abstract`) с триггерами на `corpus_entities` и пустые индексы бэкфиллятся
+  из уже лежащих claim'ов и статей; внешний контент не используется, поэтому
+  удаление строки индекса — обычный `DELETE` по `rowid`;
 - Миграция идемпотентна и транзакционна: сбой откатывает её целиком.
 - База новее пакета и база 0.1 отвергаются `SchemaError`.
 

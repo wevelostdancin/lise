@@ -12,7 +12,7 @@ from lise.kernel import MIGRATIONS, SCHEMA_VERSION, SchemaError, SqliteKernel
 
 
 def test_fresh_schema_reports_current_version(kernel: SqliteKernel) -> None:
-    assert SCHEMA_VERSION == 6
+    assert SCHEMA_VERSION == 7
     assert kernel.schema_version == SCHEMA_VERSION
     with kernel.locked() as conn:
         tables = {
@@ -173,8 +173,8 @@ def test_reopening_does_not_rebuild_the_search_index(
     assert not any("rebuild" in statement for statement in captured)
 
 
-def test_schema_version_is_six() -> None:
-    assert SCHEMA_VERSION == 6
+def test_schema_version_is_seven() -> None:
+    assert SCHEMA_VERSION == 7
 
 
 # --- schema v5: day-granular bounds on links --------------------------------
@@ -545,3 +545,70 @@ def test_supplement_status_is_constrained(kernel: SqliteKernel) -> None:
     kernel.corpus().add_supplement("p1", filename="x.pdf", source_url="https://example.org/x.pdf")
     with pytest.raises(sqlite3.IntegrityError):
         kernel.corpus().mark_supplement("p1", "x.pdf", status="maybe")
+
+
+# --- schema v7: lexical index over claims and papers ------------------------
+
+
+def _text_index_db(path: Path) -> None:
+    """A genuine v6 database holding one paper and one claim."""
+    conn = sqlite3.connect(path)
+    for version in range(1, 7):
+        _run_steps(conn, version)
+    conn.execute(
+        "INSERT INTO corpus_entities (id, kind, created_at, payload)"
+        " VALUES ('p1', 'paper', 'now', ?)",
+        (json.dumps({"title": "Platelet clearance in pig liver", "abstract": "Porcine livers."}),),
+    )
+    conn.execute(
+        "INSERT INTO corpus_entities (id, kind, created_at, payload)"
+        " VALUES ('c1', 'claim', 'now', ?)",
+        (
+            json.dumps(
+                {
+                    "text": "Platelets were cleared.",
+                    "quote": "80% of platelets were cleared.",
+                    "paper_id": "p1",
+                }
+            ),
+        ),
+    )
+    conn.execute("INSERT INTO schema_meta (id, version) VALUES (1, 6)")
+    conn.commit()
+    conn.close()
+
+
+def test_v7_backfills_the_lexical_index_for_older_rows(tmp_path: Path) -> None:
+    path = tmp_path / "v6.db"
+    _text_index_db(path)
+
+    with SqliteKernel(path) as kernel:
+        corpus = kernel.corpus()
+        assert [entity.id for entity in corpus.find_claims("platelets cleared")] == ["c1"]
+        assert [entity.id for entity in corpus.find_papers("porcine")] == ["p1"]
+
+
+def test_v7_triggers_keep_the_lexical_index_current(kernel: SqliteKernel) -> None:
+    corpus = kernel.corpus()
+    paper_id = corpus.add_entity(
+        "paper",
+        {"title": "Original title", "authors": ["A"], "year": 2024, "doi": "10.1000/x"},
+    )
+    claim_id = corpus.add_entity(
+        "claim",
+        {
+            "text": "Glucose fell.",
+            "quote": "Glucose fell.",
+            "paper_id": paper_id,
+            "locator": "p. 1",
+            "quote_offsets": [0, 13],
+        },
+    )
+
+    assert [entity.id for entity in corpus.find_claims("glucose")] == [claim_id]
+    corpus.update_payload(
+        paper_id,
+        {"title": "Revised title", "authors": ["A"], "year": 2024, "doi": "10.1000/x"},
+    )
+    assert corpus.find_papers("original") == []
+    assert [entity.id for entity in corpus.find_papers("revised")] == [paper_id]

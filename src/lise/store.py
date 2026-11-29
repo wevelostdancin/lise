@@ -289,6 +289,12 @@ class CorpusStore(Protocol):
 
     def claims_of(self, paper_id: str, *, limit: int = 200) -> list[CorpusEntity]: ...
 
+    def find_claims(
+        self, query: str, *, paper_id: str | None = None, limit: int = 10
+    ) -> list[CorpusEntity]: ...
+
+    def find_papers(self, query: str, *, limit: int = 10) -> list[CorpusEntity]: ...
+
     def links_of(
         self, entity_id: str, *, rel: str | None = None, as_of: str | None = None
     ) -> list[Link]: ...
@@ -1178,3 +1184,69 @@ class SqliteCorpusStore:
                 (paper_id, int(limit)),
             ).fetchall()
         return [_as_entity(row) for row in rows]
+
+    def find_claims(
+        self, query: str, *, paper_id: str | None = None, limit: int = 10
+    ) -> list[CorpusEntity]:
+        """Rank claims by how well their text and quote answer a query.
+
+        The claim text is a paraphrase and the quote is the verified sentence,
+        so both are searched: a question may match either. A paper filter keeps
+        a selection step on one article instead of the whole corpus.
+        """
+        filters = ""
+        params: list[Any] = []
+        if paper_id is not None:
+            filters = " AND json_extract(e.payload, '$.paper_id') = ?"
+            params.append(paper_id)
+        return self._find(
+            "corpus_claims_fts",
+            "bm25(corpus_claims_fts)",
+            query,
+            filters,
+            tuple(params),
+            limit,
+        )
+
+    def find_papers(self, query: str, *, limit: int = 10) -> list[CorpusEntity]:
+        """Rank papers by title and abstract; a title hit weighs four abstract hits."""
+        return self._find(
+            "corpus_papers_fts",
+            "bm25(corpus_papers_fts, 4.0, 1.0)",
+            query,
+            "",
+            (),
+            limit,
+        )
+
+    def _find(
+        self,
+        table: str,
+        ranking: str,
+        query: str,
+        filters: str,
+        filter_params: tuple[Any, ...],
+        limit: int,
+    ) -> list[CorpusEntity]:
+        """Match all query words, then any of them, and rank by bm25."""
+        if limit <= 0:
+            return []
+        tokens = _TOKEN.findall(query.lower())
+        if not tokens:
+            return []
+        quoted = ['"' + token.replace('"', '""') + '"' for token in tokens]
+        sql = (
+            f"SELECT {_COLUMNS} FROM {table}"
+            f" JOIN corpus_entities AS e ON e.rowid = {table}.rowid"
+            f" WHERE {table} MATCH ?{filters}"
+            f" ORDER BY {ranking} LIMIT ?"
+        )
+        expressions = [" AND ".join(quoted)]
+        if len(quoted) > 1:
+            expressions.append(" OR ".join(quoted))
+        with self._store.locked() as conn:
+            for expression in expressions:
+                rows = conn.execute(sql, (expression, *filter_params, limit)).fetchall()
+                if rows:
+                    return [_as_entity(row) for row in rows]
+        return []

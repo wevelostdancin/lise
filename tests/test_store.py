@@ -719,3 +719,78 @@ def test_as_of_refuses_a_malformed_day(store: SqliteCorpusStore) -> None:
         store.links_of("anything", as_of="2026-1-1")
     with pytest.raises(ValidationError, match="as_of"):
         store.links_to("anything", as_of="2026-13-01")
+
+
+# --- WS3-b: lexical index over claims and papers ---------------------------
+
+
+def claim_with(text: str, quote: str, paper_id: str = "p1") -> dict[str, Any]:
+    return {
+        "text": text,
+        "paper_id": paper_id,
+        "locator": "section:Results",
+        "quote": quote,
+        "quote_offsets": [0, len(quote)],
+    }
+
+
+def test_find_claims_ranks_the_claim_whose_text_answers(store: SqliteCorpusStore) -> None:
+    wanted = store.add_entity(
+        "claim", claim_with("Platelets were cleared within an hour.", "80% cleared in an hour.")
+    )
+    store.add_entity("claim", claim_with("Platelet counts stayed stable.", "Counts were normal."))
+
+    assert [entity.id for entity in store.find_claims("platelets cleared hour")] == [wanted]
+
+
+def test_find_claims_falls_back_to_any_word(store: SqliteCorpusStore) -> None:
+    first = store.add_entity("claim", claim_with("Probiotic response.", "Response improved."))
+    second = store.add_entity("claim", claim_with("Adverse events.", "Events were mild."))
+
+    found = store.find_claims("probiotic events")
+    assert {entity.id for entity in found} == {first, second}
+
+
+def test_find_claims_filters_by_paper(store: SqliteCorpusStore) -> None:
+    mine = store.add_entity("claim", claim_with("Glucose fell.", "Glucose fell.", paper_id="p1"))
+    store.add_entity("claim", claim_with("Glucose rose.", "Glucose rose.", paper_id="p2"))
+
+    assert [entity.id for entity in store.find_claims("glucose", paper_id="p1")] == [mine]
+    assert store.find_claims("glucose", paper_id="p3") == []
+
+
+def test_find_claims_skips_papers_and_methods(store: SqliteCorpusStore) -> None:
+    wanted = store.add_entity("claim", claim_with("Ketone bodies.", "Ketone bodies."))
+    store.add_entity("paper", paper("Ketone bodies in tumours"))
+    store.add_entity("method", method("Ketone bodies assay"))
+
+    assert [entity.id for entity in store.find_claims("ketone")] == [wanted]
+
+
+def test_find_claims_respects_limit_and_empty_query(store: SqliteCorpusStore) -> None:
+    for index in range(3):
+        store.add_entity("claim", claim_with(f"Glucose result {index}.", f"Glucose {index}."))
+
+    assert len(store.find_claims("glucose", limit=2)) == 2
+    assert store.find_claims("glucose", limit=0) == []
+    assert store.find_claims("   ") == []
+    assert store.find_claims("!!!") == []
+
+
+def test_find_papers_searches_title_and_abstract(store: SqliteCorpusStore) -> None:
+    by_title = store.add_entity("paper", paper("Probiotics in psoriatic arthritis"))
+    by_abstract = store.add_entity(
+        "paper", paper("A trial of supplements", abstract="Zonulin fell in the probiotic arm.")
+    )
+
+    assert [entity.id for entity in store.find_papers("probiotic")] == [by_title, by_abstract]
+    assert [entity.id for entity in store.find_papers("zonulin")] == [by_abstract]
+
+
+def test_find_papers_prefers_a_title_match(store: SqliteCorpusStore) -> None:
+    body = store.add_entity(
+        "paper", paper("Unrelated title", abstract="Ketone bodies were measured.")
+    )
+    head = store.add_entity("paper", paper("Ketone bodies in tumours"))
+
+    assert [entity.id for entity in store.find_papers("ketone bodies")] == [head, body]
