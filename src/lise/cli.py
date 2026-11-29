@@ -17,7 +17,7 @@ from uuid import uuid4
 from lise import __version__
 from lise.artifacts import FileArtifactStore
 from lise.bibtex import export_bibtex
-from lise.claimcheck import check_paper
+from lise.claimcheck import check_paper, check_paper_batch
 from lise.eval import (
     arena,
     citation_fidelity,
@@ -525,13 +525,18 @@ def _cmd_verify_claims(args: argparse.Namespace) -> int:
             cache = LlmCache(cache_path)
             try:
                 client = _build_llm_client(args, cache)
-                report = check_paper(kernel, args.paper, client, limit=args.limit)
+                if args.batch:
+                    report = check_paper_batch(kernel, args.paper, client, limit=args.limit)
+                else:
+                    report = check_paper(kernel, args.paper, client, limit=args.limit)
             finally:
                 cache.close()
     except (TransportError, ValueError, OSError) as exc:
         print(f"verify-claims: {exc}", file=sys.stderr)
         return 1
     result = dict(report)
+    if args.batch:
+        result["mode"] = "batch"
     result["model"] = config.model
     print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
     return 0
@@ -1876,6 +1881,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     verify_cmd = add("verify-claims", _cmd_verify_claims)
     verify_cmd.add_argument("--paper", required=True)
+    verify_cmd.add_argument(
+        "--batch",
+        action="store_true",
+        help="ask about the whole paper in one model call instead of one call per claim",
+    )
     verify_cmd.add_argument("--limit", type=int, default=200)
     verify_cmd.add_argument("--cache", type=Path)
     verify_cmd.add_argument("--model")

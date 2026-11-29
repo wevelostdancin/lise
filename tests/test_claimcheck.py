@@ -13,11 +13,16 @@ import pytest
 
 from lise.artifacts import InMemoryArtifactStore
 from lise.claimcheck import (
+    CLAIM_CHECK_BATCH_PROMPT_VERSION,
+    CLAIM_CHECK_BATCH_SYSTEM_PROMPT,
     CLAIM_CHECK_PROMPT_VERSION,
     CLAIM_CHECK_SYSTEM_PROMPT,
     VERDICTS,
+    build_claim_batch_prompt,
     check_claim,
     check_paper,
+    check_paper_batch,
+    parse_claim_batch,
     parse_claim_check,
     prepare_claim_check,
 )
@@ -244,3 +249,223 @@ def test_the_verify_claims_command_prints_the_report(
     assert report["claims"] == 1
     assert report["verdicts"]["unsupported"] == 1
     assert report["results"][0]["verdict"] == "unsupported"
+
+
+# --- batch verification: one call per paper --------------------------------
+
+
+def _entries() -> list[dict[str, object]]:
+    return [
+        {
+            "claim_id": "c1",
+            "paper_id": "p1",
+            "text": "ROCK raises phagocytosis",
+            "quote": QUOTE,
+        },
+        {
+            "claim_id": "c2",
+            "paper_id": "p1",
+            "text": "ROCK prevents it",
+            "quote": "No toxicity was observed",
+        },
+    ]
+
+
+def test_the_batch_prompt_numbers_every_claim_and_quote() -> None:
+    prompt = build_claim_batch_prompt(_entries())
+
+    assert prompt.prompt_version == CLAIM_CHECK_BATCH_PROMPT_VERSION
+    assert prompt.messages[0]["content"] == CLAIM_CHECK_BATCH_SYSTEM_PROMPT
+    assert "Claim 1: ROCK raises phagocytosis" in prompt.text
+    assert f"Quote 1: {QUOTE}" in prompt.text
+    assert "Claim 2: ROCK prevents it" in prompt.text
+    assert "Quote 2: No toxicity was observed" in prompt.text
+    for verdict in VERDICTS:
+        assert verdict in prompt.messages[0]["content"]
+
+
+def test_a_batch_prompt_needs_claims_and_both_halves() -> None:
+    with pytest.raises(ValidationError, match="at least one claim"):
+        build_claim_batch_prompt([])
+    with pytest.raises(ValidationError, match="non-empty claim"):
+        build_claim_batch_prompt([{"text": "", "quote": QUOTE}])
+    with pytest.raises(ValidationError, match="non-empty quote"):
+        build_claim_batch_prompt([{"text": "x", "quote": " "}])
+
+
+def test_parse_batch_orders_the_answers_by_index() -> None:
+    raw = json.dumps(
+        {
+            "verdicts": [
+                {"index": 2, "verdict": "follows", "reason": ""},
+                {"index": 1, "verdict": "overstates", "reason": "weaker"},
+            ]
+        }
+    )
+
+    answers = parse_claim_batch(raw, 2)
+
+    assert [answer.verdict for answer in answers] == ["overstates", "follows"]
+
+
+@pytest.mark.parametrize(
+    ("payload", "pattern"),
+    [
+        ({"verdicts": [{"index": 1, "verdict": "follows", "reason": ""}]}, "missing batch index"),
+        (
+            {
+                "verdicts": [
+                    {"index": 1, "verdict": "follows", "reason": ""},
+                    {"index": 1, "verdict": "follows", "reason": ""},
+                ]
+            },
+            "duplicate batch index",
+        ),
+        (
+            {
+                "verdicts": [
+                    {"index": 1, "verdict": "follows", "reason": ""},
+                    {"index": 3, "verdict": "follows", "reason": ""},
+                ]
+            },
+            "out of range",
+        ),
+        (
+            {
+                "verdicts": [
+                    {"index": 1, "verdict": "follows", "reason": ""},
+                    {"index": 2, "verdict": "probably", "reason": "x"},
+                ]
+            },
+            "unknown verdict",
+        ),
+        (
+            {
+                "verdicts": [
+                    {"index": 1, "verdict": "follows", "reason": ""},
+                    {"index": 2, "verdict": "overstates", "reason": " "},
+                ]
+            },
+            "needs a reason",
+        ),
+        (
+            {
+                "verdicts": [
+                    {"index": 1, "verdict": "follows", "reason": "", "mood": "ok"},
+                    {"index": 2, "verdict": "follows", "reason": ""},
+                ]
+            },
+            "unknown claim check key",
+        ),
+        ({"verdicts": [], "extra": 1}, "unknown batch key"),
+        ({"verdicts": "no"}, "must be a list"),
+    ],
+)
+def test_parse_batch_refuses_incomplete_or_malformed_answers(payload: object, pattern: str) -> None:
+    with pytest.raises(ValidationError, match=pattern):
+        parse_claim_batch(json.dumps(payload), 2)
+
+
+def test_one_batch_call_covers_every_claim(kernel: SqliteKernel) -> None:
+    artifacts = InMemoryArtifactStore()
+    paper_id = _paper(kernel, artifacts)
+    first = _claim(kernel, paper_id, artifacts, text="ROCK inhibition raises phagocytosis")
+    second = _claim(
+        kernel,
+        paper_id,
+        artifacts,
+        text="ROCK inhibition prevents phagocytosis",
+        quote="No toxicity was observed at the tested dose",
+    )
+    client = FakeClient(
+        {
+            "verdicts": [
+                {"index": 1, "verdict": "follows", "reason": ""},
+                {
+                    "index": 2,
+                    "verdict": "overstates",
+                    "reason": "the quote is about toxicity",
+                },
+            ]
+        }
+    )
+
+    report = check_paper_batch(kernel, paper_id, client)
+
+    assert len(client.prompts) == 1
+    assert report["claims"] == 2
+    assert report["verdicts"] == {
+        "follows": 1,
+        "overstates": 1,
+        "unsupported": 0,
+        "summary": 0,
+    }
+    assert report["rejected"] == 1
+    assert [row["claim_id"] for row in report["results"]] == [first, second]
+    assert report["results"][1]["reason"] == "the quote is about toxicity"
+
+
+def test_a_batch_of_an_empty_paper_is_zero_and_never_calls(kernel: SqliteKernel) -> None:
+    artifacts = InMemoryArtifactStore()
+    paper_id = _paper(kernel, artifacts)
+
+    class NoCall:
+        def complete(self, prompt: object) -> RawExtraction:  # pragma: no cover
+            raise AssertionError("the model must not be called")
+
+    report = check_paper_batch(kernel, paper_id, NoCall())
+
+    assert report["claims"] == 0
+    assert report["rejected"] == 0
+    assert report["results"] == []
+    with pytest.raises(ValidationError, match="unknown paper"):
+        check_paper_batch(kernel, "missing", NoCall())
+
+
+def test_the_verify_claims_command_can_batch_one_paper(
+    tmp_path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "lise.db"
+    with SqliteKernel(db) as kernel:
+        artifacts = InMemoryArtifactStore()
+        paper_id = _paper(kernel, artifacts)
+        _claim(
+            kernel,
+            paper_id,
+            artifacts,
+            text="ROCK inhibition prevents phagocytosis",
+            quote="No toxicity was observed at the tested dose",
+        )
+    payload = {
+        "verdicts": [
+            {
+                "index": 1,
+                "verdict": "unsupported",
+                "reason": "the quote reports toxicity, not phagocytosis",
+            }
+        ]
+    }
+    client = FakeClient(payload)
+    monkeypatch.setattr("lise.cli._build_llm_client", lambda args, cache: client)
+
+    code = main(
+        [
+            "verify-claims",
+            "--db",
+            str(db),
+            "--paper",
+            paper_id,
+            "--model",
+            "fake-model",
+            "--cache",
+            str(tmp_path / "cache.db"),
+            "--batch",
+        ]
+    )
+
+    assert code == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["mode"] == "batch"
+    assert report["claims"] == 1
+    assert report["verdicts"]["unsupported"] == 1
+    assert len(client.prompts) == 1

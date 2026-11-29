@@ -1425,8 +1425,9 @@ F1 вознаграждал бы угадывание; раздельные ме
 
 Семантическая проверка одного claim'а по его собственной цитате. Механический
 гейт уже доказал, что цитата читается по смещениям; этот слой спрашивает, то ли
-самое утверждает claim. Модель видит **только claim и цитату** — не статью, не
-фасеты и не другие claim'ы: фасеты могут приходить из другого предложения, а
+самое утверждает claim. Модель видит **только claim и цитату** — не статью и не
+фасеты; в поштучном режиме — и не другие claim'ы, в батче — только пары
+claim/quote той же статьи: фасеты могут приходить из другого предложения, а
 сводное предложение авторов разрешено экстрактору, поэтому судить по ним значило
 бы мерить расхождение с промптом, а не качество claim'а. Слой только читает:
 вердикт — вопрос исследователю, не ребро, не статус и не переписанный claim.
@@ -1435,6 +1436,9 @@ F1 вознаграждал бы угадывание; раздельные ме
 CLAIM_CHECK_PROMPT_VERSION: str
 CLAIM_CHECK_SYSTEM_PROMPT: str
 CLAIM_CHECK_USER_TEMPLATE: str        # {claim}, {quote}
+CLAIM_CHECK_BATCH_PROMPT_VERSION: str
+CLAIM_CHECK_BATCH_SYSTEM_PROMPT: str
+CLAIM_CHECK_BATCH_USER_TEMPLATE: str  # {index}, {claim}, {quote}
 VERDICTS: tuple[str, ...] = ("follows", "overstates", "unsupported", "summary")
 @dataclass(frozen=True)
 class ClaimCheck: verdict, reason
@@ -1443,10 +1447,13 @@ class ClaimCheckCall: claim_id, claim, prompt
 class ClaimCheckerClient(Protocol):
     def complete(self, prompt: ExtractionPrompt) -> RawExtraction: ...
 def build_claim_check_prompt(claim) -> ExtractionPrompt: ...
+def build_claim_batch_prompt(claims) -> ExtractionPrompt: ...
 def parse_claim_check(raw_json) -> ClaimCheck: ...
+def parse_claim_batch(raw_json, count) -> list[ClaimCheck]: ...
 def prepare_claim_check(store, claim_id) -> ClaimCheckCall: ...
 def check_claim(store, claim_id, client) -> dict: ...
 def check_paper(store, paper_id, client, *, limit=200) -> dict: ...
+def check_paper_batch(store, paper_id, client, *, limit=200) -> dict: ...
 ```
 
 Правила:
@@ -1462,6 +1469,12 @@ def check_paper(store, paper_id, client, *, limit=200) -> dict: ...
   отдельно и не отклоняет claim;
 - `check_paper` обходит claim'ы статьи через `claims_of`; пустая статья — отчёт
   с нулями, а не ошибка; неизвестная статья или не-claim — `ValidationError`;
+- **батч — один вызов на статью:** пары нумеруются с 1, ответ обязан содержать
+  ровно один вердикт на каждый индекс; пропуск, дубль, индекс вне диапазона,
+  лишний ключ или причина, отсутствующая у не-`follows`, — `ValidationError`,
+  а не частичный отчёт: молча пропущенный вердикт читался бы как чистый. Пустая
+  статья — нули без вызова модели. Цена батча — потеря изоляции: одна битая пара
+  валит всю статью, поэтому поштучный режим остаётся эталоном для сверки;
 - **ничего не пишется**: ни рёбер, ни статусов, ни версий; отчёт несёт
   `citation_token` claim'а и версию промпта.
 
@@ -2083,9 +2096,10 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 читает унаследованный корпус без такого требования.
 `--require-edge-provenance` дополнительно требует обоснование и источник у
 каждого ребра доказательства.
-`verify-claims --db DB --paper P [--model B] [--limit N]` обходит claim'ы
-статьи и печатает `lise.claimcheck`-отчёт `{paper_id, claims, verdicts,
-rejected, results}`; отклонение — это находка, а не ошибка, поэтому код 0; любая
+`verify-claims --db DB --paper P [--model B] [--limit N] [--batch]` обходит
+claim'ы статьи и печатает `lise.claimcheck`-отчёт `{paper_id, claims, verdicts,
+rejected, results}`; с `--batch` — один вызов на статью и дополнительное поле
+`mode: "batch"`; отклонение — это находка, а не ошибка, поэтому код 0; любая
 `ValidationError`/`TransportError` — `verify-claims: ...` в stderr и код 1.
 `show --db DB ID [--artifacts DIR]` печатает сущность и её исходящие рёбра; для
 гипотезы добавляет `evidence_status` (тот же смысл, что в `investigate`): с
