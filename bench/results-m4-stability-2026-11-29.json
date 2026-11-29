@@ -1,0 +1,142 @@
+{
+  "db": "/tmp/lise-real/m6.db",
+  "errors": {},
+  "model": "tencent/hy4-flash",
+  "reasoning_effort": "max",
+  "rows": [
+    {
+      "claim": "KD did not significantly change the number of pulmonary metastatic nodules in MMTV-PyMT mice.",
+      "claim_id": "2ee9b209f4df4b979871fc61d8c5deca",
+      "priors": 20,
+      "stability": 1.0,
+      "status": "known",
+      "variants": [
+        {
+          "justification": "Earlier claim [1] already reported only non-significant differences in microscopic lung metastatic nodule measurements with ketogenic diet versus standard diet, matching the current null finding.",
+          "prior": [
+            "09adc14fc3274a9a89584d9d18aa6861"
+          ],
+          "status": "known",
+          "variant": "order"
+        },
+        {
+          "justification": "Earlier claim 18 reported non-significant microscopic lung metastatic nodule differences with ketogenic diet versus standard diet, matching the current null finding.",
+          "prior": [
+            "09adc14fc3274a9a89584d9d18aa6861"
+          ],
+          "status": "known",
+          "variant": "reversed"
+        },
+        {
+          "justification": "Earlier claim [1] already reports that ketogenic-diet groups showed only non-significant differences in microscopic lung metastatic nodule measurements versus standard diet.",
+          "prior": [
+            "09adc14fc3274a9a89584d9d18aa6861"
+          ],
+          "status": "known",
+          "variant": "swapped"
+        }
+      ]
+    },
+    {
+      "claim": "In the experimental metastasis assay, KD did not change the number of 4T1 lung metastases.",
+      "claim_id": "f20916b273274980936d537a769b7072",
+      "priors": 20,
+      "stability": 1.0,
+      "status": "contested",
+      "variants": [
+        {
+          "justification": "An earlier comparable study reported that ketogenic diet reduced a lung-metastasis measure versus standard diet, contradicting the present no-change finding.",
+          "prior": [
+            "ec0505e2b3a2446db78f936ef56b84c6"
+          ],
+          "status": "contested",
+          "variant": "order"
+        },
+        {
+          "justification": "A prior 4T1 lung-metastasis study reported that ketogenic diet reduced lung-to-body weight ratio, contradicting the present no-change finding.",
+          "prior": [
+            "ec0505e2b3a2446db78f936ef56b84c6"
+          ],
+          "status": "contested",
+          "variant": "reversed"
+        },
+        {
+          "justification": "An earlier claim reported that KD reduced lung-to-body weight ratio, a measure of lung metastasis, contradicting the claim that KD did not change 4T1 lung metastases.",
+          "prior": [
+            "ec0505e2b3a2446db78f936ef56b84c6"
+          ],
+          "status": "contested",
+          "variant": "swapped"
+        }
+      ]
+    },
+    {
+      "claim": "Metformin combined with cyclophosphamide did not reduce tumor growth, whereas triple therapy with KD, CP and MET significantly reduced tumor growth in both xenograft models.",
+      "claim_id": "b9d0129ea4264648b0d8ed1ee9e5cac6",
+      "priors": 20,
+      "stability": 1.0,
+      "status": "novel",
+      "variants": [
+        {
+          "justification": "No earlier claim reports the CP+MET null result or the significant KD/CP/MET triple-therapy reduction in xenograft tumor growth.",
+          "prior": [],
+          "status": "novel",
+          "variant": "order"
+        },
+        {
+          "justification": "No earlier claim reports the KD plus cyclophosphamide plus metformin triple therapy effect or the lack of tumor growth reduction with metformin plus cyclophosphamide.",
+          "prior": [],
+          "status": "novel",
+          "variant": "reversed"
+        },
+        {
+          "justification": "None of the earlier claims report metformin plus cyclophosphamide or KD/CP/MET triple therapy effects on tumor growth.",
+          "prior": [],
+          "status": "novel",
+          "variant": "swapped"
+        }
+      ]
+    },
+    {
+      "claim": "Spleen bioluminescence was significantly decreased in KD plus HBO2T mice.",
+      "claim_id": "33b4b52f81c1415ab2448221f811cb65",
+      "priors": 9,
+      "stability": 1.0,
+      "status": "novel",
+      "variants": [
+        {
+          "justification": "No earlier claim reports decreased spleen bioluminescence after KD plus HBO2T, and the prior claims concern tumor growth or weight under ketogenic diet regimens.",
+          "prior": [],
+          "status": "novel",
+          "variant": "order"
+        },
+        {
+          "justification": "No earlier claim reports decreased spleen bioluminescence with ketogenic diet plus HBO2T.",
+          "prior": [],
+          "status": "novel",
+          "variant": "reversed"
+        },
+        {
+          "justification": "None of the earlier claims report spleen bioluminescence or KD plus HBO2T; they address tumor growth and tumor weight outcomes.",
+          "prior": [],
+          "status": "novel",
+          "variant": "swapped"
+        }
+      ]
+    }
+  ],
+  "source": "bench/results-m4-novelty-24-2026-11-29.json",
+  "summary": {
+    "errors": 0,
+    "judged": 4,
+    "mean_stability": 1.0,
+    "picked": 4,
+    "statuses": {
+      "contested": 1,
+      "known": 1,
+      "novel": 2
+    },
+    "unstable_below_one": 0
+  },
+  "variants": 3
+}
