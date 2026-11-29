@@ -1,0 +1,768 @@
+{
+  "adjudication": [
+    {
+      "adjudicator": "follows",
+      "agree": false,
+      "claim_id": "4119f853c5fd463c80bb0731fe083929",
+      "paper_id": "fd44ca22fb7840eb9938a6e391243698",
+      "primary": "overstates"
+    },
+    {
+      "adjudicator": "follows",
+      "agree": false,
+      "claim_id": "3426faefb89743469a76c466bd2f57e8",
+      "paper_id": "fd44ca22fb7840eb9938a6e391243698",
+      "primary": "overstates"
+    },
+    {
+      "adjudicator": "follows",
+      "agree": false,
+      "claim_id": "c6cf5589e204462b83643f79e63da02e",
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "primary": "overstates"
+    },
+    {
+      "adjudicator": "follows",
+      "agree": false,
+      "claim_id": "f86fefb9a4cf4447ae39d10ce74f915e",
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "primary": "overstates"
+    },
+    {
+      "adjudicator": "follows",
+      "agree": false,
+      "claim_id": "7fd4535ec719453483fd66405fc534f3",
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "primary": "overstates"
+    },
+    {
+      "adjudicator": "follows",
+      "agree": false,
+      "claim_id": "8f2cfd8678834e9081cd49217168d151",
+      "paper_id": "bf18b7d589864d0787fce76d6c038305",
+      "primary": "overstates"
+    },
+    {
+      "adjudicator": "overstates",
+      "agree": true,
+      "claim_id": "7e72893a745e4f518ea8d04e6e05e280",
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "primary": "overstates"
+    },
+    {
+      "adjudicator": "follows",
+      "agree": false,
+      "claim_id": "2b4e056e09e448a2bae4aa548747fea7",
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "primary": "overstates"
+    },
+    {
+      "adjudicator": "follows",
+      "agree": false,
+      "claim_id": "c6801c7b20594091bedd92836b9a572a",
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "primary": "overstates"
+    },
+    {
+      "adjudicator": "follows",
+      "agree": false,
+      "claim_id": "96eb6e6117bb4577a088fed3ac8d3935",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "primary": "overstates"
+    },
+    {
+      "adjudicator": "follows",
+      "agree": false,
+      "claim_id": "779615f1ffe14809a8048dc382cf06fe",
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "primary": "overstates"
+    }
+  ],
+  "db": "/tmp/lise-real/m6.db",
+  "models": {
+    "adjudicator": "xiaomi/mimo-v2.6-pro",
+    "adjudicator_reasoning_effort": "max",
+    "primary": "tencent/hy4-flash",
+    "primary_reasoning_effort": "max"
+  },
+  "papers": [
+    {
+      "claims": [
+        {
+          "adjudication": {
+            "model": "xiaomi/mimo-v2.6-pro",
+            "reason": "The quote directly states that one patient did not tolerate the diet and dropped out within 3 days, matching the claim's result.",
+            "usage": {
+              "cached": true,
+              "completion_tokens": 474,
+              "model": "xiaomi/mimo-v2.6-pro",
+              "prompt_tokens": 267
+            },
+            "verdict": "follows"
+          },
+          "claim_id": "4119f853c5fd463c80bb0731fe083929",
+          "quote": "One patient did not tolerate the diet and dropped out within 3 days.",
+          "reason": "The quote reports one patient who did not tolerate the diet and dropped out, but it does not specify that the patient was among 16 enrolled patients or that the diet was ketogenic.",
+          "text": "One of the 16 enrolled patients did not tolerate the ketogenic diet and dropped out within 3 days.",
+          "usage": {
+            "cached": true,
+            "completion_tokens": 1305,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 277
+          },
+          "verdict": "overstates"
+        },
+        {
+          "claim_id": "264b4ddc98f54ea7af4722ce7caa1c1b",
+          "quote": "indeed, 6 of the 11 patients on the diet for at least 6 weeks reached ketosis.",
+          "reason": "The quote directly reports that 6 of 11 patients on the diet for at least 6 weeks reached ketosis.",
+          "text": "Six of the 11 patients who stayed on the diet for at least 6 weeks reached ketosis.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 526,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 283
+          },
+          "verdict": "follows"
+        },
+        {
+          "claim_id": "d21b7c5fb1214ddc8c326e50faece736",
+          "quote": "In patients with normal bowel function, the diet caused constipation (Figure 4C), whereas those patients suffering from diarrhoea as a symptom of their malignant disease observed a change for the better on the diet.",
+          "reason": "The quote directly reports both the constipation effect in patients with normal bowel function and improvement among patients whose diarrhoea was a symptom of malignant disease.",
+          "text": "The diet caused constipation in patients with normal bowel function but improved diarrhoea in patients who had it as a disease symptom.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 795,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 307
+          },
+          "verdict": "follows"
+        },
+        {
+          "claim_id": "b18ac64f47054c0793c531b548afa2ba",
+          "quote": "Since the reduction of LDL (108 ± 36 SD to 92 ± 45 SD mg/dl; p < 0.01) was more pronounced than that of HDL (61 ± 19 SD to 52 ± 17 SD mg/dl; p = 0.02), the LDL/HDL relation as a cardiovascular risk indicator decreased in the patients (from a mean of 1.9 ± 1.0 SD to 1.7 ± 0.9 SD; p < 0.01).",
+          "reason": "The quote directly states that LDL reduction was more pronounced than HDL and that the LDL/HDL risk indicator decreased from 1.9 to 1.7.",
+          "text": "LDL fell more than HDL, so the LDL/HDL cardiovascular risk ratio decreased from 1.9 to 1.7.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 552,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 372
+          },
+          "verdict": "follows"
+        },
+        {
+          "adjudication": {
+            "model": "xiaomi/mimo-v2.6-pro",
+            "reason": "The quote reports ALT declining from 29.9 to 25.9 U/l with p < 0.01, matching the claim's direction, values, and statistical significance.",
+            "usage": {
+              "cached": false,
+              "completion_tokens": 99,
+              "model": "xiaomi/mimo-v2.6-pro",
+              "prompt_tokens": 296
+            },
+            "verdict": "follows"
+          },
+          "claim_id": "3426faefb89743469a76c466bd2f57e8",
+          "quote": "ALT as parameter for liver function declined to the better from 29.9 ± 22.2 SD to 25.9 ± 11.9 SD (p < 0.01).",
+          "reason": "The quote reports a significant ALT decline with the same values, but it does not state that the decline occurred on the diet or give the U/l units.",
+          "text": "ALT declined significantly from 29.9 to 25.9 U/l on the diet.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 1683,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 299
+          },
+          "verdict": "overstates"
+        },
+        {
+          "claim_id": "1e933a6ca217441fad965d78e573a016",
+          "quote": "One patient (13) suffered from diabetes as concomitant disease and reported a decreased (75% of initial units) insulin requirement during the study.",
+          "reason": "The quote directly reports that one patient with diabetes had a decreased insulin requirement to 75% of initial units during the study.",
+          "text": "One diabetic patient reported a decreased insulin requirement (75% of initial units) during the study.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 420,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 287
+          },
+          "verdict": "follows"
+        },
+        {
+          "claim_id": "ad13f6913622415f8ec1ae2b911a7761",
+          "quote": "A carbohydrate-restricted fat rich diet was well tolerated by 5 of 16 patients for 3 months and another 7 for at least 5 weeks until progression or death.",
+          "reason": "The quote states the same tolerance durations and patient counts as the claim.",
+          "text": "The carbohydrate-restricted fat-rich diet was well tolerated by 5 of 16 patients for 3 months and by another 7 for at least 5 weeks until progression or death.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 625,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 313
+          },
+          "verdict": "follows"
+        }
+      ],
+      "paper_id": "fd44ca22fb7840eb9938a6e391243698",
+      "pmcid": "PMC3157418",
+      "title": "Effects of a ketogenic diet on the quality of life in 16 patients with advanced cancer: A pilot trial.",
+      "verdicts": {
+        "follows": 5,
+        "overstates": 2,
+        "summary": 0,
+        "unsupported": 0
+      },
+      "year": "2011"
+    },
+    {
+      "claims": [
+        {
+          "claim_id": "0f837f899ab14b8c84ebf4b924fba625",
+          "quote": "The obtained results showed a rise in the mean β-hydroxybutyrate plasma level (ST, 0.68 ± 0.1 mM; KD4, 3.2 ± 0.2 mM, KD6, 3.8 ± 0.2 mM; KD8, 3.4 ± 0.4 mM, Fig. 1A) with a concomitant decline in the mean glucose concentration (ST, 7.1 ± 0.5 mM; KD4, 4.8 ± 0.5 mM; KD6, 4.5 ± 0.2 mM; KD8, 4 ± 0.4 mM; Fig. 1B), which confirmed the ketogenic properties of the applied diet.",
+          "reason": "The quote reports increased plasma β-hydroxybutyrate and decreased glucose, and states this confirmed the diet's ketogenic properties.",
+          "text": "Modified HFKD produced a rise in plasma β-hydroxybutyrate and a decline in blood glucose, confirming ketosis.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 1195,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 422
+          },
+          "verdict": "follows"
+        },
+        {
+          "claim_id": "102e377d923745469213e8d24b43e4dd",
+          "quote": "However, sustained treatment with HFKD led to an excessive growth of tumors in the KD8 group when compared to the control group (p = 0.018), with a median volume of 2377 [148–67256] mm3 (Fig. 2A).",
+          "reason": "The quote directly states that sustained HFKD in the KD8 group produced excessive tumor growth relative to the control group.",
+          "text": "HFKD for 8 months led to excessive renal tumor growth compared with control.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 1748,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 312
+          },
+          "verdict": "follows"
+        },
+        {
+          "adjudication": {
+            "model": "xiaomi/mimo-v2.6-pro",
+            "reason": "The quote reports a higher incidence of all renal lesions in KD6 (92%) than in the ST comparison group (80%), matching the claim's direction.",
+            "usage": {
+              "cached": false,
+              "completion_tokens": 604,
+              "model": "xiaomi/mimo-v2.6-pro",
+              "prompt_tokens": 269
+            },
+            "verdict": "follows"
+          },
+          "claim_id": "c6cf5589e204462b83643f79e63da02e",
+          "quote": "The incidence of all renal lesions was 92% in KD6 and 80% in the ST group.",
+          "reason": "The quote shows a higher incidence in KD6 than in the ST group, but it does not establish that the ST group was the control.",
+          "text": "Incidence of all renal lesions was higher in KD6 than in control.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 2037,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 277
+          },
+          "verdict": "overstates"
+        },
+        {
+          "adjudication": {
+            "model": "xiaomi/mimo-v2.6-pro",
+            "reason": "The quote directly states that mean growth hormone concentration was elevated in HFKD-treated rats relative to control, with values and p-values given.",
+            "usage": {
+              "cached": false,
+              "completion_tokens": 86,
+              "model": "xiaomi/mimo-v2.6-pro",
+              "prompt_tokens": 363
+            },
+            "verdict": "follows"
+          },
+          "claim_id": "f86fefb9a4cf4447ae39d10ce74f915e",
+          "quote": "The insulin drop might be due to an antagonistic action of the growth hormone27, whose mean concentration was elevated in the rats treated with HFKD (KD4, 5.3 ± 1.3 ng/ml; KD6, 9 ± 1.3 ng/ml, p = 0.004; KD8, 9.5 ± 2.9 ng/ml, p = 0.02; Fig. 3B) as compared to control (ST, 3.2 ± 0.5 ng/ml).",
+          "reason": "The quote reports elevated mean growth hormone concentration in HFKD-treated rats versus control but does not specify that the measurement was plasma growth hormone.",
+          "text": "Mean plasma growth hormone was elevated in HFKD-treated rats compared with controls.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 5613,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 367
+          },
+          "verdict": "overstates"
+        },
+        {
+          "claim_id": "dc5ab7f9b7a1429b86728c48b5aef6f3",
+          "quote": "The results showed that the MAPK pathway was highly activated in the renal tissue of HFKD-treated rats from the KD6 (p = 0.004) and KD8 (p = 0.006) groups (Fig. 5B).",
+          "reason": "The quote directly reports high MAPK pathway activation in renal tissue of HFKD-treated rats in the KD6 and KD8 groups.",
+          "text": "MAPK pathway was highly activated in renal tissue of KD6 and KD8 rats.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 1127,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 308
+          },
+          "verdict": "follows"
+        },
+        {
+          "claim_id": "adc127c03ab949c6a169f4ec894a2830",
+          "quote": "Our analysis confirmed this data by showing that in rats fed by HFKD, the level of Nrf2 was increased (p = 0.019, p = 0.016 and p = 0.009 for KD4, KD6 and KD8 groups, respectively as compared to ST, Fig.6C).",
+          "reason": "The quote reports increased Nrf2 levels in KD4, KD6, and KD8 HFKD groups compared with ST.",
+          "text": "Nrf2 level was increased in all HFKD groups compared with controls.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 929,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 321
+          },
+          "verdict": "follows"
+        },
+        {
+          "adjudication": {
+            "model": "xiaomi/mimo-v2.6-pro",
+            "reason": "The quote directly reports that the amino acid pool was significantly lower in KD8 than in both KD4 and KD6, matching the claim's comparison and direction.",
+            "usage": {
+              "cached": false,
+              "completion_tokens": 429,
+              "model": "xiaomi/mimo-v2.6-pro",
+              "prompt_tokens": 293
+            },
+            "verdict": "follows"
+          },
+          "claim_id": "7fd4535ec719453483fd66405fc534f3",
+          "quote": "The amino acid pool was significantly lower in KD8 as compared to KD4 and KD6 (p < 0.001 for both, ANOVA with Tukey post hoc test, Fig. 7).",
+          "reason": "The quote supports a lower amino acid pool in KD8 than in KD4 and KD6, but it does not state that this amino acid pool was renal.",
+          "text": "Renal amino acid pool was lower in KD8 than in KD4 and KD6.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 1056,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 298
+          },
+          "verdict": "overstates"
+        }
+      ],
+      "paper_id": "f9fe9077e1834821a920dc7b07695a79",
+      "pmcid": "PMC4759602",
+      "title": "Long-term High Fat Ketogenic Diet Promotes Renal Tumor Growth in a Rat Model of Tuberous Sclerosis.",
+      "verdicts": {
+        "follows": 4,
+        "overstates": 3,
+        "summary": 0,
+        "unsupported": 0
+      },
+      "year": "2016"
+    },
+    {
+      "claims": [
+        {
+          "claim_id": "aa1ec72d17c44c84b85d03dbb188d5ad",
+          "quote": "Next, we found that the proliferation of PANC-1 and HeLa cells was significantly decreased during culturing in LG medium for 96 h compared with that in control, high glucose (25 mM) medium (P < 0.0001, Fig. 2).",
+          "reason": "The quote directly reports significantly reduced PANC-1 and HeLa proliferation in low-glucose medium compared with high-glucose medium.",
+          "text": "Low-glucose medium significantly decreased PANC-1 and HeLa cell proliferation versus high-glucose medium.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 790,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 315
+          },
+          "verdict": "follows"
+        },
+        {
+          "adjudication": {
+            "model": "xiaomi/mimo-v2.6-pro",
+            "reason": "The quote directly states that adding 10 mM βHB to control medium had no significant effect on HeLa proliferation relative to control medium.",
+            "usage": {
+              "cached": false,
+              "completion_tokens": 52,
+              "model": "xiaomi/mimo-v2.6-pro",
+              "prompt_tokens": 292
+            },
+            "verdict": "follows"
+          },
+          "claim_id": "8f2cfd8678834e9081cd49217168d151",
+          "quote": "Meanwhile, we also added 10 mM βHB into the control medium, which had no significant influence on the proliferation of HeLa cells compared with control medium (supplementary Fig. S2).",
+          "reason": "The quote reports no significant effect of 10 mM βHB in control medium but does not specify that the control medium was high-glucose.",
+          "text": "Adding 10 mM βHB to control high-glucose medium had no significant influence on HeLa proliferation.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 2279,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 298
+          },
+          "verdict": "overstates"
+        },
+        {
+          "claim_id": "9299631b9ce6405bac979a7d5b9ad81b",
+          "quote": "We found that KD was associated with significantly lower growth and weight of PANC-1 xenograft tumors in comparison to the same parameters in the STD group (P < 0.05, Fig. 5A, left and middle panels).",
+          "reason": "The quote reports significantly lower PANC-1 xenograft tumor growth and weight in the KD group than in the STD group.",
+          "text": "KD significantly lowered growth and weight of PANC-1 xenograft tumors versus STD.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 857,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 308
+          },
+          "verdict": "follows"
+        },
+        {
+          "claim_id": "f7ed8df772574aaa90264ec81c477d04",
+          "quote": "Furthermore, the mean survival of mice with HeLa xenograft tumors that received a KD was significantly lower than that of mice in STD group (P < 0.05; Fig. 5B, right panel).",
+          "reason": "The quote directly reports that KD-treated mice with HeLa xenograft tumors had significantly lower mean survival than STD mice.",
+          "text": "KD significantly lowered mean survival of mice with HeLa xenograft tumors.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 636,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 298
+          },
+          "verdict": "follows"
+        },
+        {
+          "claim_id": "5c75a01861a94a83a29e57435bf4d031",
+          "quote": "As shown in Fig. 5E and F, there was no increased expression of BDH1 and OXCT1 mRNA and protein in PANC-1 xenograft tumors in the KD group compared with their levels in mice from the STD group.",
+          "reason": "The quote directly states that BDH1 and OXCT1 mRNA and protein were not increased in PANC-1 xenograft tumors in the KD group compared with STD.",
+          "text": "KD did not increase BDH1 and OXCT1 mRNA and protein expression in PANC-1 xenograft tumors.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 568,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 316
+          },
+          "verdict": "follows"
+        },
+        {
+          "claim_id": "4b58f81a904e4456810a6e29955179ac",
+          "quote": "The BDH1 and OXCT1 expression levels in H1299 cell xenografts were lower than the ones in HeLa cells (P<0.05), but significantly higher than the ones in PANC-1 xenografts (P<0.01, supplementary Fig. S4).",
+          "reason": "",
+          "text": "BDH1 and OXCT1 expression in H1299 xenografts was lower than in HeLa xenografts but higher than in PANC-1 xenografts.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 1932,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 335
+          },
+          "verdict": "follows"
+        },
+        {
+          "claim_id": "b135b5d8c7d04d60953032a116ec378a",
+          "quote": "BDH2 and OXCT2 levels in most cell lines were lower than those of BDH1 and OXCT1 (Fig. 1).",
+          "reason": "The quote directly states that BDH2 and OXCT2 levels were lower than BDH1 and OXCT1 levels in most cell lines.",
+          "text": "BDH2 and OXCT2 levels were lower than BDH1 and OXCT1 levels in most cell lines.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 532,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 294
+          },
+          "verdict": "follows"
+        }
+      ],
+      "paper_id": "bf18b7d589864d0787fce76d6c038305",
+      "pmcid": "PMC5880499",
+      "title": "Low ketolytic enzyme levels in tumors predict ketogenic diet responses in cancer cell lines in vitro and in vivo.",
+      "verdicts": {
+        "follows": 6,
+        "overstates": 1,
+        "summary": 0,
+        "unsupported": 0
+      },
+      "year": "2018"
+    },
+    {
+      "claims": [
+        {
+          "adjudication": {
+            "model": "xiaomi/mimo-v2.6-pro",
+            "reason": "The quote states the same list of favorable effects but does not identify the source as a meta-analysis of 23 randomized controlled trials, adding an unsupported descriptor of the study.",
+            "usage": {
+              "cached": false,
+              "completion_tokens": 823,
+              "model": "xiaomi/mimo-v2.6-pro",
+              "prompt_tokens": 349
+            },
+            "verdict": "overstates"
+          },
+          "claim_id": "7e72893a745e4f518ea8d04e6e05e280",
+          "quote": "The authors concluded that LCD has positive effects on body weight, BMI, abdominal circumference, blood pressure, high-density lipoprotein cholesterol (HDL-C), triglycerides, glycemia, hemoglobin A1c (HbA1c), insulin, and C-reactive protein (CRP) [2].",
+          "reason": "The quote reports the same positive effects as an authors' conclusion but does not state that they came from a meta-analysis of 23 randomized controlled trials.",
+          "text": "A meta-analysis of 23 randomized controlled trials found that low-carbohydrate diets positively affected body weight, BMI, abdominal circumference, blood pressure, HDL-C, triglycerides, glycemia, HbA1c, insulin, and C-reactive protein.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 1367,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 345
+          },
+          "verdict": "overstates"
+        },
+        {
+          "claim_id": "2b5cf6b4256c4845bc9db127e0b140ab",
+          "quote": "However, the differences in weight change were not significant [-1.9 kg (95% CI: -4.9 to 1.0 kg), p=0.20].",
+          "reason": "The quote directly reports that the weight-change differences were not significant, including a p value of 0.20.",
+          "text": "In a randomized trial of adults with BMI at least 35 kg/m2, the difference in weight change between a low-carbohydrate diet and a conventional diet was not significant.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 1906,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 312
+          },
+          "verdict": "follows"
+        },
+        {
+          "claim_id": "6edf4993b50b472c9a29bf4201c58c52",
+          "quote": "After multivariable adjustment and a median follow-up period of 25 years, a U-shape association was observed between the percentage of energy consumed from CHO and mortality [pooled hazard ratio (HR): 1.20 (95% CI: 1.09 to 1.32 for low CHO consumption); pooled HR: 1.23 (95% CI: 1.11 to 1.36 for high CHO consumption)] in the Atherosclerosis Risk in Communities (ARIC) cohort.",
+          "reason": "The quote reports a U-shaped carbohydrate-mortality association in ARIC with hazard ratios above 1 for both low and high carbohydrate intake.",
+          "text": "In the ARIC cohort, both low and high carbohydrate consumption were associated with higher mortality than moderate carbohydrate intake in a U-shape association.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 698,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 371
+          },
+          "verdict": "follows"
+        },
+        {
+          "claim_id": "954e5505cee44da5afa26de9753f2125",
+          "quote": "A dietary intervention of six months or longer was implemented, and participants assigned to the LCD group had greater reductions in body weight [-2.17 kg (95% CI: -3.36 to -0.99)] and TAG [-0.26 mmol/l, (95% CI: -0.37 to -0.15)].",
+          "reason": "The quote directly reports greater reductions in body weight and TAG for the LCD group, matching the claim's result.",
+          "text": "In a meta-analysis of 11 randomized controlled trials, participants on an LCD had greater reductions in body weight and TAG than participants on an LFD.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 6947,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 339
+          },
+          "verdict": "follows"
+        },
+        {
+          "adjudication": {
+            "model": "xiaomi/mimo-v2.6-pro",
+            "reason": "The quote reports the exact HbA1c change (7.5% to 6.3%) over the 16-week period stated in the claim.",
+            "usage": {
+              "cached": false,
+              "completion_tokens": 271,
+              "model": "xiaomi/mimo-v2.6-pro",
+              "prompt_tokens": 317
+            },
+            "verdict": "follows"
+          },
+          "claim_id": "2b4e056e09e448a2bae4aa548747fea7",
+          "quote": "At the end of the 16-week timeframe, HbA1c decreased from 7.5 ±1.4% to 6.3 ±1.0% (p<0.001).",
+          "reason": "The quote reports the 16-week HbA1c decrease but does not identify the overweight type 2 diabetes population or the ketogenic diet intervention specified in the claim.",
+          "text": "In overweight patients with type 2 diabetes, 16 weeks of a very-low-carbohydrate ketogenic diet decreased HbA1c from 7.5% to 6.3%.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 6541,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 320
+          },
+          "verdict": "overstates"
+        },
+        {
+          "adjudication": {
+            "model": "xiaomi/mimo-v2.6-pro",
+            "reason": "The quote directly reports that total energy expenditure was significantly greater on low-CHO versus high-CHO diets in the 20-week study, matching the claim's result.",
+            "usage": {
+              "cached": false,
+              "completion_tokens": 560,
+              "model": "xiaomi/mimo-v2.6-pro",
+              "prompt_tokens": 303
+            },
+            "verdict": "follows"
+          },
+          "claim_id": "c6801c7b20594091bedd92836b9a572a",
+          "quote": "This 20-week interventional study found that independent of body weight, total energy expenditure was significantly greater in participants assigned to low CHO diets compared to high CHO diets of similar protein content.",
+          "reason": "The quote confirms the 20-week intervention and significant total energy expenditure difference, but it does not state that the study was randomized.",
+          "text": "In a 20-week randomized trial, total energy expenditure was significantly greater in participants assigned to low-carbohydrate diets than in those assigned to high-carbohydrate diets.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 1221,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 309
+          },
+          "verdict": "overstates"
+        },
+        {
+          "claim_id": "232dc36a892d48efa06fbc9b84b6496d",
+          "quote": "However, the aforementioned effects are generally not seen after 12 months of therapy, as the changes reported in the studies we reviewed are not statistically significant.",
+          "reason": "The quote directly states that the effects are generally absent after 12 months because the reviewed changes were not statistically significant.",
+          "text": "The review concluded that the transient metabolic effects of a ketogenic diet are generally not seen after 12 months, with changes no longer statistically significant.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 1202,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 299
+          },
+          "verdict": "follows"
+        }
+      ],
+      "paper_id": "57b9d51499d7437995fa60c6e602b0b6",
+      "pmcid": "PMC7480775",
+      "title": "Advantages and Disadvantages of the Ketogenic Diet: A Review Article.",
+      "verdicts": {
+        "follows": 4,
+        "overstates": 3,
+        "summary": 0,
+        "unsupported": 0
+      },
+      "year": "2020"
+    },
+    {
+      "claims": [
+        {
+          "claim_id": "2f5059a42d6f4dcdbf58365d292e40f1",
+          "quote": "Among cross‐sectional studies (n = 124), most evaluated PSP exclusively (87 studies, 70.2%), followed by articles including mixed PSP and CBS samples (29 studies, 23.4%), and a smaller proportion focusing on CBS alone (8 studies, 6.45%).",
+          "reason": "The quote reports the same percentages and ordering for cross-sectional studies.",
+          "text": "Cross-sectional PSP/CBS studies most often evaluated PSP exclusively (70.2%), followed by mixed PSP and CBS samples (23.4%) and CBS-only samples (6.45%).",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 530,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 344
+          },
+          "verdict": "follows"
+        },
+        {
+          "claim_id": "4355c67157464c1797bc77d11e9b1d40",
+          "quote": "Regarding specific cognitive domains, in cross‐sectional studies, language was the most frequently assessed domain (29 studies, 23.4%), followed by verbal fluency and attention (25 studies each, 20.2%), executive functions (20 studies, 16.1%), memory (18 studies, 14.5%), and visuospatial abilities (16 studies, 12.9%).",
+          "reason": "The quote directly reports the same ranking and percentages for cross-sectional studies.",
+          "text": "Language was the most frequently assessed cognitive domain in cross-sectional studies (23.4%), followed by verbal fluency and attention (20.2% each).",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 314,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 350
+          },
+          "verdict": "follows"
+        },
+        {
+          "claim_id": "442e3be19f574c308ebcbf817c2380eb",
+          "quote": "Across global cognitive screening instruments, CBS showed better performance than PSP on the MMSE, the MoCA and on the ACE. CDR scores in PSP were higher than in CBS.",
+          "reason": "The quote directly reports CBS outperforming PSP on MMSE, MoCA, and ACE and higher CDR scores in PSP.",
+          "text": "Pooled estimates showed CBS performing better than PSP on MMSE, MoCA, and ACE, while CDR scores were higher in PSP than CBS.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 2175,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 308
+          },
+          "verdict": "follows"
+        },
+        {
+          "claim_id": "5cd2cba3621c43bb83a808dd5b14752d",
+          "quote": "On clinical and motor severity scales, meta‐analytic estimates showed consistently greater disease burden in PSP. H&Y staging averaged 3.30 ± 0.11 in PSP (21 studies) compared with 2.82 ± 0.14 in CBS (5 studies). PSPRS scores averaged 36.86 ± 0.70 in PSP (44 studies) and averaged 30.85 ± 2.18 in CBS (14 studies), while UPDRS scores averaged 35.12 ± 1.27 in PSP (57 studies) and 30.29 ± 2.34 in CBS (13 studies).",
+          "reason": "The quote reports consistently greater disease burden in PSP and higher H&Y, PSPRS, and UPDRS scores than CBS.",
+          "text": "Clinical and motor severity was consistently greater in PSP than CBS, with higher H&Y, PSPRS, and UPDRS scores.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 420,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 403
+          },
+          "verdict": "follows"
+        },
+        {
+          "adjudication": {
+            "model": "xiaomi/mimo-v2.6-pro",
+            "reason": "The quote directly reports significantly poorer phonological verbal fluency in CBS than PSP and no between-group differences for semantic fluency, FAB, CBI, PSPRS, CDR, and UPDRS, matching the claim's direction and scope.",
+            "usage": {
+              "cached": false,
+              "completion_tokens": 555,
+              "model": "xiaomi/mimo-v2.6-pro",
+              "prompt_tokens": 340
+            },
+            "verdict": "follows"
+          },
+          "claim_id": "96eb6e6117bb4577a088fed3ac8d3935",
+          "quote": "Among them, phonological verbal fluency showed a significant between‐group difference, with poorer performance in CBS relative to PSP whereas semantic verbal fluency, FAB and CBI, and PSPRS, CDR, UPDRS were similar between PSP and CBS in studies of moderate‐to‐high heterogeneity or with limited consistency (see Supplementary Material).",
+          "reason": "The quote reports the phonological difference but limits the similarities on the other measures to studies with moderate-to-high heterogeneity or limited consistency, so it does not support the claim's unqualified statement.",
+          "text": "Phonological verbal fluency was poorer in CBS than PSP, whereas semantic verbal fluency, FAB, CBI, PSPRS, CDR, and UPDRS were similar between groups.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 448,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 348
+          },
+          "verdict": "overstates"
+        },
+        {
+          "adjudication": {
+            "model": "xiaomi/mimo-v2.6-pro",
+            "reason": "The quote states that the remaining 29 analyses found no significant effects and that these methodological characteristics explained only a limited proportion of between-study heterogeneity, matching the claim.",
+            "usage": {
+              "cached": false,
+              "completion_tokens": 393,
+              "model": "xiaomi/mimo-v2.6-pro",
+              "prompt_tokens": 294
+            },
+            "verdict": "follows"
+          },
+          "claim_id": "779615f1ffe14809a8048dc382cf06fe",
+          "quote": "The remaining 29 subgroup analyses showed no significant subgroup effects, indicating that these methodological characteristics explained only a limited proportion of the observed between‐study heterogeneity.",
+          "reason": "The quote reports that the remaining 29 subgroup analyses were nonsignificant and explained limited heterogeneity, but it does not state that these were 29 of 34 analyses.",
+          "text": "The remaining 29 of 34 subgroup analyses showed no significant methodological subgroup effects, explaining only a limited proportion of between-study heterogeneity.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 662,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 296
+          },
+          "verdict": "overstates"
+        },
+        {
+          "claim_id": "1675811c15764b0fa3bc0604015d5fb1",
+          "quote": "The substantial reduction in heterogeneity observed under this framework indicates that a considerable proportion of variability in pooled analyses reflects between‐study methodological and sample‐related differences rather than purely disease‐specific effects.",
+          "reason": "The quote directly states that the substantial heterogeneity reduction under the framework indicates variability reflects between-study methodological and sample-related differences rather than purely disease-specific effects.",
+          "text": "The substantial reduction in heterogeneity under within-study comparisons indicates that much variability in pooled analyses reflects between-study methodological and sample differences rather than purely disease-specific effects.",
+          "usage": {
+            "cached": false,
+            "completion_tokens": 7386,
+            "model": "tencent/hy4-flash",
+            "prompt_tokens": 307
+          },
+          "verdict": "follows"
+        }
+      ],
+      "paper_id": "8c6ce7da102049d08b55f9597447969f",
+      "pmcid": "PMC13774026",
+      "title": "A systematic review and meta-analysis on neuropsychological measures in tauopathies.",
+      "verdicts": {
+        "follows": 5,
+        "overstates": 2,
+        "summary": 0,
+        "unsupported": 0
+      },
+      "year": "2026"
+    }
+  ],
+  "prompt_version": "2ffb886252a2",
+  "sample": {
+    "papers": [
+      "fd44ca22fb7840eb9938a6e391243698",
+      "f9fe9077e1834821a920dc7b07695a79",
+      "bf18b7d589864d0787fce76d6c038305",
+      "57b9d51499d7437995fa60c6e602b0b6",
+      "8c6ce7da102049d08b55f9597447969f"
+    ],
+    "per_paper": 7
+  },
+  "summary": {
+    "adjudicated": 11,
+    "adjudicator_agree": 1,
+    "adjudicator_agree_share": 0.091,
+    "claims": 35,
+    "rejected": 11,
+    "rejected_share": 0.314,
+    "verdicts": {
+      "follows": 24,
+      "overstates": 11,
+      "summary": 0,
+      "unsupported": 0
+    }
+  },
+  "usage": {
+    "cached": 2,
+    "calls": 46,
+    "completion_tokens": 63368,
+    "elapsed_seconds": 586.2,
+    "prompt_tokens": 14641
+  }
+}
