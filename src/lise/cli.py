@@ -36,6 +36,7 @@ from lise.ingest.sources.base import SourceAdapter
 from lise.kernel import SqliteKernel
 from lise.llm import DEFAULT_BASE_URL, LlmCache, LlmConfig, OpenAiCompatibleClient
 from lise.models import Lineage, ValidationError
+from lise.novelty import judge_novelty
 from lise.profiles import PROFILE_NAMES, resolve_profile
 from lise.report import investigate, render_markdown
 from lise.resolve import contradiction_matrix
@@ -198,6 +199,34 @@ def _cmd_check(args: argparse.Namespace) -> int:
         )
     print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
     return 0 if report.ok else 1
+
+
+def _cmd_novelty(args: argparse.Namespace) -> int:
+    """Ask whether one claim is new against its earlier condition cluster."""
+    cache_path = args.cache if args.cache is not None else Path(f"{args.db}.llm-cache.db")
+    try:
+        config = _llm_config(args)
+        with SqliteKernel(args.db) as kernel:
+            cache = LlmCache(cache_path)
+            try:
+                client = _build_llm_client(args, cache)
+                report = judge_novelty(
+                    kernel,
+                    args.claim,
+                    client,
+                    as_of=args.as_of,
+                    limit=args.limit,
+                    variants=args.variants,
+                )
+            finally:
+                cache.close()
+    except (TransportError, ValueError, OSError) as exc:
+        print(f"novelty: {exc}", file=sys.stderr)
+        return 1
+    result = dict(report)
+    result["model"] = config.model
+    print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
 
 
 def _cmd_investigate(args: argparse.Namespace) -> int:
@@ -1669,6 +1698,18 @@ def build_parser() -> argparse.ArgumentParser:
 
     contradictions = add("contradictions", _cmd_contradictions)
     contradictions.add_argument("--hypothesis", required=True, dest="hypothesis_id")
+
+    novelty_cmd = add("novelty", _cmd_novelty)
+    novelty_cmd.add_argument("--claim", required=True)
+    novelty_cmd.add_argument("--as-of", help="cutoff date; defaults to the claim's paper")
+    novelty_cmd.add_argument("--limit", type=int, default=20)
+    novelty_cmd.add_argument("--variants", type=int, default=3)
+    novelty_cmd.add_argument("--cache", type=Path)
+    novelty_cmd.add_argument("--model")
+    novelty_cmd.add_argument("--base-url")
+    novelty_cmd.add_argument("--timeout", type=float, default=60.0)
+    novelty_cmd.add_argument("--reasoning-effort", dest="reasoning_effort")
+    novelty_cmd.add_argument("--offline", action="store_true")
 
     investigate_cmd = add("investigate", _cmd_investigate)
     investigate_cmd.add_argument("--hypothesis", required=True)

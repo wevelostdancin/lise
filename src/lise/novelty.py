@@ -1,0 +1,373 @@
+"""Is a claim new against earlier claims of the same condition cluster?
+
+The corpus groups claims by the conditions they test: the arm entity of the
+intervention and the outcome entity named by the facets. A claim's prior art is
+the claims of that cluster from earlier papers. This module retrieves them, asks
+a model whether the finding is known, contested or novel, and repeats the
+question under three variants so an unstable answer is visible.
+
+Read-only: a novelty verdict is a question to a researcher, never an edge, and
+the corpus is not touched. The caller supplies the model client; with no client
+the prepared calls can be answered elsewhere and reported through the same
+parser.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from collections import Counter
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+from lise.extractor import RESPONSE_FORMAT, SCHEMA_SHA256, ExtractionPrompt, RawExtraction
+from lise.kernel import LiseStore
+from lise.models import ValidationError, normalize_entity_name
+from lise.resolve import split_condition
+
+__all__ = [
+    "NOVELTY_PROMPT_VERSION",
+    "NOVELTY_SWAPPED_PROMPT",
+    "NOVELTY_SYSTEM_PROMPT",
+    "NOVELTY_USER_TEMPLATE",
+    "STATUSES",
+    "NoveltyCall",
+    "NoveltyClient",
+    "NoveltyVerdict",
+    "PriorClaim",
+    "build_novelty_prompt",
+    "judge_novelty",
+    "parse_novelty",
+    "prepare_novelty",
+    "prior_claims",
+    "report_novelty",
+]
+
+STATUSES = ("known", "contested", "novel")
+
+_SHAPE = '{"status": "known", "prior": [0], "justification": "one sentence"}'
+
+NOVELTY_SYSTEM_PROMPT = (
+    "You judge whether a research finding is new. You get one claim and a numbered "
+    "list of earlier claims from the same condition cluster: the same intervention "
+    "and outcome, published before the claim's paper. Return exactly one JSON object "
+    "shaped like "
+    + _SHAPE
+    + ". status is known when at least one earlier claim reports the same finding "
+    "(the same direction of effect in a comparable model), contested when an earlier "
+    "claim reports the same finding with the opposite direction or the earlier claims "
+    "disagree with each other, and novel when no earlier claim reports it. prior "
+    "lists the indices of the earlier claims that carry the answer; it may be empty "
+    "only for novel. Never invent an index or a claim. Answer with JSON only, with no "
+    "prose before or after it."
+)
+
+NOVELTY_SWAPPED_PROMPT = (
+    "You judge whether a research finding is new. You get one claim and a numbered "
+    "list of earlier claims from the same condition cluster: the same intervention "
+    "and outcome, published before the claim's paper. Which earlier claims, if any, "
+    "already report this finding? Return exactly one JSON object shaped like "
+    + _SHAPE
+    + ". status is known when an earlier claim reports the same finding, contested "
+    "when an earlier claim reports it with the opposite direction or the earlier "
+    "claims disagree, and novel when none reports it. prior lists the indices that "
+    "carry the answer and is empty only for novel. Never invent an index or a claim. "
+    "Answer with JSON only, with no prose before or after it."
+)
+
+NOVELTY_USER_TEMPLATE = "Claim: {claim}\nEarlier claims:\n"
+
+NOVELTY_PROMPT_VERSION = hashlib.sha256(
+    (
+        NOVELTY_SYSTEM_PROMPT
+        + "\n"
+        + NOVELTY_SWAPPED_PROMPT
+        + "\n"
+        + NOVELTY_USER_TEMPLATE
+        + "\n"
+        + json.dumps(RESPONSE_FORMAT, sort_keys=True)
+    ).encode("utf-8")
+).hexdigest()[:12]
+
+_KEYS = frozenset({"status", "prior", "justification"})
+
+
+@dataclass(frozen=True)
+class PriorClaim:
+    """One earlier claim of the same cluster, with the date that makes it prior."""
+
+    claim_id: str
+    citation_token: str
+    text: str
+    quote: str
+    published_at: str
+
+
+@dataclass(frozen=True)
+class NoveltyVerdict:
+    """One answer: the status, the earlier claims it rests on, and why."""
+
+    status: str
+    prior: tuple[str, ...]
+    justification: str
+
+
+@dataclass(frozen=True)
+class NoveltyCall:
+    """One variant of the question, ready for a client."""
+
+    claim_id: str
+    claim: str
+    variant: str
+    priors: tuple[PriorClaim, ...]
+    prompt: ExtractionPrompt
+
+
+class NoveltyClient(Protocol):
+    """The same transport shape as the extractor; a fake is enough in tests."""
+
+    def complete(self, prompt: ExtractionPrompt) -> RawExtraction: ...
+
+
+def _entity_names(corpus: Any) -> list[tuple[str, str]]:
+    names = [
+        (normalize_entity_name(name), node_id) for _, name, node_id in corpus.all_entity_names()
+    ]
+    names.sort(key=lambda item: -len(item[0]))
+    return names
+
+
+def _entity_in(names: Sequence[tuple[str, str]], value: str) -> str | None:
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    text = normalize_entity_name(raw)
+    hits = {
+        node
+        for name, node in names
+        if re.search(r"(?<![a-z0-9])" + re.escape(name) + r"(?![a-z0-9])", text)
+    }
+    return next(iter(hits)) if len(hits) == 1 else None
+
+
+def _cluster_key(
+    corpus: Any, names: Sequence[tuple[str, str]], claim: Any
+) -> tuple[str, str] | None:
+    facets = claim.payload.get("facets") or {}
+    arm, _ = split_condition(str(facets.get("intervention") or ""))
+    arm_node = _entity_in(names, arm)
+    outcome_node = _entity_in(names, str(facets.get("outcome") or ""))
+    return (arm_node, outcome_node) if arm_node and outcome_node else None
+
+
+def _payload_of(store: LiseStore, kind: str) -> dict[str, Any]:
+    cor = store.corpus()
+    return {str(node.id): node.payload for node in cor.page(kind=kind, limit=100_000)}
+
+
+def prior_claims(
+    store: LiseStore,
+    claim_id: str,
+    *,
+    as_of: str | None = None,
+    limit: int = 20,
+) -> tuple[PriorClaim, ...]:
+    """The earlier claims of one cluster, oldest first, never from the same paper."""
+    corpus = store.corpus()
+    claim = corpus.get(claim_id)
+    if claim is None:
+        raise ValidationError(f"novelty: unknown claim {claim_id!r}")
+    if claim.kind != "claim":
+        raise ValidationError(f"novelty: {claim_id!r} is not a claim")
+    names = _entity_names(corpus)
+    key = _cluster_key(corpus, names, claim)
+    if key is None:
+        raise ValidationError(
+            f"novelty: claim {claim_id!r} names no condition cluster"
+            " (the intervention or the outcome does not resolve to a corpus entity)"
+        )
+    papers = _payload_of(store, "paper")
+    paper = papers.get(str(claim.payload.get("paper_id") or ""), {})
+    cutoff = as_of or str(paper.get("published_at") or "")
+    found: list[PriorClaim] = []
+    for node in corpus.page(kind="claim", limit=100_000):
+        if node.id == claim_id:
+            continue
+        other_paper_id = str(node.payload.get("paper_id") or "")
+        if other_paper_id == str(claim.payload.get("paper_id") or ""):
+            continue
+        if _cluster_key(corpus, names, node) != key:
+            continue
+        other = papers.get(other_paper_id, {})
+        day = str(other.get("published_at") or "")
+        if not day or not cutoff or day >= cutoff:
+            continue
+        found.append(
+            PriorClaim(
+                claim_id=node.id,
+                citation_token=str(node.payload.get("citation_token") or ""),
+                text=str(node.payload.get("text") or ""),
+                quote=str(node.payload.get("quote") or ""),
+                published_at=day,
+            )
+        )
+    found.sort(key=lambda item: (item.published_at, item.claim_id))
+    return tuple(found[: max(0, limit)])
+
+
+def build_novelty_prompt(
+    claim: str,
+    priors: Sequence[PriorClaim],
+    *,
+    swapped: bool = False,
+) -> ExtractionPrompt:
+    """Build one variant of the question; no model call."""
+    asked = claim.strip()
+    if not asked:
+        raise ValidationError("a novelty check needs a non-empty claim")
+    body = [f"[{index}] ({prior.published_at}) {prior.text}" for index, prior in enumerate(priors)]
+    user = NOVELTY_USER_TEMPLATE.replace("{claim}", asked) + "\n".join(body) + "\n"
+    system = NOVELTY_SWAPPED_PROMPT if swapped else NOVELTY_SYSTEM_PROMPT
+    return ExtractionPrompt(
+        paper_id="",
+        artifact_sha256="",
+        prompt_version=NOVELTY_PROMPT_VERSION,
+        schema_sha256=SCHEMA_SHA256,
+        text=user,
+        messages=(
+            {"role": "system", "content": system},
+            {"role": "user", "content": user},
+        ),
+        response_format=dict(RESPONSE_FORMAT),
+    )
+
+
+def parse_novelty(raw_json: str, priors: Sequence[PriorClaim]) -> NoveltyVerdict:
+    """Validate one answer against the earlier claims that were shown."""
+    try:
+        data = json.loads(raw_json)
+    except (json.JSONDecodeError, TypeError) as exc:
+        raise ValidationError(f"novelty is not valid JSON: {exc}") from exc
+    if not isinstance(data, Mapping):
+        raise ValidationError("novelty must be a JSON object")
+    unknown = set(data) - _KEYS
+    if unknown:
+        raise ValidationError(f"unknown novelty key(s) {', '.join(sorted(unknown))}")
+    status = data.get("status")
+    if status not in STATUSES:
+        raise ValidationError(f"unknown status {status!r}: expected one of {sorted(STATUSES)}")
+    chosen = data.get("prior", [])
+    if not isinstance(chosen, (list, tuple)):
+        raise ValidationError("prior must be a list")
+    picked: list[str] = []
+    for index in chosen:
+        if isinstance(index, bool) or not isinstance(index, int):
+            raise ValidationError("prior index must be an integer")
+        if not 0 <= index < len(priors):
+            raise ValidationError(f"prior index {index} is outside the {len(priors)} shown")
+        picked.append(priors[index].claim_id)
+    if len(set(picked)) != len(picked):
+        raise ValidationError("a prior claim is named twice")
+    justification = data.get("justification")
+    if not isinstance(justification, str) or not justification.strip():
+        raise ValidationError("a novelty verdict needs a justification")
+    if status == "novel" and picked:
+        raise ValidationError("a novel verdict cannot name prior claims")
+    return NoveltyVerdict(
+        status=str(status), prior=tuple(picked), justification=justification.strip()
+    )
+
+
+def prepare_novelty(
+    store: LiseStore,
+    claim_id: str,
+    *,
+    as_of: str | None = None,
+    limit: int = 20,
+    variants: int = 3,
+) -> tuple[NoveltyCall, ...]:
+    """Build every variant of the question; no model call, no write.
+
+    The variants exist so an answer that depends on the order of the candidates
+    or on the wording of the question is visible: order, reversed order, and the
+    same list asked in other words.
+    """
+    if variants < 1:
+        raise ValidationError("a novelty check needs at least one variant")
+    corpus = store.corpus()
+    claim = corpus.get(claim_id)
+    if claim is None or claim.kind != "claim":
+        raise ValidationError(f"novelty: {claim_id!r} is not a claim")
+    text = str(claim.payload.get("text") or "").strip()
+    priors = prior_claims(store, claim_id, as_of=as_of, limit=limit)
+    plans = [("order", tuple(priors), False)]
+    if variants >= 2:
+        plans.append(("reversed", tuple(reversed(priors)), False))
+    if variants >= 3:
+        plans.append(("swapped", tuple(priors), True))
+    return tuple(
+        NoveltyCall(
+            claim_id=claim_id,
+            claim=text,
+            variant=name,
+            priors=shown,
+            prompt=build_novelty_prompt(text, shown, swapped=swapped),
+        )
+        for name, shown, swapped in plans[:variants]
+    )
+
+
+def report_novelty(
+    calls: Sequence[NoveltyCall],
+    raws: Sequence[RawExtraction],
+) -> dict[str, Any]:
+    """Parse the answers and report the majority status with its stability."""
+    if len(calls) != len(raws):
+        raise ValidationError("each novelty call needs exactly one answer")
+    verdicts = []
+    for call, raw in zip(calls, raws, strict=True):
+        verdict = parse_novelty(raw.raw_json, call.priors)
+        verdicts.append(
+            {
+                "variant": call.variant,
+                "status": verdict.status,
+                "prior": list(verdict.prior),
+                "justification": verdict.justification,
+            }
+        )
+    counts = Counter(item["status"] for item in verdicts)
+    status, top = counts.most_common(1)[0]
+    return {
+        "claim_id": calls[0].claim_id,
+        "claim": calls[0].claim,
+        "priors": len(calls[0].priors),
+        "status": status,
+        "stability": round(top / len(verdicts), 3),
+        "variants": verdicts,
+    }
+
+
+def judge_novelty(
+    store: LiseStore,
+    claim_id: str,
+    client: NoveltyClient,
+    *,
+    as_of: str | None = None,
+    limit: int = 20,
+    variants: int = 3,
+) -> dict[str, Any]:
+    """Ask the model whether one claim is new; never write to the corpus."""
+    calls = prepare_novelty(store, claim_id, as_of=as_of, limit=limit, variants=variants)
+    if not calls[0].priors:
+        return {
+            "claim_id": claim_id,
+            "claim": calls[0].claim,
+            "priors": 0,
+            "status": "novel",
+            "stability": 1.0,
+            "variants": [],
+        }
+    raws = [client.complete(call.prompt) for call in calls]
+    return report_novelty(calls, raws)

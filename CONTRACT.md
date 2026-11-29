@@ -1482,6 +1482,55 @@ def render_markdown(report) -> str: ...
   в тексте); `ok=False` печатается в отчёте, а CLI возвращает 1;
 - Markdown — формат рендера; `--json` отдаёт тот же dict машине.
 
+## lise.novelty
+
+Проверка новизны claim'а по более ранним claim'ам того же кластера условий.
+Кластер — это плечо intervention и исход, имена которых встречаются в значениях
+фасетов как фразы и однозначно принадлежат одной сущности корпуса. Модуль только
+читает: вердикт новизны — вопрос исследователю, а не ребро.
+
+```python
+NOVELTY_PROMPT_VERSION: str
+NOVELTY_SYSTEM_PROMPT: str
+NOVELTY_SWAPPED_PROMPT: str
+NOVELTY_USER_TEMPLATE: str
+STATUSES = ("known", "contested", "novel")
+@dataclass(frozen=True)
+class PriorClaim: claim_id, citation_token, text, quote, published_at
+@dataclass(frozen=True)
+class NoveltyVerdict: status, prior, justification
+@dataclass(frozen=True)
+class NoveltyCall: claim_id, claim, variant, priors, prompt
+class NoveltyClient(Protocol):
+    def complete(self, prompt: ExtractionPrompt) -> RawExtraction: ...
+def prior_claims(store, claim_id, *, as_of=None, limit=20) -> tuple[PriorClaim, ...]: ...
+def build_novelty_prompt(claim, priors, *, swapped=False) -> ExtractionPrompt: ...
+def parse_novelty(raw_json, priors) -> NoveltyVerdict: ...
+def prepare_novelty(store, claim_id, *, as_of=None, limit=20,
+                    variants=3) -> tuple[NoveltyCall, ...]: ...
+def report_novelty(calls, raws) -> dict: ...
+def judge_novelty(store, claim_id, client, *, as_of=None, limit=20,
+                  variants=3) -> dict: ...
+```
+
+Правила:
+
+- **prior art** — claim'ы того же кластера из **других** статей, у которых
+  `published_at` строго раньше cutoff; cutoff — `as_of` или день статьи
+  claim'а; порядок — по дате, затем по id;
+- **кластер** — плечо intervention (до «versus») и исход; каждое значение обязано
+  однозначно называть одну сущность по вхождению имени, иначе
+  `ValidationError` «names no condition cluster», а не догадка;
+- **три варианта** одного вопроса: прямой порядок, обратный и другая
+  формулировка; `variants` их урезает. `stability` — доля вариантов, согласных
+  с большинством; вердикт, зависящий от порядка, виден, а не усредняется;
+- **пустой prior art** — детерминированный `novel` без вызова модели: нечего
+  спрашивать;
+- **разбор строгий**: неизвестный статус, индекс вне показанного списка, дубль,
+  пустое обоснование, `novel` с индексами — `ValidationError`;
+- **ничего не пишется**: отчёт несёт `citation_token` каждого prior'а и версию
+  промпта.
+
 ## lise.lexicon
 
 Словарь сокращений, который корпус читает сам: имя сущности, встретившееся в

@@ -1,0 +1,236 @@
+"""Tests for the claim-level novelty check."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from lise.cli import main
+from lise.extractor import RawExtraction
+from lise.kernel import SqliteKernel
+from lise.models import Claim, EntityNode, Paper, ValidationError
+from lise.novelty import (
+    NOVELTY_PROMPT_VERSION,
+    NOVELTY_SWAPPED_PROMPT,
+    NOVELTY_SYSTEM_PROMPT,
+    PriorClaim,
+    build_novelty_prompt,
+    judge_novelty,
+    parse_novelty,
+    prepare_novelty,
+    prior_claims,
+)
+from lise.service import attach_claim, attach_entity, attach_paper
+
+_FACETS = {
+    "system": "syngeneic mice",
+    "intervention": "KD",
+    "outcome": "tumor growth",
+    "direction": "decrease",
+    "study_type": "in_vivo",
+}
+
+
+def _paper(title: str, published_at: str) -> Paper:
+    return Paper(
+        title=title,
+        authors=("Doe J",),
+        year=2024,
+        pmid=f"pmid-{title}",
+        published_at=published_at,
+    )
+
+
+def _claim(paper_id: str, text: str, facets: dict[str, str] | None = None) -> Claim:
+    quote = "The ketogenic diet slowed tumor growth in mice."
+    return Claim(
+        text=text,
+        paper_id=paper_id,
+        locator="p.3:fig2",
+        quote=quote,
+        quote_offsets=(100, 100 + len(quote)),
+        facets=dict(facets or _FACETS),
+    )
+
+
+def _entities(kernel: SqliteKernel) -> None:
+    attach_entity(
+        kernel,
+        EntityNode(type="chemical", label="ketogenic diet", aliases=("KD",)),
+        session_id="s1",
+    )
+    attach_entity(kernel, EntityNode(type="phenotype", label="tumor growth"), session_id="s1")
+
+
+def _corpus(kernel: SqliteKernel) -> tuple[str, str, str]:
+    _entities(kernel)
+    old = attach_paper(kernel, _paper("Old", "2016-05-13"), session_id="s1")
+    new = attach_paper(kernel, _paper("New", "2026-11-16"), session_id="s1")
+    prior = attach_claim(
+        kernel,
+        _claim(old, "The ketogenic diet slowed tumor growth"),
+        session_id="s1",
+        require_artifact=False,
+    )
+    target = attach_claim(
+        kernel,
+        _claim(new, "The ketogenic diet did not slow tumor growth"),
+        session_id="s1",
+        require_artifact=False,
+    )
+    return prior, target, new
+
+
+def _client(payloads: list[dict[str, object]]) -> object:
+    class FakeClient:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def complete(self, prompt: object) -> RawExtraction:
+            payload = payloads[min(self.calls, len(payloads) - 1)]
+            self.calls += 1
+            return RawExtraction(raw_json=json.dumps(payload), model="fake")
+
+    return FakeClient()
+
+
+def test_prior_claims_are_earlier_and_from_other_papers(kernel: SqliteKernel) -> None:
+    prior, target, new = _corpus(kernel)
+    same_paper = attach_claim(
+        kernel,
+        _claim(new, "Another 2026 finding"),
+        session_id="s1",
+        require_artifact=False,
+    )
+
+    found = prior_claims(kernel, target)
+
+    assert [item.claim_id for item in found] == [prior]
+    assert same_paper not in {item.claim_id for item in found}
+
+
+def test_as_of_moves_the_cutoff(kernel: SqliteKernel) -> None:
+    _, target, _ = _corpus(kernel)
+
+    assert prior_claims(kernel, target, as_of="2015-01-01") == ()
+    assert len(prior_claims(kernel, target, as_of="2026-01-01")) == 1
+
+
+def test_a_claim_outside_a_cluster_is_refused(kernel: SqliteKernel) -> None:
+    _entities(kernel)
+    paper = attach_paper(kernel, _paper("Odd", "2026-01-01"), session_id="s1")
+    claim = attach_claim(
+        kernel,
+        _claim(paper, "Something else", {**_FACETS, "intervention": "unrelated compound"}),
+        session_id="s1",
+        require_artifact=False,
+    )
+
+    with pytest.raises(ValidationError, match="condition cluster"):
+        prior_claims(kernel, claim)
+
+
+def test_the_variants_reverse_the_order_and_reword_the_question(kernel: SqliteKernel) -> None:
+    prior, target, new = _corpus(kernel)
+    second = attach_claim(
+        kernel,
+        _claim(new, "A second earlier finding"),
+        session_id="s1",
+        require_artifact=False,
+    )
+    second_prior = PriorClaim(
+        claim_id=second, citation_token="c2", text="second", quote="q", published_at="2018-01-01"
+    )
+
+    calls = prepare_novelty(kernel, target, variants=3)
+
+    assert [call.variant for call in calls] == ["order", "reversed", "swapped"]
+    assert calls[0].priors[0].claim_id == prior
+    assert calls[1].priors == tuple(reversed(calls[0].priors))
+    assert calls[2].prompt.messages[0]["content"] == NOVELTY_SWAPPED_PROMPT
+    assert calls[0].prompt.messages[0]["content"] == NOVELTY_SYSTEM_PROMPT
+    assert calls[0].prompt.prompt_version == NOVELTY_PROMPT_VERSION
+    assert second_prior.claim_id not in [item.claim_id for item in calls[0].priors]
+
+
+def test_build_refuses_an_empty_claim() -> None:
+    with pytest.raises(ValidationError, match="non-empty claim"):
+        build_novelty_prompt("   ", [])
+
+
+@pytest.mark.parametrize(
+    ("raw", "pattern"),
+    [
+        ("not json", "not valid JSON"),
+        ("[]", "must be a JSON object"),
+        ({"status": "maybe", "justification": "x"}, "unknown status"),
+        ({"status": "known", "prior": [3], "justification": "x"}, "outside"),
+        ({"status": "novel", "prior": [0], "justification": "x"}, "cannot name prior"),
+        ({"status": "known", "prior": [0]}, "justification"),
+        ({"status": "known", "prior": [0, 0], "justification": "x"}, "twice"),
+        (
+            {"status": "known", "prior": [0], "justification": "x", "mood": "y"},
+            "unknown novelty key",
+        ),
+    ],
+)
+def test_parse_refuses_bad_answers(raw: object, pattern: str) -> None:
+    priors = (
+        PriorClaim(claim_id="c1", citation_token="t1", text="one", quote="q", published_at="2016"),
+    )
+    text = raw if isinstance(raw, str) else json.dumps(raw)
+
+    with pytest.raises(ValidationError, match=pattern):
+        parse_novelty(text, priors)
+
+
+def test_judge_reports_the_majority_and_its_stability(kernel: SqliteKernel) -> None:
+    _, target, _ = _corpus(kernel)
+    client = _client(
+        [
+            {"status": "known", "prior": [0], "justification": "the 2016 claim says so"},
+            {"status": "known", "prior": [0], "justification": "same finding, other order"},
+            {"status": "contested", "prior": [0], "justification": "the wording doubts it"},
+        ]
+    )
+
+    report = judge_novelty(kernel, target, client, variants=3)
+
+    assert report["status"] == "known"
+    assert report["stability"] == 0.667
+    assert [item["variant"] for item in report["variants"]] == ["order", "reversed", "swapped"]
+    assert report["priors"] == 1
+
+
+def test_a_claim_without_prior_art_is_novel_without_a_model_call(kernel: SqliteKernel) -> None:
+    _, target, _ = _corpus(kernel)
+
+    class NoCall:
+        def complete(self, prompt: object) -> RawExtraction:  # pragma: no cover - never used
+            raise AssertionError("the model must not be called without prior art")
+
+    report = judge_novelty(kernel, target, NoCall(), as_of="2010-01-01")
+
+    assert report["status"] == "novel"
+    assert report["priors"] == 0
+    assert report["stability"] == 1.0
+
+
+def test_the_novelty_command_prints_the_report(
+    tmp_path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "lise.db"
+    with SqliteKernel(db) as kernel:
+        _, target, _ = _corpus(kernel)
+    payload = {"status": "known", "prior": [0], "justification": "the 2016 claim"}
+    monkeypatch.setattr("lise.cli._build_llm_client", lambda args, cache: _client([payload]))
+
+    code = main(
+        ["novelty", "--db", str(db), "--claim", target, "--variants", "1", "--model", "fake"]
+    )
+
+    assert code == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["status"] == "known"
+    assert report["model"] == "fake"
