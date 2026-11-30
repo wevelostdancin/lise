@@ -1,0 +1,14 @@
+{
+  "claims": [],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "62b78b6adfc4",
+    "run_id": "m2-pmc13724396"
+  },
+  "mentions": [],
+  "run_id": "m2-pmc13724396",
+  "session_id": "m2",
+  "topic_id": null,
+  "version": 1
+}

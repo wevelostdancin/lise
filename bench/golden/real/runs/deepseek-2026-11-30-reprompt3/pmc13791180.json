@@ -1,0 +1,409 @@
+{
+  "claims": [
+    {
+      "citation_token": "c536ad9d53be8",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "porcine liver exposure to human blood",
+        "outcome": "coagulation failure timescales",
+        "outcome_class": "coagulation",
+        "study_type": "review",
+        "system": "pig liver ex vivo xenoperfusion and pig-to-human liver xenotransplantation"
+      },
+      "lineage": null,
+      "locator": "The clinical phenotype: two separate timescales",
+      "paper_id": "87a4bb2a120f4e2392ce6475d9c0b0d7",
+      "quote": "The published series indicate that coagulation failure occurs on two distinct, largely unconnected timescales (Table 1).",
+      "quote_offsets": [
+        7280,
+        7400
+      ],
+      "text": "Coagulation failure after pig liver exposure to human blood occurs on two distinct, largely unconnected timescales."
+    },
+    {
+      "citation_token": "cce03b74f5923",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "extracorporeal pig liver cross-circulation",
+        "outcome": "circulating and transfused platelet clearance and xenograft function",
+        "outcome_class": "coagulation",
+        "sample_size": "four brain-dead decedents",
+        "study_type": "observational",
+        "system": "brain-dead human decedents cross-circulated with gene-edited pig liver",
+        "timepoint": "within one hour"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "87a4bb2a120f4e2392ce6475d9c0b0d7",
+      "quote": "In a recent decedent study using cross-circulation through an extracorporeal pig liver, 80% to 90% of circulating and transfused platelets were cleared within an hour, while the xenograft maintained its integrity, produced bile, cleared ammonia, maintained pH and supported the international normalized ratio, although values measured in mixed plasma require cautious interpretation.",
+      "quote_offsets": [
+        443,
+        826
+      ],
+      "text": "Extracorporeal cross-circulation with a gene-edited pig liver cleared 80% to 90% of circulating and transfused platelets within an hour while the xenograft maintained function."
+    },
+    {
+      "citation_token": "c9ded2ca46b61",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "wild-type, GTKO.hCD55, and more extensively modified pig livers",
+        "outcome": "platelet loss attenuation",
+        "outcome_class": "coagulation",
+        "sample_size": "three pig genotypes",
+        "study_type": "ex_vivo",
+        "system": "pig livers perfused ex vivo with heparinized human whole blood"
+      },
+      "lineage": null,
+      "locator": "The clinical phenotype: two separate timescales",
+      "paper_id": "87a4bb2a120f4e2392ce6475d9c0b0d7",
+      "quote": "Platelet loss was prompt and profound throughout and was not attenuated by any of the genotypes tested.",
+      "quote_offsets": [
+        16991,
+        17094
+      ],
+      "text": "Platelet loss during ex vivo pig liver perfusion with human blood was not attenuated by any of the tested genotypes."
+    },
+    {
+      "citation_token": "c9aeaf15c0b6c",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "humanized porcine VWF GPIb-binding region versus reference GTKO.hCD46",
+        "outcome": "early platelet sequestration",
+        "outcome_class": "coagulation",
+        "study_type": "ex_vivo",
+        "system": "pig liver ex vivo perfusion with human blood",
+        "timepoint": "first 4 h"
+      },
+      "lineage": null,
+      "locator": "The clinical phenotype: two separate timescales",
+      "paper_id": "87a4bb2a120f4e2392ce6475d9c0b0d7",
+      "quote": "Humanization of the porcine VWF GPIb-binding region subsequently reduced early platelet sequestration during ex vivo liver perfusion (26).",
+      "quote_offsets": [
+        8293,
+        8431
+      ],
+      "text": "Humanization of the porcine VWF GPIb-binding region reduced early platelet sequestration during ex vivo liver perfusion."
+    },
+    {
+      "citation_token": "cd839ae07fcc9",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "pig-to-human liver xenotransplantation",
+        "outcome": "platelet count, prothrombin time, activated partial thromboplastin time, D-dimer, and complement deposition",
+        "outcome_class": "coagulation",
+        "sample_size": "1 brain-dead recipient",
+        "study_type": "case_report",
+        "system": "brain-dead human recipient of six-gene-edited Bama miniature pig liver",
+        "timepoint": "ten days"
+      },
+      "lineage": null,
+      "locator": "The clinical phenotype: two separate timescales",
+      "paper_id": "87a4bb2a120f4e2392ce6475d9c0b0d7",
+      "quote": "In the first gene-modified pig-to-human liver xenotransplantation into a brain-dead recipient, with a six-gene-edited Bama miniature pig, platelet numbers fell early and then returned to normal. Prothrombin time stayed within range, whereas activated partial thromboplastin time and D-dimer rose transiently, and complement deposition in the graft was minimal over ten days (9, 10).",
+      "quote_offsets": [
+        17360,
+        17742
+      ],
+      "text": "In a brain-dead recipient of a six-gene-edited Bama miniature pig liver, platelets fell early then returned to normal, prothrombin time stayed normal, APTT and D-dimer rose transiently, and complement deposition was minimal over ten days."
+    },
+    {
+      "citation_token": "cb8dd3926d32d",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "auxiliary pig-to-human liver xenotransplantation",
+        "outcome": "graft function, xenotransplantation-associated thrombotic microangiopathy, explantation, and survival",
+        "outcome_class": "clinical_outcome",
+        "sample_size": "1 living recipient",
+        "study_type": "case_report",
+        "system": "71-year-old man receiving auxiliary ten-edit Diannan miniature pig liver",
+        "timepoint": "postoperative day 38; 171 days"
+      },
+      "lineage": null,
+      "locator": "The clinical phenotype: two separate timescales",
+      "paper_id": "87a4bb2a120f4e2392ce6475d9c0b0d7",
+      "quote": "In the first living recipient, a 71-year-old man with hepatitis B-related cirrhosis and hepatocellular carcinoma who received an auxiliary graft from a ten-edit Diannan miniature pig, the xenograft produced bile and synthesized coagulation factors for roughly one month without hyperacute or acute rejection. Xenotransplantation-associated thrombotic microangiopathy then developed, was treated with eculizumab and plasma exchange, and led to explantation of the graft on postoperative day 38, by which time the native liver had regenerated. The patient survived 171 days in total and died of recurrent upper gastrointestinal hemorrhage (11).",
+      "quote_offsets": [
+        18937,
+        19579
+      ],
+      "text": "In the first living recipient of an auxiliary ten-edit Diannan miniature pig liver, the graft produced bile and coagulation factors for about one month without rejection, then xenotransplantation-associated thrombotic microangiopathy led to explantation on postoperative day 38, and the patient survived 171 days and died of recurrent gastrointestinal hemorrhage."
+    },
+    {
+      "citation_token": "cf57ef04dd2ef",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "post-xenograft plasma; caplacizumab",
+        "outcome": "PAC-1 and CD62P expression on human platelets",
+        "outcome_class": "coagulation",
+        "sample_size": "3 decedents",
+        "study_type": "in_vitro",
+        "system": "human platelets exposed to plasma from decedent pig liver cross-circulation",
+        "timepoint": "after xenograft connection"
+      },
+      "lineage": null,
+      "locator": "Molecular mechanisms: Graft-derived von Willebrand factor and the glycoprotein Ib axis",
+      "paper_id": "87a4bb2a120f4e2392ce6475d9c0b0d7",
+      "quote": "Plasma collected after xenograft connection induced both PAC-1 and CD62P expression on human platelets; caplacizumab completely inhibited this activation.",
+      "quote_offsets": [
+        20983,
+        21137
+      ],
+      "text": "Plasma collected after pig liver xenograft connection induced PAC-1 and CD62P expression on human platelets, and caplacizumab completely inhibited this activation."
+    },
+    {
+      "citation_token": "cbe5672bdffe0",
+      "facets": {
+        "direction": "increase",
+        "intervention": "static and microfluidic adhesion assays",
+        "outcome": "spontaneous platelet adhesion",
+        "outcome_class": "coagulation",
+        "study_type": "in_vitro",
+        "system": "human platelets and porcine versus human endothelial cells"
+      },
+      "lineage": null,
+      "locator": "Molecular mechanisms: Graft-derived von Willebrand factor and the glycoprotein Ib axis",
+      "paper_id": "87a4bb2a120f4e2392ce6475d9c0b0d7",
+      "quote": "Human platelets adhered spontaneously to porcine but not to human endothelial cells in static and microfluidic assays. The process was neither antibody nor complement-dependent.",
+      "quote_offsets": [
+        21138,
+        21315
+      ],
+      "text": "Human platelets adhered spontaneously to porcine but not human endothelial cells, and the process was neither antibody- nor complement-dependent."
+    },
+    {
+      "citation_token": "c320b46759967",
+      "facets": {
+        "direction": "increase",
+        "intervention": "extracorporeal pig liver cross-circulation",
+        "outcome": "porcine von Willebrand factor expression and accumulation",
+        "outcome_class": "gene_expression",
+        "sample_size": "four brain-dead decedents",
+        "study_type": "observational",
+        "system": "decedent pig liver cross-circulation platform",
+        "timepoint": "as perfusion went on; prolonged circuit duration"
+      },
+      "lineage": null,
+      "locator": "Molecular mechanisms: Graft-derived von Willebrand factor and the glycoprotein Ib axis",
+      "paper_id": "87a4bb2a120f4e2392ce6475d9c0b0d7",
+      "quote": "The parallel multiomics analysis of the same platform found human platelets alongside activated porcine endothelial cells, and porcine von Willebrand factor expression continued as the perfusion went on (13). Prolonged circuit duration was associated with progressive accumulation of porcine vWF, thereby worsening the thrombotic substrate.",
+      "quote_offsets": [
+        21621,
+        21961
+      ],
+      "text": "Multiomics of the decedent cross-circulation platform showed human platelets alongside activated porcine endothelial cells, continued porcine von Willebrand factor expression, and progressive porcine vWF accumulation with longer circuit duration."
+    },
+    {
+      "citation_token": "cc87cfe11ea96",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "ASGR1 deficiency",
+        "outcome": "human platelet phagocytosis",
+        "outcome_class": "coagulation",
+        "study_type": "ex_vivo",
+        "system": "porcine vascular endothelium and ASGR1-deficient pig livers"
+      },
+      "lineage": null,
+      "locator": "Molecular mechanisms: Receptor-mediated clearance in the sinusoid",
+      "paper_id": "87a4bb2a120f4e2392ce6475d9c0b0d7",
+      "quote": "asialoglycoprotein receptor 1 mediates this xenogeneic platelet phagocytosis, shown first on porcine vascular endothelium during human-to-pig xenoperfusion (15), and then in the liver itself, where ASGR1-deficient pig livers take up fewer human platelets (16).",
+      "quote_offsets": [
+        22385,
+        22645
+      ],
+      "text": "ASGR1 mediates xenogeneic platelet phagocytosis, and ASGR1-deficient pig livers take up fewer human platelets."
+    },
+    {
+      "citation_token": "c487b52348fec",
+      "facets": {
+        "direction": "increase",
+        "intervention": "CD18-dependent recognition and porcine SIRPα–human CD47 mismatch",
+        "outcome": "Kupffer cell recognition of activated human platelets",
+        "outcome_class": "immune_response",
+        "study_type": "review",
+        "system": "porcine Kupffer cells and human platelets"
+      },
+      "lineage": null,
+      "locator": "Molecular mechanisms: Receptor-mediated clearance in the sinusoid",
+      "paper_id": "87a4bb2a120f4e2392ce6475d9c0b0d7",
+      "quote": "Porcine Kupffer cells contribute through CD18-dependent recognition of activated platelets and through the mismatch between porcine SIRPα and human CD47, which removes the do-not-eat-me signal that normally protects circulating human cells (Figure 1) (12).",
+      "quote_offsets": [
+        22851,
+        23107
+      ],
+      "text": "Porcine Kupffer cells recognize activated human platelets through CD18 and through the porcine SIRPα–human CD47 mismatch that removes the do-not-eat-me signal."
+    },
+    {
+      "citation_token": "c98a43a21ae9d",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "porcine thrombomodulin–human protein C axis",
+        "outcome": "human protein C activation",
+        "outcome_class": "protein_activity",
+        "study_type": "review",
+        "system": "porcine thrombomodulin on xenograft endothelium with human thrombin and protein C"
+      },
+      "lineage": null,
+      "locator": "Molecular mechanisms: The broken endothelial anticoagulant surface",
+      "paper_id": "87a4bb2a120f4e2392ce6475d9c0b0d7",
+      "quote": "Porcine thrombomodulin binds human thrombin but activates human protein C poorly, so the thrombin produced on the xenograft endothelium is never converted into an anticoagulant signal (12, 17).",
+      "quote_offsets": [
+        23274,
+        23467
+      ],
+      "text": "Porcine thrombomodulin binds human thrombin but activates human protein C poorly, preventing conversion of thrombin into an anticoagulant signal on the xenograft endothelium."
+    },
+    {
+      "citation_token": "ce3815dae8c99",
+      "facets": {
+        "direction": "increase",
+        "intervention": "human thrombomodulin gene",
+        "outcome": "activated protein C production",
+        "outcome_class": "protein_activity",
+        "study_type": "in_vivo",
+        "system": "pigs transgenic for human thrombomodulin"
+      },
+      "lineage": null,
+      "locator": "Molecular mechanisms: The broken endothelial anticoagulant surface",
+      "paper_id": "87a4bb2a120f4e2392ce6475d9c0b0d7",
+      "quote": "Pigs with the human thrombomodulin gene produce more activated protein C (18); endothelial-specific expression can be achieved by using porcine THBD regulatory sequences (19).",
+      "quote_offsets": [
+        23962,
+        24137
+      ],
+      "text": "Pigs transgenic for human thrombomodulin produce more activated protein C."
+    },
+    {
+      "citation_token": "cac0cf4224773",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "five-modification pig liver orthotopic transplantation",
+        "outcome": "thrombotic microangiopathy",
+        "outcome_class": "clinical_outcome",
+        "sample_size": "4 Tibetan macaques",
+        "study_type": "in_vivo",
+        "system": "Tibetan macaques transplanted orthotopically with five-modification pig livers"
+      },
+      "lineage": null,
+      "locator": "Molecular mechanisms: The broken endothelial anticoagulant surface",
+      "paper_id": "87a4bb2a120f4e2392ce6475d9c0b0d7",
+      "quote": "More recently, Zhang and colleagues transplanted porcine livers carrying five modifications (GTKO, CMAHKO, β4GalNT2KO, hCD55, and human thrombomodulin) orthotopically into four Tibetan macaques. Three of the four recipients had platelet counts above 100 × 109/L without transfusion; neither the graft nor the recipient organs developed thrombotic microangiopathy despite transient hypercoagulability (21).",
+      "quote_offsets": [
+        24271,
+        24676
+      ],
+      "text": "Orthotopic transplantation of five-modification pig livers into four Tibetan macaques produced platelet counts above 100 × 109/L without transfusion in three of four recipients and no thrombotic microangiopathy despite transient hypercoagulability."
+    },
+    {
+      "citation_token": "c1102d08f0510",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "extracorporeal pig liver cross-circulation",
+        "outcome": "porcine acute-phase proteins, coagulation factors, and complement",
+        "outcome_class": "other",
+        "sample_size": "four brain-dead decedents",
+        "study_type": "observational",
+        "system": "decedent pig liver cross-circulation series"
+      },
+      "lineage": null,
+      "locator": "Molecular mechanisms: Porcine coagulation protein synthesis in human plasma",
+      "paper_id": "87a4bb2a120f4e2392ce6475d9c0b0d7",
+      "quote": "Multiomics analysis of the decedent series found rising porcine acute-phase proteins and coagulation factors, along with suppressed human complement and elevated porcine complement (13).",
+      "quote_offsets": [
+        25046,
+        25232
+      ],
+      "text": "Multiomics of the decedent cross-circulation series found rising porcine acute-phase proteins and coagulation factors, suppressed human complement, and elevated porcine complement."
+    },
+    {
+      "citation_token": "cf36cd6146d84",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "sequence homology comparison",
+        "outcome": "sequence homology",
+        "outcome_class": "other",
+        "study_type": "review",
+        "system": "porcine and human von Willebrand factor and ADAMTS13"
+      },
+      "lineage": null,
+      "locator": "Molecular mechanisms: Porcine coagulation protein synthesis in human plasma",
+      "paper_id": "87a4bb2a120f4e2392ce6475d9c0b0d7",
+      "quote": "High sequence homology between the two species compounds the problem: porcine and human von Willebrand factor A1 domains are 89.9% identical, and the corresponding figures for the A2 domain, for vWF73, and for the ADAMTS13 DTCS region are 94.0%, 95.9%, and 89.2% (13).",
+      "quote_offsets": [
+        26461,
+        26729
+      ],
+      "text": "Porcine and human von Willebrand factor A1 domains are 89.9% identical, with 94.0% identity for A2, 95.9% for vWF73, and 89.2% for the ADAMTS13 DTCS region."
+    },
+    {
+      "citation_token": "c8df30fdcf172",
+      "facets": {
+        "direction": "increase",
+        "intervention": "normothermic machine perfusion",
+        "outcome": "coagulation factor accumulation",
+        "outcome_class": "coagulation",
+        "study_type": "ex_vivo",
+        "system": "human livers during normothermic machine perfusion"
+      },
+      "lineage": null,
+      "locator": "Distinguishing circuit-related from species-specific effects",
+      "paper_id": "87a4bb2a120f4e2392ce6475d9c0b0d7",
+      "quote": "Coagulation factors accumulate during normothermic machine perfusion of human livers regardless of donor type or degree of ischemic injury (22).",
+      "quote_offsets": [
+        27420,
+        27564
+      ],
+      "text": "Coagulation factors accumulate during normothermic machine perfusion of human livers regardless of donor type or ischemic injury."
+    },
+    {
+      "citation_token": "c3e1dacddf1e1",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "clinical gene-edited pig liver constructs",
+        "outcome": "targeted mechanisms by clinical gene-edited constructs",
+        "outcome_class": "other",
+        "study_type": "review",
+        "system": "gene-edited pig liver constructs used in humans"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "87a4bb2a120f4e2392ce6475d9c0b0d7",
+      "quote": "The gene-edited constructs used in humans to date target complement regulation, the protein C axis, purinergic control, and macrophage recognition, and none of them target von Willebrand factor or ASGR1.",
+      "quote_offsets": [
+        2014,
+        2217
+      ],
+      "text": "Clinical gene-edited pig liver constructs used in humans target complement regulation, the protein C axis, purinergic control, and macrophage recognition, but none target von Willebrand factor or ASGR1."
+    },
+    {
+      "citation_token": "cbff9409f98ee",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "same-circuit allogeneic or wild-type control absent in majority",
+        "outcome": "attribution of coagulopathy to machine versus species",
+        "outcome_class": "other",
+        "study_type": "review",
+        "system": "xenoperfusion studies with pig livers and human blood"
+      },
+      "lineage": null,
+      "locator": "Distinguishing circuit-related from species-specific effects",
+      "paper_id": "87a4bb2a120f4e2392ce6475d9c0b0d7",
+      "quote": "In the majority of xenoperfusion studies, there is no allogeneic or wild-type control used with the same circuit, and therefore we cannot determine to what extent the observed coagulopathy is attributable to the machine itself.",
+      "quote_offsets": [
+        27684,
+        27911
+      ],
+      "text": "In most xenoperfusion studies, absence of a same-circuit allogeneic or wild-type control prevents attribution of observed coagulopathy to the machine versus the species barrier."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "8b69546a1417",
+    "run_id": "m2c-pmc13791180"
+  },
+  "mentions": [],
+  "run_id": "m2c-pmc13791180",
+  "session_id": "m2",
+  "topic_id": null,
+  "version": 1
+}

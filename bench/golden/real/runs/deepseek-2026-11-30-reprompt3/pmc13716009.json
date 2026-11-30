@@ -1,0 +1,321 @@
+{
+  "claims": [
+    {
+      "citation_token": "cbed6199c9ea0",
+      "facets": {
+        "analysis_scope": "primary",
+        "direction": "increase",
+        "intervention": "3D-printed X-ray lithophane test-plates versus real patient fluoroscopy images",
+        "outcome": "radiographic appearance realism rated on a 5-point Likert scale",
+        "outcome_class": "imaging_quality",
+        "sample_size": "5 expert volunteers",
+        "study_type": "observational",
+        "system": "Fe-PLA X-ray lithophane test-plates imaged on Siemens Artis Q and evaluated by five expert volunteers"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "c3b716f4c9154dfca6d768397936c8e3",
+      "quote": "The 3D‐printed x‐ray lithophanes test‐plates' radiographic appearance was rated as “Adequate” to “Good” across all fields of the survey, with participants praising their realism.",
+      "quote_offsets": [
+        1624,
+        1802
+      ],
+      "text": "Expert volunteers rated the 3D-printed Fe-PLA X-ray lithophane test-plates' radiographic appearance as Adequate to Good across all survey fields, with praise for realism."
+    },
+    {
+      "citation_token": "c4e0369b76f60",
+      "facets": {
+        "analysis_scope": "primary",
+        "direction": "no_effect",
+        "intervention": "lithophane images mixed with real patient fluoroscopy images in randomized pairs",
+        "outcome": "correct fake detection rate versus 25% random selection",
+        "outcome_class": "other",
+        "sample_size": "5 expert volunteers",
+        "study_type": "observational",
+        "system": "five expert volunteers evaluating Fe-PLA lithophane and real patient fluoroscopy images at IHU De Strasbourg"
+      },
+      "lineage": null,
+      "locator": "Results, Survey-based evaluation, first part",
+      "paper_id": "c3b716f4c9154dfca6d768397936c8e3",
+      "quote": "In the first part of the survey, the participants were able to spot the fakes and answer correctly 36.00% [formula] 12.94% of the times. In a two tailed t‐test at 5% significance there was no statistically significant difference between the scores and random selection at 1/4 (25%) (p = 0.1302).",
+      "quote_offsets": [
+        32069,
+        32364
+      ],
+      "text": "Participants correctly identified lithophane fakes 36.00% ±12.94% of the time, not significantly different from the 25% chance level (p = 0.1302)."
+    },
+    {
+      "citation_token": "cccfa2a73d1f3",
+      "facets": {
+        "analysis_scope": "primary",
+        "direction": "no_effect",
+        "intervention": "lithophane images versus real patient images",
+        "outcome": "average Likert score versus accuracy-weighted average Likert score",
+        "outcome_class": "imaging_quality",
+        "sample_size": "5 expert volunteers",
+        "study_type": "observational",
+        "system": "five expert volunteers evaluating Fe-PLA lithophane and real patient fluoroscopy images at IHU De Strasbourg"
+      },
+      "lineage": null,
+      "locator": "Results, Survey-based evaluation, Table 1",
+      "paper_id": "c3b716f4c9154dfca6d768397936c8e3",
+      "quote": "There is no statistically significant difference between the average Likert scores and the average Likert scores weighted by participant accuracy (Table 1).",
+      "quote_offsets": [
+        32535,
+        32691
+      ],
+      "text": "Average Likert realism/usability scores did not differ significantly from scores weighted by participant fake-detection accuracy."
+    },
+    {
+      "citation_token": "c1dd8e052bdcb",
+      "facets": {
+        "analysis_scope": "primary",
+        "direction": "increase",
+        "intervention": "X-ray lithophane reconstruction versus original anonymous patient fluoroscopy image",
+        "outcome": "joint-histogram correlation coefficient and global structural similarity index",
+        "outcome_class": "imaging_quality",
+        "sample_size": "3 lithophane images from Simulation 1",
+        "study_type": "modeling",
+        "system": "Fe-PLA X-ray lithophane of a TAVI fluoroscopy frame imaged on Siemens Artis Q and Cios Spin systems"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "c3b716f4c9154dfca6d768397936c8e3",
+      "quote": "The test‐plate was able to reliably recreate the TAVI scene in different x‐ray systems, with joint‐histogram correlation coefficients above 0.9, and global structural similarity above 0.8.",
+      "quote_offsets": [
+        1803,
+        1991
+      ],
+      "text": "The lithophane test-plate recreated the TAVI fluoroscopy scene across different x-ray systems with joint-histogram correlation coefficients above 0.9 and global structural similarity above 0.8."
+    },
+    {
+      "citation_token": "ceda6a47fe6f8",
+      "facets": {
+        "analysis_scope": "primary",
+        "direction": "increase",
+        "intervention": "TAVIPILOT landmark detection on lithophane images versus real anatomical fluoroscopy",
+        "outcome": "AI landmark detection response",
+        "outcome_class": "other",
+        "study_type": "modeling",
+        "system": "FDA-cleared TAVIPILOT AI analyzing Fe-PLA lithophane images from Simulations 1 and 2"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "c3b716f4c9154dfca6d768397936c8e3",
+      "quote": "The lithophanes were imaged as a standalone test plate and as a backing to dynamic TAVI interventional simulators; in both cases, TAVIPILOT AI responded to the simulator as if it was operating on a real anatomical image.",
+      "quote_offsets": [
+        1992,
+        2212
+      ],
+      "text": "TAVIPILOT AI responded to standalone lithophane images and lithophane-backed dynamic TAVI simulators as if operating on a real anatomical image."
+    },
+    {
+      "citation_token": "c74f29deaff52",
+      "facets": {
+        "analysis_scope": "primary",
+        "direction": "increase",
+        "intervention": "TAVIPILOT-driven Caranx Medical robot stent alignment in lithophane-enhanced phantom",
+        "outcome": "successful autonomous stent phantom alignment",
+        "outcome_class": "other",
+        "sample_size": "1 beating heart phantom",
+        "study_type": "modeling",
+        "system": "Pangolin Medical silicone beating heart phantom with Fe-PLA lithophane background on Siemens Artis Q, driven by TAVIPILOT and Caranx Medical robot"
+      },
+      "lineage": null,
+      "locator": "Results, AI-based evaluation, Simulation 3",
+      "paper_id": "c3b716f4c9154dfca6d768397936c8e3",
+      "quote": "Simulation 3 resulted in a successful alignment of the stent phantom using the Caranx Medical robot autonomously driven by TAVIPILOT.",
+      "quote_offsets": [
+        31491,
+        31624
+      ],
+      "text": "In Simulation 3, TAVIPILOT autonomously drove the Caranx Medical robot to successfully align the stent phantom in the lithophane-enhanced beating heart phantom."
+    },
+    {
+      "citation_token": "c5aed4132cff7",
+      "facets": {
+        "analysis_scope": "primary",
+        "direction": "increase",
+        "intervention": "exponential decay model 1 fit versus measured pixel intensities",
+        "outcome": "2D cross correlation between model 1 fit and measured data",
+        "outcome_class": "other",
+        "sample_size": "11 Fe-PLA blocks",
+        "study_type": "modeling",
+        "system": "Fe-PLA blocks 1–30 mm imaged on Siemens Artis Q x-ray system"
+      },
+      "lineage": null,
+      "locator": "Results, Lithophane generation, Figure 7",
+      "paper_id": "c3b716f4c9154dfca6d768397936c8e3",
+      "quote": "The line of best fit closely follows all data points on the graph. 2D cross correlation between the line of best fit and the data points in model 1 was 0.933 (p [formula] 0.0001).",
+      "quote_offsets": [
+        26403,
+        26582
+      ],
+      "text": "Model 1's exponential decay fit closely followed all measured pixel-intensity data points, with a 2D cross correlation of 0.933 (p < 0.0001)."
+    },
+    {
+      "citation_token": "c39e54537fb24",
+      "facets": {
+        "analysis_scope": "primary",
+        "direction": "increase",
+        "intervention": "linear model 2 fit versus measured background intensities",
+        "outcome": "linear correlation coefficient between model 2 and measured background intensity",
+        "outcome_class": "other",
+        "sample_size": "11 Fe-PLA blocks",
+        "study_type": "modeling",
+        "system": "Fe-PLA blocks 1–30 mm imaged on Siemens Artis Q x-ray system"
+      },
+      "lineage": null,
+      "locator": "Results, Lithophane generation, Figure 7",
+      "paper_id": "c3b716f4c9154dfca6d768397936c8e3",
+      "quote": "The linear correlation coefficients for the points recorded in this graph was 0.953 (p [formula] 0.0001).",
+      "quote_offsets": [
+        26937,
+        27042
+      ],
+      "text": "Model 2's linear fit for background intensity had a correlation coefficient of 0.953 (p < 0.0001)."
+    },
+    {
+      "citation_token": "cb8c259c54aab",
+      "facets": {
+        "analysis_scope": "primary",
+        "direction": "mixed",
+        "intervention": "Protocol 2 (74.6 pkV) versus Protocol 1",
+        "outcome": "joint-histogram correlation, Variance of Laplacian sharpness, NRMSE, pixel difference, and global structural similarity",
+        "outcome_class": "imaging_quality",
+        "sample_size": "2 imaging protocols",
+        "study_type": "modeling",
+        "system": "Fe-PLA lithophane of a TAVI fluoroscopy frame imaged on Siemens Artis Q"
+      },
+      "lineage": null,
+      "locator": "Discussion, paragraph 4",
+      "paper_id": "c3b716f4c9154dfca6d768397936c8e3",
+      "quote": "Using Protocol 2 (74.6 pkV) improved the joint histograms (r = 0.933), image sharpness (VoL = 21), NRMSE (0.0393), and the pixel difference (‐1 [formula] 10); however the global SSI value was worsened (0.827).",
+      "quote_offsets": [
+        37398,
+        37607
+      ],
+      "text": "Protocol 2 improved joint-histogram correlation, image sharpness, NRMSE and pixel difference versus Protocol 1, but worsened global structural similarity."
+    },
+    {
+      "citation_token": "c273f2bfa9f47",
+      "facets": {
+        "analysis_scope": "primary",
+        "direction": "mixed",
+        "intervention": "lithophane images acquired with Protocols 1, 2 and 3 versus original patient image",
+        "outcome": "Variance of Laplacian image sharpness",
+        "outcome_class": "imaging_quality",
+        "sample_size": "3 lithophane images and 1 original image",
+        "study_type": "modeling",
+        "system": "Fe-PLA lithophane of a TAVI fluoroscopy frame imaged on Siemens Artis Q and Cios Spin systems"
+      },
+      "lineage": null,
+      "locator": "Results, Mathematical evaluation, Figure 8",
+      "paper_id": "c3b716f4c9154dfca6d768397936c8e3",
+      "quote": "The VoL reveals that the original patient image (VoL = 37) was sharper than the images achieved Protocols 1 and 2 (VoL = 2 and VoL = 21 respectively), but not as sharp as Protocol 3 (VoL = 354).",
+      "quote_offsets": [
+        29630,
+        29824
+      ],
+      "text": "The original patient image was sharper than Protocol 1 and 2 lithophane images but less sharp than the Protocol 3 lithophane image."
+    },
+    {
+      "citation_token": "c00f7a408ea7b",
+      "facets": {
+        "analysis_scope": "primary",
+        "direction": "unclear",
+        "intervention": "Protocol 3 lithophane image versus original patient fluoroscopy image",
+        "outcome": "2D joint-histogram correlation coefficient and NRMSE",
+        "outcome_class": "imaging_quality",
+        "sample_size": "1 Cios Spin image and 1 original image",
+        "study_type": "modeling",
+        "system": "Fe-PLA lithophane imaged on Siemens Cios Spin x-ray system"
+      },
+      "lineage": null,
+      "locator": "Results, Mathematical evaluation, Figure 8c",
+      "paper_id": "c3b716f4c9154dfca6d768397936c8e3",
+      "quote": "Figure 8c displays the results achieved with the Cios Spin x‐ray system. The peak energy achieved for this sequence was 80.0 pkV. The joint histogram follows a linear pattern (Figure 8), with a 2D correlation coefficient of 0.946. The NRMSE between the two images was 0.0599.",
+      "quote_offsets": [
+        28825,
+        29100
+      ],
+      "text": "Cios Spin Protocol 3 lithophane imaging achieved a 2D correlation of 0.946 and NRMSE of 0.0599 versus the original image."
+    },
+    {
+      "citation_token": "cfd132700e406",
+      "facets": {
+        "analysis_scope": "primary",
+        "direction": "decrease",
+        "intervention": "Fe-PLA adult lithophane method versus prior 7.5 cm plastic neonatal lithophane method",
+        "outcome": "maximum plastic thickness required to replicate patient fluoroscopy",
+        "outcome_class": "other",
+        "study_type": "modeling",
+        "system": "Fe-PLA X-ray lithophanes for adult TAVI fluoroscopy versus PLA/acrylic neonatal lithophanes"
+      },
+      "lineage": null,
+      "locator": "Discussion, paragraph 1",
+      "paper_id": "c3b716f4c9154dfca6d768397936c8e3",
+      "quote": "Unlike in N. Irnstorfer et al., 26 which used 7.5 cm of plastic to simulate pediatric patients, this method was able to replicate adult patients using only up to 3 cm of plastic.",
+      "quote_offsets": [
+        33719,
+        33897
+      ],
+      "text": "Fe-PLA lithophanes replicated adult TAVI fluoroscopy using only up to 3 cm of plastic, compared with 7.5 cm used in prior neonatal lithophane work."
+    },
+    {
+      "citation_token": "cee03d7c664c2",
+      "facets": {
+        "analysis_scope": "primary",
+        "direction": "increase",
+        "intervention": "Fe-PLA lithophane thickness range 1–30 mm",
+        "outcome": "replicable 8-bit minimum pixel intensity range",
+        "outcome_class": "imaging_quality",
+        "sample_size": "11 Fe-PLA blocks",
+        "study_type": "modeling",
+        "system": "Fe-PLA lithophanes imaged on Siemens Artis Q x-ray system"
+      },
+      "lineage": null,
+      "locator": "Discussion, paragraph 3",
+      "paper_id": "c3b716f4c9154dfca6d768397936c8e3",
+      "quote": "Images with 8‐bit minimum intensities between 37 and 152 can be replicated with lithophanes with thickness 1–30 mm.",
+      "quote_offsets": [
+        35528,
+        35643
+      ],
+      "text": "The lithophane method could replicate 8-bit minimum intensities between 37 and 152 using thicknesses from 1 to 30 mm."
+    },
+    {
+      "citation_token": "c6db54db6b62e",
+      "facets": {
+        "analysis_scope": "primary",
+        "direction": "unclear",
+        "intervention": "3D-printed Fe-PLA lithophane versus original patient image",
+        "outcome": "spatial noise pattern on similarity maps",
+        "outcome_class": "imaging_quality",
+        "sample_size": "3 lithophane images from Simulation 1",
+        "study_type": "modeling",
+        "system": "Fe-PLA lithophane images from Simulation 1 on Siemens Artis Q and Cios Spin"
+      },
+      "lineage": null,
+      "locator": "Discussion, paragraph 5",
+      "paper_id": "c3b716f4c9154dfca6d768397936c8e3",
+      "quote": "The patterns of the noise on the maps closely resemble the surface of the lithophane, suggesting these artifacts may have been related to the 3D‐printing process.",
+      "quote_offsets": [
+        38447,
+        38609
+      ],
+      "text": "Noise patterns on the similarity maps resembled the lithophane surface, suggesting 3D-printing artifacts as a possible source."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "8b69546a1417",
+    "run_id": "m2c-pmc13716009"
+  },
+  "mentions": [],
+  "run_id": "m2c-pmc13716009",
+  "session_id": "m2",
+  "topic_id": null,
+  "version": 1
+}

@@ -1,0 +1,278 @@
+{
+  "claims": [
+    {
+      "citation_token": "c0e2e167d5523",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "prior splenic artery embolization for multiple hypervascular splenic lesions",
+        "outcome": "recurrent left upper abdominal pain",
+        "outcome_class": "symptom_severity",
+        "sample_size": "1 patient",
+        "study_type": "case_report",
+        "system": "42-year-old man with primary splenic angiosarcoma",
+        "timepoint": "at presentation"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "31d9cb52731745639ebc69e8a2a27b8f",
+      "quote": "We report a 42-year-old man who presented with recurrent left upper abdominal pain after splenic artery embolization for multiple hypervascular splenic lesions with local rupture and hemorrhage.",
+      "quote_offsets": [
+        217,
+        411
+      ],
+      "text": "A 42-year-old man with primary splenic angiosarcoma presented with recurrent left upper abdominal pain after splenic artery embolization for multiple hypervascular splenic lesions with local rupture and hemorrhage."
+    },
+    {
+      "citation_token": "c0b21da669618",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "open splenectomy and lysis of intestinal adhesions",
+        "outcome": "bloody ascites volume and active splenic bleeding",
+        "outcome_class": "adverse_event",
+        "sample_size": "1 patient",
+        "study_type": "case_report",
+        "system": "42-year-old man with primary splenic angiosarcoma",
+        "timepoint": "March 12, 2024"
+      },
+      "lineage": null,
+      "locator": "Abstract",
+      "paper_id": "31d9cb52731745639ebc69e8a2a27b8f",
+      "quote": "Intraoperatively, approximately 4000 mL of bloody ascites and active splenic bleeding were found.",
+      "quote_offsets": [
+        603,
+        700
+      ],
+      "text": "Open splenectomy revealed approximately 4000 mL of bloody ascites and active splenic bleeding."
+    },
+    {
+      "citation_token": "c089c7469f203",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "immunohistochemical staining of the splenectomy specimen",
+        "outcome": "immunohistochemical marker profile (Ki-67, p53, CD31, CD34, FLI-1, ERG, HHV8, and others)",
+        "outcome_class": "protein_activity",
+        "sample_size": "1 splenectomy specimen",
+        "study_type": "case_report",
+        "system": "splenectomy specimen from a 42-year-old man with primary splenic angiosarcoma",
+        "timepoint": "pathologic examination"
+      },
+      "lineage": null,
+      "locator": "Case presentation, Pathologic examination",
+      "paper_id": "31d9cb52731745639ebc69e8a2a27b8f",
+      "quote": "Immunohistochemistry showed CD31 (diffuse positive), CD34 (positive), Ki-67 (labeling index approximately 40% positive), p53 (mutant-type expression pattern), INI-1 (diffuse positive), D2-40 (negative), EMA (negative), desmin (negative), SMA (negative), S-100 (focal positive), STAT6 (focal positive), FLI-1 (diffuse positive), ERG (positive), and HHV8 (negative).",
+      "quote_offsets": [
+        14688,
+        15052
+      ],
+      "text": "Immunohistochemistry of the splenectomy specimen showed a malignant vascular marker profile with Ki-67 about 40%, mutant p53, and CD31/FLI-1/ERG positivity."
+    },
+    {
+      "citation_token": "c15c1a0bb0d3f",
+      "facets": {
+        "direction": "increase",
+        "intervention": "supplementary PD-L1 immunohistochemistry",
+        "outcome": "PD-L1 combined positive score",
+        "outcome_class": "protein_activity",
+        "sample_size": "1 patient specimen",
+        "study_type": "case_report",
+        "system": "42-year-old man with primary splenic angiosarcoma",
+        "timepoint": "September 4, 2024"
+      },
+      "lineage": null,
+      "locator": "Case presentation, Pathologic examination",
+      "paper_id": "31d9cb52731745639ebc69e8a2a27b8f",
+      "quote": "A supplementary pathology report on September 4, 2024 showed positive PD-L1 immunohistochemistry (SP263, Ventana BenchMark ULTRA), with a combined positive score of approximately 30.",
+      "quote_offsets": [
+        15868,
+        16050
+      ],
+      "text": "Supplementary pathology showed PD-L1 positivity with a combined positive score of approximately 30."
+    },
+    {
+      "citation_token": "c9fdc695730cc",
+      "facets": {
+        "direction": "increase",
+        "intervention": "postoperative thromboelastography after splenectomy",
+        "outcome": "thromboelastography hypercoagulable tendency (angle, MA, CI)",
+        "outcome_class": "coagulation",
+        "sample_size": "1 patient",
+        "study_type": "case_report",
+        "system": "42-year-old man with primary splenic angiosarcoma",
+        "timepoint": "March 16, 2024"
+      },
+      "lineage": null,
+      "locator": "Case presentation, Surgical treatment",
+      "paper_id": "31d9cb52731745639ebc69e8a2a27b8f",
+      "quote": "Repeat thromboelastography on March 16, 2024 showed R 5.1 min, K 1.3 min, EPL 0.3%, and LY30 0.2% within the reference ranges, with increased angle (74.3°), MA (79.1 mm), and CI (3.8), indicating a postoperative hypercoagulable tendency rather than hypocoagulability.",
+      "quote_offsets": [
+        13307,
+        13574
+      ],
+      "text": "Postoperative thromboelastography showed a hypercoagulable tendency rather than hypocoagulability."
+    },
+    {
+      "citation_token": "c7e9a3ed33675",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "preoperative and postoperative coagulation testing",
+        "outcome": "bleeding-type coagulopathy",
+        "outcome_class": "coagulation",
+        "sample_size": "1 patient",
+        "study_type": "case_report",
+        "system": "42-year-old man with primary splenic angiosarcoma",
+        "timepoint": "preoperative and postoperative"
+      },
+      "lineage": null,
+      "locator": "Case presentation, Surgical treatment",
+      "paper_id": "31d9cb52731745639ebc69e8a2a27b8f",
+      "quote": "Therefore, an intraoperative coagulation abnormality cannot be directly assessed because no intraoperative coagulation test was obtained; however, the available preoperative and postoperative laboratory data did not demonstrate a bleeding-type coagulopathy.",
+      "quote_offsets": [
+        13575,
+        13832
+      ],
+      "text": "Available preoperative and postoperative coagulation data did not demonstrate a bleeding-type coagulopathy."
+    },
+    {
+      "citation_token": "c6340c2fd252f",
+      "facets": {
+        "direction": "increase",
+        "intervention": "first-line EIM regimen (ifosfamide, epirubicin, mesna)",
+        "outcome": "hepatic lesion size and treatment response",
+        "outcome_class": "tumor_burden",
+        "sample_size": "1 patient",
+        "study_type": "case_report",
+        "system": "42-year-old man with advanced primary splenic angiosarcoma and hepatic lesions",
+        "timepoint": "after two cycles"
+      },
+      "lineage": null,
+      "locator": "Discussion, Systemic treatment and treatment response in this case",
+      "paper_id": "31d9cb52731745639ebc69e8a2a27b8f",
+      "quote": "After two cycles, the hemangioma-like hepatic lesions had enlarged. Metastasis could not be excluded, and the lesions were subsequently assessed as metastatic. The treatment response was assessed as PD.",
+      "quote_offsets": [
+        32130,
+        32332
+      ],
+      "text": "First-line EIM therapy after two cycles was associated with enlargement of hemangioma-like hepatic lesions and progressive disease."
+    },
+    {
+      "citation_token": "c007a09a96bdb",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "second-line gemcitabine plus albumin-bound paclitaxel combined with anlotinib",
+        "outcome": "intrahepatic lesion response",
+        "outcome_class": "treatment_response",
+        "sample_size": "1 patient",
+        "study_type": "case_report",
+        "system": "42-year-old man with advanced primary splenic angiosarcoma and hepatic lesions",
+        "timepoint": "after two cycles"
+      },
+      "lineage": null,
+      "locator": "Discussion, Systemic treatment and treatment response in this case",
+      "paper_id": "31d9cb52731745639ebc69e8a2a27b8f",
+      "quote": "After two cycles of this regimen, the intrahepatic lesions, which were being assessed as metastatic, were broadly similar to previous images, and the response was assessed as SD.",
+      "quote_offsets": [
+        32525,
+        32703
+      ],
+      "text": "Second-line gemcitabine plus albumin-bound paclitaxel combined with anlotinib after two cycles produced stable disease with intrahepatic lesions broadly similar to prior imaging."
+    },
+    {
+      "citation_token": "cd249a4f5c3c6",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "anlotinib plus sintilimab",
+        "outcome": "hepatic lesion size and treatment response",
+        "outcome_class": "treatment_response",
+        "sample_size": "1 patient",
+        "study_type": "case_report",
+        "system": "42-year-old man with advanced primary splenic angiosarcoma and hepatic lesions",
+        "timepoint": "October 25, 2024; January, May, and August 2025"
+      },
+      "lineage": null,
+      "locator": "Discussion, Systemic treatment and treatment response in this case",
+      "paper_id": "31d9cb52731745639ebc69e8a2a27b8f",
+      "quote": "Imaging on October 25, 2024 showed partial shrinkage of hepatic lesions, indicating short-term imaging control with this regimen. Treatment response was assessed as SD at follow-up points in January, May, and August 2025.",
+      "quote_offsets": [
+        34275,
+        34496
+      ],
+      "text": "Anlotinib plus sintilimab produced partial shrinkage of hepatic lesions on October 25, 2024 and stable disease at follow-up in January, May, and August 2025."
+    },
+    {
+      "citation_token": "cabd4046d8924",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "denosumab 120 mg subcutaneously every 28 days or monthly",
+        "outcome": "bone lesion progression and skeletal-related events",
+        "outcome_class": "tumor_burden",
+        "sample_size": "1 patient",
+        "study_type": "case_report",
+        "system": "42-year-old man with advanced primary splenic angiosarcoma and bone lesions",
+        "timepoint": "through May 15, 2025"
+      },
+      "lineage": null,
+      "locator": "Discussion, Systemic treatment and treatment response in this case",
+      "paper_id": "31d9cb52731745639ebc69e8a2a27b8f",
+      "quote": "The follow-up imaging description that “some thoracic vertebrae, parts of the bilateral ribs, and the thoracolumbar vertebrae showed uneven bone density, broadly similar to the previous scan on May 15, 2025” can be used to state that no definite imaging progression of bone lesions was recorded during denosumab treatment. Follow-up CT suggested overall stability of the bone lesions, and no definite new skeletal-related events were recorded.",
+      "quote_offsets": [
+        35563,
+        36006
+      ],
+      "text": "During denosumab treatment, bone lesions showed no definite imaging progression and no definite new skeletal-related events."
+    },
+    {
+      "citation_token": "ccfb67a75ba7f",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "bone marrow cytology",
+        "outcome": "bone marrow infiltration by hematologic malignancy",
+        "outcome_class": "histology",
+        "sample_size": "1 patient",
+        "study_type": "case_report",
+        "system": "42-year-old man with primary splenic angiosarcoma",
+        "timepoint": "February 27, 2024"
+      },
+      "lineage": null,
+      "locator": "Case presentation, Imaging findings and preoperative diagnostic process",
+      "paper_id": "31d9cb52731745639ebc69e8a2a27b8f",
+      "quote": "These findings did not support definite infiltration by a hematologic malignancy.",
+      "quote_offsets": [
+        8749,
+        8830
+      ],
+      "text": "Bone marrow cytology did not support definite infiltration by a hematologic malignancy."
+    },
+    {
+      "citation_token": "ca47476641190",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "literature review",
+        "outcome": "annual incidence of primary splenic angiosarcoma",
+        "outcome_class": "other",
+        "study_type": "review",
+        "system": "patients with primary splenic angiosarcoma",
+        "timepoint": "annual"
+      },
+      "lineage": null,
+      "locator": "Discussion, Epidemiology and diagnostic challenges",
+      "paper_id": "31d9cb52731745639ebc69e8a2a27b8f",
+      "quote": "PSA is far below either incidence threshold, with a reported annual incidence of approximately 0.14-0.23 cases per million population (5).",
+      "quote_offsets": [
+        23536,
+        23674
+      ],
+      "text": "Reported annual incidence of primary splenic angiosarcoma is approximately 0.14-0.23 cases per million population."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "8b69546a1417",
+    "run_id": "m2b-pmc13724396"
+  },
+  "mentions": [],
+  "run_id": "m2b-pmc13724396",
+  "session_id": "m2",
+  "topic_id": null,
+  "version": 1
+}

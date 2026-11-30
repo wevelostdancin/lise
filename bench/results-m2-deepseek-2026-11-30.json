@@ -1,0 +1,395 @@
+{
+  "date": "2026-11-30",
+  "db": "/tmp/golden/real2.db (rebuilt offline by bench/golden/real/rebuild_db.py; 35/35 quotes verified)",
+  "golden": "bench/golden/real/facets.json",
+  "include_extra": false,
+  "match_quotes": "contains",
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "prompt_versions": {
+    "fixed": "8b69546a1417",
+    "old": "62b78b6adfc4"
+  },
+  "runs": [
+    {
+      "arena": {
+        "direction_f1": 0.75,
+        "extra": 81,
+        "matched": 27,
+        "micro": 0.2873,
+        "missed": 8,
+        "per_case": {
+          "pmc11547919": {
+            "expected": 4,
+            "extra": 8,
+            "matched": 4
+          },
+          "pmc13656753": {
+            "expected": 5,
+            "extra": 6,
+            "matched": 5
+          },
+          "pmc13661952": {
+            "expected": 4,
+            "extra": 9,
+            "matched": 2
+          },
+          "pmc13716009": {
+            "expected": 4,
+            "extra": 14,
+            "matched": 4
+          },
+          "pmc13724396": {
+            "expected": 4,
+            "extra": 0,
+            "matched": 0
+          },
+          "pmc13773271": {
+            "expected": 5,
+            "extra": 14,
+            "matched": 5
+          },
+          "pmc13774026": {
+            "expected": 5,
+            "extra": 14,
+            "matched": 5
+          },
+          "pmc13791180": {
+            "expected": 4,
+            "extra": 16,
+            "matched": 2
+          }
+        },
+        "study_type_f1": 0.8387
+      },
+      "claims": 108,
+      "completion_tokens": 116812,
+      "dir": "bench/golden/real/runs/deepseek-2026-11-30-reprompt1-oldprompt",
+      "fresh_cache": false,
+      "per_case": [
+        {
+          "cached": false,
+          "case": "pmc11547919",
+          "claims": 12,
+          "completion_tokens": 15226,
+          "prompt_tokens": 10010,
+          "rejected": 0
+        },
+        {
+          "cached": true,
+          "case": "pmc13656753",
+          "claims": 11,
+          "completion_tokens": 12190,
+          "prompt_tokens": 9522,
+          "rejected": 0
+        },
+        {
+          "cached": false,
+          "case": "pmc13661952",
+          "claims": 11,
+          "completion_tokens": 14136,
+          "prompt_tokens": 9474,
+          "rejected": 0
+        },
+        {
+          "cached": false,
+          "case": "pmc13716009",
+          "claims": 18,
+          "completion_tokens": 17511,
+          "prompt_tokens": 10136,
+          "rejected": 0
+        },
+        {
+          "cached": false,
+          "case": "pmc13724396",
+          "claims": 0,
+          "completion_tokens": 12418,
+          "prompt_tokens": 9456,
+          "rejected": 10
+        },
+        {
+          "cached": false,
+          "case": "pmc13773271",
+          "claims": 19,
+          "completion_tokens": 9207,
+          "prompt_tokens": 9475,
+          "rejected": 0
+        },
+        {
+          "cached": false,
+          "case": "pmc13774026",
+          "claims": 19,
+          "completion_tokens": 15575,
+          "prompt_tokens": 9065,
+          "rejected": 1
+        },
+        {
+          "cached": false,
+          "case": "pmc13791180",
+          "claims": 18,
+          "completion_tokens": 20549,
+          "prompt_tokens": 9959,
+          "rejected": 1
+        }
+      ],
+      "prompt_tokens": 77097,
+      "prompt_version": "62b78b6adfc4",
+      "refused_cases": [
+        "pmc13724396"
+      ],
+      "rejected_claims": 12
+    },
+    {
+      "arena": {
+        "direction_f1": 0.64,
+        "extra": 95,
+        "matched": 21,
+        "micro": 0.3095,
+        "missed": 14,
+        "per_case": {
+          "pmc11547919": {
+            "expected": 4,
+            "extra": 8,
+            "matched": 4
+          },
+          "pmc13656753": {
+            "expected": 5,
+            "extra": 6,
+            "matched": 2
+          },
+          "pmc13661952": {
+            "expected": 4,
+            "extra": 11,
+            "matched": 1
+          },
+          "pmc13716009": {
+            "expected": 4,
+            "extra": 9,
+            "matched": 4
+          },
+          "pmc13724396": {
+            "expected": 4,
+            "extra": 11,
+            "matched": 1
+          },
+          "pmc13773271": {
+            "expected": 5,
+            "extra": 16,
+            "matched": 4
+          },
+          "pmc13774026": {
+            "expected": 5,
+            "extra": 16,
+            "matched": 4
+          },
+          "pmc13791180": {
+            "expected": 4,
+            "extra": 18,
+            "matched": 1
+          }
+        },
+        "study_type_f1": 0.7143
+      },
+      "claims": 116,
+      "completion_tokens": 114177,
+      "dir": "bench/golden/real/runs/deepseek-2026-11-30-reprompt2",
+      "fresh_cache": false,
+      "per_case": [
+        {
+          "cached": false,
+          "case": "pmc11547919",
+          "claims": 12,
+          "completion_tokens": 11932,
+          "prompt_tokens": 10075,
+          "rejected": 0
+        },
+        {
+          "cached": false,
+          "case": "pmc13656753",
+          "claims": 8,
+          "completion_tokens": 17051,
+          "prompt_tokens": 9587,
+          "rejected": 0
+        },
+        {
+          "cached": false,
+          "case": "pmc13661952",
+          "claims": 12,
+          "completion_tokens": 7892,
+          "prompt_tokens": 9539,
+          "rejected": 1
+        },
+        {
+          "cached": false,
+          "case": "pmc13716009",
+          "claims": 13,
+          "completion_tokens": 12790,
+          "prompt_tokens": 10201,
+          "rejected": 0
+        },
+        {
+          "cached": false,
+          "case": "pmc13724396",
+          "claims": 12,
+          "completion_tokens": 14639,
+          "prompt_tokens": 9521,
+          "rejected": 1
+        },
+        {
+          "cached": false,
+          "case": "pmc13773271",
+          "claims": 20,
+          "completion_tokens": 17039,
+          "prompt_tokens": 9540,
+          "rejected": 0
+        },
+        {
+          "cached": false,
+          "case": "pmc13774026",
+          "claims": 20,
+          "completion_tokens": 14497,
+          "prompt_tokens": 9130,
+          "rejected": 0
+        },
+        {
+          "cached": false,
+          "case": "pmc13791180",
+          "claims": 19,
+          "completion_tokens": 18337,
+          "prompt_tokens": 10024,
+          "rejected": 1
+        }
+      ],
+      "prompt_tokens": 77617,
+      "prompt_version": "8b69546a1417",
+      "refused_cases": [],
+      "rejected_claims": 3
+    },
+    {
+      "arena": {
+        "direction_f1": 0.7407,
+        "extra": 92,
+        "matched": 25,
+        "micro": 0.3164,
+        "missed": 10,
+        "per_case": {
+          "pmc11547919": {
+            "expected": 4,
+            "extra": 7,
+            "matched": 4
+          },
+          "pmc13656753": {
+            "expected": 5,
+            "extra": 10,
+            "matched": 5
+          },
+          "pmc13661952": {
+            "expected": 4,
+            "extra": 10,
+            "matched": 2
+          },
+          "pmc13716009": {
+            "expected": 4,
+            "extra": 11,
+            "matched": 3
+          },
+          "pmc13724396": {
+            "expected": 4,
+            "extra": 11,
+            "matched": 2
+          },
+          "pmc13773271": {
+            "expected": 5,
+            "extra": 13,
+            "matched": 4
+          },
+          "pmc13774026": {
+            "expected": 5,
+            "extra": 12,
+            "matched": 4
+          },
+          "pmc13791180": {
+            "expected": 4,
+            "extra": 18,
+            "matched": 1
+          }
+        },
+        "study_type_f1": 0.8333
+      },
+      "claims": 117,
+      "completion_tokens": 109443,
+      "dir": "bench/golden/real/runs/deepseek-2026-11-30-reprompt3",
+      "fresh_cache": true,
+      "per_case": [
+        {
+          "cached": false,
+          "case": "pmc11547919",
+          "claims": 11,
+          "completion_tokens": 14812,
+          "prompt_tokens": 10075,
+          "rejected": 0
+        },
+        {
+          "cached": false,
+          "case": "pmc13656753",
+          "claims": 15,
+          "completion_tokens": 14009,
+          "prompt_tokens": 9587,
+          "rejected": 0
+        },
+        {
+          "cached": false,
+          "case": "pmc13661952",
+          "claims": 12,
+          "completion_tokens": 7731,
+          "prompt_tokens": 9539,
+          "rejected": 0
+        },
+        {
+          "cached": false,
+          "case": "pmc13716009",
+          "claims": 14,
+          "completion_tokens": 15359,
+          "prompt_tokens": 10201,
+          "rejected": 0
+        },
+        {
+          "cached": false,
+          "case": "pmc13724396",
+          "claims": 13,
+          "completion_tokens": 12072,
+          "prompt_tokens": 9521,
+          "rejected": 0
+        },
+        {
+          "cached": false,
+          "case": "pmc13773271",
+          "claims": 17,
+          "completion_tokens": 13699,
+          "prompt_tokens": 9540,
+          "rejected": 0
+        },
+        {
+          "cached": false,
+          "case": "pmc13774026",
+          "claims": 16,
+          "completion_tokens": 13500,
+          "prompt_tokens": 9130,
+          "rejected": 2
+        },
+        {
+          "cached": false,
+          "case": "pmc13791180",
+          "claims": 19,
+          "completion_tokens": 18261,
+          "prompt_tokens": 10024,
+          "rejected": 1
+        }
+      ],
+      "prompt_tokens": 77617,
+      "prompt_version": "8b69546a1417",
+      "refused_cases": [],
+      "rejected_claims": 3
+    }
+  ],
+  "verdict": "M2 not re-established: matched 27/21/25 against the 28 target; the prompt fix removes whole-paper refusals (0/8) and makes the model emit valid analysis_scope/timepoint facets, but the spread of one prompt is larger than the gap to the target."
+}

@@ -1,0 +1,409 @@
+{
+  "claims": [
+    {
+      "citation_token": "c39f849a74d22",
+      "facets": {
+        "direction": "increase",
+        "intervention": "MMSE versus MoCA, ACE-R, and ACE screening instruments",
+        "outcome": "frequency of cognitive screening instrument reporting",
+        "outcome_class": "other",
+        "sample_size": "72 cross-sectional studies for MMSE; 31 for MoCA; 20 for ACE-R; 5 for ACE",
+        "study_type": "review",
+        "system": "human patients with PSP and/or CBS in included cross-sectional studies"
+      },
+      "lineage": null,
+      "locator": "Results of the systematic review, paragraph 1",
+      "paper_id": "6870c2cdb787487c9bcd5ee86c3aeb58",
+      "quote": "In cross‐sectional studies, the MMSE was reported in 72 studies (58.1%), followed by the Montreal Cognitive Assessment (MoCA) in 31 studies (25.0%) and Addenbrooke's Cognitive Examination–Revised (ACE‐R) in 20 studies (16.1%), whereas the ACE version was rarely used (five studies, 4.0%).",
+      "quote_offsets": [
+        16497,
+        16785
+      ],
+      "text": "In cross-sectional studies, MMSE was the most frequently reported screening instrument, followed by MoCA and ACE-R."
+    },
+    {
+      "citation_token": "cdb4d44774799",
+      "facets": {
+        "direction": "increase",
+        "intervention": "MMSE versus MoCA, RBANS, ACE-R, and ACE screening instruments",
+        "outcome": "frequency of cognitive screening instrument reporting",
+        "outcome_class": "other",
+        "sample_size": "26 longitudinal studies for MMSE; 14 for MoCA; 7 each for RBANS and ACE-R; 2 for ACE",
+        "study_type": "review",
+        "system": "human patients with PSP and/or CBS in included longitudinal studies"
+      },
+      "lineage": null,
+      "locator": "Results of the systematic review, paragraph 1",
+      "paper_id": "6870c2cdb787487c9bcd5ee86c3aeb58",
+      "quote": "In longitudinal designs, the MMSE remained the most frequently used instrument (26 studies, 57.8%), followed by the MoCA (14 studies, 31.1%), while Repeatable Battery for the Assessment of Neuropsychological Status (RBANS) and ACE‐R were each reported in seven studies (15.6%) and the ACE in only two studies (4.4%).",
+      "quote_offsets": [
+        16786,
+        17102
+      ],
+      "text": "In longitudinal studies, MMSE remained the most frequently used screening instrument, followed by MoCA, RBANS, ACE-R, and ACE."
+    },
+    {
+      "citation_token": "c7e34b9520129",
+      "facets": {
+        "direction": "increase",
+        "intervention": "screening-based cognitive or behavioral assessments versus full cognitive assessments",
+        "outcome": "frequency of screening-based versus full cognitive assessment",
+        "outcome_class": "other",
+        "sample_size": "96 screening-based and 28 full-assessment cross-sectional studies",
+        "study_type": "review",
+        "system": "human patients with PSP and/or CBS in included cross-sectional studies"
+      },
+      "lineage": null,
+      "locator": "Results, paragraph 1",
+      "paper_id": "6870c2cdb787487c9bcd5ee86c3aeb58",
+      "quote": "The majority of cross‐sectional studies used screening‐based cognitive or behavioral assessments (96 studies, 77.4%), whereas fewer implemented full cognitive assessments (28 studies, 22.6%).",
+      "quote_offsets": [
+        15387,
+        15578
+      ],
+      "text": "Most cross-sectional studies used screening-based cognitive or behavioral assessments rather than full cognitive assessments."
+    },
+    {
+      "citation_token": "c0298afe05fa3",
+      "facets": {
+        "direction": "increase",
+        "intervention": "screening-based cognitive or behavioral assessments versus full cognitive assessments",
+        "outcome": "frequency of screening-based versus full cognitive assessment",
+        "outcome_class": "other",
+        "sample_size": "37 screening-based and 8 full-assessment longitudinal studies",
+        "study_type": "review",
+        "system": "human patients with PSP and/or CBS in included longitudinal studies"
+      },
+      "lineage": null,
+      "locator": "Results, paragraph 2",
+      "paper_id": "6870c2cdb787487c9bcd5ee86c3aeb58",
+      "quote": "Screening‐based assessments predominated in longitudinal designs (37 studies, 82.2%), with fewer studies conducting full cognitive assessments (8 studies, 17.8%).",
+      "quote_offsets": [
+        15946,
+        16108
+      ],
+      "text": "Screening-based assessments predominated in longitudinal studies over full cognitive assessments."
+    },
+    {
+      "citation_token": "cacc802eabc15",
+      "facets": {
+        "direction": "increase",
+        "intervention": "language versus other cognitive domains",
+        "outcome": "frequency of cognitive domain assessment",
+        "outcome_class": "other",
+        "sample_size": "29 cross-sectional studies for language; 25 each for verbal fluency and attention; 20 for executive functions; 18 for memory; 16 for visuospatial abilities",
+        "study_type": "review",
+        "system": "human patients with PSP and/or CBS in included cross-sectional studies"
+      },
+      "lineage": null,
+      "locator": "Results of the systematic review, paragraph 2",
+      "paper_id": "6870c2cdb787487c9bcd5ee86c3aeb58",
+      "quote": "Regarding specific cognitive domains, in cross‐sectional studies, language was the most frequently assessed domain (29 studies, 23.4%), followed by verbal fluency and attention (25 studies each, 20.2%), executive functions (20 studies, 16.1%), memory (18 studies, 14.5%), and visuospatial abilities (16 studies, 12.9%).",
+      "quote_offsets": [
+        17104,
+        17423
+      ],
+      "text": "In cross-sectional studies, language was the most frequently assessed cognitive domain, followed by verbal fluency, attention, executive functions, memory, and visuospatial abilities."
+    },
+    {
+      "citation_token": "c5919880010dc",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "PSP versus CBS on MMSE, MoCA, ACE, and CDR",
+        "outcome": "global cognitive screening performance and CDR score",
+        "outcome_class": "cognition",
+        "sample_size": "26 PSP and 13 CBS studies for ACE; 72 and 29 for MMSE; 31 and 7 for MoCA; 12 and 11 for CDR",
+        "study_type": "meta_analysis",
+        "system": "human patients with PSP and CBS across independent studies"
+      },
+      "lineage": null,
+      "locator": "Results of meta-analysis, paragraph 2",
+      "paper_id": "6870c2cdb787487c9bcd5ee86c3aeb58",
+      "quote": "Across global cognitive screening instruments, CBS showed better performance than PSP on the MMSE, the MoCA and on the ACE. CDR scores in PSP were higher than in CBS.",
+      "quote_offsets": [
+        21174,
+        21340
+      ],
+      "text": "In pooled single-group estimates, CBS performed better than PSP on MMSE, MoCA, and ACE, while PSP had higher CDR scores."
+    },
+    {
+      "citation_token": "c2e749c364471",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "PSP versus CBS on Digit Span backward and forward",
+        "outcome": "Digit Span backward and forward performance",
+        "outcome_class": "cognition",
+        "sample_size": "10 PSP and 4 CBS studies for backward; 12 and 6 for forward",
+        "study_type": "meta_analysis",
+        "system": "human patients with PSP and CBS across independent studies"
+      },
+      "lineage": null,
+      "locator": "Results of meta-analysis, paragraph 2",
+      "paper_id": "6870c2cdb787487c9bcd5ee86c3aeb58",
+      "quote": "Working memory performance assessed by Digit Span backward was higher in CBS than in PSP, whereas Digit Span forward scores were similar across groups, with only a difference favoring CBS (Table 1).",
+      "quote_offsets": [
+        21341,
+        21539
+      ],
+      "text": "Digit Span backward performance was higher in CBS than PSP, while Digit Span forward scores were similar across groups."
+    },
+    {
+      "citation_token": "c6e26f3e314aa",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "PSP versus CBS on phonemic and semantic verbal fluency",
+        "outcome": "phonemic and semantic verbal fluency performance",
+        "outcome_class": "cognition",
+        "sample_size": "21 PSP and 8 CBS studies for phonological; 16 and 6 for semantic",
+        "study_type": "meta_analysis",
+        "system": "human patients with PSP and CBS across independent studies"
+      },
+      "lineage": null,
+      "locator": "Results of meta-analysis, paragraph 2",
+      "paper_id": "6870c2cdb787487c9bcd5ee86c3aeb58",
+      "quote": "Phonemic verbal fluency showed similar pooled estimates across PSP and CBS, whereas semantic verbal fluency was higher in CBS, with greater error around the pooled estimate relative to CBS (Table 1).",
+      "quote_offsets": [
+        21540,
+        21739
+      ],
+      "text": "Phonemic verbal fluency was similar across PSP and CBS, while semantic verbal fluency was higher in CBS."
+    },
+    {
+      "citation_token": "c1a198d104369",
+      "facets": {
+        "direction": "increase",
+        "intervention": "PSP versus CBS on CBI",
+        "outcome": "CBI symptom burden",
+        "outcome_class": "symptom_severity",
+        "sample_size": "5 PSP and 4 CBS studies",
+        "study_type": "meta_analysis",
+        "system": "human patients with PSP and CBS across independent studies"
+      },
+      "lineage": null,
+      "locator": "Results of meta-analysis, paragraph 3",
+      "paper_id": "6870c2cdb787487c9bcd5ee86c3aeb58",
+      "quote": "PSP showed higher symptom burden in the CBI than the CBS group.",
+      "quote_offsets": [
+        24094,
+        24157
+      ],
+      "text": "PSP had higher CBI symptom burden than CBS."
+    },
+    {
+      "citation_token": "ce10bc9950d3e",
+      "facets": {
+        "direction": "increase",
+        "intervention": "PSP versus CBS on FAB",
+        "outcome": "FAB performance",
+        "outcome_class": "cognition",
+        "sample_size": "32 PSP and 8 CBS studies",
+        "study_type": "meta_analysis",
+        "system": "human patients with PSP and CBS across independent studies"
+      },
+      "lineage": null,
+      "locator": "Results of meta-analysis, paragraph 3",
+      "paper_id": "6870c2cdb787487c9bcd5ee86c3aeb58",
+      "quote": "In the FAB, CBS patients demonstrated better performance than PSP patients.",
+      "quote_offsets": [
+        24158,
+        24233
+      ],
+      "text": "CBS patients performed better on the FAB than PSP patients."
+    },
+    {
+      "citation_token": "c9de47c983ed6",
+      "facets": {
+        "direction": "increase",
+        "intervention": "PSP versus CBS on H&Y, PSPRS, UPDRS, and NMSS",
+        "outcome": "clinical and motor severity",
+        "outcome_class": "clinical_outcome",
+        "sample_size": "21 PSP and 5 CBS studies for H&Y; 44 and 14 for PSPRS; 57 and 13 for UPDRS; 4 PSP studies for NMSS",
+        "study_type": "meta_analysis",
+        "system": "human patients with PSP and CBS across independent studies"
+      },
+      "lineage": null,
+      "locator": "Results of meta-analysis, paragraph 4",
+      "paper_id": "6870c2cdb787487c9bcd5ee86c3aeb58",
+      "quote": "On clinical and motor severity scales, meta‐analytic estimates showed consistently greater disease burden in PSP.",
+      "quote_offsets": [
+        25549,
+        25662
+      ],
+      "text": "Meta-analytic estimates showed consistently greater clinical and motor disease burden in PSP than CBS."
+    },
+    {
+      "citation_token": "c769012a8f402",
+      "facets": {
+        "direction": "decrease",
+        "intervention": "PSP versus CBS on MMSE",
+        "outcome": "MMSE score",
+        "outcome_class": "cognition",
+        "study_type": "meta_analysis",
+        "system": "human patients with PSP and CBS within the same study samples"
+      },
+      "lineage": null,
+      "locator": "Comparative meta-analyses, paragraph 1",
+      "paper_id": "6870c2cdb787487c9bcd5ee86c3aeb58",
+      "quote": "Specifically, PSP showed significantly lower MMSE scores than CBS, with a small‐to‐moderate standardized effect and moderate between‐study heterogeneity.",
+      "quote_offsets": [
+        26229,
+        26382
+      ],
+      "text": "Within-study comparison showed significantly lower MMSE scores in PSP than CBS."
+    },
+    {
+      "citation_token": "cc5d82e266880",
+      "facets": {
+        "direction": "increase",
+        "intervention": "PSP versus CBS on ACE and MoCA",
+        "outcome": "ACE and MoCA performance",
+        "outcome_class": "cognition",
+        "study_type": "meta_analysis",
+        "system": "human patients with PSP and CBS within the same study samples"
+      },
+      "lineage": null,
+      "locator": "Comparative meta-analyses, paragraph 1",
+      "paper_id": "6870c2cdb787487c9bcd5ee86c3aeb58",
+      "quote": "In the same line, differences observed for the ACE and the MoCA were highly consistent across studies with statistically significant effects favoring CBS and negligible heterogeneity.",
+      "quote_offsets": [
+        26383,
+        26566
+      ],
+      "text": "Within-study comparisons for ACE and MoCA showed significant effects favoring CBS over PSP."
+    },
+    {
+      "citation_token": "c1dbb1744bb3a",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "PSP versus CBS on phonological verbal fluency and other measures",
+        "outcome": "phonological verbal fluency, semantic verbal fluency, FAB, CBI, PSPRS, CDR, and UPDRS comparisons",
+        "outcome_class": "cognition",
+        "study_type": "meta_analysis",
+        "system": "human patients with PSP and CBS within the same study samples"
+      },
+      "lineage": null,
+      "locator": "Comparative meta-analyses, paragraph 2",
+      "paper_id": "6870c2cdb787487c9bcd5ee86c3aeb58",
+      "quote": "Among them, phonological verbal fluency showed a significant between‐group difference, with poorer performance in CBS relative to PSP whereas semantic verbal fluency, FAB and CBI, and PSPRS, CDR, UPDRS were similar between PSP and CBS in studies of moderate‐to‐high heterogeneity or with limited consistency (see Supplementary Material).",
+      "quote_offsets": [
+        27430,
+        27767
+      ],
+      "text": "Phonological verbal fluency differed significantly with poorer performance in CBS than PSP, whereas semantic verbal fluency, FAB, CBI, PSPRS, CDR, and UPDRS were similar between groups."
+    },
+    {
+      "citation_token": "c70c83a8f5b57",
+      "facets": {
+        "direction": "increase",
+        "intervention": "longer versus shorter mean disease duration across studies",
+        "outcome": "study-level disease duration association with PSP–CBS MMSE difference",
+        "outcome_class": "meta_summary",
+        "sample_size": "15 studies",
+        "study_type": "meta_analysis",
+        "system": "human patients with PSP and CBS across independent studies"
+      },
+      "lineage": null,
+      "locator": "Meta-regression analyses of between-study heterogeneity, paragraph 1",
+      "paper_id": "6870c2cdb787487c9bcd5ee86c3aeb58",
+      "quote": "For global cognition, longer mean disease duration was associated with larger PSP–CBS differences in MMSE performance (β = 0.31, k = 15, p = 0.004), indicating that studies including samples with greater disease chronicity tended to report greater between‐group separation.",
+      "quote_offsets": [
+        27997,
+        28270
+      ],
+      "text": "Longer mean disease duration was associated with larger PSP–CBS differences in MMSE performance."
+    },
+    {
+      "citation_token": "ca4ccb7474ec4",
+      "facets": {
+        "direction": "increase",
+        "intervention": "disease-duration bands (<3, 3-<5, ≥5 years) in PSP",
+        "outcome": "H&Y staging across disease-duration bands",
+        "outcome_class": "clinical_outcome",
+        "study_type": "meta_analysis",
+        "system": "human patients with PSP across studies"
+      },
+      "lineage": null,
+      "locator": "Meta-regression analyses of between-study heterogeneity, paragraph 2",
+      "paper_id": "6870c2cdb787487c9bcd5ee86c3aeb58",
+      "quote": "As expected, disease‐duration bands significantly moderated H&Y staging in PSP (QM = 15.10, p < 0.001), with progressively higher pooled scores across longer disease‐duration strata (< 3 years: 2.95; 3– < 5 years: 3.28; ≥5 years: 3.91).",
+      "quote_offsets": [
+        29768,
+        30004
+      ],
+      "text": "Disease-duration bands moderated H&Y staging in PSP, with progressively higher pooled scores across longer disease-duration strata."
+    },
+    {
+      "citation_token": "c1f48e81a5267",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "methodological subgroup analyses (study design, diagnostic criteria version, disease-duration bands)",
+        "outcome": "number of significant methodological subgroup effects",
+        "outcome_class": "meta_summary",
+        "sample_size": "34 subgroup analyses",
+        "study_type": "meta_analysis",
+        "system": "human patients with PSP and CBS across independent studies"
+      },
+      "lineage": null,
+      "locator": "Meta-regression analyses of between-study heterogeneity, paragraph 2",
+      "paper_id": "6870c2cdb787487c9bcd5ee86c3aeb58",
+      "quote": "Significant subgroup effects were identified in only five of the 34 analyses performed.",
+      "quote_offsets": [
+        29126,
+        29213
+      ],
+      "text": "Significant subgroup effects were found in only five of 34 methodological subgroup analyses."
+    },
+    {
+      "citation_token": "c62dcc86ecc05",
+      "facets": {
+        "direction": "mixed",
+        "intervention": "Egger's test in PSP versus CBS samples",
+        "outcome": "small-study effects and publication bias",
+        "outcome_class": "meta_summary",
+        "study_type": "meta_analysis",
+        "system": "human patients with PSP and CBS across independent studies"
+      },
+      "lineage": null,
+      "locator": "Meta-regression analyses of between-study heterogeneity, paragraph 3",
+      "paper_id": "6870c2cdb787487c9bcd5ee86c3aeb58",
+      "quote": "Assessment of small‐study effects using Egger's test revealed asymmetry for several outcomes, mostly in PSP samples, including global cognitive screening measures and selected executive, language, and motor outcomes. In contrast, no evidence of publication bias was detected for most outcomes in CBS samples (Table S4, and Supplementary Material for the funnel plots).",
+      "quote_offsets": [
+        30368,
+        30736
+      ],
+      "text": "Egger's test showed asymmetry for several outcomes mostly in PSP samples, while no evidence of publication bias was detected for most CBS outcomes."
+    },
+    {
+      "citation_token": "c931f8ac68326",
+      "facets": {
+        "direction": "increase",
+        "intervention": "brief global cognitive screening instruments versus domain-specific and behavioral measures",
+        "outcome": "predominance of brief global cognitive screening over domain-specific and behavioral measures",
+        "outcome_class": "other",
+        "sample_size": "169 studies",
+        "study_type": "review",
+        "system": "human patients with PSP and CBS in the reviewed literature"
+      },
+      "lineage": null,
+      "locator": "Discussion, paragraph 1",
+      "paper_id": "6870c2cdb787487c9bcd5ee86c3aeb58",
+      "quote": "The literature is characterized by a marked predominance of brief global cognitive screening instruments over domain‐specific and behaviorally sensitive measures, reflecting a restricted operationalization of cognitive–behavioral assessment in these disorders.",
+      "quote_offsets": [
+        31020,
+        31280
+      ],
+      "text": "The literature is dominated by brief global cognitive screening instruments over domain-specific and behaviorally sensitive measures."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "62b78b6adfc4",
+    "run_id": "m2-pmc13774026"
+  },
+  "mentions": [],
+  "run_id": "m2-pmc13774026",
+  "session_id": "m2",
+  "topic_id": null,
+  "version": 1
+}

@@ -1,0 +1,190 @@
+{
+  "claims": [
+    {
+      "citation_token": "c1155c0046cec",
+      "facets": {
+        "analysis_scope": "primary",
+        "direction": "no_effect",
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic once daily for 12 weeks vs matching placebo",
+        "outcome": "treatment response at week 12 (PASDAS ≤3.2 without treatment change)",
+        "outcome_class": "treatment_response",
+        "sample_size": "Fifty-six participants",
+        "study_type": "rct",
+        "system": "patients with psoriatic arthritis and moderate disease activity (PASDAS > 3.2 to <5.4)",
+        "timepoint": "week 12"
+      },
+      "lineage": null,
+      "locator": "Abstract and Results, Clinical outcomes",
+      "paper_id": "4162ff4c05cd49039a0702ffca86b84b",
+      "quote": "Thirteen (43%) participants in the probiotic group and 17 (65%) in the placebo group achieved the primary outcome (P = 0.167). The corresponding odds ratio was 0.4 (95% CI 0.13–1.18).",
+      "quote_offsets": [
+        1146,
+        1329
+      ],
+      "text": "Probiotic supplementation did not significantly improve week-12 treatment response compared with placebo (43% vs 65%; P = 0.167; OR 0.4, 95% CI 0.13–1.18)."
+    },
+    {
+      "citation_token": "c8f050596a2ae",
+      "facets": {
+        "analysis_scope": "secondary",
+        "direction": "no_effect",
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic once daily for 12 weeks vs matching placebo",
+        "outcome": "secondary clinical outcomes, gut permeability markers, immune cell profiles and stool microbiome composition",
+        "outcome_class": "other",
+        "sample_size": "Fifty-six participants",
+        "study_type": "rct",
+        "system": "patients with psoriatic arthritis and moderate disease activity (PASDAS > 3.2 to <5.4)",
+        "timepoint": "week 12"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "4162ff4c05cd49039a0702ffca86b84b",
+      "quote": "No differences were observed in secondary clinical outcomes, gut permeability markers (zonulin, calprotectin, alpha-1-antitrypsin), immune cell profiles or stool microbiome composition between the groups at week 12.",
+      "quote_offsets": [
+        1462,
+        1677
+      ],
+      "text": "No differences were observed in secondary clinical outcomes, gut permeability markers, immune cell profiles or stool microbiome composition at week 12."
+    },
+    {
+      "citation_token": "c2323c9a8d0d6",
+      "facets": {
+        "analysis_scope": "secondary",
+        "direction": "decrease",
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic once daily for 12 weeks vs matching placebo",
+        "outcome": "numeric median improvement in PASDAS components PGA, Pt-pain and SF-36 PCS",
+        "outcome_class": "clinical_outcome",
+        "study_type": "rct",
+        "system": "patients with psoriatic arthritis and moderate disease activity (PASDAS > 3.2 to <5.4)",
+        "timepoint": "week 12"
+      },
+      "lineage": null,
+      "locator": "Results, Clinical outcomes, paragraph 3",
+      "paper_id": "4162ff4c05cd49039a0702ffca86b84b",
+      "quote": "Among PASDAS components, PGA, Pt-pain and SF-36 PCS displayed a smaller numeric median improvement in the probiotic group compared with placebo, while other components showed similar changes between the groups.",
+      "quote_offsets": [
+        21212,
+        21422
+      ],
+      "text": "PGA, Pt-pain and SF-36 PCS showed less numeric median improvement with probiotic than placebo, while other PASDAS components were similar."
+    },
+    {
+      "citation_token": "c470e3df4e944",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic once daily for 12 weeks vs matching placebo",
+        "outcome": "adverse events over 24 weeks",
+        "outcome_class": "adverse_event",
+        "sample_size": "n = 65",
+        "study_type": "rct",
+        "system": "patients with psoriatic arthritis and moderate disease activity (PASDAS > 3.2 to <5.4)",
+        "timepoint": "24-week study period"
+      },
+      "lineage": null,
+      "locator": "Results, Adverse events, paragraph 1",
+      "paper_id": "4162ff4c05cd49039a0702ffca86b84b",
+      "quote": "Adverse events were evenly distributed between the two groups over the 24-week study period, occurring in 21% of participants in the placebo group and 19% in the probiotic group among all individuals who received study treatment (n = 65; see Supplementary Table S13).",
+      "quote_offsets": [
+        26051,
+        26318
+      ],
+      "text": "Adverse events were similar between probiotic and placebo over 24 weeks (21% vs 19%)."
+    },
+    {
+      "citation_token": "c3b905e8a484e",
+      "facets": {
+        "direction": "no_effect",
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic once daily for 12 weeks vs matching placebo",
+        "outcome": "serious adverse events related to study product",
+        "outcome_class": "adverse_event",
+        "study_type": "rct",
+        "system": "patients with psoriatic arthritis and moderate disease activity (PASDAS > 3.2 to <5.4)"
+      },
+      "lineage": null,
+      "locator": "Abstract, Results",
+      "paper_id": "4162ff4c05cd49039a0702ffca86b84b",
+      "quote": "No serious adverse events related to the study product were reported.",
+      "quote_offsets": [
+        1678,
+        1747
+      ],
+      "text": "No serious adverse event related to the study product was reported."
+    },
+    {
+      "citation_token": "c1d13f13de901",
+      "facets": {
+        "direction": "unclear",
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic once daily for 12 weeks vs matching placebo",
+        "outcome": "serious adverse events",
+        "outcome_class": "adverse_event",
+        "study_type": "rct",
+        "system": "patients with psoriatic arthritis and moderate disease activity (PASDAS > 3.2 to <5.4)",
+        "timepoint": "baseline to week 12"
+      },
+      "lineage": null,
+      "locator": "Results, Adverse events, paragraph 1",
+      "paper_id": "4162ff4c05cd49039a0702ffca86b84b",
+      "quote": "One serious adverse event was recorded in the probiotic group: a participant with known recurrent idiopathic pancreatitis, with multiple episodes previous to inclusion in the study, developed pancreatitis in the study period between baseline and week 12.",
+      "quote_offsets": [
+        26463,
+        26717
+      ],
+      "text": "One serious adverse event (pancreatitis) was recorded in the probiotic group between baseline and week 12."
+    },
+    {
+      "citation_token": "c6f0ade81312a",
+      "facets": {
+        "analysis_scope": "sensitivity",
+        "direction": "no_effect",
+        "intervention": "multispecies (Lactobacillus, Bifidobacterium) probiotic once daily for 12 weeks vs matching placebo",
+        "outcome": "treatment response and quantitative PASDAS values",
+        "outcome_class": "treatment_response",
+        "study_type": "rct",
+        "system": "patients with psoriatic arthritis and moderate disease activity (PASDAS > 3.2 to <5.4)",
+        "timepoint": "week 12"
+      },
+      "lineage": null,
+      "locator": "Results, Microbiome and immune cell analyses, paragraph 2",
+      "paper_id": "4162ff4c05cd49039a0702ffca86b84b",
+      "quote": "Running the analysis limited to probiotic-group participants with at least one detectable probiotic strain in stool yielded results consistent with the primary analysis for treatment response and quantitative PASDAS values.",
+      "quote_offsets": [
+        25392,
+        25615
+      ],
+      "text": "Limiting the analysis to probiotic-group participants with detectable probiotic strain in stool yielded results consistent with the primary analysis for treatment response and quantitative PASDAS values."
+    },
+    {
+      "citation_token": "cba0fb25669e3",
+      "facets": {
+        "analysis_scope": "secondary",
+        "direction": "no_effect",
+        "intervention": "open-label multispecies (Lactobacillus, Bifidobacterium) probiotic from week 12 to week 24",
+        "outcome": "clinical outcomes",
+        "outcome_class": "clinical_outcome",
+        "study_type": "rct",
+        "system": "patients with psoriatic arthritis and moderate disease activity (PASDAS > 3.2 to <5.4)",
+        "timepoint": "week 12 to week 24"
+      },
+      "lineage": null,
+      "locator": "Results, Clinical outcomes, paragraph 3",
+      "paper_id": "4162ff4c05cd49039a0702ffca86b84b",
+      "quote": "No relevant changes in clinical outcomes were observed from week 12 to week 24 in participants receiving probiotic treatment after starting the open-label phase (see Supplementary Table S6).",
+      "quote_offsets": [
+        21549,
+        21739
+      ],
+      "text": "Open-label probiotic treatment from week 12 to week 24 produced no relevant changes in clinical outcomes."
+    }
+  ],
+  "entities": [],
+  "lineage": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "prompt_version": "8b69546a1417",
+    "run_id": "m2b-pmc13656753"
+  },
+  "mentions": [],
+  "run_id": "m2b-pmc13656753",
+  "session_id": "m2",
+  "topic_id": null,
+  "version": 1
+}
