@@ -9,6 +9,8 @@ All notable changes to this project are documented here.  The format follows
 ### Added
 
 - `analysis_scope` and `timepoint` facets, optional and backward compatible;
+- the extraction prompt names the closed `analysis_scope` vocabulary and the free
+  `timepoint` text, so a model no longer invents a value the seam rejects;
 - `conditional_divergence(axes)` verdict: a disagreement explained by
   `population`, `timepoint`, `analysis_scope` or `co_intervention`;
 - corpus-wide `corpus_conflicts` and the `lise deltas` command, so a conflict

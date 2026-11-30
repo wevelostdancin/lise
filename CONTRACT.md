@@ -271,8 +271,12 @@ def canonical_entity_names(payload: Mapping[str, Any]) -> tuple[str, ...]: ...
 - `analysis_scope` — закрытый словарь `ANALYSIS_SCOPES` (`primary`, `subgroup`,
   `sensitivity`, `secondary`, `unspecified`), нижний регистр; `timepoint` —
   свободная строка до `MAX_FACET_CHARS` с сохранением регистра. Оба необязательны
-  и не входят в `EXTRACTION_FACETS`. Полярность живёт в коде: `OUTCOME_POLARITY`
-  и `effect_of` дают `better | worse | none` или `None` для `axis`/`mixed`/`unclear`.
+  и не входят в `EXTRACTION_FACETS`; промпт называет закрытый список
+  `ANALYSIS_SCOPES` и свободный `timepoint` с примерами, иначе модель выдумывает
+  значение вроде `single case`, и шов отвергает весь батч статьи (измерено
+  30.11: одна статья из восьми потеряла все 10 claim'ов). Полярность живёт в коде:
+  `OUTCOME_POLARITY` и `effect_of` дают `better | worse | none` или `None` для
+  `axis`/`mixed`/`unclear`.
 - entity называет `type` из закрытого словаря `ENTITY_TYPES` (регистр не важен),
   непустой `label` до `MAX_ENTITY_NAME_CHARS`, до `MAX_ENTITY_ALIASES` алиасов,
   канонический `curie` и непустой `source` до `MAX_ENTITY_SOURCE_CHARS`;

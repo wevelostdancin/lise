@@ -19,6 +19,7 @@ from lise.extract import ExtractBatch, RejectedClaim
 from lise.ingest.offsets import Block, OffsetMap
 from lise.kernel import LiseStore
 from lise.models import (
+    ANALYSIS_SCOPES,
     EFFECT_DIRECTIONS,
     EXTRACTION_FACETS,
     FACET_KEYS,
@@ -141,7 +142,12 @@ EXTRACTION_SYSTEM_PROMPT = (
     "review for a narrative synthesis, modeling for a computational model; use one "
     "of: "
     + ", ".join(sorted(STUDY_TYPES))
-    + ". Omit sample_size when the text does not state it.\n"
+    + ". The analysis_scope facet is optional: say which analysis the claim reports, "
+    "from this closed list: "
+    + ", ".join(sorted(ANALYSIS_SCOPES))
+    + ". The timepoint facet is optional free text naming when the outcome was "
+    'measured (for example "day 20", "12 weeks"); omit it when the paper does not '
+    "say. Omit sample_size when the text does not state it.\n"
     "Answer with JSON only, with no prose before or after it."
 )
 

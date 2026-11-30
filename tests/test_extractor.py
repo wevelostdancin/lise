@@ -355,6 +355,15 @@ def test_prompt_requires_the_extraction_facets() -> None:
     assert "leave it out rather than invent a value" in EXTRACTION_SYSTEM_PROMPT
 
 
+def test_prompt_names_the_closed_analysis_scope_and_the_free_timepoint() -> None:
+    assert "from this closed list: primary, secondary, sensitivity, subgroup, unspecified" in (
+        EXTRACTION_SYSTEM_PROMPT
+    )
+    assert "The timepoint facet is optional free text" in EXTRACTION_SYSTEM_PROMPT
+    assert '"day 20"' in EXTRACTION_SYSTEM_PROMPT
+    assert "omit it when the paper does not say" in EXTRACTION_SYSTEM_PROMPT
+
+
 def test_compile_refuses_a_claim_without_required_facets(
     kernel: SqliteKernel, artifacts: InMemoryArtifactStore
 ) -> None:
