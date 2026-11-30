@@ -22,6 +22,7 @@ from importlib import resources
 from typing import Any
 
 from lise.kernel import LiseStore
+from lise.matching import match_form
 from lise.models import EntityNode, ValidationError
 from lise.service import attach_entity
 
@@ -70,6 +71,25 @@ def _entry(raw: object, index: int) -> ConditionEntry:
     )
 
 
+def _reject_shared_spellings(entries: tuple[ConditionEntry, ...]) -> None:
+    """One spelling may name one condition; two entries sharing it would merge.
+
+    The matcher folds case and number, so a collision is checked on the folded
+    form: "Standard Diets" in two entries is the same collision as "standard
+    diet".  A wrong merge here is a wrong identity in every later verdict.
+    """
+    owners: dict[str, str] = {}
+    for entry in entries:
+        for name in (entry.label, *entry.aliases):
+            form = match_form(name)
+            owner = owners.get(form)
+            if owner is not None and owner != entry.label:
+                raise ValidationError(
+                    f"condition vocabulary: {name!r} names both {owner!r} and {entry.label!r}"
+                )
+            owners[form] = entry.label
+
+
 def condition_vocabulary() -> tuple[ConditionEntry, ...]:
     """Load and validate the curated vocabulary; no store is touched."""
     try:
@@ -92,7 +112,9 @@ def condition_vocabulary() -> tuple[ConditionEntry, ...]:
     entries = data.get("conditions")
     if not isinstance(entries, list) or not entries:
         raise ValidationError("condition vocabulary: conditions must be a non-empty list")
-    return tuple(_entry(raw_entry, index) for index, raw_entry in enumerate(entries))
+    parsed = tuple(_entry(raw_entry, index) for index, raw_entry in enumerate(entries))
+    _reject_shared_spellings(parsed)
+    return parsed
 
 
 def seed_conditions(

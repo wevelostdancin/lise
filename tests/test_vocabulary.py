@@ -9,10 +9,17 @@ import pytest
 
 from lise.cli import main
 from lise.kernel import SqliteKernel
-from lise.models import Claim, EntityNode, Paper, ValidationError
+from lise.matching import match_form
+from lise.models import Claim, EntityNode, Paper, ValidationError, normalize_entity_name
 from lise.resolve import corpus_conflicts
 from lise.service import attach_claim, attach_entity, attach_paper, resolve_entity
-from lise.vocabulary import condition_vocabulary, seed_conditions
+from lise.vocabulary import (
+    CONDITION_VOCABULARY_PATH,
+    ConditionEntry,
+    _reject_shared_spellings,
+    condition_vocabulary,
+    seed_conditions,
+)
 
 _FACETS: dict[str, str] = {
     "system": "CD-1 nude mice with tumour xenografts",
@@ -181,3 +188,30 @@ def test_cli_seeds_the_vocabulary_and_is_idempotent(
     second = json.loads(capsys.readouterr().out)
     assert second["new_entities"] == 0
     assert second["entities"] == first["entities"]
+
+def test_one_spelling_cannot_name_two_conditions() -> None:
+    entries = (
+        ConditionEntry("standard diet", "concept", ("standard chow",)),
+        ConditionEntry("ketogenic diet", "chemical", ("Standard Diets",)),
+    )
+    with pytest.raises(ValidationError, match="names both"):
+        _reject_shared_spellings(entries)
+
+
+def test_the_artifact_fits_the_payload_budget() -> None:
+    from importlib import resources
+
+    size = len(
+        resources.files("lise")
+        .joinpath(CONDITION_VOCABULARY_PATH)
+        .read_text(encoding="utf-8")
+        .encode("utf-8")
+    )
+    assert size < 4096
+
+
+def test_matching_the_same_form_does_not_merge_identity() -> None:
+    assert match_form("tumors") == match_form("tumor")
+    assert normalize_entity_name("tumors") != normalize_entity_name("tumor")
+    assert match_form("IL6") != match_form("IL-6")
+    assert normalize_entity_name("IL6") != normalize_entity_name("IL-6")

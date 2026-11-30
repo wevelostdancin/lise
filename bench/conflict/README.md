@@ -109,6 +109,17 @@ entity, which a condition vocabulary cannot fix), while canonical arms rise
 condition), cross-paper keys rise 24 → 27 and claims with an earlier prior
 24 → 25.
 
+## Matcher (I8)
+
+`lise.matching.NameIndex` is one trie over the corpus names, shared by mention
+extraction, the resolver and the novelty keys; `corpus_conflicts` and the
+contradiction matrix precompute a claim's facet matches once (`_FacetCache`)
+instead of rescanning the index per pair.  `bench/conflict/bench_matcher.py`
+compares the trie with the flat regex path it replaced: 600 names and 1000
+pairs run in **15 ms against 27 199 ms**, and the live scan on the fixture with
+the vocabulary drops from 2.934 s to 0.570 s with an identical output (492
+pairs, 417 groups, recall 25/32).
+
 ## Running
 
 ```bash
