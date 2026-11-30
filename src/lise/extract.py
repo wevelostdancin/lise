@@ -16,6 +16,7 @@ from typing import Any
 
 from lise.artifacts import ArtifactStore
 from lise.kernel import LiseStore
+from lise.matching import MIN_MENTION_NAME_CHARS, NameIndex
 from lise.models import (
     LINEAGE_FIELDS,
     RESOLVE_METHODS,
@@ -25,7 +26,6 @@ from lise.models import (
     Lineage,
     ValidationError,
     canonical_payload,
-    normalize_entity_name,
 )
 from lise.service import (
     REL_CLAIM_ENTITY,
@@ -49,10 +49,6 @@ __all__ = [
     "load_extract_batch",
     "parse_extract_batch",
 ]
-
-#: A shorter name is too ambiguous to match deterministically: "IL" is a word,
-#: "p53" is a gene. Three characters keep the useful aliases and drop the noise.
-MIN_MENTION_NAME_CHARS = 3
 
 #: Claims are read in bounded pages so a whole-corpus scan does not load the
 #: corpus twice: the page cursor walks rowids, the trie is built once.
@@ -110,78 +106,14 @@ class MentionReport:
         }
 
 
-class _TrieNode:
-    """One character of the name trie; a terminal carries the node owners."""
-
-    __slots__ = ("children", "name", "owners")
-
-    def __init__(self) -> None:
-        self.children: dict[str, _TrieNode] = {}
-        self.name = ""
-        self.owners: list[tuple[str, str]] = []
-
-
-def _is_name_char(char: str) -> bool:
-    """A character that may not touch a matched name from the outside."""
-    return char.isalnum() or char == "_"
-
-
-def _bounded(text: str, start: int, end: int, name: str) -> bool:
-    """Whether a match is a word, not a fragment of a longer token."""
-    before_blocked = name[0].isalnum() and start > 0 and _is_name_char(text[start - 1])
-    after_blocked = name[-1].isalnum() and end < len(text) and _is_name_char(text[end])
-    return not (before_blocked or after_blocked)
-
-
-class _MentionIndex:
-    """The normalized name index, compiled once per extraction run."""
-
-    def __init__(self, names: Iterable[tuple[str, str, str]]) -> None:
-        self._root = _TrieNode()
-        for entity_type, name, node_id in names:
-            if len(name) < MIN_MENTION_NAME_CHARS:
-                continue
-            node = self._root
-            for char in name:
-                node = node.children.setdefault(char, _TrieNode())
-            node.name = name
-            owner = (entity_type, node_id)
-            if owner not in node.owners:
-                node.owners.append(owner)
-
-    def matches(self, text: str) -> list[tuple[int, int, str, tuple[tuple[str, str], ...]]]:
-        """Return non-overlapping leftmost-longest bounded matches."""
-        found: list[tuple[int, int, str, tuple[tuple[str, str], ...]]] = []
-        index = 0
-        length = len(text)
-        while index < length:
-            node = self._root
-            cursor = index
-            best: tuple[int, str, tuple[tuple[str, str], ...]] | None = None
-            while cursor < length and text[cursor] in node.children:
-                node = node.children[text[cursor]]
-                cursor += 1
-                if node.owners and _bounded(text, index, cursor, node.name):
-                    best = (cursor, node.name, tuple(node.owners))
-            if best is None:
-                index += 1
-                continue
-            end, name, owners = best
-            found.append((index, end, name, owners))
-            index = end
-        return found
-
-
-def _match_quote(index: _MentionIndex, quote: str) -> tuple[list[str], list[dict[str, Any]]]:
+def _match_quote(index: NameIndex, quote: str) -> tuple[list[str], list[dict[str, Any]]]:
     """Return the node ids a quote mentions and the names that need a human."""
-    try:
-        text = normalize_entity_name(quote)
-    except ValidationError:
+    if not str(quote or "").strip():
         return [], []
     targets: list[str] = []
     ambiguous: list[dict[str, Any]] = []
     seen_ambiguous: set[str] = set()
-    for _, _, name, owners in index.matches(text):
+    for _, _, name, owners in index.matches(quote):
         node_ids = {node_id for _, node_id in owners}
         if len(node_ids) > 1:
             if name not in seen_ambiguous:
@@ -256,7 +188,7 @@ def extract_mentions(
     scanned = existing = written = 0
 
     with store.write_transaction():
-        index = _MentionIndex(corpus.all_entity_names())
+        index = NameIndex(corpus.all_entity_names(), min_chars=MIN_MENTION_NAME_CHARS)
         claims = _claims_in_scope(store, scope)
         papers = _papers_of(corpus, claims)
         for claim in claims:

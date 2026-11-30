@@ -300,7 +300,17 @@ def canonical_entity_names(payload: Mapping[str, Any]) -> tuple[str, ...]: ...
 условие.
 
 ```python
+MIN_MENTION_NAME_CHARS = 3
+
 def match_form(value: str) -> str: ...
+
+class NameIndex:
+    def __init__(self, names: Iterable[tuple[str, str, str]],
+                 *, min_chars: int = 0) -> None: ...
+    def matches(self, text: str)
+        -> list[tuple[int, int, str, tuple[tuple[str, str], ...]]]: ...
+    def names_in(self, text: str) -> dict[str, frozenset[str]]: ...
+    def owners_of(self, name: str) -> frozenset[str]: ...
 ```
 
 - NFKC, регистр и пробелы сворачиваются как в `normalize_entity_name`, затем
@@ -311,7 +321,17 @@ def match_form(value: str) -> str: ...
 - дефисы и короткие слова не меняются: `SD-UR` и `KD` остаются собой и
   разрешаются только алиасом сущности;
 - форма применяется к обеим сторонам матчинга — к именам корпуса при
-  построении индекса и к тексту фасета — и никогда не пишется в payload.
+  построении индекса и к тексту фасета — и никогда не пишется в payload;
+- `NameIndex` — один trie на все имена корпуса; два вопроса к нему остаются
+  разными: `matches` — правило mentions (leftmost-longest, один спан на
+  позицию, `min_chars` отсекает короткие имена), `names_in` — правило
+  сравнения (все имена, которые называет значение, включая вложенные);
+  `owners_of` — точное имя, не скан;
+- граница слова — буква/цифра/`_`: «il-6» не матчится внутри «il-6b», но
+  матчится в «il-6 levels» и «il-6-receptor»;
+- `NameIndex` читают `lise.extract` (mentions), `lise.resolve` и
+  `lise.novelty` (сравнение), поэтому правила границы и числа не расходятся
+  между матчером и резолвером.
 
 ## lise.vocabulary
 

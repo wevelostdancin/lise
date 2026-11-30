@@ -13,9 +13,11 @@ built and to the text it is matched against.  It never touches the payload.
 
 from __future__ import annotations
 
-from lise.models import normalize_entity_name
+from collections.abc import Iterable
 
-__all__ = ["match_form"]
+from lise.models import ValidationError, normalize_entity_name
+
+__all__ = ["MIN_MENTION_NAME_CHARS", "NameIndex", "match_form"]
 
 #: Endings that a trailing "s" does not make plural: "analysis", "status",
 #: "doses" stays whole because a wrong singular is worse than a missed plural.
@@ -47,3 +49,139 @@ def match_form(value: str) -> str:
     """
     text = normalize_entity_name(value)
     return " ".join(_singular(token) for token in text.split(" "))
+
+
+#: A shorter name is too ambiguous to match in a mention: "IL" is a word, "p53"
+#: is a gene.  Three characters keep the useful aliases and drop the noise.  The
+#: resolver reads the whole index, so the floor belongs to the mention caller.
+MIN_MENTION_NAME_CHARS = 3
+
+
+def _is_name_char(char: str) -> bool:
+    """A character that may not touch a matched name from the outside."""
+    return char.isalnum() or char == "_"
+
+
+def _bounded(text: str, start: int, end: int, name: str) -> bool:
+    """Whether a match is a word, not a fragment of a longer token."""
+    before_blocked = name[0].isalnum() and start > 0 and _is_name_char(text[start - 1])
+    after_blocked = name[-1].isalnum() and end < len(text) and _is_name_char(text[end])
+    return not (before_blocked or after_blocked)
+
+
+class _TrieNode:
+    """One character of the name trie; a terminal carries the node owners."""
+
+    __slots__ = ("children", "name", "owners")
+
+    def __init__(self) -> None:
+        self.children: dict[str, _TrieNode] = {}
+        self.name = ""
+        self.owners: list[tuple[str, str]] = []
+
+
+class NameIndex:
+    """Every corpus name compiled into one trie, matched in one pass.
+
+    Two callers ask two different questions of the same names, and both are
+    kept: `matches` is the mention rule (leftmost-longest, one span per
+    position), `names_in` is the comparison rule (every name the value names,
+    nested ones included).  The boundary rule treats alphanumerics and the
+    underscore as name characters, so "il-6" does not match inside "il-6b",
+    while "il-6 levels" and "il-6-receptor" still match it.
+    """
+
+    def __init__(
+        self,
+        names: Iterable[tuple[str, str, str]],
+        *,
+        min_chars: int = 0,
+    ) -> None:
+        if isinstance(min_chars, bool) or not isinstance(min_chars, int) or min_chars < 0:
+            raise ValidationError("min_chars must be a non-negative integer")
+        self._root = _TrieNode()
+        self._min_chars = min_chars
+        forms: set[str] = set()
+        for entity_type, raw_name, node_id in names:
+            name = match_form(str(raw_name))
+            if len(name) < min_chars or not name:
+                continue
+            node = self._root
+            for char in name:
+                node = node.children.setdefault(char, _TrieNode())
+            node.name = name
+            owner = (entity_type, node_id)
+            if owner not in node.owners:
+                node.owners.append(owner)
+            forms.add(name)
+        #: Longest first: co-token removal and callers that iterate names.
+        self.names: tuple[str, ...] = tuple(sorted(forms, key=lambda name: (-len(name), name)))
+
+    def __len__(self) -> int:
+        return len(self.names)
+
+    def _prepare(self, text: str) -> str:
+        try:
+            return match_form(str(text))
+        except ValidationError:
+            return ""
+
+    def _best(self, text: str, start: int) -> tuple[int, str, tuple[tuple[str, str], ...]] | None:
+        node = self._root
+        cursor = start
+        best: tuple[int, str, tuple[tuple[str, str], ...]] | None = None
+        while cursor < len(text) and text[cursor] in node.children:
+            node = node.children[text[cursor]]
+            cursor += 1
+            if node.owners and _bounded(text, start, cursor, node.name):
+                best = (cursor, node.name, tuple(node.owners))
+        return best
+
+    def matches(self, text: str) -> list[tuple[int, int, str, tuple[tuple[str, str], ...]]]:
+        """Return non-overlapping leftmost-longest bounded matches."""
+        prepared = self._prepare(text)
+        found: list[tuple[int, int, str, tuple[tuple[str, str], ...]]] = []
+        index = 0
+        while index < len(prepared):
+            best = self._best(prepared, index)
+            if best is None:
+                index += 1
+                continue
+            end, name, owners = best
+            found.append((index, end, name, owners))
+            index = end
+        return found
+
+    def names_in(self, text: str) -> dict[str, frozenset[str]]:
+        """Every bounded name the text names, as name -> owner node ids.
+
+        Unlike `matches`, this does not skip a nested name: a value that spells
+        "tumour growth" names both that phrase and any shorter name it contains,
+        and the caller decides what to do with an ambiguous spelling.
+        """
+        prepared = self._prepare(text)
+        found: dict[str, frozenset[str]] = {}
+        if not prepared:
+            return found
+        for start in range(len(prepared)):
+            node = self._root
+            cursor = start
+            while cursor < len(prepared) and prepared[cursor] in node.children:
+                node = node.children[prepared[cursor]]
+                cursor += 1
+                if node.owners and _bounded(prepared, start, cursor, node.name):
+                    found[node.name] = frozenset(node_id for _, node_id in node.owners)
+        return found
+
+    def owners_of(self, name: str) -> frozenset[str]:
+        """The node ids that own exactly this name, or none."""
+        form = self._prepare(name)
+        if not form:
+            return frozenset()
+        node = self._root
+        for char in form:
+            child = node.children.get(char)
+            if child is None:
+                return frozenset()
+            node = child
+        return frozenset(node_id for _, node_id in node.owners)

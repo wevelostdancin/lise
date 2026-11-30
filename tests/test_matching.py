@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from lise.matching import match_form
+from lise.matching import MIN_MENTION_NAME_CHARS, NameIndex, match_form
 from lise.models import ValidationError
 
 
@@ -42,3 +42,53 @@ def test_ies_becomes_y_only_for_real_plurals() -> None:
 def test_empty_name_is_refused() -> None:
     with pytest.raises(ValidationError):
         match_form("   ")
+
+
+def test_the_index_prefers_the_longest_name_at_a_position() -> None:
+    index = NameIndex([("protein", "IL-6", "a"), ("protein", "IL-6R", "b"), ("gene", "TP53", "c")])
+    assert [name for _, _, name, _ in index.matches("IL-6R binds IL-6")] == ["il-6r", "il-6"]
+    assert index.matches("TP53 stays TP53")[0][2] == "tp53"
+
+
+def test_the_index_does_not_glue_a_nested_name_inside_a_longer_token() -> None:
+    index = NameIndex([("gene", "il-6", "a"), ("gene", "il-6b", "b")])
+    assert index.matches("il-6b levels") == [(0, 5, "il-6b", (("gene", "b"),))]
+    assert index.names_in("il-6b levels") == {"il-6b": frozenset({"b"})}
+    assert index.matches("il-6 levels") == [(0, 4, "il-6", (("gene", "a"),))]
+    assert index.names_in("il-6 levels") == {"il-6": frozenset({"a"})}
+
+
+def test_names_in_keeps_every_nested_name_the_value_names() -> None:
+    index = NameIndex([("phenotype", "tumour", "a"), ("phenotype", "tumour growth", "b")])
+    assert index.names_in("tumour growth") == {
+        "tumour": frozenset({"a"}),
+        "tumour growth": frozenset({"b"}),
+    }
+
+
+def test_a_name_owned_by_two_nodes_reports_both_owners() -> None:
+    index = NameIndex([("gene", "TP53", "a"), ("disease", "TP53", "b")])
+    assert index.names_in("TP53 is discussed") == {"tp53": frozenset({"a", "b"})}
+    assert index.owners_of("TP53") == frozenset({"a", "b"})
+
+
+def test_the_minimum_length_belongs_to_the_mention_caller() -> None:
+    short = NameIndex([("chemical", "KD", "a")], min_chars=MIN_MENTION_NAME_CHARS)
+    assert len(short) == 0
+    assert short.matches("KD diet") == []
+    full = NameIndex([("chemical", "KD", "a")])
+    assert full.owners_of("KD") == frozenset({"a"})
+
+
+def test_owners_of_is_an_exact_name_lookup_not_a_scan() -> None:
+    index = NameIndex([("concept", "standard diet", "a")])
+    assert index.owners_of("standard diets") == frozenset({"a"})
+    assert index.owners_of("standard diet plus exercise") == frozenset()
+    assert index.names_in("standard diet plus exercise") == {"standard diet": frozenset({"a"})}
+
+
+def test_empty_text_names_nothing() -> None:
+    index = NameIndex([("concept", "standard diet", "a")])
+    assert index.matches("   ") == []
+    assert index.names_in("   ") == {}
+    assert index.owners_of("   ") == frozenset()

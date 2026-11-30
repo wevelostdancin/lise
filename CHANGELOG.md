@@ -25,7 +25,9 @@ All notable changes to this project are documented here.  The format follows
   comparators (`standard diet`, `vehicle`, `placebo`) and diet forms, attached
   through the ordinary entity seam;
 - `lise.matching.match_form`: plural-aware matching of names and facet values,
-  separate from their exact identity.
+  separate from their exact identity;
+- `lise.matching.NameIndex`: one trie per corpus, shared by mention extraction,
+  the contradiction resolver and the novelty keys.
 
 ### Changed
 
@@ -35,7 +37,9 @@ All notable changes to this project are documented here.  The format follows
 - co-intervention is compared by the residual tokens of the two arms;
 - facet values and corpus names are matched under `match_form`, so "ketogenic
   diets" and "ketogenic diet" are one condition and cluster keys stop
-  fragmenting one condition into several.
+  fragmenting one condition into several;
+- `corpus_conflicts` and `contradiction_matrix` precompute a claim's facet
+  matches once per claim instead of rescanning the name index for every pair.
 - `lise investigate` renders conditional divergences in its Markdown report.
 
 ### Fixed
@@ -44,7 +48,9 @@ All notable changes to this project are documented here.  The format follows
 - `no_effect` opposes a direction on axis classes instead of agreeing with it;
 - `mixed` and `unclear` directions no longer produce agreement;
 - a claim without an intervention no longer joins a phantom novelty cluster;
-- `split_condition` keeps Unicode indices (`Weiß vs chow`).
+- `split_condition` keeps Unicode indices (`Weiß vs chow`);
+- a nested name is not glued into a longer token (`il-6` does not match inside
+  `il-6b`), and the boundary rule is covered by tests.
 
 ## [0.18.0] - 2026-11-29
 

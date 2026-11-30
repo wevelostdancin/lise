@@ -28,7 +28,7 @@ from typing import Any, Protocol
 
 from lise.extractor import RESPONSE_FORMAT, SCHEMA_SHA256, ExtractionPrompt, RawExtraction
 from lise.kernel import LiseStore
-from lise.matching import match_form
+from lise.matching import NameIndex, match_form
 from lise.models import OUTCOME_CLASSES, ValidationError
 from lise.resolve import classify_outcome, split_condition
 
@@ -171,32 +171,22 @@ class NoveltyClient(Protocol):
     def complete(self, prompt: ExtractionPrompt) -> RawExtraction: ...
 
 
-def _entity_names(corpus: Any) -> list[tuple[str, str]]:
-    names = [(match_form(name), node_id) for _, name, node_id in corpus.all_entity_names()]
-    names.sort(key=lambda item: -len(item[0]))
-    return names
+def _entity_names(corpus: Any) -> NameIndex:
+    """Every entity name in the corpus, compiled into the shared matcher."""
+    return NameIndex(corpus.all_entity_names())
 
 
-def _entities_in(names: Sequence[tuple[str, str]], value: str) -> frozenset[str]:
+def _entities_in(names: NameIndex, value: str) -> frozenset[str]:
     """The entities a value names by whole word, on resolve._entity_set's terms.
 
     Several different names in one value name all of them: "EPA + SSRI" is a
     combination, not an ambiguity. One spelling owned by several nodes names
     none of them, because guessing would equate different subjects.
     """
-    raw = " ".join(str(value or "").split())
-    if not raw:
-        return frozenset()
-    text = match_form(raw)
-    owners: dict[str, set[str]] = {}
-    for name, node in names:
-        owners.setdefault(name, set()).add(node)
     found: set[str] = set()
-    for name, nodes in owners.items():
-        if len(nodes) == 1 and re.search(
-            r"(?<![a-z0-9])" + re.escape(name) + r"(?![a-z0-9])", text
-        ):
-            found.update(nodes)
+    for owners in names.names_in(value).values():
+        if len(owners) == 1:
+            found.update(owners)
     return frozenset(found)
 
 
@@ -212,9 +202,7 @@ def _entity_key(tag: str, value: str, ids: frozenset[str]) -> str:
     return f"{tag}:{text}"
 
 
-def _cluster_key(
-    corpus: Any, names: Sequence[tuple[str, str]], claim: Any
-) -> tuple[str, ...] | None:
+def _cluster_key(corpus: Any, names: NameIndex, claim: Any) -> tuple[str, ...] | None:
     """What a claim tests: the arm, and what it measures.
 
     The outcome side is the closed class when the claim declares one, because
@@ -275,16 +263,15 @@ _ENDPOINT_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 
 
-def _co_intervention(arm: str, names: Sequence[tuple[str, str]]) -> tuple[str, ...]:
+def _co_intervention(arm: str, names: NameIndex) -> tuple[str, ...]:
     """The tokens an arm adds after its own entity names are removed.
 
     "KD" and "ketogenic diet" both leave nothing; "KD + rapamycin" leaves
     "rapamycin". Connectors are not part of the condition, so they are dropped.
     """
     text = match_form(arm)
-    for name, _ in names:
-        if name:
-            text = re.sub(r"(?<![a-z0-9])" + re.escape(name) + r"(?![a-z0-9])", " ", text)
+    for name in names.names:
+        text = re.sub(r"(?<![a-z0-9])" + re.escape(name) + r"(?![a-z0-9])", " ", text)
     tokens = re.findall(r"[a-z0-9β-]+", text)
     return tuple(
         sorted({token for token in tokens if token not in _CO_CONNECTORS and len(token) > 2})
@@ -303,9 +290,7 @@ def _endpoint(facets: Mapping[str, Any]) -> str:
     return "other"
 
 
-def _cluster_levels(
-    corpus: Any, names: Sequence[tuple[str, str]], claim: Any
-) -> dict[str, tuple[str, ...]]:
+def _cluster_levels(corpus: Any, names: NameIndex, claim: Any) -> dict[str, tuple[str, ...]]:
     """The three keys of one claim, from the most specific to the broad one."""
     base = _cluster_key(corpus, names, claim)
     if base is None:

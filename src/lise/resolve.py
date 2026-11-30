@@ -20,7 +20,7 @@ from itertools import combinations
 from typing import Any
 
 from lise.kernel import LiseStore
-from lise.matching import match_form
+from lise.matching import NameIndex, match_form
 from lise.models import (
     EVIDENCE_RELATIONS,
     FACET_KEYS,
@@ -101,16 +101,13 @@ def _mention_names(corpus: Any, claim_id: str) -> dict[str, frozenset[str]]:
     }
 
 
-def _name_index(corpus: Any) -> dict[str, frozenset[str]]:
-    """Every entity name in the corpus, mapped to the nodes that own it."""
-    owners: dict[str, set[str]] = {}
-    for _, name, node_id in corpus.all_entity_names():
-        owners.setdefault(match_form(name), set()).add(node_id)
-    return {name: frozenset(nodes) for name, nodes in owners.items()}
+def _name_index(corpus: Any) -> NameIndex:
+    """Every entity name in the corpus, compiled into one matcher."""
+    return NameIndex(corpus.all_entity_names())
 
 
 def _canonical_node(
-    index: Mapping[str, frozenset[str]],
+    index: NameIndex,
     mentions: Mapping[str, frozenset[str]],
     value: str,
 ) -> str | None:
@@ -120,7 +117,7 @@ def _canonical_node(
     the claim's mentions decide; if they do not, the value stays unresolved —
     a guess here would equate two different subjects.
     """
-    owners = index.get(match_form(value), frozenset())
+    owners = index.owners_of(value)
     if len(owners) == 1:
         return next(iter(owners))
     touched = owners & set(mentions)
@@ -128,7 +125,7 @@ def _canonical_node(
 
 
 def _entity_set(
-    index: Mapping[str, frozenset[str]],
+    index: NameIndex,
     mentions: Mapping[str, frozenset[str]],
     value: str,
 ) -> frozenset[str]:
@@ -140,11 +137,8 @@ def _entity_set(
     text = " ".join(str(value or "").split())
     if not text:
         return frozenset()
-    text = match_form(text)
     found: set[str] = set()
-    for name, owners in index.items():
-        if not re.search(r"(?<![a-z0-9])" + re.escape(name) + r"(?![a-z0-9])", text):
-            continue
+    for _, owners in index.names_in(text).items():
         if len(owners) == 1:
             found.update(owners)
             continue
@@ -390,12 +384,46 @@ def split_condition(value: str) -> tuple[str, str | None]:
     return text, None
 
 
+class _FacetCache:
+    """The name matches of one claim, computed once and reused per pair.
+
+    A corpus scan classifies the same claim against many others; without this
+    memo every pair re-scans the whole name index for the same facet value.
+    """
+
+    __slots__ = ("_co", "_entities", "_index", "_mentions")
+
+    def __init__(self, index: NameIndex, mentions: Mapping[str, frozenset[str]]) -> None:
+        self._index = index
+        self._mentions = mentions
+        self._entities: dict[str, frozenset[str]] = {}
+        self._co: dict[str, tuple[str, ...]] = {}
+
+    def entities(self, value: object) -> frozenset[str]:
+        key = str(value or "")
+        cached = self._entities.get(key)
+        if cached is None:
+            cached = _entity_set(self._index, self._mentions, key)
+            self._entities[key] = cached
+        return cached
+
+    def co_tokens(self, arm: str) -> tuple[str, ...]:
+        cached = self._co.get(arm)
+        if cached is None:
+            cached = _co_tokens(arm, self._index)
+            self._co[arm] = cached
+        return cached
+
+
 def _same_entities(
     a_value: str,
     b_value: str,
-    index: Mapping[str, frozenset[str]],
+    index: NameIndex,
     a_mentions: Mapping[str, frozenset[str]],
     b_mentions: Mapping[str, frozenset[str]],
+    *,
+    a_cache: _FacetCache | None = None,
+    b_cache: _FacetCache | None = None,
 ) -> bool:
     """Whether two values name the same entities.
 
@@ -404,8 +432,16 @@ def _same_entities(
     the old whole-value resolution is the fallback — a resolved node against an
     unresolved one is not equal, and two unresolved values compare as text.
     """
-    a_entities = _entity_set(index, a_mentions, a_value)
-    b_entities = _entity_set(index, b_mentions, b_value)
+    a_entities = (
+        a_cache.entities(a_value)
+        if a_cache is not None
+        else _entity_set(index, a_mentions, a_value)
+    )
+    b_entities = (
+        b_cache.entities(b_value)
+        if b_cache is not None
+        else _entity_set(index, b_mentions, b_value)
+    )
     if a_entities and b_entities:
         return a_entities == b_entities
     a_node = _canonical_node(index, a_mentions, a_value)
@@ -416,14 +452,25 @@ def _same_entities(
 
 
 def _same_side(
-    index: Mapping[str, frozenset[str]],
+    index: NameIndex,
     a_mentions: Mapping[str, frozenset[str]],
     a_value: str,
     b_mentions: Mapping[str, frozenset[str]],
     b_value: str,
+    *,
+    a_cache: _FacetCache | None = None,
+    b_cache: _FacetCache | None = None,
 ) -> bool:
     """Whether two named conditions name the same entities."""
-    return _same_entities(a_value, b_value, index, a_mentions, b_mentions)
+    return _same_entities(
+        a_value,
+        b_value,
+        index,
+        a_mentions,
+        b_mentions,
+        a_cache=a_cache,
+        b_cache=b_cache,
+    )
 
 
 #: Connectors of a combination, not part of the condition itself.
@@ -448,7 +495,7 @@ _CO_CONNECTORS = frozenset(
 )
 
 
-def _co_tokens(arm: str, index: Mapping[str, frozenset[str]]) -> tuple[str, ...]:
+def _co_tokens(arm: str, index: NameIndex) -> tuple[str, ...]:
     """What an arm adds beside the entity names it already resolves to.
 
     A boolean "the arm mentions a +" is not enough: "EPA + DHA" and "EPA and
@@ -457,7 +504,7 @@ def _co_tokens(arm: str, index: Mapping[str, frozenset[str]]) -> tuple[str, ...]
     second drug is not in the table.  The residual tokens tell them apart.
     """
     text = match_form(arm)
-    for name in index:
+    for name in index.names:
         text = re.sub(r"(?<![a-z0-9])" + re.escape(name) + r"(?![a-z0-9])", " ", text)
     tokens = re.findall(r"[a-z0-9β-]+", text)
     return tuple(
@@ -466,11 +513,14 @@ def _co_tokens(arm: str, index: Mapping[str, frozenset[str]]) -> tuple[str, ...]
 
 
 def _same_value(
-    index: Mapping[str, frozenset[str]],
+    index: NameIndex,
     a_mentions: Mapping[str, frozenset[str]],
     a_value: str,
     b_mentions: Mapping[str, frozenset[str]],
     b_value: str,
+    *,
+    a_cache: _FacetCache | None = None,
+    b_cache: _FacetCache | None = None,
 ) -> bool:
     """Whether two facet values describe the same condition.
 
@@ -481,19 +531,32 @@ def _same_value(
     """
     a_arm, a_comparator = split_condition(a_value)
     b_arm, b_comparator = split_condition(b_value)
-    if not _same_side(index, a_mentions, a_arm, b_mentions, b_arm):
+    if not _same_side(
+        index, a_mentions, a_arm, b_mentions, b_arm, a_cache=a_cache, b_cache=b_cache
+    ):
         return False
     if a_comparator is None or b_comparator is None:
         return True
-    return _same_side(index, a_mentions, a_comparator, b_mentions, b_comparator)
+    return _same_side(
+        index,
+        a_mentions,
+        a_comparator,
+        b_mentions,
+        b_comparator,
+        a_cache=a_cache,
+        b_cache=b_cache,
+    )
 
 
 def _classify(
     a: dict[str, Any],
     b: dict[str, Any],
-    index: Mapping[str, frozenset[str]],
+    index: NameIndex,
     a_mentions: Mapping[str, frozenset[str]],
     b_mentions: Mapping[str, frozenset[str]],
+    *,
+    a_cache: _FacetCache | None = None,
+    b_cache: _FacetCache | None = None,
 ) -> dict[str, Any]:
     """Classify one unordered pair, stopping at the first rule that applies."""
     verdict = ""
@@ -526,12 +589,26 @@ def _classify(
                 if a_class != b_class or (
                     OUTCOME_POLARITY.get(a_class or "") == "axis"
                     and not _same_entities(
-                        a_facets[key], b_facets[key], index, a_mentions, b_mentions
+                        a_facets[key],
+                        b_facets[key],
+                        index,
+                        a_mentions,
+                        b_mentions,
+                        a_cache=a_cache,
+                        b_cache=b_cache,
                     )
                 ):
                     differs.append(key)
                 continue
-            if not _same_value(index, a_mentions, a_facets[key], b_mentions, b_facets[key]):
+            if not _same_value(
+                index,
+                a_mentions,
+                a_facets[key],
+                b_mentions,
+                b_facets[key],
+                a_cache=a_cache,
+                b_cache=b_cache,
+            ):
                 differs.append(key)
         if differs:
             verdict = "scope_difference"
@@ -612,7 +689,9 @@ def _classify(
                             axes.append("analysis_scope")
                     a_arm, _ = split_condition(str(a_facets.get("intervention") or ""))
                     b_arm, _ = split_condition(str(b_facets.get("intervention") or ""))
-                    if _co_tokens(a_arm, index) != _co_tokens(b_arm, index):
+                    a_co = a_cache.co_tokens(a_arm) if a_cache else _co_tokens(a_arm, index)
+                    b_co = b_cache.co_tokens(b_arm) if b_cache else _co_tokens(b_arm, index)
+                    if a_co != b_co:
                         axes.append("co_intervention")
                     if not _same_population(
                         str(a_facets.get("system") or ""), str(b_facets.get("system") or "")
@@ -670,6 +749,9 @@ def contradiction_matrix(store: LiseStore, hypothesis_id: str) -> dict[str, Any]
     claims.sort(key=lambda claim: claim["claim_id"])
 
     index = _name_index(corpus)
+    caches = {
+        claim_id: _FacetCache(index, mentions) for claim_id, mentions in mentions_by_claim.items()
+    }
     pairs = [
         _classify(
             a,
@@ -677,6 +759,8 @@ def contradiction_matrix(store: LiseStore, hypothesis_id: str) -> dict[str, Any]
             index,
             mentions_by_claim[a["claim_id"]],
             mentions_by_claim[b["claim_id"]],
+            a_cache=caches[a["claim_id"]],
+            b_cache=caches[b["claim_id"]],
         )
         for a, b in combinations(claims, 2)
     ]
@@ -706,12 +790,14 @@ _SYSTEM_STOPWORDS = frozenset(
 
 
 def _facet_key(
-    index: Mapping[str, frozenset[str]],
+    index: NameIndex,
     mentions: Mapping[str, frozenset[str]],
     value: str,
+    *,
+    cache: _FacetCache | None = None,
 ) -> tuple[str, tuple[str, ...] | str]:
     """A grouping key for one facet value: entity ids when known, text otherwise."""
-    entities = _entity_set(index, mentions, value)
+    entities = cache.entities(value) if cache is not None else _entity_set(index, mentions, value)
     if entities:
         return ("nodes", tuple(sorted(entities)))
     return ("text", match_form(value))
@@ -762,6 +848,7 @@ def corpus_conflicts(
     total = corpus.count(kind="claim", topic_id=topic_id)
     claims = corpus.page(kind="claim", topic_id=topic_id, limit=limit or total)
     index = _name_index(corpus)
+    caches: dict[str, _FacetCache] = {}
     groups: dict[tuple[Any, ...], list[dict[str, Any]]] = defaultdict(list)
     skipped = 0
     seen = 0
@@ -774,6 +861,7 @@ def corpus_conflicts(
             skipped += 1
             continue
         mentions = _mention_names(corpus, entity.id)
+        caches[entity.id] = _FacetCache(index, mentions)
         arm, _comparator = split_condition(str(facets.get("intervention") or ""))
         outcome_class = _outcome_class(facets)
         outcome_key: tuple[str, str] = (
@@ -782,7 +870,7 @@ def corpus_conflicts(
             else ("text", match_form(str(facets.get("outcome") or "")))
         )
         key = (
-            _facet_key(index, mentions, arm),
+            _facet_key(index, mentions, arm, cache=caches[entity.id]),
             outcome_key,
             str(facets.get("study_type") or ""),
         )
@@ -808,7 +896,15 @@ def corpus_conflicts(
         for first, second in combinations(group, 2):
             if first["paper_id"] == second["paper_id"]:
                 continue
-            pair = _classify(first, second, index, first["mentions"], second["mentions"])
+            pair = _classify(
+                first,
+                second,
+                index,
+                first["mentions"],
+                second["mentions"],
+                a_cache=caches[first["claim_id"]],
+                b_cache=caches[second["claim_id"]],
+            )
             if pair["verdict"] not in _CONFLICT_VERDICTS:
                 continue
             pair["papers"] = (first["paper_id"], second["paper_id"])

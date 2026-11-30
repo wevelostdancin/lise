@@ -1,0 +1,36 @@
+{
+  "db": "/tmp/lise-i7/A_current.db",
+  "note": "Before = HEAD at I7 (worktree /tmp/lise-pre-i8); after = working tree with I8; same database, same output.",
+  "benchmark": {
+    "names": 600,
+    "pairs": 1000,
+    "values": 2000,
+    "index_build_ms": 3.2,
+    "legacy_scan_ms": 27198.8,
+    "new_scan_ms": 15,
+    "speedup": 1817.6,
+    "under_one_second": true
+  },
+  "corpus_conflicts": {
+    "before": {
+      "claims": 805,
+      "pairs": 492,
+      "groups": 417,
+      "seconds": 2.9336
+    },
+    "after": {
+      "claims": 805,
+      "pairs": 492,
+      "groups": 417,
+      "seconds": 0.5696
+    },
+    "identical_output": true
+  },
+  "conflict_check_after": {
+    "gold": 32,
+    "reported_paper_pairs": 186,
+    "recall": 25,
+    "extra": 161,
+    "missing": 7
+  }
+}
