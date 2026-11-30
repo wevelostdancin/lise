@@ -1,0 +1,55 @@
+{
+  "after": {
+    "claim_pairs": 492,
+    "claims": 805,
+    "extra": 161,
+    "extra_axes": {
+      "co_intervention": 4,
+      "co_intervention|population": 350,
+      "population": 1
+    },
+    "extra_composition": {
+      "conditional_divergence": 355
+    },
+    "found": 25,
+    "groups": 417,
+    "missing": 7,
+    "novelty": {
+      "arms_canonical": 527,
+      "claims_with_cluster": 664,
+      "claims_with_earlier_prior": 25,
+      "keys": 248,
+      "keys_crossing_papers": 27
+    },
+    "paper_pairs": 186,
+    "skipped": 0
+  },
+  "before": {
+    "claim_pairs": 224,
+    "claims": 805,
+    "extra": 77,
+    "extra_axes": {
+      "co_intervention": 2,
+      "co_intervention|population": 169
+    },
+    "extra_composition": {
+      "conditional_divergence": 171
+    },
+    "found": 9,
+    "groups": 437,
+    "missing": 23,
+    "novelty": {
+      "arms_canonical": 481,
+      "claims_with_cluster": 664,
+      "claims_with_earlier_prior": 24,
+      "keys": 269,
+      "keys_crossing_papers": 24
+    },
+    "paper_pairs": 86,
+    "skipped": 0
+  },
+  "db": "/tmp/lise-i7/conflict.db",
+  "gold": "32 pairs (m6-derived)",
+  "positive_control_lost": [],
+  "vocabulary_db": "/tmp/lise-i7/A_current.db"
+}

@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "source": "Curated for the conflict corpus (bench/conflict) and the ketogenic-diet literature; every alias below occurs in the corpus.",
+  "conditions": [
+    {
+      "label": "standard diet",
+      "type": "concept",
+      "aliases": ["SD-UR", "normal diet", "standard rodent chow", "standard mouse chow", "standard chow"],
+      "note": "The comparator of the ketogenic literature. SD-UR is the unrestricted standard diet, normal diet is its other name; the chow spellings are the same control condition. Without this node the strings never meet and every such pair is a scope difference."
+    },
+    {
+      "label": "vehicle",
+      "type": "concept",
+      "aliases": ["vehicle control"],
+      "note": "Comparator for a dissolved agent: a named arm without an entity would otherwise be compared as text."
+    },
+    {
+      "label": "placebo",
+      "type": "concept",
+      "aliases": ["placebo control", "placebo group"],
+      "note": "Comparator for a supplement; placebo and no-intervention are the same control in a trial."
+    },
+    {
+      "label": "ketogenic diet",
+      "type": "chemical",
+      "aliases": ["ketogenic diets", "keto diet", "keto diets", "KetoCal", "HFKD", "VLCKD", "ketogenic paste", "nutritional ketosis"],
+      "note": "Diet forms: one condition spelled several ways. The plural spellings are also covered by matching, but the named formulations (KetoCal, a medium-chain paste, nutritional ketosis) share no word with the label and need an alias."
+    }
+  ]
+}

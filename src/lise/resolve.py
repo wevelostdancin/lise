@@ -20,6 +20,7 @@ from itertools import combinations
 from typing import Any
 
 from lise.kernel import LiseStore
+from lise.matching import match_form
 from lise.models import (
     EVIDENCE_RELATIONS,
     FACET_KEYS,
@@ -104,7 +105,7 @@ def _name_index(corpus: Any) -> dict[str, frozenset[str]]:
     """Every entity name in the corpus, mapped to the nodes that own it."""
     owners: dict[str, set[str]] = {}
     for _, name, node_id in corpus.all_entity_names():
-        owners.setdefault(name, set()).add(node_id)
+        owners.setdefault(match_form(name), set()).add(node_id)
     return {name: frozenset(nodes) for name, nodes in owners.items()}
 
 
@@ -119,7 +120,7 @@ def _canonical_node(
     the claim's mentions decide; if they do not, the value stays unresolved —
     a guess here would equate two different subjects.
     """
-    owners = index.get(normalize_entity_name(value), frozenset())
+    owners = index.get(match_form(value), frozenset())
     if len(owners) == 1:
         return next(iter(owners))
     touched = owners & set(mentions)
@@ -139,7 +140,7 @@ def _entity_set(
     text = " ".join(str(value or "").split())
     if not text:
         return frozenset()
-    text = normalize_entity_name(text)
+    text = match_form(text)
     found: set[str] = set()
     for name, owners in index.items():
         if not re.search(r"(?<![a-z0-9])" + re.escape(name) + r"(?![a-z0-9])", text):
@@ -410,7 +411,7 @@ def _same_entities(
     a_node = _canonical_node(index, a_mentions, a_value)
     b_node = _canonical_node(index, b_mentions, b_value)
     if a_node is None and b_node is None:
-        return normalize_entity_name(a_value) == normalize_entity_name(b_value)
+        return match_form(a_value) == match_form(b_value)
     return a_node is not None and a_node == b_node
 
 
@@ -455,7 +456,7 @@ def _co_tokens(arm: str, index: Mapping[str, frozenset[str]]) -> tuple[str, ...]
     two different ones, and both pairs resolve to the same entity set when the
     second drug is not in the table.  The residual tokens tell them apart.
     """
-    text = normalize_entity_name(arm)
+    text = match_form(arm)
     for name in index:
         text = re.sub(r"(?<![a-z0-9])" + re.escape(name) + r"(?![a-z0-9])", " ", text)
     tokens = re.findall(r"[a-z0-9β-]+", text)
@@ -713,7 +714,7 @@ def _facet_key(
     entities = _entity_set(index, mentions, value)
     if entities:
         return ("nodes", tuple(sorted(entities)))
-    return ("text", normalize_entity_name(value))
+    return ("text", match_form(value))
 
 
 def _system_words(value: str) -> frozenset[str]:
@@ -778,7 +779,7 @@ def corpus_conflicts(
         outcome_key: tuple[str, str] = (
             ("class", outcome_class)
             if outcome_class
-            else ("text", normalize_entity_name(str(facets.get("outcome") or "")))
+            else ("text", match_form(str(facets.get("outcome") or "")))
         )
         key = (
             _facet_key(index, mentions, arm),

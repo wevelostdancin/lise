@@ -19,7 +19,13 @@ All notable changes to this project are documented here.  The format follows
 - novelty clusters keyed by entity sets, and mention extraction that also reads
   facets;
 - an open conflict corpus with a derived gold set and a checker
-  (`bench/conflict/`).
+  (`bench/conflict/`), and an offline rebuild of its measurement corpus from the
+  checked-in extraction artifacts;
+- a curated condition vocabulary (`lise.vocabulary`, `lise seed-conditions`) for
+  comparators (`standard diet`, `vehicle`, `placebo`) and diet forms, attached
+  through the ordinary entity seam;
+- `lise.matching.match_form`: plural-aware matching of names and facet values,
+  separate from their exact identity.
 
 ### Changed
 
@@ -27,6 +33,9 @@ All notable changes to this project are documented here.  The format follows
   facets decide;
 - a different system is the `population` axis, not a scope difference;
 - co-intervention is compared by the residual tokens of the two arms;
+- facet values and corpus names are matched under `match_form`, so "ketogenic
+  diets" and "ketogenic diet" are one condition and cluster keys stop
+  fragmenting one condition into several.
 - `lise investigate` renders conditional divergences in its Markdown report.
 
 ### Fixed

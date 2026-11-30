@@ -666,6 +666,16 @@ def _cmd_find(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_seed_conditions(args: argparse.Namespace) -> int:
+    """Attach the curated condition vocabulary to a corpus."""
+    from lise.vocabulary import seed_conditions
+
+    with SqliteKernel(args.db) as kernel:
+        report = seed_conditions(kernel, session_id=args.session, run_id=args.run_id)
+    print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
+
+
 def _cmd_ground(args: argparse.Namespace) -> int:
     """Give corpus entities their ontology identity from a grounding artifact."""
     from lise import service
@@ -1940,6 +1950,10 @@ def build_parser() -> argparse.ArgumentParser:
     select_evidence.add_argument("--reasoning-effort", dest="reasoning_effort")
     select_evidence.add_argument("--offline", action="store_true")
     extract_claims.add_argument("--offline", action="store_true")
+
+    seed_conditions = add("seed-conditions", _cmd_seed_conditions)
+    seed_conditions.add_argument("--session", required=True)
+    seed_conditions.add_argument("--run-id")
 
     ground = add("ground", _cmd_ground)
     ground.add_argument("--ontology", required=True, type=Path, help="grounding artifact (JSON)")

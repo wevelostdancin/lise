@@ -28,7 +28,8 @@ from typing import Any, Protocol
 
 from lise.extractor import RESPONSE_FORMAT, SCHEMA_SHA256, ExtractionPrompt, RawExtraction
 from lise.kernel import LiseStore
-from lise.models import OUTCOME_CLASSES, ValidationError, normalize_entity_name
+from lise.matching import match_form
+from lise.models import OUTCOME_CLASSES, ValidationError
 from lise.resolve import classify_outcome, split_condition
 
 __all__ = [
@@ -171,9 +172,7 @@ class NoveltyClient(Protocol):
 
 
 def _entity_names(corpus: Any) -> list[tuple[str, str]]:
-    names = [
-        (normalize_entity_name(name), node_id) for _, name, node_id in corpus.all_entity_names()
-    ]
+    names = [(match_form(name), node_id) for _, name, node_id in corpus.all_entity_names()]
     names.sort(key=lambda item: -len(item[0]))
     return names
 
@@ -188,7 +187,7 @@ def _entities_in(names: Sequence[tuple[str, str]], value: str) -> frozenset[str]
     raw = " ".join(str(value or "").split())
     if not raw:
         return frozenset()
-    text = normalize_entity_name(raw)
+    text = match_form(raw)
     owners: dict[str, set[str]] = {}
     for name, node in names:
         owners.setdefault(name, set()).add(node)
@@ -209,7 +208,7 @@ def _entity_key(tag: str, value: str, ids: frozenset[str]) -> str:
     no corpus entity names still gets a key, the whole-value fallback of
     resolve._same_entities, so the claim is visible to the graph.
     """
-    text = "+".join(sorted(ids)) if ids else normalize_entity_name(value) if value.strip() else ""
+    text = "+".join(sorted(ids)) if ids else match_form(value) if value.strip() else ""
     return f"{tag}:{text}"
 
 
@@ -282,7 +281,7 @@ def _co_intervention(arm: str, names: Sequence[tuple[str, str]]) -> tuple[str, .
     "KD" and "ketogenic diet" both leave nothing; "KD + rapamycin" leaves
     "rapamycin". Connectors are not part of the condition, so they are dropped.
     """
-    text = normalize_entity_name(arm)
+    text = match_form(arm)
     for name, _ in names:
         if name:
             text = re.sub(r"(?<![a-z0-9])" + re.escape(name) + r"(?![a-z0-9])", " ", text)

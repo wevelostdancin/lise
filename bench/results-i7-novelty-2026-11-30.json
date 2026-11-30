@@ -1,0 +1,18 @@
+{
+  "after": {
+    "arms_canonical": 527,
+    "claims_with_cluster": 664,
+    "claims_with_earlier_prior": 25,
+    "keys": 248,
+    "keys_crossing_papers": 27
+  },
+  "before": {
+    "arms_canonical": 481,
+    "claims_with_cluster": 664,
+    "claims_with_earlier_prior": 24,
+    "keys": 269,
+    "keys_crossing_papers": 24
+  },
+  "db": "/tmp/lise-i7/conflict.db",
+  "vocabulary_db": "/tmp/lise-i7/A_current.db"
+}

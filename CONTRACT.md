@@ -291,6 +291,54 @@ def canonical_entity_names(payload: Mapping[str, Any]) -> tuple[str, ...]: ...
 - payload одной сущности не больше `MAX_PAYLOAD_BYTES` (4 KiB, UTF-8), lineage
   входит в этот бюджет.
 
+## lise.matching
+
+Форма имени для сопоставления с текстом — отдельно от идентичности.
+`normalize_entity_name` остаётся точной: «IL-6» и «IL6» — разные ключи, а
+сохранённое имя не переписывается. `match_form` отвечает на другой вопрос:
+значение фасета «ketogenic diets» и сущность «ketogenic diet» называют одно
+условие.
+
+```python
+def match_form(value: str) -> str: ...
+```
+
+- NFKC, регистр и пробелы сворачиваются как в `normalize_entity_name`, затем
+  **число**: `ies` → `y`, конечная `s` отбрасывается;
+- неоднозначные окончания не трогаются: `ss`, `us`, `is`, `ses`, `ous`,
+  `ics`, а также `species`/`series`; `analyses` и `doses` остаются собой —
+  неверное единственное число хуже пропущенного;
+- дефисы и короткие слова не меняются: `SD-UR` и `KD` остаются собой и
+  разрешаются только алиасом сущности;
+- форма применяется к обеим сторонам матчинга — к именам корпуса при
+  построении индекса и к тексту фасета — и никогда не пишется в payload.
+
+## lise.vocabulary
+
+Курируемый словарь условий: компараторы (`standard diet`, `vehicle`,
+`placebo`) и формы диеты. Артефакт — `src/lise/data/conditions.json` в
+пакете, читается `importlib.resources`; загрузка в корпус идёт тем же швом
+`service.attach_entity`, поэтому существующий узел получает алиасы, а не
+дубль.
+
+```python
+@dataclass(frozen=True)
+class ConditionEntry: label, entity_type, aliases, note
+def condition_vocabulary() -> tuple[ConditionEntry, ...]: ...
+def seed_conditions(store, *, session_id: str,
+                    run_id: str | None = None) -> dict[str, Any]: ...
+```
+
+- артефакт валидируется при чтении: версия, непустые `label`/`type`/
+  `aliases`, заметка о причине;
+- `seed_conditions` идемпотентен: повторный прогон даёт `new_entities = 0` и
+  не меняет payload существующих узлов;
+- словарь — не догадка: каждый алиас встречается в конфликтном корпусе
+  (`bench/conflict`), а неверное слияние — неверная идентичность во всех
+  будущих вердиктах, поэтому список короткий и ревьюится как артефакт;
+- `entity_type` обязан входить в `ENTITY_TYPES`; при совпадении label или
+  алиаса узел обогащается, а при чужом типе слияния нет.
+
 ## lise.artifacts
 
 ```python
@@ -2142,7 +2190,7 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 
 Команда `lise` (entry point `lise.cli:main`): `init`, `topics`, `list`,
 `show`, `bibtex`, `audit`, `check`, `contradictions`, `falsify`,
-`investigate`, `novelty`, `attempts`, `find`, `ground`,
+`investigate`, `novelty`, `attempts`, `find`, `seed-conditions`, `ground`,
 `score-facets`, `eval`, `extract`, `extract-claims`, `select-evidence`,
 `verify-claims`, `mentions`,
 `ingest`, `ingest-pmc`, `hydrate`, `fetch-supplements`, `refresh`, `cache`,
@@ -2198,6 +2246,10 @@ JSON `{hypothesis_id, attempts, count}`, где у каждой попытки �
 принадлежащий другому узлу, — строка `conflict` в отчёте, а не слияние.
 Печатает JSON `{ontology, terms, checked, counts, rows}`, где `counts` — по
 статусам `grounded|would_ground|already|unmatched|ambiguous|conflict`.
+
+`seed-conditions --db DB --session S [--run-id R]` прикрепляет словарь условий
+(`lise.vocabulary`) и печатает JSON `{conditions, new_entities, entities}`;
+повторный прогон идемпотентен, `new_entities` тогда 0.
 
 `find --query TEXT [--kind {claim,paper}] [--paper ID] [--limit N] [--json]`
 ранжирует claim'ы (по умолчанию) или статьи лексическим индексом и **не зовёт
