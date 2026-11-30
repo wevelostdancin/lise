@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "Curated for the conflict corpus (bench/conflict) and the ketogenic-diet literature; every alias below occurs in the corpus.",
+  "source": "Curated from corpus spellings: the conflict cluster (bench/conflict) and the omega-3/placebo topic. A comparator the ketogenic cluster does not use (vehicle, placebo) is still part of the general vocabulary.",
   "conditions": [
     {
       "label": "standard diet",
