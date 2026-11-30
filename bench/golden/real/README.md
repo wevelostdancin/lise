@@ -25,6 +25,22 @@
 проверку делает `verify.py` — по тексту, который реально лежит в корпусе, и по
 префиксу, который реально видел extractor.
 
+## Воспроизведение без сети
+
+`real2.db` жил в `/tmp`; теперь его можно собрать офлайн из JATS-кэша:
+
+```bash
+uv run python bench/golden/real/rebuild_db.py --db /tmp/real2.db
+uv run python bench/golden/real/verify.py --db /tmp/real2.db   # 35/35
+```
+
+Парсер `lise.ingest.jats` на `cache/<case>.full.xml` даёт текст, sha256
+которого совпадает с `artifact_sha256` всех восьми статей, поэтому это тот же
+корпус, а не приблизительный. Прогоны M2 30.11.2026 (deepseek, три раза) и их
+квитанции — в `runs/deepseek-2026-11-30-reprompt*` и
+`bench/results-m2-deepseek-2026-11-30.json`; разбор —
+[отчёт](../../../docs/reports/2026-11-30-lise-m2-deepseek-reprompt.md).
+
 ## Воспроизведение
 
 ```bash
