@@ -189,6 +189,7 @@ def test_cli_seeds_the_vocabulary_and_is_idempotent(
     assert second["new_entities"] == 0
     assert second["entities"] == first["entities"]
 
+
 def test_one_spelling_cannot_name_two_conditions() -> None:
     entries = (
         ConditionEntry("standard diet", "concept", ("standard chow",)),
