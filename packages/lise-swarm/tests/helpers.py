@@ -1,0 +1,102 @@
+"""Deterministic test doubles and corpus helpers for the swarm tests."""
+
+from __future__ import annotations
+
+import json
+
+from lise.artifacts import InMemoryArtifactStore
+from lise.extractor import ExtractionPrompt, RawExtraction
+from lise.kernel import SqliteKernel
+from lise.models import Paper
+from lise.service import attach_paper
+
+TEXT = (
+    "Methods: mice received a ketogenic diet.\n"
+    "Results: ketogenic diet reduced tumour volume to 140 mm3.\n"
+)
+
+#: Every facet the extractor contract asks for; a missing one is a refusal.
+FACETS = {
+    "system": "mouse, C57BL/6",
+    "intervention": "ketogenic diet",
+    "outcome": "tumour volume",
+    "outcome_class": "tumor_burden",
+    "direction": "decrease",
+    "study_type": "in_vivo",
+    "sample_size": "16",
+    "analysis_scope": "primary",
+    "timepoint": "day 20",
+}
+
+
+class FakeExtractor:
+    """Deterministic transport: quotes a line of the prompt, counts its calls."""
+
+    def __init__(self, *, with_context: bool = False) -> None:
+        self.calls: list[ExtractionPrompt] = []
+        self.with_context = with_context
+
+    def complete(self, prompt: ExtractionPrompt) -> RawExtraction:
+        self.calls.append(prompt)
+        lines = [line.strip() for line in prompt.text.splitlines() if line.strip()]
+        quote = next((line for line in lines if "reduced" in line.lower()), "")
+        if not quote:
+            quote = lines[0] if lines else ""
+        payload: dict[str, object] = {
+            "claims": [
+                {
+                    "text": f"Finding about {quote[:40]}",
+                    "quote": quote,
+                    "locator": "Results",
+                    "facets": dict(FACETS),
+                }
+            ]
+        }
+        if self.with_context:
+            context_line = next((line for line in lines if "mice received" in line.lower()), "")
+            if context_line:
+                payload["contexts"] = [
+                    {
+                        "name": "arm_kd",
+                        "system": "mouse",
+                        "study_type": "in_vivo",
+                        "intervention": "ketogenic diet",
+                        "locator": "Methods",
+                        "quote": context_line,
+                    }
+                ]
+        return RawExtraction(
+            raw_json=json.dumps(payload),
+            model="fake",
+            prompt_tokens=11,
+            completion_tokens=5,
+        )
+
+
+def make_paper(
+    kernel: SqliteKernel,
+    artifacts: InMemoryArtifactStore,
+    *,
+    doi: str,
+    text: str = TEXT,
+    year: int = 2020,
+    retracted: bool = False,
+) -> str:
+    """Attach one open-access paper with its artifact and return its id."""
+    return attach_paper(
+        kernel,
+        Paper(
+            title=f"Study {doi}",
+            authors=("A",),
+            year=year,
+            doi=doi,
+            published_at=f"{year}-01-01",
+            allowed_use="open",
+            license="cc-by",
+            is_retracted=retracted,
+            retraction_checked_at="2026-01-01" if retracted else None,
+        ),
+        session_id="s1",
+        artifact_store=artifacts,
+        artifact_text=text,
+    )

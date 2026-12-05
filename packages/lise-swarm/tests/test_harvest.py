@@ -1,0 +1,109 @@
+"""Harvest waves: abstract map, deep read and section Zoom-In."""
+
+from __future__ import annotations
+
+import asyncio
+
+from helpers import FakeExtractor, make_paper
+
+from lise.service import add_evidence, citecheck, create_hypothesis
+from lise_swarm.committer import SingleWriterCommitter
+from lise_swarm.harvester_abstract import Tier1AbstractHarvester
+from lise_swarm.harvester_fulltext import Tier2FullTextHarvester
+from lise_swarm.zoom_in import ZOOM_MAX_CHARS, Tier3ZoomInExtractor
+
+
+def test_abstract_wave_writes_abstract_claims_and_coverage(kernel, artifacts) -> None:
+    extractor = FakeExtractor()
+    first = make_paper(kernel, artifacts, doi="10.1/a")
+    second = make_paper(kernel, artifacts, doi="10.1/b")
+
+    async def scenario():
+        async with SingleWriterCommitter(kernel) as committer:
+            harvester = Tier1AbstractHarvester(
+                kernel, artifacts, extractor, committer, session_id="s1", run_id="run-1"
+            )
+            return await harvester.harvest([first, second])
+
+    report = asyncio.run(scenario())
+    assert report.papers == 2
+    assert report.claims == 2
+    assert report.calls == 2
+    assert report.prompt_tokens == 22
+    assert len(extractor.calls) == 2
+    coverage = kernel.corpus().coverage_of_many([first, second])
+    for paper_id in (first, second):
+        assert [record.pass_kind for record in coverage[paper_id]] == ["abstract_triage"]
+    claim = kernel.corpus().claims_of(first)[0]
+    assert claim.payload["evidence_tier"] == "abstract"
+
+
+def test_fulltext_wave_writes_claims_and_a_context(kernel, artifacts) -> None:
+    extractor = FakeExtractor(with_context=True)
+    paper = make_paper(kernel, artifacts, doi="10.1/full")
+
+    async def scenario():
+        async with SingleWriterCommitter(kernel) as committer:
+            harvester = Tier2FullTextHarvester(
+                kernel, artifacts, extractor, committer, session_id="s1", run_id="run-2"
+            )
+            return await harvester.harvest([paper])
+
+    report = asyncio.run(scenario())
+    assert report.claims == 1
+    assert report.contexts == 1
+    claim = kernel.corpus().claims_of(paper)[0]
+    assert claim.payload["evidence_tier"] == "full_text"
+    contexts = kernel.corpus().page(kind="context")
+    assert len(contexts) == 1
+    context = contexts[0].payload
+    start, end = context["quote_offsets"]
+    text = artifacts.get(str(kernel.corpus().get(paper).payload["artifact_sha256"]))
+    assert context["quote"] == "Methods: mice received a ketogenic diet."
+    assert text[start:end] == context["quote"]
+    coverage = kernel.corpus().coverage_of_many([paper])[paper]
+    assert [record.pass_kind for record in coverage] == ["canonical_fulltext"]
+
+
+def test_zoom_in_finds_a_table_fact_with_valid_offsets(kernel, artifacts) -> None:
+    paper = make_paper(kernel, artifacts, doi="10.1/zoom")
+    from helpers import TEXT
+
+    body = "ketogenic diet reduced tumour volume to 140 mm3"
+    start = TEXT.index(body)
+    kernel.corpus().index_paper_blocks(
+        paper, [("Table 1", "table", start, start + len(body), body)]
+    )
+    extractor = FakeExtractor()
+
+    async def scenario():
+        async with SingleWriterCommitter(kernel) as committer:
+            zoom = Tier3ZoomInExtractor(
+                kernel, artifacts, extractor, committer, session_id="s1", run_id="run-3"
+            )
+            return await zoom.extract(paper, "Table 1")
+
+    report = asyncio.run(scenario())
+    assert report.claims == 1
+    assert len(extractor.calls) == 1
+    assert len(extractor.calls[0].text) <= ZOOM_MAX_CHARS
+    claim = kernel.corpus().claims_of(paper)[0]
+    payload = claim.payload
+    assert payload["evidence_tier"] == "table"
+    assert payload["locator"] == "Table 1"
+    text = artifacts.get(str(kernel.corpus().get(paper).payload["artifact_sha256"]))
+    q_start, q_end = payload["quote_offsets"]
+    assert text[q_start:q_end] == payload["quote"]
+    coverage = kernel.corpus().coverage_of_many([paper])[paper]
+    assert [(record.pass_kind, record.scope_key) for record in coverage] == [
+        ("section_zoom", "Table 1")
+    ]
+    hypothesis = create_hypothesis(kernel, "Keto shrinks tumours", session_id="s1")
+    add_evidence(
+        kernel,
+        hypothesis,
+        claim.id,
+        justification="table value",
+        session_id="s1",
+    )
+    assert citecheck(kernel, hypothesis, artifact_store=artifacts).problems == ()
