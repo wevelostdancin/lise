@@ -920,8 +920,10 @@ def _validate_claim(body: dict[str, Any]) -> dict[str, Any]:
     body["paper_id"] = _text(body.get("paper_id"), "paper_id")
     body["locator"] = _text(body.get("locator"), "locator")
     quote, offsets = _quote_span(body)
-    tier = body.get("evidence_tier") or "full_text"
-    if tier not in EVIDENCE_TIERS:
+    tier = body.get("evidence_tier")
+    if tier is None:
+        tier = "full_text"
+    if not isinstance(tier, str) or tier not in EVIDENCE_TIERS:
         raise ValidationError(
             f"unknown evidence_tier {tier!r}: expected one of {sorted(EVIDENCE_TIERS)}"
         )
@@ -956,8 +958,9 @@ def _validate_claim(body: dict[str, Any]) -> dict[str, Any]:
 def _validate_context(body: dict[str, Any]) -> dict[str, Any]:
     for key in ("paper_id", "name", "system", "study_type", "intervention", "locator"):
         body[key] = _text(body.get(key), key)
-    if len(body["study_type"]) > MAX_FACET_CHARS:
-        raise ValidationError("study_type is longer than the facet budget")
+    for key in ("paper_id", "name", "system", "study_type", "intervention", "locator"):
+        if len(body[key]) > MAX_FACET_CHARS:
+            raise ValidationError(f"{key} is longer than the facet budget")
     quote, offsets = _quote_span(body)
     clean: dict[str, str] = {}
     for key in ("comparator", "dosage_regime", "assay_method", "sample_size"):

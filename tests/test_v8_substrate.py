@@ -523,3 +523,152 @@ def test_extraction_and_verification_prompts_did_not_drift() -> None:
     assert PROMPT_VERSION == "8b69546a1417"
     assert SCHEMA_SHA256 == "81c2cbbbbbec"
     assert CLAIM_CHECK_PROMPT_VERSION == "2ffb886252a2"
+
+
+def test_claim_with_context_of_another_paper_is_refused() -> None:
+    artifacts = InMemoryArtifactStore()
+    kernel, first_paper = _paper(artifacts, text=TEXT)
+    second_paper = attach_paper(
+        kernel,
+        Paper(
+            title="Other",
+            authors=("B",),
+            year=2021,
+            local_id="keto-3",
+            source="manual",
+            allowed_use="open",
+        ),
+        session_id="s1",
+        artifact_store=artifacts,
+        artifact_text=TEXT,
+    )
+    quote = "The ketogenic diet (KD) was compared with standard chow (SD)."
+    foreign_context = attach_context(
+        kernel,
+        StudyContext(
+            paper_id=second_paper,
+            name="arm_other",
+            system="mice",
+            study_type="in_vivo",
+            intervention="KD",
+            locator="Methods",
+            quote=quote,
+            quote_offsets=_offset(TEXT, quote),
+        ),
+        session_id="s1",
+        artifact_store=artifacts,
+    )
+    claim = Claim(
+        text="t",
+        paper_id=first_paper,
+        locator="Results",
+        quote="KD reduced tumour volume",
+        quote_offsets=_offset(TEXT, "KD reduced tumour volume"),
+        context_id=foreign_context,
+    )
+    with pytest.raises(ValidationError, match="another paper"):
+        attach_claim(kernel, claim, session_id="s1", artifact_store=artifacts)
+
+
+def test_reindexing_blocks_leaves_no_fts_ghosts() -> None:
+    artifacts = InMemoryArtifactStore()
+    kernel = SqliteKernel(":memory:")
+    paper_id = attach_paper(
+        kernel,
+        Paper(
+            title="Keto",
+            authors=("A",),
+            year=2020,
+            local_id="keto-4",
+            source="manual",
+            allowed_use="open",
+        ),
+        session_id="s1",
+        artifact_store=artifacts,
+        artifact_text=TEXT,
+        artifact_map={"blocks": [{"locator": "sec:1", "kind": "paragraph", "start": 0, "end": 57}]},
+    )
+    corpus = kernel.corpus()
+    corpus.index_paper_blocks(paper_id, [("sec:1", "paragraph", 0, 57, "replacement body only")])
+    assert corpus.search_paper_blocks("ketogenic") == []
+    hits = corpus.search_paper_blocks("replacement")
+    assert len(hits) == 1
+
+
+def test_cluster_slice_respects_the_topic() -> None:
+    kernel = SqliteKernel(":memory:")
+    corpus = kernel.corpus()
+    corpus.add_topic("t1", title="one", question="", created_at="2026-01-01")
+    corpus.add_topic("t2", title="two", question="", created_at="2026-01-01")
+    paper_id = corpus.add_entity(
+        "paper",
+        canonical_payload(
+            "paper",
+            {
+                "title": "P",
+                "authors": ["A"],
+                "year": 2020,
+                "doi": "10.1000/p1",
+                "source": "manual",
+                "allowed_use": "open",
+            },
+        ),
+        session_id="s1",
+        topic_id="t1",
+    )
+    corpus.add_entity(
+        "claim",
+        canonical_payload(
+            "claim",
+            {
+                "text": "t",
+                "paper_id": paper_id,
+                "locator": "R",
+                "quote": "q",
+                "quote_offsets": [0, 1],
+                "facets": {
+                    "system": "mice",
+                    "intervention": "arm",
+                    "outcome": "tumour volume",
+                    "direction": "increase",
+                    "outcome_class": "tumor_burden",
+                    "study_type": "in_vivo",
+                },
+            },
+        ),
+        session_id="s1",
+        topic_id="t1",
+    )
+    from lise.resolve import corpus_conflicts
+
+    assert corpus_conflicts(kernel, outcome_class="tumor_burden")["claims"] == 1
+    assert corpus_conflicts(kernel, outcome_class="tumor_burden", topic_id="t2")["claims"] == 0
+
+
+def test_validators_refuse_empty_tier_and_oversized_context_fields() -> None:
+    with pytest.raises(ValidationError):
+        canonical_payload(
+            "claim",
+            {
+                "text": "t",
+                "paper_id": "p",
+                "locator": "R",
+                "quote": "q",
+                "quote_offsets": [0, 1],
+                "evidence_tier": "",
+            },
+        )
+    with pytest.raises(ValidationError):
+        canonical_payload(
+            "context",
+            {
+                "paper_id": "p",
+                "name": "n",
+                "system": "x" * 300,
+                "study_type": "in_vivo",
+                "intervention": "i",
+                "locator": "Methods",
+                "quote": "q",
+                "quote_offsets": [0, 1],
+            },
+        )

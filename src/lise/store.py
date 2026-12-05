@@ -384,6 +384,7 @@ class CorpusStore(Protocol):
         outcome_class: str | None = None,
         study_type: str | None = None,
         published_before: str | None = None,
+        topic_id: str | None = None,
         limit: int | None = None,
     ) -> list[str]: ...
 
@@ -1167,8 +1168,12 @@ class SqliteCorpusStore:
         if not rows:
             return 0
         with self._store.write_transaction() as conn:
+            # REPLACE does not fire delete triggers unless recursive_triggers is
+            # on, which would leave ghost rows in the FTS index. Delete first so
+            # the triggers keep the index in sync, then insert the new blocks.
+            conn.execute("DELETE FROM paper_blocks WHERE paper_id = ?", (paper_id,))
             conn.executemany(
-                "INSERT OR REPLACE INTO paper_blocks"
+                "INSERT INTO paper_blocks"
                 " (paper_id, locator, kind, start, end, body) VALUES (?, ?, ?, ?, ?, ?)",
                 [
                     (paper_id, locator, kind, start, end, body)
@@ -1239,6 +1244,7 @@ class SqliteCorpusStore:
         outcome_class: str | None = None,
         study_type: str | None = None,
         published_before: str | None = None,
+        topic_id: str | None = None,
         limit: int | None = None,
     ) -> list[str]:
         """Read one indexed cluster instead of paging the whole corpus."""
@@ -1249,6 +1255,9 @@ class SqliteCorpusStore:
             " WHERE ci.domain = ?"
         )
         params: list[Any] = [domain]
+        if topic_id is not None:
+            sql += f" AND {_TOPIC_SCOPE}"
+            params.extend((topic_id, topic_id))
         if outcome_class is not None:
             sql += " AND ci.outcome_class = ?"
             params.append(outcome_class)

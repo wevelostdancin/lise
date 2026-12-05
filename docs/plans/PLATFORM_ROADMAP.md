@@ -64,7 +64,7 @@
 |---|---|---|---|---|---|
 | — | Спецификация платформы + мастер-план | done | 2026-12-05 | — | `docs/specs/` + `PLATFORM_ROADMAP.md` |
 | **0** | Эпистемическая гигиена: архивация 52 отчётов, `bench/corpora/` без `/tmp` и `uuid4`, автогенерация `SCORECARD.md` | done | 2026-12-05 | a04d785 + правки по ревью | корпуса golden_8 / conflict_v1 / human_sr_v1 пересобираются офлайн; SCORECARD генерируется из 18 квитанций; 1326 passed |
-| **1** | Ядро `lise` (v8): `DomainPack`, `StudyContext`, `claim_index`, `paper_coverage`, `paper_blocks_fts`, Шварц–Хёрст, `claimcheck` split | done | 2026-12-06 | этот коммит | 1354 passed; кластер 11.0 мс [10.2..11.4] на 50k; recall conflict_v1 9/32 без деградации |
+| **1** | Ядро `lise` (v8): `DomainPack`, `StudyContext`, `claim_index`, `paper_coverage`, `paper_blocks_fts`, Шварц–Хёрст, `claimcheck` split | done | 2026-12-06 | этот коммит | 1358 passed; кластер 11.0 мс [10.2..11.4] на 50k; recall conflict_v1 9/32 без деградации |
 | **2** | Обмен знаниями `lise.packs` (`stdlib`) + `uv workspace` + AST-тест границ + оффлайн-онтология `packages/lise-ontology` | pending | — | — | — |
 | **3** | Озеро литературы `packages/lise-lake`: гибридный поиск, граф цитирований `< 200 мс`, нормализаторы таблиц и LaTeX | pending | — | — | — |
 | **4** | Стигмергический рой `packages/lise-swarm`: двухслойная память, 3-секундный триаж абстрактов, Zoom-In, PRISMA-лог, внешний слепой тест | pending | — | — | — |
@@ -449,6 +449,9 @@
    Захода 2 вместе с `lise.packs`.
 5. **Блоки индексируются только при `attach_paper` с `artifact_map`;** старые
    БД не бэкфиллятся, карт в БД нет.
+6. **Тесты сгруппированы в три модуля вместо пяти** (`test_v8_substrate`,
+   `test_domains`, `test_lexicon_abbrev`): покрытие то же, имена файлов из
+   плана не совпадают; разносить по файлам ради названий не стали.
 
 ---
 
@@ -470,7 +473,7 @@
 | 2026-12-06 | 1 | А | DomainPack (4 профиля), StudyContext, dosage-фасет, Шварц–Хёрст, claimcheck split | `pytest tests/test_v8_substrate.py tests/test_domains.py tests/test_lexicon_abbrev.py` | 25 новых тестов | этот коммит |
 | 2026-12-06 | 1 | А | Перф кластера на 50 000 claim-ов | `bench/platform/conflict_scale.py --claims 50000 --runs 5` | median 11.0 мс [10.2..11.4], порог 200 мс | этот коммит |
 | 2026-12-06 | 1 | А | Качество на conflict_v1 и прирост аббревиатур | `bench/conflict/check.py`, `bench/platform/abbrev_gain.py` | recall 9/32 (без деградации); 8 статей / 116 определений / 10 раскрытых | этот коммит |
-| 2026-12-06 | 1 | А | Контур А | `ruff`, `format`, `mypy`, `pytest` | 1354 passed in 17.06s | этот коммит |
+| 2026-12-06 | 1 | А | Контур А | `ruff`, `format`, `mypy`, `pytest` | 1358 passed in 17.50s | этот коммит |
 
 ---
 

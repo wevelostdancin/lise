@@ -877,7 +877,9 @@ def corpus_conflicts(
     """
     corpus = store.corpus()
     if outcome_class is not None:
-        ids = corpus.claim_ids_for_cluster(domain=domain, outcome_class=outcome_class, limit=limit)
+        ids = corpus.claim_ids_for_cluster(
+            domain=domain, outcome_class=outcome_class, topic_id=topic_id, limit=limit
+        )
         fetched = corpus.get_many(ids)
         claims = [fetched[claim_id] for claim_id in ids if claim_id in fetched]
         total = len(claims)
