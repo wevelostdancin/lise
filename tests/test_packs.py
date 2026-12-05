@@ -148,7 +148,7 @@ def test_export_writes_a_versioned_manifest(tmp_path: Path) -> None:
     manifest = export_pack(kernel, out, artifact_store=artifacts)
 
     assert isinstance(manifest, PackManifest)
-    assert manifest.format_version == FORMAT_VERSION == "lise.pack/1"
+    assert manifest.format_version == FORMAT_VERSION == "lise.pack/2"
     assert manifest.domain == "biomed"
     assert len(manifest.merkle_sha256) == 64
     assert manifest.created_at.endswith("Z")
@@ -853,3 +853,161 @@ def test_verify_cross_checks_the_manifest_domain(tmp_path: Path) -> None:
     verification = verify_pack(tampered)
     assert verification.valid is False
     assert any("domain" in problem for problem in verification.problems)
+
+
+# -- second review pass: scope closure, link divergence, bindings -------
+
+
+def test_topic_scoped_export_carries_referenced_topics(tmp_path: Path) -> None:
+    artifacts = InMemoryArtifactStore()
+    source = SqliteKernel(tmp_path / "source.db")
+    source.corpus().add_topic(
+        "t1", title="Keto", question="q", created_at="2026-01-01T00:00:00Z", domain="biomed"
+    )
+    source.corpus().add_topic(
+        "t2", title="Physics", question="q", created_at="2026-01-01T00:00:00Z", domain="physics"
+    )
+    source.set_fact("sX", "topic_id", {"topic_id": "t1"})
+    paper_id = attach_paper(
+        source,
+        Paper(
+            title="Cross tagged",
+            authors=("A",),
+            year=2020,
+            doi="10.1000/cross-1",
+            published_at="2020-05-01",
+            license="cc-by-4.0",
+            allowed_use="open",
+        ),
+        session_id="sX",
+        topic_id="t2",
+        artifact_store=artifacts,
+        artifact_text=TEXT,
+    )
+    quote = "KD reduced tumour volume at day 20"
+    claim_id = attach_claim(
+        source,
+        Claim(
+            text="KD reduced tumour volume at day 20.",
+            paper_id=paper_id,
+            locator="Results",
+            quote=quote,
+            quote_offsets=_offset(TEXT, quote),
+        ),
+        session_id="sX",
+        topic_id="t2",
+        artifact_store=artifacts,
+    )
+    out = tmp_path / "scope.lise-pack.tar.gz"
+    export_pack(source, out, topic_id="t1", artifact_store=artifacts)
+    assert source.corpus().claim_ids_for_cluster(domain="physics") == [claim_id]
+    source.close()
+    with SqliteKernel(tmp_path / "target.db") as target:
+        import_pack(target, out, artifact_store=artifacts)
+        assert target.corpus().get_topic("t2") is not None
+        assert target.corpus().claim_ids_for_cluster(domain="physics") == [claim_id]
+
+
+def test_import_refuses_a_same_version_link_divergence(tmp_path: Path) -> None:
+    source, artifacts, ids = _corpus(tmp_path)
+    out = tmp_path / "corpus.lise-pack.tar.gz"
+    export_pack(source, out, artifact_store=artifacts)
+    source.close()
+
+    def mutate(members: dict[str, bytes]) -> None:
+        rows = [json.loads(line) for line in members["links.jsonl"].decode().splitlines()]
+        for row in rows:
+            if row["src_id"] == ids["claim"] and row["rel"] == "claim_of":
+                row["justification"] = "a different reason for the same edge"
+        members["links.jsonl"] = "".join(
+            json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
+            for row in rows
+        ).encode()
+
+    tampered = tmp_path / "diverged-links.lise-pack.tar.gz"
+    _rewrite_pack(out, tampered, mutate)
+    with SqliteKernel(tmp_path / "target.db") as target:
+        import_pack(target, out, artifact_store=artifacts)
+        with pytest.raises(ValidationError, match="link"):
+            import_pack(target, tampered, artifact_store=artifacts)
+
+
+def test_import_refuses_a_changed_entity_binding(tmp_path: Path) -> None:
+    source, artifacts, ids = _corpus(tmp_path)
+    out = tmp_path / "corpus.lise-pack.tar.gz"
+    export_pack(source, out, artifact_store=artifacts)
+    source.close()
+
+    def mutate(members: dict[str, bytes]) -> None:
+        rows = [json.loads(line) for line in members["entities.jsonl"].decode().splitlines()]
+        for row in rows:
+            if row["id"] == ids["claim"]:
+                row["topic_id"] = "some-other-topic"
+        members["entities.jsonl"] = "".join(
+            json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
+            for row in rows
+        ).encode()
+
+    tampered = tmp_path / "rebound.lise-pack.tar.gz"
+    _rewrite_pack(out, tampered, mutate)
+    with SqliteKernel(tmp_path / "target.db") as target:
+        import_pack(target, out, artifact_store=artifacts)
+        with pytest.raises(ValidationError, match="differs"):
+            import_pack(target, tampered, artifact_store=artifacts)
+
+
+def test_session_scoped_export_carries_the_referenced_paper(tmp_path: Path) -> None:
+    artifacts = InMemoryArtifactStore()
+    source = SqliteKernel(tmp_path / "source.db")
+    paper_id = attach_paper(
+        source,
+        Paper(
+            title="Paper elsewhere",
+            authors=("A",),
+            year=2020,
+            doi="10.1000/orphan-1",
+            published_at="2020-05-01",
+            license="cc-by-4.0",
+            allowed_use="open",
+        ),
+        session_id="sA",
+        artifact_store=artifacts,
+        artifact_text=TEXT,
+    )
+    quote = "KD reduced tumour volume at day 20"
+    claim_id = attach_claim(
+        source,
+        Claim(
+            text="KD reduced tumour volume at day 20.",
+            paper_id=paper_id,
+            locator="Results",
+            quote=quote,
+            quote_offsets=_offset(TEXT, quote),
+        ),
+        session_id="sB",
+        artifact_store=artifacts,
+    )
+    out = tmp_path / "session-only.lise-pack.tar.gz"
+    manifest = export_pack(source, out, session_id="sB", artifact_store=artifacts)
+    assert manifest.counts["paper"] == 1
+    source.close()
+    with SqliteKernel(tmp_path / "target.db") as target:
+        import_pack(target, out, verify_quotes=False)
+        assert target.corpus().get(paper_id) is not None
+        assert target.corpus().claim_ids_for_cluster(published_before="2021-01-01") == [claim_id]
+
+
+def test_pack_format_version_is_two_and_old_packs_are_refused(tmp_path: Path) -> None:
+    source, artifacts, _ids = _corpus(tmp_path)
+    out = tmp_path / "corpus.lise-pack.tar.gz"
+    export_pack(source, out, artifact_store=artifacts)
+    source.close()
+    members = _members(out)
+    manifest = json.loads(members["manifest.json"])
+    manifest["format_version"] = "lise.pack/1"
+    content = {name: data for name, data in members.items() if name != "manifest.json"}
+    manifest["merkle_sha256"] = _merkle(content)
+    members["manifest.json"] = json.dumps(manifest, sort_keys=True).encode()
+    _write_archive(tmp_path / "old.lise-pack.tar.gz", members)
+    with pytest.raises(ValidationError, match="format"):
+        verify_pack(tmp_path / "old.lise-pack.tar.gz")

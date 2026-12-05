@@ -110,3 +110,22 @@ def test_failed_build_leaves_no_partial_file(tmp_path: Path) -> None:
         build_ontology([good, bad], out)
     assert not out.exists()
     assert list(tmp_path.glob("*.partial")) == []
+
+
+def test_failed_write_removes_the_partial_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import lise_ontology.builder as builder
+
+    source = tmp_path / "terms.json"
+    source.write_text(json.dumps({"ontology": "X", "terms": [{"curie": "X:1", "label": "a"}]}))
+    out = tmp_path / "out.db"
+
+    def boom(*args: object, **kwargs: object) -> None:
+        raise RuntimeError("disk full")
+
+    monkeypatch.setattr(builder, "_write_index", boom)
+    with pytest.raises(RuntimeError):
+        builder.build_ontology([source], out)
+    assert not out.exists()
+    assert list(tmp_path.glob("*.partial")) == []

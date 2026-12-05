@@ -75,6 +75,9 @@ def _unit(source: Path) -> str:
         for entry in source.iterdir()
         if entry.is_dir() and not entry.name.startswith(("__", "."))
     ]
+    if not modules:
+        # A flat layout (src/module.py) names the package after its directory.
+        return source.parent.parent.name.replace("-", "_")
     assert len(modules) == 1, f"expected one package in {source}, got {modules}"
     return modules[0]
 

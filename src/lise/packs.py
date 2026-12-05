@@ -43,7 +43,7 @@ __all__ = [
 ]
 
 #: The on-disk format this module writes and the only one it reads back.
-FORMAT_VERSION = "lise.pack/1"
+FORMAT_VERSION = "lise.pack/2"
 
 _MANIFEST = "manifest.json"
 _ENTITIES = "entities.jsonl"
@@ -205,6 +205,29 @@ def _entities_in_scope(
         cursor = batch[-1].id
 
 
+def _with_referenced_papers(
+    corpus: CorpusStore, entities: Sequence[CorpusEntity]
+) -> list[CorpusEntity]:
+    """Add the papers the exported claims quote, even when they are out of scope.
+
+    A session-scoped export can hold a claim and not its paper; dropping the
+    paper would import the claim without published_day and without a quote to
+    verify against.
+    """
+    known = {entity.id for entity in entities}
+    missing: set[str] = set()
+    for entity in entities:
+        if entity.kind not in ("claim", "context"):
+            continue
+        paper_id = entity.payload.get("paper_id")
+        if isinstance(paper_id, str) and paper_id and paper_id not in known:
+            missing.add(paper_id)
+    joined = list(entities)
+    if missing:
+        joined.extend(corpus.get_many(sorted(missing)).values())
+    return sorted(joined, key=lambda entity: entity.id)
+
+
 def _entity_row(entity: CorpusEntity) -> dict[str, Any]:
     return {
         "id": entity.id,
@@ -294,15 +317,19 @@ def _topic_sessions(store: LiseStore, topic_id: str) -> list[str]:
     return [str(row["session_id"]) for row in rows]
 
 
-def _topic_rows(corpus: CorpusStore, topic_id: str | None) -> list[dict[str, Any]]:
+def _topic_rows(
+    corpus: CorpusStore, topic_id: str | None, entities: Sequence[CorpusEntity]
+) -> list[dict[str, Any]]:
+    """The scoped topic plus every topic the exported rows are tagged with."""
+    wanted = {str(entity.topic_id) for entity in entities if entity.topic_id}
+    if topic_id is not None:
+        wanted.add(topic_id)
     rows: list[dict[str, Any]] = []
-    for summary in corpus.topic_summaries():
-        if topic_id is not None and summary["id"] != topic_id:
-            continue
-        topic = corpus.get_topic(str(summary["id"]))
+    for value in sorted(wanted):
+        topic = corpus.get_topic(value)
         if topic is not None:
             rows.append(topic)
-    return sorted(rows, key=lambda row: str(row["id"]))
+    return rows
 
 
 def _domain_of(topic: Mapping[str, Any] | None, topics: Sequence[Mapping[str, Any]]) -> str:
@@ -336,16 +363,15 @@ def export_pack(
             paper declares.
     """
     corpus = store.corpus()
-    entities = sorted(
-        _entities_in_scope(corpus, topic_id=topic_id, session_id=session_id),
-        key=lambda entity: entity.id,
+    entities = _with_referenced_papers(
+        corpus, _entities_in_scope(corpus, topic_id=topic_id, session_id=session_id)
     )
     ids = {entity.id for entity in entities}
     link_rows: list[dict[str, Any]] = []
     for links in corpus.links_of_many(sorted(ids)).values():
         link_rows.extend(_link_row(link) for link in links if link.dst_id in ids)
     link_rows.sort(key=lambda row: (row["src_id"], row["dst_id"], row["rel"]))
-    topics = _topic_rows(corpus, topic_id)
+    topics = _topic_rows(corpus, topic_id, entities)
     sessions = {str(entity.session_id) for entity in entities if entity.session_id}
     if topic_id is not None:
         sessions.update(_topic_sessions(store, topic_id))
@@ -727,13 +753,17 @@ def import_pack(
             kind = str(row["kind"])
             payload = row["payload"]
             found = conn.execute(
-                "SELECT payload FROM corpus_entities WHERE id = ?", (entity_id,)
+                "SELECT payload, topic_id, session_id FROM corpus_entities WHERE id = ?",
+                (entity_id,),
             ).fetchone()
             if found is not None:
-                if json.loads(str(found["payload"])) != payload:
+                same_binding = str(found["topic_id"]) == str(row.get("topic_id")) and str(
+                    found["session_id"]
+                ) == str(row.get("session_id"))
+                if json.loads(str(found["payload"])) != payload or not same_binding:
                     raise ValidationError(
                         f"entity {entity_id} differs from the record already stored;"
-                        " one id cannot hold two payloads"
+                        " one id cannot hold two payloads or two scopes"
                     )
                 skipped[kind] = skipped.get(kind, 0) + 1
                 continue
@@ -781,16 +811,42 @@ def import_pack(
         for row in links:
             version = int(row.get("version") or 1)
             latest = conn.execute(
-                "SELECT MAX(version) AS version FROM corpus_links"
-                " WHERE src_id = ? AND dst_id = ? AND rel = ?",
+                "SELECT version, confidence, reviewer_id, run_id, justification, source,"
+                " resolve_method, valid_from, valid_to FROM corpus_links"
+                " WHERE src_id = ? AND dst_id = ? AND rel = ? ORDER BY version DESC LIMIT 1",
                 (str(row["src_id"]), str(row["dst_id"]), str(row["rel"])),
             ).fetchone()
-            if (
-                latest is not None
-                and latest["version"] is not None
-                and int(latest["version"]) >= (version)
-            ):
-                continue
+            if latest is not None:
+                stored_version = int(latest["version"])
+                if stored_version > version:
+                    continue
+                if stored_version == version:
+                    stored_link = (
+                        float(latest["confidence"]),
+                        str(latest["reviewer_id"]),
+                        latest["run_id"],
+                        latest["justification"],
+                        latest["source"],
+                        latest["resolve_method"],
+                        latest["valid_from"],
+                        latest["valid_to"],
+                    )
+                    incoming_link = (
+                        float(row.get("confidence") or 1.0),
+                        str(row.get("reviewer_id") or "agent"),
+                        row.get("run_id"),
+                        row.get("justification"),
+                        row.get("source"),
+                        row.get("resolve_method"),
+                        row.get("valid_from"),
+                        row.get("valid_to"),
+                    )
+                    if stored_link != incoming_link:
+                        raise ValidationError(
+                            f"link {row['src_id']}->{row['dst_id']} ({row['rel']}) v{version}"
+                            " differs from the link already stored"
+                        )
+                    continue
             cursor = conn.execute(
                 "INSERT INTO corpus_links"
                 " (src_id, dst_id, rel, version, confidence, reviewer_id, run_id, created_at,"
