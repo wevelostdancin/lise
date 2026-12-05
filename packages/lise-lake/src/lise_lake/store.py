@@ -303,6 +303,30 @@ class LakeStore:
         ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
         return ranked[:limit]
 
+    def find_work_id(
+        self,
+        *,
+        doi: str | None = None,
+        pmid: str | None = None,
+        pmcid: str | None = None,
+        arxiv_id: str | None = None,
+    ) -> str | None:
+        """Resolve a work already stored under any of these identifiers."""
+        for column, value in (
+            ("doi", doi),
+            ("pmid", pmid),
+            ("pmcid", pmcid),
+            ("arxiv_id", arxiv_id),
+        ):
+            if not value:
+                continue
+            row = self._conn.execute(
+                f"SELECT work_id FROM works WHERE {column} = ? LIMIT 1", (value,)
+            ).fetchone()
+            if row is not None:
+                return str(row["work_id"])
+        return None
+
     def get_many(self, work_ids: Sequence[str]) -> dict[str, dict[str, Any]]:
         """Full rows for the requested ids; unknown ids are absent."""
         ids = list(dict.fromkeys(str(value) for value in work_ids))

@@ -5,9 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from lise_lake.store import LakeStore
 
 from lise.models import ValidationError
+from lise_lake.store import LakeStore
 
 
 def _work(work_id: str, **fields: object) -> dict[str, object]:
