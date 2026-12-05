@@ -15,6 +15,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STDLIB = frozenset(sys.stdlib_module_names)
+#: Declared package dependencies: lake sits on the ontology substrate, swarm on
+#: both. The core imports no package; an undeclared package may import only
+#: lise until this table is extended.
+_PACKAGE_DEPS: dict[str, set[str]] = {
+    "lise_ontology": {"lise"},
+    "lise_lake": {"lise", "lise_ontology"},
+    "lise_swarm": {"lise", "lise_ontology", "lise_lake"},
+}
 
 
 def _top_level(module: str) -> str:
@@ -42,9 +50,9 @@ def scan_violations(source_root: Path, unit: str) -> list[str]:
     """
     allowed = STDLIB | {unit}
     if unit != "lise":
-        # lise_ontology is the shared substrate every package may depend on;
-        # a package still may not import another optional package.
-        allowed = allowed | {"lise", "lise_ontology"}
+        # Packages form a declared DAG over the shared ontology substrate; a
+        # package may only import what its layer is listed to depend on.
+        allowed = allowed | _PACKAGE_DEPS.get(unit, {"lise"})
     violations: list[str] = []
     for path in sorted(source_root.rglob("*.py")):
         for module in imported_modules(path):
@@ -134,7 +142,9 @@ def test_a_package_may_import_the_ontology_substrate(tmp_path: Path) -> None:
         "import lise.matching\nfrom lise_ontology.grounder import OntologyGrounder\n",
     )
     _write(tmp_path, "lise_ontology/bad.py", "import lise_lake.store\n")
+    _write(tmp_path, "lise_swarm/ok.py", "import lise_lake.retriever\n")
     assert scan_violations(tmp_path / "lise_lake", "lise_lake") == []
+    assert scan_violations(tmp_path / "lise_swarm", "lise_swarm") == []
     assert scan_violations(tmp_path / "lise_ontology", "lise_ontology") == [
         "bad.py: imports lise_lake.store"
     ]

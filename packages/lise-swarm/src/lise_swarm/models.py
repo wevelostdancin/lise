@@ -169,7 +169,11 @@ def plan_from_dict(data: Mapping[str, Any]) -> ResearchPlan:
         entities=tuple(str(item) for item in data.get("entities") or ()),
         inclusion=tuple(str(item) for item in data.get("inclusion") or ()),
         exclusion=tuple(str(item) for item in data.get("exclusion") or ()),
-        max_abstracts=int(data.get("max_abstracts") or 300),
-        max_fulltexts=int(data.get("max_fulltexts") or 40),
-        token_budget=int(data.get("token_budget") or 500_000),
+        max_abstracts=(
+            int(data["max_abstracts"]) if data.get("max_abstracts") is not None else 300
+        ),
+        max_fulltexts=(int(data["max_fulltexts"]) if data.get("max_fulltexts") is not None else 40),
+        token_budget=(
+            int(data["token_budget"]) if data.get("token_budget") is not None else 500_000
+        ),
     )

@@ -12,6 +12,9 @@ All notable changes to this project are documented here.  The format follows
   (canonical JSONL, Merkle root over the members, open-licence artifacts only)
   with transactional, quote-verifying, idempotent import and the
   `lise pack export|import|verify` commands;
+- `packages/lise-swarm`: stigmergic research engine (Tier0 memory split,
+  parallel abstract/full-text waves, section Zoom-In, PRISMA selection log,
+  VerdictProof, deterministic replay) with a single-writer committer;
 - `packages/lise-ontology`: offline CURIE grounding over a compact local
   `ontology.db` built from JSON/TSV/OBO dumps, with entity-type and organism
   hints, article-local abbreviations, and ambiguity reported instead of guessed;

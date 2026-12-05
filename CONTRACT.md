@@ -2796,6 +2796,119 @@ verify_offset_map(raw: bytes, parsed: ParsedFullText) -> None
 широкий запрос на 300 терминов **196.0 мс**; бюджет 200 мс проверяется по
 максимуму из трёх.
 
+## Стигмергический рой lise-swarm (Заход 4)
+
+Пакет `packages/lise-swarm` — движок исследовательского прогона над корпусом
+`lise`. Он не общается свободным текстом: волны читают и пишут типизированные
+строки одного корпуса, а результат прогона фиксируется манифестом.
+
+### Модели и события
+```python
+@dataclass(frozen=True)
+class ResearchQuery:
+    question: str; domain: str = "biomed"
+    year_from: int | None = None; year_to: int | None = None
+    max_abstracts: int = 300; max_fulltexts: int = 40; token_budget: int = 500_000
+
+EVENT_STAGES = ("wave_0_pool", "wave_1_abstract_map", "wave_2_deep_delta", "completed")
+
+@dataclass(frozen=True)
+class SwarmEvent:
+    stage: str; message: str; run_id: str = ""; counters: Mapping[str, int] = ...
+
+@dataclass(frozen=True)
+class ResearchPlan: question, domain, year_from/to, terms, entities,
+                     inclusion, exclusion, max_abstracts, max_fulltexts, token_budget
+
+@dataclass(frozen=True)
+class VerdictProof:
+    a_citation: str; b_citation: str; verdict: str
+    axes: Mapping[str, str]; chain: tuple[tuple[str, str, str], ...]
+    evidence_tiers: tuple[str, ...]
+
+@dataclass(frozen=True)
+class ResearchResult:
+    run_id; plan; prisma_summary; delta_matrix; verdict_proofs
+    study_contexts; falsification; spend_summary; manifest_sha256
+```
+`run_id` — дайджест входов плана, поэтому один и тот же вопрос имеет один
+идентификатор прогона; `replay` проверяет `manifest_sha256` и отдаёт результат
+без единого вызова экстрактора.
+
+### SingleWriterCommitter и SpendLedger
+```python
+class SingleWriterCommitter:          # один воркер, asyncio.Queue
+    async def submit(self, fn, *args, **kwargs) -> T
+    async def flush(self) -> None
+    async def close(self) -> None
+
+class SpendLedger:
+    def record_call(self, *, prompt_tokens: int, completion_tokens: int) -> None
+    def record_resume(self, papers: int = 1) -> None
+    def record_rejections(self, count: int) -> None
+    def summary(self) -> SpendSummary
+```
+Все записи волн проходят через коммиттер: сто параллельных корутин не дают
+`database is locked` (стресс-тест). Исключения коммиттера доставляются
+вызывающему, а не теряются в воркере.
+
+### PRISMA-лог
+Таблица `run_selection_log(run_id, paper_id, stage, score, reason, created_at)`
+создаётся пакетом; стадии: `pool, excluded_retracted, excluded_year,
+excluded_covered, excluded_no_artifact, abstract_triage, deep_read,
+section_zoom`. `prisma_summary(store, run_id)` — счётчики по стадиям; ни одна
+исключённая статья не исчезает без причины.
+
+### Planner и Tier0
+```python
+QueryPlanner().build(query, *, grounder=None) -> ResearchPlan
+Tier0Selector(corpus).split(paper_ids, *, domain="biomed", year_from=None,
+    year_to=None, zoom_terms=(), zoom_limit=20) -> PoolSplit
+```
+План детерминирован: токены вопроса без стоп-слов, сущности через
+`OntologyGrounder`, критерии включения/исключения из `DomainPack`. Tier0 одним
+запросом `coverage_of_many` делит пул на covered / abstract-only / fresh,
+отсеивает ретракции и годы с записью причин и ищет `section_zoom`-кандидатов
+через `search_paper_blocks`.
+
+### Волны
+- `Tier1AbstractHarvester`: параллельные вызовы экстрактора по абстрактам
+  (`abstract_triage`), `evidence_tier="abstract"`.
+- `Tier2FullTextHarvester`: полный текст, `StudyContext` + claims,
+  `canonical_fulltext`.
+- `Tier3ZoomInExtractor`: один блок ≤ 1 500 символов, смещения пересчитываются
+  через `ExtractionPrompt.source_offsets`, `evidence_tier="table"` для таблиц,
+  `section_zoom` в покрытии.
+Деление fresh-пула: артефакт длиннее `ABSTRACT_MAX_CHARS` (4 000) идёт в
+глубокое чтение, короче — в абстракты; это записано в ledger как ruling.
+
+### Движок и CLI
+```python
+ResearchSwarm(store, artifacts, *, extractor=None, retriever=None,
+              grounder=None, falsifier=None, session_id="swarm", topic_id=None)
+.run(query, *, on_event=None, paper_ids=None) -> Awaitable[ResearchResult]
+.replay(run_id) -> ResearchResult
+```
+`run` без экстрактора выполняет оффлайн-часть (план, пул, PRISMA, манифест) —
+это Контур А. Манифест (`lise.swarm/1`) хранится в `corpus_runs` и в
+`ArtifactStore`; `replay` пересчитывает дайджест и падает при расхождении.
+
+```text
+lise-swarm plan --question Q [--domain D] [--year-from Y] [--year-to Y]
+lise-swarm run --db DB [--lake LAKE] [--artifacts DIR] --question Q
+lise-swarm replay --db DB --run-id RUN
+```
+
+### Ворота Захода 4 (измерено)
+- Контур А: `1483 passed`; стресс-тест коммиттера 100/100 без блокировок.
+- «Никогда не ходить дважды»: повторный прогон по смежному вопросу над тем же
+  пулом — 0 вызовов экстрактора, `resumed_papers` учитывает пропущенное.
+- Zoom-In: факт из таблицы, отсутствующий в каноническом наборе, найден через
+  `paper_blocks_fts`, смещения валидны, `citecheck` без проблем.
+- Оффлайн human_sr_v1: pool recall 7/7 для статей с текстом (8 кандидатов),
+  7/12 по всем строкам; `replay_matches=true`, отчёт —
+  docs/reports/2026-12-06-z4-swarm-human-sr.md.
+
 ## lise.ingest — детерминированный ввод (L0)
 
 Пакет `lise.ingest` — сетевой слой L0: HTTP с политиками, постоянный кэш,
