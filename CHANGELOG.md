@@ -8,6 +8,15 @@ All notable changes to this project are documented here.  The format follows
 
 ### Added
 
+- `lise.packs`: deterministic `.lise-pack.tar.gz` exchange of a checked corpus
+  (canonical JSONL, Merkle root over the members, open-licence artifacts only)
+  with transactional, quote-verifying, idempotent import and the
+  `lise pack export|import|verify` commands;
+- `packages/lise-ontology`: offline CURIE grounding over a compact local
+  `ontology.db` built from JSON/TSV/OBO dumps, with entity-type and organism
+  hints, article-local abbreviations, and ambiguity reported instead of guessed;
+- a `uv workspace` (`packages/*`) and an AST test that fails on any import
+  crossing the core/package boundary;
 - `analysis_scope` and `timepoint` facets, optional and backward compatible;
 - the extraction prompt names the closed `analysis_scope` vocabulary and the free
   `timepoint` text, so a model no longer invents a value the seam rejects;

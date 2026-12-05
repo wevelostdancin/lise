@@ -2522,6 +2522,138 @@ expand_abbreviations(value: str, abbreviations: Mapping[str, LocalAbbreviation])
   словарь вердиктов; `distorts_result` считается дефектом claim'а,
   `missing_context_in_quote` — свойством цитаты.
 
+## Пакеты знаний и локальная онтология (Заход 2)
+
+Заход 2 не меняет схему корпуса (`SCHEMA_VERSION = 8⟧) и не добавляет
+runtime-зависимостей. Появляются два новых шва: перенос проверенного корпуса
+между установками (`lise.packs⟧) и оффлайн-разрешение имён в CURIE
+(`packages/lise-ontology⟧), а также `uv workspace⟧, в котором живут оба пакета.
+
+### Рабочее пространство и границы
+
+- Корневой `pyproject.toml⟧ содержит `[tool.uv.workspace] members = ["packages/*"]⟧;
+  `lise-ontology⟧ подключён в dev-extra, поэтому `uv sync --extra dev⟧ ставит
+  и ядро, и пакет. Точка входа `lise⟧ и wheel ядра не меняются.
+- `tests/test_architecture_boundaries.py⟧ сканирует импорты через AST:
+  `src/lise⟧ не импортирует ни один `packages/*⟧; пакеты могут импортировать
+  `lise⟧, но не друг друга; `loom⟧ запрещён всем; сторонние библиотеки — никому.
+  Правило проверяется на реальном дереве и на синтетической фикстуре нарушения.
+
+### lise.packs
+~~~python
+FORMAT_VERSION = "lise.pack/1"
+
+@dataclass(frozen=True)
+class PackManifest:
+    format_version: str
+    domain: str
+    counts: Mapping[str, int]          # kind -> N, плюс links/topics/artifacts
+    licenses: Mapping[str, int]
+    merkle_sha256: str
+    created_at: str
+
+@dataclass(frozen=True)
+class PackVerification:
+    manifest: PackManifest
+    valid: bool
+    problems: tuple[str, ...]
+    def raise_if_invalid(self) -> PackManifest: ...
+
+@dataclass(frozen=True)
+class PackImportReport:
+    imported: Mapping[str, int]
+    skipped: Mapping[str, int]
+    links: int
+    artifacts: int
+    quotes_checked: int
+    merkle_sha256: str
+
+export_pack(store: LiseStore, out_path: Path, *, topic_id=None, session_id=None,
+            artifact_store: ArtifactStore | None = None) -> PackManifest
+verify_pack(pack_path: Path, *, artifact_store: ArtifactStore | None = None,
+            require_artifacts: bool = False) -> PackVerification
+import_pack(store: LiseStore, pack_path: Path, *, artifact_store: ArtifactStore | None = None,
+            verify_quotes: bool = True, run_id: str | None = None) -> PackImportReport
+~~~
+- Архив — `tar.gz⟧ с членами `manifest.json⟧, `entities.jsonl⟧, `links.jsonl⟧,
+  `topics.jsonl⟧ и `artifacts/<sha256>.txt⟧. JSONL канонический: строки
+  сортированы по id, ключи отсортированы, пробелов нет.
+- `merkle_sha256⟧ — корень бинарного дерева над листьями
+  `sha256(path + "\n" + sha256(content))⟧, листья отсортированы по имени.
+  `manifest.json⟧ в дерево не входит, поэтому корень детерминирован и не
+  зависит от timestamp'ов tar.
+- Полный текст статьи попадает в архив **только** при `allowed_use == "open"⟧;
+  `licenses⟧ в манифесте считает лицензии бумаг в scope.
+  `verify_pack(..., require_artifacts=True)⟧ отвергает бумагу с
+  `artifact_sha256⟧, текст которой не приложен и не найден в `artifact_store⟧.
+- `import_pack⟧ проверяет архив (меркл, payload'ы, ссылки, цитаты по
+  `check_quote⟧ и `artifact_sha256⟧) **до** первой записи и пишет всё одной
+  транзакцией; при ошибке БД остаётся пустой. Тот же пакет импортируется
+  идемпотентно: существующие id попадают в `skipped⟧, а не перезаписываются.
+  Совпадение `dedupe_key⟧ с другой строкой — отказ, а не тихое слияние.
+- При `verify_quotes=True⟧ цитата claim'а/контекста обязана лежать на артефакте;
+  если артефакта нет ни в паке, ни в `artifact_store⟧, импорт отказывает.
+  `verify_quotes=False⟧ переносит записи без проверки цитат.
+
+CLI:
+~~~text
+lise pack export --db DB --out PATH [--topic T] [--session S] [--artifacts DIR]
+lise pack verify PACK [--artifacts DIR] [--require-artifacts]
+lise pack import --db DB PACK [--artifacts DIR] [--no-verify-quotes]
+~~~
+`pack verify⟧ возвращает 0 для целого пака, 1 — для повреждённого (проблемы в
+stderr); структурно нечитаемый архив и невалидный манифест — `ValidationError⟧.
+
+### packages/lise-ontology
+~~~python
+SCHEMA_VERSION = 1                      # версия файла ontology.db
+
+@dataclass(frozen=True)
+class BuildReport:
+    path: Path; terms: int; curies: int
+    ontologies: tuple[str, ...]; sources: tuple[str, ...]
+
+@dataclass(frozen=True)
+class GroundingResult:
+    status: Literal["matched", "ambiguous", "unmatched"]
+    curie: str | None
+    label: str
+    ontology: str
+    candidates: tuple[str, ...]
+
+@dataclass(frozen=True)
+class GroundingBatchReport:
+    checked: int; matched: int; ambiguous: int; unmatched: int
+    resolved: Mapping[str, str]          # node_id -> curie
+
+build_ontology(sources: Sequence[Path], out_path: Path) -> BuildReport
+OntologyGrounder(db_path).ground(name, *, entity_type=None, organism_hint=None,
+                                 local_abbrevs=None) -> GroundingResult
+OntologyGrounder.ground_corpus(store, *, topic_id=None, run_id=None) -> GroundingBatchReport
+~~~
+- Источники сборки — локальные JSON (`{"terms": [...]}⟧), TSV с заголовком
+  `curie/label/synonyms/entity_type/organism/ontology⟧ (синонимы через `;⟧) и
+  OBO (`[Term]⟧, `synonym:⟧, `is_obsolete: true⟧ пропускается). Сети нет ни в
+  сборке, ни в `ground()⟧.
+- Индекс: `ontology_terms(form, curie, label, ontology, entity_type, organism,
+  synonym)⟧ с индексами по `form⟧ и `curie⟧; `form⟧ — `lise.matching.match_form⟧.
+  База открывается read-only; версия файла сверяется с `SCHEMA_VERSION⟧.
+- `ground()⟧ возвращает `matched⟧ только при единственном CURIE после
+  фильтрации по `entity_type⟧/`organism_hint⟧; два и более кандидатов —
+  `ambiguous⟧ с `curie=None⟧ и отсортированными `candidates⟧; пусто —
+  `unmatched⟧. Правила «молча выбрать первый» в коде нет.
+- `local_abbrevs⟧ (сокращения статьи) раскрываются до запроса; исходное
+  написание пробуется вторым.
+- `ground_corpus⟧ проходит `entity⟧-узлы scope, пишет `curie⟧ только для
+  однозначно разрешённых и не перезаписывает уже заданный CURIE.
+
+CLI:
+~~~text
+lise-ontology build SOURCE... --out ontology.db [--json]
+lise-ontology ground --db ontology.db NAME [--entity-type T] [--organism O]
+                    [--abbrev SHORT=LONG] [--json]
+~~~
+
 ## lise.ingest — детерминированный ввод (L0)
 
 Пакет `lise.ingest` — сетевой слой L0: HTTP с политиками, постоянный кэш,
@@ -3469,7 +3601,7 @@ def resume_hydration(queue: BookmarkQueue, run_id: str, *, ingestor: Ingestor,
 
 ## Миграция схемы
 
-- `SCHEMA_VERSION = 7`; версия хранится в `schema_meta`.
+- `SCHEMA_VERSION = 8`; версия хранится в `schema_meta`.
 - База версии 1 открывается и мигрирует на месте: добавляются `dedupe_key`,
   `run_id`, `paper_identifiers`, `corpus_artifacts`, `corpus_runs` и колонки
   `run_id` в `audit` и `corpus_hypothesis_versions`.
