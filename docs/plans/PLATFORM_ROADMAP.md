@@ -63,7 +63,7 @@
 | заход | тема | статус | дата | commit | ключевой результат |
 |---|---|---|---|---|---|
 | — | Спецификация платформы + мастер-план | done | 2026-12-05 | — | `docs/specs/` + `PLATFORM_ROADMAP.md` |
-| **0** | Эпистемическая гигиена: архивация 52 отчётов, `bench/corpora/` без `/tmp` и `uuid4`, автогенерация `SCORECARD.md` | done | 2026-12-05 | этот коммит | корпуса golden_8 / conflict_v1 / human_sr_v1 пересобираются офлайн; SCORECARD генерируется из 18 квитанций; 1326 passed |
+| **0** | Эпистемическая гигиена: архивация 52 отчётов, `bench/corpora/` без `/tmp` и `uuid4`, автогенерация `SCORECARD.md` | done | 2026-12-05 | a04d785 + правки по ревью | корпуса golden_8 / conflict_v1 / human_sr_v1 пересобираются офлайн; SCORECARD генерируется из 18 квитанций; 1326 passed |
 | **1** | Ядро `lise` (v8): `DomainPack`, `StudyContext`, `claim_index`, `paper_coverage`, `paper_blocks_fts`, Шварц–Хёрст, `claimcheck` split | pending | — | — | — |
 | **2** | Обмен знаниями `lise.packs` (`stdlib`) + `uv workspace` + AST-тест границ + оффлайн-онтология `packages/lise-ontology` | pending | — | — | — |
 | **3** | Озеро литературы `packages/lise-lake`: гибридный поиск, граф цитирований `< 200 мс`, нормализаторы таблиц и LaTeX | pending | — | — | — |
@@ -155,11 +155,11 @@
   - `python bench/build_scorecard.py --check` — проверяет, что `bench/SCORECARD.md` совпадает с JSON-квитанциями прогонов.
 
 **Задачи.**
-- [ ] Перенести 52 файла `2026-11-*.md` из `docs/reports/` в `docs/archive/v0.18-reports/` с поясняющим `INDEX.md`; положить пустой шаблон 7 разделов в `docs/reports/TEMPLATE.md`.
-- [ ] Описать воспроизводимые корпуса (`golden_8`, `conflict_v1`, `human_sr_v1`) в `bench/corpora/manifest.json` с проверкой `sha256` и лицензий; закоммитить компактные сжатые входные тексты для оффлайн-сборки из чистого клона; добавить `.bench-cache/` в `.gitignore`.
-- [ ] Починить `bench/m3/accept_v8.py`: избавиться от хардкода случайных `uuid4` строк умершей `m6.db`, переведя адресацию на детерминированные идентификаторы статей и `citation_token`.
-- [ ] Написать `bench/build_scorecard.py` и перегенерировать `bench/SCORECARD.md` напрямую из JSON-квитанций; синхронизировать ссылки в `README.md`.
-- [ ] Добавить тест `tests/test_bench_manifest.py`, проверяющий валидность `manifest.json` и работу `build_scorecard.py --check`.
+- [x] Перенести 52 файла `2026-11-*.md` из `docs/reports/` в `docs/archive/v0.18-reports/` с поясняющим `INDEX.md`; положить пустой шаблон 7 разделов в `docs/reports/TEMPLATE.md`.
+- [x] Описать воспроизводимые корпуса (`golden_8`, `conflict_v1`, `human_sr_v1`) в `bench/corpora/manifest.json` с проверкой `sha256` и лицензий; закоммитить компактные сжатые входные тексты для оффлайн-сборки из чистого клона; добавить `.bench-cache/` в `.gitignore`.
+- [x] Починить `bench/m3/accept_v8.py`: избавиться от хардкода случайных `uuid4` строк умершей `m6.db`, переведя адресацию на детерминированные идентификаторы статей и `citation_token`.
+- [x] Написать `bench/build_scorecard.py` и перегенерировать `bench/SCORECARD.md` напрямую из JSON-квитанций; синхронизировать ссылки в `README.md`.
+- [x] Добавить тест `tests/test_bench_manifest.py`, проверяющий валидность `manifest.json` и работу `build_scorecard.py --check`.
 
 **Запрещено.** Менять код в `src/lise/`; редактировать задним числом цифры внутри архивных отчётов `v0.18-reports/`; удалять существующие JSON-квитанции прогонов.
 
@@ -421,6 +421,12 @@
    В объём Захода 0 не входил. Follow-up: перевести conftest на
    `bench.corpora.loader` отдельным коммитом до закрытия Захода 1, иначе
    правило §2.5 («без /tmp») не выполняется для всего bench/.
+4. **accept_v8 адресует claim-ы по (pmcid, префикс цитаты), а не по
+   citation_token.** citation_token считается от paper_id, который
+   пересборка назначает случайно, поэтому токен нестабилен между
+   сборками; префикс цитаты стабилен и проверяется тем же кодом.
+   Переход на токен возможен только вместе с детерминированными id
+   (кандидат — отдельный инкремент Захода 1).
 
 ---
 
@@ -435,6 +441,7 @@
 | 2026-12-05 | 0 | А | conflict_v1 пересобран офлайн | `loader ...` + `bench/conflict/check.py` | 49 статей / 805 claim-ов / 603 mentions; recall 9/32; 354 synthetic offsets | этот коммит |
 | 2026-12-05 | 0 | А | human_sr_v1 пересобран офлайн | `loader ...` | 12 строк истины, 7 CC BY первичных текстов (цель 10–15, см. §6.5) | этот коммит |
 | 2026-12-05 | 0 | А | SCORECARD генерируется из квитанций | `uv run python bench/build_scorecard.py --check` | ok, 18 строк | этот коммит |
+| 2026-12-05 | 0 | А | Правки по ревью mimo: baseline 9/32 в SCORECARD, валидация кэша корпусов, негативные тесты | `loader --check all`, `build_scorecard.py --check`, `pytest tests -q` | 19 строк; кэш сверяется по входам и счётчикам; 1329 passed | этот коммит |
 | 2026-12-05 | 0 | А | Контур А после захода | `ruff check`, `ruff format --check`, `mypy src`, `pytest tests/ -q` | 1326 passed in 11.64s; ruff/mypy чисто | этот коммит |
 
 ---

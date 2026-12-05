@@ -120,7 +120,9 @@ def main() -> int:
     if not source.exists():
         raise SystemExit(f"corpus {source} is missing")
 
-    workdir = Path(tempfile.mkdtemp(prefix="lise-v8-", dir=ROOT / ".bench-cache"))
+    cache_root = ROOT / ".bench-cache"
+    cache_root.mkdir(parents=True, exist_ok=True)
+    workdir = Path(tempfile.mkdtemp(prefix="lise-v8-", dir=cache_root))
     try:
         target = workdir / "accept.db"
         shutil.copy2(source, target)

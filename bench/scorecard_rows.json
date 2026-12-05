@@ -3,14 +3,24 @@
   "note": "Rows are generated into bench/SCORECARD.md from checked-in JSON receipts. Edit this file, not the scorecard table.",
   "rows": [
     {
-      "label": "Recall конфликтного скана",
+      "label": "Recall конфликтного скана (историческая фикстура I7)",
       "source": "bench/results-i8-matcher-2026-11-30.json",
       "fields": {
         "a": "conflict_check_after.recall",
         "b": "conflict_check_after.gold"
       },
       "format": "ratio",
-      "note": "конфликтная фикстура со словарём I7; gold выведен правилом, не экспертом"
+      "note": "не воспроизводится из репозитория: база /tmp/lise-i7 утрачена; см. строку ниже"
+    },
+    {
+      "label": "Recall конфликтного скана (воспроизводимый корпус)",
+      "source": "bench/results-corpus-check-2026-12-05.json",
+      "fields": {
+        "recall": "corpora.0.recall",
+        "gold": "corpora.0.gold_pairs"
+      },
+      "format": "recall_ratio",
+      "note": "baseline Захода 0 на conflict_v1: 49 статей / 805 claim-ов; extra 77"
     },
     {
       "label": "Время corpus_conflicts (805 claim'ов)",

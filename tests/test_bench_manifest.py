@@ -87,6 +87,44 @@ def test_human_sr_corpus_rebuilds_offline(tmp_path: Path) -> None:
     assert report["target_primaries"] == "10-15"
 
 
+def test_corrupted_input_is_rejected(tmp_path: Path) -> None:
+    source = tmp_path / "bad.xml.gz"
+    source.write_bytes(b"not a gzip, let alone a JATS article")
+    with pytest.raises(loader.CorpusError):
+        loader._unpack_gzip(source, tmp_path / "out.xml", "0" * 64)
+
+
+def test_stale_marker_triggers_rebuild(tmp_path: Path) -> None:
+    loader.ensure_corpus("golden_8", tmp_path)
+    marker = tmp_path / "golden_8" / ".corpus.json"
+    data = json.loads(marker.read_text(encoding="utf-8"))
+    data["spec_digest"] = "stale"
+    marker.write_text(json.dumps(data), encoding="utf-8")
+    assert not loader._cache_is_valid("golden_8", loader.entry("golden_8"), tmp_path / "golden_8")
+    loader.ensure_corpus("golden_8", tmp_path)
+    fresh = json.loads(marker.read_text(encoding="utf-8"))
+    assert fresh["spec_digest"] != "stale"
+
+
+def test_tampered_derived_corpus_is_rebuilt(tmp_path: Path) -> None:
+    loader.ensure_corpus("conflict_v1", tmp_path)
+    db = tmp_path / "conflict_v1" / "conflict.db"
+    import sqlite3
+
+    with sqlite3.connect(db) as conn:
+        conn.execute("DELETE FROM corpus_entities WHERE kind = 'claim'")
+        conn.commit()
+    assert not loader._cache_is_valid(
+        "conflict_v1", loader.entry("conflict_v1"), tmp_path / "conflict_v1"
+    )
+    loader.ensure_corpus("conflict_v1", tmp_path)
+    with sqlite3.connect(db) as conn:
+        claims = conn.execute(
+            "SELECT COUNT(*) FROM corpus_entities WHERE kind = 'claim'"
+        ).fetchone()[0]
+    assert claims == 805
+
+
 def test_unknown_corpus_is_rejected() -> None:
     with pytest.raises(loader.CorpusError):
         loader.entry("nope")

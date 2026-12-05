@@ -29,7 +29,8 @@
 <!-- GENERATED:scorecard -->
 | метрика | значение | источник | оговорка |
 |---|---|---|---|
-| Recall конфликтного скана | 25/32 | results-i8-matcher-2026-11-30.json | конфликтная фикстура со словарём I7; gold выведен правилом, не экспертом |
+| Recall конфликтного скана (историческая фикстура I7) | 25/32 | results-i8-matcher-2026-11-30.json | не воспроизводится из репозитория: база /tmp/lise-i7 утрачена; см. строку ниже |
+| Recall конфликтного скана (воспроизводимый корпус) | 9/32 | results-corpus-check-2026-12-05.json | baseline Захода 0 на conflict_v1: 49 статей / 805 claim-ов; extra 77 |
 | Время corpus_conflicts (805 claim'ов) | 0.570 с | results-i8-matcher-2026-11-30.json | один прогон на ноутбуке; не median |
 | Ускорение матчера NameIndex | x1818 | results-i8-matcher-2026-11-30.json | микробенчмарк 600 имён / 2000 значений |
 | Overstatement prevalence (строгий судья) | 31.4% | results-verify-prevalence-2026-11-29.json | n=35 claim'ов, 5 статей; second judge dissents |

@@ -69,6 +69,10 @@ def render_value(row: dict[str, Any], values: dict[str, Any]) -> str:
         return f"{values['v']:.1f} MiB"
     if fmt == "ratio":
         return f"{int(values['a'])}/{int(values['b'])}"
+    if fmt == "recall_ratio":
+        gold = int(values["gold"])
+        found = round(float(values["recall"]) * gold)
+        return f"{found}/{gold}"
     if fmt == "ratio3":
         return (f"{int(values['a'])}/{int(values['q'])} vs "
                 f"{int(values['b'])}/{int(values['q'])}")

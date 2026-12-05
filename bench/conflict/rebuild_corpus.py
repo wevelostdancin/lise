@@ -119,11 +119,13 @@ def _claim_body(claim: dict[str, Any], paper_id: str) -> tuple[dict[str, Any], b
         return None
     offsets = claim.get("quote_offsets")
     synthetic = False
-    if (
-        not isinstance(offsets, list)
-        or len(offsets) != 2
-        or int(offsets[1]) - int(offsets[0]) != len(quote)
-    ):
+    located = False
+    if isinstance(offsets, list) and len(offsets) == 2:
+        try:
+            located = int(offsets[1]) - int(offsets[0]) == len(quote)
+        except (TypeError, ValueError):
+            located = False
+    if not located:
         # The expansion and M7 dumps record no offsets; the fixture keeps the
         # quote whole and records the substitution in synthetic_offsets.json, so
         # no reader mistakes the span for a located one.

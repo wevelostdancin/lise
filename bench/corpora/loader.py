@@ -76,6 +76,10 @@ def inputs_digest(inputs: list[dict[str, str]]) -> tuple[str, int]:
     return sha256_bytes("\n".join(sorted(lines)).encode("utf-8")), len(lines)
 
 
+def spec_digest(spec: dict[str, Any]) -> str:
+    return sha256_bytes(json.dumps(spec, ensure_ascii=False, sort_keys=True).encode("utf-8"))
+
+
 def _write_marker(target: Path, payload: dict[str, Any]) -> None:
     target.mkdir(parents=True, exist_ok=True)
     (target / ".corpus.json").write_text(
@@ -151,7 +155,8 @@ def _build_conflict(corpus_id: str, spec: dict[str, Any], target: Path) -> dict[
             f"conflict_v1: inputs digest {digest} != manifest {spec['inputs_digest']}"
         )
     db = target / spec["build"]["db_name"]
-    db.unlink(missing_ok=True)
+    for leftover in (db, Path(f"{db}-wal"), Path(f"{db}-shm"), Path(f"{db}-journal")):
+        leftover.unlink(missing_ok=True)
     built = json.loads(_run(["bench/conflict/rebuild_corpus.py", "--out", str(db)]).strip().splitlines()[-1])
     papers = int(built["papers"])
     claims = int(built["claims"])
@@ -237,6 +242,63 @@ BUILDERS = {
 }
 
 
+def _counts(db: Path, expected: dict[str, int]) -> bool:
+    """Cheap sanity check of a derived SQLite: entity counts match the manifest.
+
+    The derived database is not byte-reproducible: entity ids are random per
+    build, so a digest cannot be stored.  Counts plus the inputs digest catch a
+    truncated or tampered cache; the gate path (check_corpus) rebuilds anyway.
+    """
+    if not db.is_file():
+        return False
+    conn = sqlite3.connect(db)
+    try:
+        for kind, want in expected.items():
+            got = conn.execute(
+                "SELECT COUNT(*) FROM corpus_entities WHERE kind = ?", (kind,)
+            ).fetchone()[0]
+            if got != want:
+                return False
+    except sqlite3.DatabaseError:
+        return False
+    finally:
+        conn.close()
+    return True
+
+
+def _cache_is_valid(corpus_id: str, spec: dict[str, Any], target: Path) -> bool:
+    """Check that a cached corpus still matches the manifest and its inputs."""
+    marker = _read_marker(target)
+    if not marker:
+        return False
+    if marker.get("manifest_updated") != manifest()["updated"]:
+        return False
+    if marker.get("spec_digest") != spec_digest(spec):
+        return False
+    kind = spec["kind"]
+    if kind == "jats_bundle":
+        if not all((target / "cache" / f"{item['case']}.full.xml").is_file() for item in spec["texts"]):
+            return False
+        return _counts(target / spec["build"]["db_name"], {"paper": spec["expect"]["papers"]})
+    if kind == "derived_sqlite":
+        digest, _count = inputs_digest(spec["inputs"])
+        if digest != spec["inputs_digest"]:
+            return False
+        db = target / spec["build"]["db_name"]
+        if not db.with_name("synthetic_offsets.json").is_file():
+            return False
+        return _counts(
+            db,
+            {
+                "paper": spec["expect"]["papers"],
+                "claim": spec["expect"]["claims"],
+            },
+        )
+    if kind == "human_review_bundle":
+        return all((target / "texts" / Path(item["text_file"]).name).is_file() for item in spec["texts"])
+    return False
+
+
 def ensure_corpus(
     corpus_id: str,
     cache_dir: Path | str = DEFAULT_CACHE,
@@ -247,8 +309,7 @@ def ensure_corpus(
     spec = entry(corpus_id)
     target = Path(cache_dir) / corpus_id
     builder = BUILDERS[spec["kind"]]
-    marker = _read_marker(target)
-    if marker and not force:
+    if not force and _cache_is_valid(corpus_id, spec, target):
         return target
     details = builder(corpus_id, spec, target)
     _write_marker(
@@ -257,6 +318,7 @@ def ensure_corpus(
             "corpus_id": corpus_id,
             "kind": spec["kind"],
             "manifest_updated": manifest()["updated"],
+            "spec_digest": spec_digest(spec),
             "details": details,
         },
     )
@@ -287,7 +349,8 @@ def main(argv: list[str] | None = None) -> int:
     ids = sorted(manifest()["corpora"]) if args.check == ["all"] else args.check
     reports = []
     for corpus_id in ids:
-        ensure_corpus(corpus_id, args.cache, force=args.force)
+        if args.force:
+            ensure_corpus(corpus_id, args.cache, force=True)
         reports.append(check_corpus(corpus_id, args.cache))
     print(json.dumps({"corpora": reports}, ensure_ascii=False, sort_keys=True))
     return 0
