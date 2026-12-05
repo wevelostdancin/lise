@@ -1,0 +1,71 @@
+"""arXiv LaTeX archives into canonical text with a source map."""
+
+from __future__ import annotations
+
+import io
+import re
+import tarfile
+
+from lise.ingest.pipeline import ParsedFullText
+
+from lise_lake.parsers.common import SpanBuilder, build_offset_map
+
+__all__ = ["NORMALIZER", "ArxivLatexParser"]
+
+NORMALIZER = "lise.latex/1"
+
+_COMMAND = re.compile(r"\\[a-zA-Z@]+\*?(\[[^\]]*\])?")
+_COMMENT = re.compile(r"(?<!\\)%.*$")
+_PROTECTED = (("\\%", "%"), ("\\&", "&"), ("\\_", "_"), ("\\#", "#"))
+
+
+def _clean(line: str) -> str:
+    # A comment starts at an unescaped percent, so the escaped literals must
+    # survive the comment strip that runs first.
+    text = _COMMENT.sub("", line)
+    for escaped, literal in _PROTECTED:
+        text = text.replace(escaped, literal)
+    text = _COMMAND.sub(" ", text)
+    text = text.replace("\\\\", " ").replace("{", " ").replace("}", " ")
+    text = text.replace("$", " ").replace("~", " ")
+    return " ".join(text.split())
+
+
+class ArxivLatexParser:
+    """Read a source tarball and emit its prose deterministically."""
+
+    def parse_archive(self, tar_gz_bytes: bytes) -> ParsedFullText:
+        """Concatenate the .tex members in name order and clean each line."""
+        sources: list[tuple[str, bytes]] = []
+        with tarfile.open(fileobj=io.BytesIO(tar_gz_bytes), mode="r:gz") as archive:
+            for member in sorted(archive.getmembers(), key=lambda item: item.name):
+                if not member.isfile() or not member.name.lower().endswith(".tex"):
+                    continue
+                handle = archive.extractfile(member)
+                if handle is not None:
+                    sources.append((member.name, handle.read()))
+        raw = b"".join(data for _name, data in sources)
+        builder = SpanBuilder(raw)
+        for name, data in sources:
+            if builder.parts:
+                builder.parts.append("\n")
+                builder.length += 1
+            file_start = builder.length
+            for line in data.decode("utf-8", errors="replace").splitlines():
+                cleaned = _clean(line)
+                if cleaned:
+                    line_start, _line_end = builder.emit(cleaned)
+                    if cleaned == line:
+                        builder.value_run(line_start, cleaned)
+            builder.block(name, "section", file_start, builder.length)
+        text = builder.text()
+        return ParsedFullText(
+            text=text,
+            offset_map=build_offset_map(
+                raw=raw,
+                text=text,
+                normalizer=NORMALIZER,
+                runs=builder.runs,
+                blocks=builder.blocks,
+            ),
+        )

@@ -17,8 +17,11 @@ from typing import Any
 
 SCHEMA = "lise.fulltext/1"
 NORMALIZER = "lise.jats/1"
+#: Every normalizer that may stamp a map this schema can carry. A new parser
+#: adds its name here with a test; an unknown name stays a hard refusal.
+NORMALIZERS = frozenset({NORMALIZER, "lise.tables/1", "lise.latex/1", "lise.external/1"})
 
-__all__ = ["NORMALIZER", "SCHEMA", "Block", "OffsetMap", "Run"]
+__all__ = ["NORMALIZERS", "NORMALIZER", "SCHEMA", "Block", "OffsetMap", "Run"]
 
 _RUN_KEYS = frozenset({"raw_start", "raw_end", "start", "end", "exact"})
 _BLOCK_KEYS = frozenset({"locator", "kind", "start", "end", "raw_start", "raw_end"})
@@ -144,7 +147,7 @@ class OffsetMap:
         if schema != SCHEMA:
             raise ValueError(f"unsupported offset map schema: {schema!r}")
         normalizer = _string(data["normalizer"], "normalizer")
-        if normalizer != NORMALIZER:
+        if normalizer not in NORMALIZERS:
             raise ValueError(f"unsupported offset map normalizer: {normalizer!r}")
 
         runs: list[Run] = []
