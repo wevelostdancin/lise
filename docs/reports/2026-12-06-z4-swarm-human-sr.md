@@ -2,7 +2,7 @@
 
 | поле | значение |
 |---|---|
-| commit | cb7ed12 |
+| commit | e84c6b8 |
 | corpus_id | human_sr_v1 |
 | n | 12 строк таблицы истины, 7 первичных статей с текстом, 8 кандидатов в пуле |
 | model | — (оффлайн, без экстрактора) |
@@ -45,10 +45,11 @@ PRISMA-лог и пишет манифест; `replay` проверяет его
 | строк таблицы истины всего | 12 |
 | recall по всем строкам (включая 5 без текста) | 7 / 12 = 0.5833 |
 | PRISMA `pool` | 8 |
-| `excluded_retracted` / `excluded_year` | 0 / 0 |
+| PRISMA `excluded_cap` | 8 (извлечение намеренно выключено: `max_abstracts=0`, `max_fulltexts=0`) |
+| `excluded_retracted` / `excluded_year` / `excluded_no_artifact` | 0 / 0 / 0 |
 | вызовов экстрактора | 0 (оффлайн) |
 | `replay_matches` | true |
-| `manifest_sha256` | e0be47166e1311d1d2cbce1516ff8a9402faa390fff17bfd2db47ae3fc5d25e8 |
+| `manifest_sha256` | 093e92fc7a04e4f8846355e2edda50036a9e3af31fb5481f95f44afe90754994 |
 
 ## 4. Пределы
 
@@ -87,4 +88,4 @@ UV_CACHE_DIR="$PWD/.uv-cache" uv run python -m bench.swarm.human_sr_pool
 | `uv run ruff format --check src tests packages` | 154 files already formatted |
 | `uv run mypy src` | 53 файла, чисто |
 | `uv run mypy packages/lise-ontology/src packages/lise-lake/src packages/lise-swarm/src` | 27 файлов, чисто |
-| `uv run pytest tests/ packages/lise-ontology/tests packages/lise-lake/tests packages/lise-swarm/tests -q` | 1492 passed |
+| `uv run pytest tests/ packages/lise-ontology/tests packages/lise-lake/tests packages/lise-swarm/tests -q` | 1495 passed |
