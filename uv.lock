@@ -9,6 +9,7 @@ resolution-markers = [
 [manifest]
 members = [
     "lise",
+    "lise-lake",
     "lise-ontology",
 ]
 
@@ -346,6 +347,7 @@ source = { editable = "." }
 
 [package.optional-dependencies]
 dev = [
+    { name = "lise-lake" },
     { name = "lise-ontology" },
     { name = "mypy" },
     { name = "pytest" },
@@ -356,6 +358,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "lise-lake", marker = "extra == 'dev'", editable = "packages/lise-lake" },
     { name = "lise-ontology", marker = "extra == 'dev'", editable = "packages/lise-ontology" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=2.4.1,<3" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=9.2.0,<10" },
@@ -364,6 +367,21 @@ requires-dist = [
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.17.6,<1" },
 ]
 provides-extras = ["dev"]
+
+[[package]]
+name = "lise-lake"
+version = "0.1.0"
+source = { editable = "packages/lise-lake" }
+dependencies = [
+    { name = "lise" },
+    { name = "lise-ontology" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "lise", editable = "." },
+    { name = "lise-ontology", editable = "packages/lise-ontology" },
+]
 
 [[package]]
 name = "lise-ontology"
