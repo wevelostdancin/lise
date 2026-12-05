@@ -38,6 +38,7 @@ class Tier2FullTextHarvester:
         run_id: str | None = None,
         domain: str = "biomed",
         concurrency: int = 4,
+        budget: int | None = None,
     ) -> None:
         self._store = store
         self._artifacts = artifacts
@@ -48,6 +49,7 @@ class Tier2FullTextHarvester:
         self._run_id = run_id
         self._domain = domain
         self._concurrency = max(1, concurrency)
+        self._budget = budget
 
     async def harvest(
         self, paper_ids: list[str], *, ledger: SpendLedger | None = None
@@ -56,6 +58,12 @@ class Tier2FullTextHarvester:
 
         async def one(paper_id: str) -> HarvestReport:
             async with semaphore:
+                if (
+                    ledger is not None
+                    and self._budget is not None
+                    and ledger.prompt_tokens >= self._budget
+                ):
+                    return HarvestReport()
                 return await self._harvest_one(paper_id, ledger)
 
         reports = await asyncio.gather(*(one(paper_id) for paper_id in paper_ids))

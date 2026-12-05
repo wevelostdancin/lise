@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from pathlib import Path
 
 import pytest
@@ -181,3 +182,49 @@ def test_verdict_proofs_explain_a_contradiction(
     assert proofs[0].verdict == "contradiction"
     assert proofs[0].a_citation and proofs[0].b_citation
     assert proofs[0].evidence_tiers == ("full_text",)
+
+
+def test_a_rerun_of_the_same_question_gets_its_own_run_id(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore, tmp_path: Path
+) -> None:
+    make_paper(kernel, artifacts, doi="10.1000/rerun", text=LONG_TEXT)
+    lake = _lake(tmp_path, [("W1", "10.1000/rerun", "ketogenic diet tumour study")])
+    engine = ResearchSwarm(
+        kernel,
+        artifacts,
+        extractor=FakeExtractor(),
+        retriever=LakeRetriever(lake),
+        session_id="s1",
+    )
+    query = ResearchQuery("ketogenic diet tumour")
+    first = asyncio.run(engine.run(query))
+    second = asyncio.run(engine.run(query))
+    assert first.run_id != second.run_id
+    assert engine.replay(first.run_id).as_dict() == first.as_dict()
+    assert engine.replay(second.run_id).as_dict() == second.as_dict()
+    assert second.spend_summary.extractor_calls == 0
+    lake.close()
+
+
+def test_a_tampered_manifest_is_refused_on_replay(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore, tmp_path: Path
+) -> None:
+    make_paper(kernel, artifacts, doi="10.1000/tamper", text=LONG_TEXT)
+    lake = _lake(tmp_path, [("W1", "10.1000/tamper", "ketogenic diet tumour study")])
+    engine = ResearchSwarm(
+        kernel, artifacts, extractor=FakeExtractor(), retriever=LakeRetriever(lake)
+    )
+    result = asyncio.run(engine.run(ResearchQuery("ketogenic diet tumour")))
+    with kernel.write_transaction() as conn:
+        row = conn.execute(
+            "SELECT payload FROM corpus_runs WHERE id = ?", (result.run_id,)
+        ).fetchone()
+        payload = json.loads(row["payload"])
+        payload["manifest_sha256"] = "0" * 64
+        conn.execute(
+            "UPDATE corpus_runs SET payload = ? WHERE id = ?",
+            (json.dumps(payload), result.run_id),
+        )
+    with pytest.raises(ValidationError, match="digest"):
+        engine.replay(result.run_id)
+    lake.close()

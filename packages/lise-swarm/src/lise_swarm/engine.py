@@ -84,6 +84,15 @@ class ResearchSwarm:
 
     # -- run ---------------------------------------------------------------
 
+    def _allocate_run_id(self, base: str) -> str:
+        """Never reuse a stored run id: a re-run is a new run, not a rewrite."""
+        candidate = base
+        index = 2
+        while self._store.get_run(candidate) is not None:
+            candidate = f"{base}-{index}"
+            index += 1
+        return candidate
+
     def run_id_for(self, query: ResearchQuery) -> str:
         """A run id is a digest of the plan inputs, stable across replays."""
         material = _canonical(
@@ -107,7 +116,7 @@ class ResearchSwarm:
         paper_ids: Sequence[str] | None = None,
     ) -> ResearchResult:
         """Run the three waves and write one manifest for the run."""
-        run_id = self.run_id_for(query)
+        run_id = self._allocate_run_id(self.run_id_for(query))
         plan = QueryPlanner().build(query, grounder=self._grounder)
         pool, lake_retracted = await asyncio.to_thread(self._resolve_pool, query, paper_ids)
         self._emit(
@@ -145,6 +154,7 @@ class ResearchSwarm:
                     topic_id=self._topic_id,
                     run_id=run_id,
                     domain=plan.domain,
+                    budget=query.token_budget,
                 ).harvest(abstract_ids, ledger=ledger)
                 await committer.submit(
                     record_selection,
@@ -177,6 +187,7 @@ class ResearchSwarm:
                     topic_id=self._topic_id,
                     run_id=run_id,
                     domain=plan.domain,
+                    budget=query.token_budget,
                 ).harvest(deep_ids, ledger=ledger)
                 await committer.submit(
                     record_selection,

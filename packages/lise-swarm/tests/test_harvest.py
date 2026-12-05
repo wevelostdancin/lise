@@ -7,7 +7,7 @@ import asyncio
 from helpers import FakeExtractor, make_paper
 
 from lise.service import add_evidence, citecheck, create_hypothesis
-from lise_swarm.committer import SingleWriterCommitter
+from lise_swarm.committer import SingleWriterCommitter, SpendLedger
 from lise_swarm.harvester_abstract import Tier1AbstractHarvester
 from lise_swarm.harvester_fulltext import Tier2FullTextHarvester
 from lise_swarm.zoom_in import ZOOM_MAX_CHARS, Tier3ZoomInExtractor
@@ -107,3 +107,25 @@ def test_zoom_in_finds_a_table_fact_with_valid_offsets(kernel, artifacts) -> Non
         session_id="s1",
     )
     assert citecheck(kernel, hypothesis, artifact_store=artifacts).problems == ()
+
+
+def test_abstract_wave_respects_the_token_budget(kernel, artifacts) -> None:
+    extractor = FakeExtractor()
+    papers = [make_paper(kernel, artifacts, doi=f"10.1/budget-{index}") for index in range(3)]
+
+    async def scenario():
+        async with SingleWriterCommitter(kernel) as committer:
+            harvester = Tier1AbstractHarvester(
+                kernel,
+                artifacts,
+                extractor,
+                committer,
+                session_id="s1",
+                concurrency=1,
+                budget=5,
+            )
+            return await harvester.harvest(papers, ledger=SpendLedger())
+
+    report = asyncio.run(scenario())
+    assert report.calls == 1
+    assert len(extractor.calls) == 1
