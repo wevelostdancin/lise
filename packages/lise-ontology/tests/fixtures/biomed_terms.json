@@ -1,0 +1,103 @@
+{
+  "ontology": "mixed",
+  "terms": [
+    {
+      "curie": "CHEBI:17066",
+      "label": "3-hydroxybutyric acid",
+      "synonyms": [
+        "beta-hydroxybutyrate",
+        "(R)-3-hydroxybutyrate"
+      ],
+      "entity_type": "chemical",
+      "ontology": "ChEBI",
+      "organism": ""
+    },
+    {
+      "curie": "CHEBI:16737",
+      "label": "eicosapentaenoic acid",
+      "synonyms": [
+        "EPA",
+        "icosapentaenoic acid"
+      ],
+      "entity_type": "chemical",
+      "ontology": "ChEBI",
+      "organism": ""
+    },
+    {
+      "curie": "CHEBI:77013",
+      "label": "EPA + DHA",
+      "synonyms": [
+        "EPA+DHA",
+        "eicosapentaenoic acid + docosahexaenoic acid"
+      ],
+      "entity_type": "chemical",
+      "ontology": "ChEBI",
+      "organism": ""
+    },
+    {
+      "curie": "HGNC:5961",
+      "label": "interleukin 6",
+      "synonyms": [
+        "IL-6",
+        "IL6"
+      ],
+      "entity_type": "gene",
+      "ontology": "HGNC",
+      "organism": "human"
+    },
+    {
+      "curie": "HGNC:5963",
+      "label": "interleukin 6 receptor",
+      "synonyms": [
+        "IL-6R",
+        "CD126"
+      ],
+      "entity_type": "gene",
+      "ontology": "HGNC",
+      "organism": "human"
+    },
+    {
+      "curie": "UniProt:P05231",
+      "label": "Interleukin-6",
+      "synonyms": [
+        "IL-6",
+        "IFNB2"
+      ],
+      "entity_type": "protein",
+      "ontology": "UniProt",
+      "organism": "human"
+    },
+    {
+      "curie": "HGNC:11998",
+      "label": "tumor protein p53",
+      "synonyms": [
+        "p53",
+        "TP53"
+      ],
+      "entity_type": "gene",
+      "ontology": "HGNC",
+      "organism": "human"
+    },
+    {
+      "curie": "MGI:98834",
+      "label": "transformation related protein 53",
+      "synonyms": [
+        "p53",
+        "Trp53"
+      ],
+      "entity_type": "gene",
+      "ontology": "MGI",
+      "organism": "mouse"
+    },
+    {
+      "curie": "Taxonomy:9606",
+      "label": "Homo sapiens",
+      "synonyms": [
+        "human"
+      ],
+      "entity_type": "organism",
+      "ontology": "NCBI Taxonomy",
+      "organism": ""
+    }
+  ]
+}

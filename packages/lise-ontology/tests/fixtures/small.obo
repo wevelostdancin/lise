@@ -1,0 +1,17 @@
+format-version: 1.2
+ontology: tst
+
+[Term]
+id: TST:0001
+name: ketogenic diet
+synonym: "keto diet" EXACT []
+
+[Term]
+id: TST:0002
+name: obsolete thing
+is_obsolete: true
+
+[Term]
+id: TST:0003
+name: standard chow
+synonym: "control diet" RELATED []

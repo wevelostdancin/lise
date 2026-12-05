@@ -1,0 +1,118 @@
+"""Grounding: names to CURIEs without guessing and without a network."""
+
+from __future__ import annotations
+
+import time
+
+from lise_ontology.grounder import OntologyGrounder
+
+from lise.kernel import SqliteKernel
+from lise.models import canonical_payload
+
+
+def test_expands_the_articles_own_abbreviation(grounder: OntologyGrounder) -> None:
+    assert grounder.ground("βHB").status == "unmatched"
+    result = grounder.ground("βHB", local_abbrevs={"βHB": "beta-hydroxybutyrate"})
+    assert result.status == "matched"
+    assert result.curie == "CHEBI:17066"
+    assert result.label == "3-hydroxybutyric acid"
+    assert result.ontology == "ChEBI"
+
+
+def test_synonyms_and_labels_resolve(grounder: OntologyGrounder) -> None:
+    assert grounder.ground("beta-hydroxybutyrate").curie == "CHEBI:17066"
+    assert grounder.ground("(R)-3-hydroxybutyrate").curie == "CHEBI:17066"
+    assert grounder.ground("HepG2").curie == "Cellosaurus:CVCL_0027"
+    assert grounder.ground("Hep G2").curie == "Cellosaurus:CVCL_0027"
+
+
+def test_homonyms_never_merge(grounder: OntologyGrounder) -> None:
+    il6 = grounder.ground("IL-6", entity_type="gene")
+    il6r = grounder.ground("IL-6R", entity_type="gene")
+    assert il6.curie == "HGNC:5961"
+    assert il6r.curie == "HGNC:5963"
+    assert il6.curie != il6r.curie
+    epa = grounder.ground("EPA")
+    epa_dha = grounder.ground("EPA+DHA")
+    assert epa.curie == "CHEBI:16737"
+    assert epa_dha.curie == "CHEBI:77013"
+    assert epa.curie != epa_dha.curie
+
+
+def test_ambiguity_is_reported_not_resolved(grounder: OntologyGrounder) -> None:
+    result = grounder.ground("IL-6")
+    assert result.status == "ambiguous"
+    assert result.curie is None
+    assert set(result.candidates) == {"HGNC:5961", "UniProt:P05231"}
+    assert grounder.ground("IL-6", entity_type="gene").curie == "HGNC:5961"
+    assert grounder.ground("IL-6", entity_type="protein").curie == "UniProt:P05231"
+
+
+def test_organism_hint_settles_a_gene_homonym(grounder: OntologyGrounder) -> None:
+    ambiguous = grounder.ground("p53")
+    assert ambiguous.status == "ambiguous"
+    assert ambiguous.curie is None
+    assert set(ambiguous.candidates) == {"HGNC:11998", "MGI:98834"}
+    assert grounder.ground("p53", organism_hint="human").curie == "HGNC:11998"
+    assert grounder.ground("p53", organism_hint="mouse").curie == "MGI:98834"
+
+
+def test_unknown_names_stay_unmatched(grounder: OntologyGrounder) -> None:
+    result = grounder.ground("mystery protein xyz")
+    assert result.status == "unmatched"
+    assert result.curie is None
+    assert result.candidates == ()
+    assert grounder.ground("IL-6", entity_type="cell_line").status == "unmatched"
+
+
+def test_ground_corpus_writes_only_resolved_curies(grounder: OntologyGrounder) -> None:
+    with SqliteKernel(":memory:") as kernel:
+        corpus = kernel.corpus()
+        resolved = corpus.add_entity(
+            "entity",
+            canonical_payload("entity", {"type": "gene", "label": "IL-6", "source": "manual"}),
+            session_id="s1",
+        )
+        ambiguous = corpus.add_entity(
+            "entity",
+            canonical_payload("entity", {"type": "gene", "label": "p53", "source": "manual"}),
+            session_id="s1",
+        )
+        unknown = corpus.add_entity(
+            "entity",
+            canonical_payload("entity", {"type": "gene", "label": "Zzz", "source": "manual"}),
+            session_id="s1",
+        )
+        report = grounder.ground_corpus(kernel)
+        assert report.checked == 3
+        assert report.matched == 1
+        assert report.ambiguous == 1
+        assert report.unmatched == 1
+        assert corpus.get(resolved).payload["curie"] == "HGNC:5961"  # type: ignore[union-attr]
+        assert corpus.get(ambiguous).payload.get("curie") is None  # type: ignore[union-attr]
+        assert corpus.get(unknown).payload.get("curie") is None  # type: ignore[union-attr]
+        assert report.resolved == {resolved: "HGNC:5961"}
+
+
+def test_grounding_speed(grounder: OntologyGrounder) -> None:
+    names = [
+        "IL-6",
+        "EPA",
+        "HepG2",
+        "p53",
+        "human",
+        "IL-6R",
+        "EPA+DHA",
+        "beta-hydroxybutyrate",
+        "Hep G2",
+        "Homo sapiens",
+    ]
+    calls = 10_000
+    rates: list[float] = []
+    for _ in range(5):
+        started = time.perf_counter()
+        for index in range(calls):
+            grounder.ground(names[index % len(names)])
+        rates.append(calls / (time.perf_counter() - started))
+    median = sorted(rates)[2]
+    assert median > 5_000, f"grounding speed {median:.0f}/s; runs {rates}"
