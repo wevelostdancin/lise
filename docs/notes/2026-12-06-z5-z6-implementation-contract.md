@@ -249,14 +249,18 @@ All errors are JSON `{"detail": ...}`; `404` for unknown run/paper/topic,
   `{"run_id","evidence","tiers":{"full_text":n,"abstract":n},
   "summary":{verdict:count},"pairs":[{verdict,axes:[str],reason,
   "a":ClaimRef,"b":ClaimRef,"proof":ProofRef|null}]}`.
-  `ClaimRef = {claim_id,citation_token,quote,text,locator,evidence_tier,
-  facets,context_id,paper:{paper_id,title,year,doi,pmid,pmcid}}`.
+  `ClaimRef = {claim_id,citation_token,quote,quote_offsets:[start,end],text,
+  locator,evidence_tier,facets,context_id,paper:{paper_id,title,year,doi,pmid,pmcid}}`.
   Filtering by `full_text` keeps pairs where both tiers are full text; the
   filtering happens on the server.
 - `GET /api/runs/{run_id}/contexts` → `{"contexts":[StudyContextRef]}` with
   `context_id,paper,name,system,study_type,intervention,comparator,
   dosage_regime,assay_method,sample_size,pitfalls,locator,quote,quote_offsets`.
-- `GET /api/runs/{run_id}/falsification` → `{"available":bool, ...stored payload}`.
+- `GET /api/runs/{run_id}/falsification` → `{"available":bool, ...stored payload}`
+  where the stored payload is exactly `lise.falsify.report_falsification`:
+  `hypothesis_id,hypothesis,model,prompt_version,claims_seen,
+  counterexamples:[{claim_id,citation_token,relation,text,justification}],
+  limitation:str|null,test:str`; `available:false` carries no invented fields.
 - `GET /api/runs/{run_id}/prisma` → `{"summary":{stage:count},"rows":[
   {paper_id,title,year,stage,reason,score}]}`.
 - `GET /api/runs/{run_id}/bio` → `{"enabled":bool,"target_organism":str,
@@ -268,7 +272,10 @@ All errors are JSON `{"detail": ...}`; `404` for unknown run/paper/topic,
   "artifact_chars","locator","claims":[ClaimRef]}`.
   Strict: integers, `0 <= start < end <= artifact_chars`, `quote ==
   text[start:end]`, artifact bytes hash to `paper.artifact_sha256`; otherwise
-  400/404/409. `pad` is clamped to `0..2000`.
+  400/404/409. `pad` is clamped to `0..2000`. The drawer highlights exactly
+  `[start,end]` inside `context_text`; the only client arithmetic is
+  `start-context_start`, and the client asserts `quote == claim.quote` before
+  rendering a highlight.
 - `GET /api/topics/{topic_id}/bibtex` → `text/plain; charset=utf-8`.
 - `GET /api/topics/{topic_id}/pack` → `application/gzip`, attachment
   `<topic_id>.lise-pack.tar.gz`.
