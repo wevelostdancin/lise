@@ -19,16 +19,26 @@ from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from lise.artifacts import ArtifactStore, sha256_of
+from lise.artifacts import ArtifactStore, check_quote, sha256_of
 from lise.kernel import LiseStore
-from lise.models import CorpusEntity, ValidationError, canonical_payload
+from lise.models import (
+    CorpusEntity,
+    ValidationError,
+    canonical_entity_names,
+    canonical_identifiers,
+    canonical_payload,
+    identity_key,
+    published_day,
+)
 from lise.store import CorpusStore
 
 __all__ = [
     "FORMAT_VERSION",
+    "PackImportReport",
     "PackManifest",
     "PackVerification",
     "export_pack",
+    "import_pack",
     "verify_pack",
 ]
 
@@ -58,6 +68,18 @@ class PackManifest:
     licenses: Mapping[str, int]
     merkle_sha256: str
     created_at: str
+
+
+@dataclass(frozen=True)
+class PackImportReport:
+    """What one import wrote, what it found already there, and what it checked."""
+
+    imported: Mapping[str, int]
+    skipped: Mapping[str, int]
+    links: int
+    artifacts: int
+    quotes_checked: int
+    merkle_sha256: str
 
 
 @dataclass(frozen=True)
@@ -375,6 +397,16 @@ def verify_pack(
     caller sees all of them at once.
     """
     members = _read_archive(pack_path)
+    return _inspect(members, artifact_store=artifact_store, require_artifacts=require_artifacts)
+
+
+def _inspect(
+    members: Mapping[str, bytes],
+    *,
+    artifact_store: ArtifactStore | None,
+    require_artifacts: bool,
+) -> PackVerification:
+    """Verify already-read members; shared by verify_pack and import_pack."""
     if _MANIFEST not in members:
         raise ValidationError("pack has no manifest")
     manifest = _parse_manifest(members[_MANIFEST])
@@ -419,3 +451,215 @@ def verify_pack(
         else:
             problems.append(f"artifact {digest} is declared but not shipped")
     return PackVerification(manifest=manifest, valid=not problems, problems=tuple(problems))
+
+
+def _artifact_texts(members: Mapping[str, bytes]) -> dict[str, str]:
+    """The open-licence texts a pack ships, keyed by their digest."""
+    texts: dict[str, str] = {}
+    for name, data in members.items():
+        if not name.startswith(_ARTIFACTS) or not name.endswith(".txt"):
+            continue
+        digest = name[len(_ARTIFACTS) : -len(".txt")]
+        texts[digest] = data.decode("utf-8")
+    return texts
+
+
+def _verify_quotes(
+    entities: Sequence[Mapping[str, Any]],
+    texts: Mapping[str, str],
+    artifact_store: ArtifactStore | None,
+    verify_quotes: bool,
+) -> int:
+    """Check every quoted span against the artifact it claims, or refuse.
+
+    A claim is evidence only if its quote lands on the artifact bytes. The pack
+    ships open texts; a closed one must come from the caller's own store, and
+    if it is nowhere to be found the import refuses instead of importing an
+    unverifiable quote.
+    """
+    papers = {str(row["id"]): row["payload"] for row in entities if str(row.get("kind")) == "paper"}
+    checked = 0
+    for row in entities:
+        if str(row.get("kind")) not in ("claim", "context"):
+            continue
+        entity_id = str(row["id"])
+        payload = row["payload"]
+        digest = papers.get(str(payload.get("paper_id")), {}).get("artifact_sha256")
+        text = texts.get(str(digest)) if digest else None
+        if text is None and artifact_store is not None and isinstance(digest, str):
+            text = artifact_store.get(digest) if artifact_store.has(digest) else None
+        if text is None:
+            if verify_quotes:
+                raise ValidationError(
+                    f"quote of {entity_id} cannot be verified: artifact {digest} is unavailable"
+                )
+            continue
+        if isinstance(digest, str) and sha256_of(text) != digest:
+            raise ValidationError(f"artifact {digest} does not hash to its declared digest")
+        offsets = payload["quote_offsets"]
+        problem = check_quote(text, (int(offsets[0]), int(offsets[1])), str(payload["quote"]))
+        if problem is not None:
+            raise ValidationError(f"{entity_id}: {problem}")
+        checked += 1
+    return checked
+
+
+def _install_artifacts(texts: Mapping[str, str], artifact_store: ArtifactStore | None) -> None:
+    """Put shipped texts into the caller's store before any row points at them."""
+    if artifact_store is None:
+        return
+    for text in texts.values():
+        artifact_store.put(text)
+
+
+def import_pack(
+    store: LiseStore,
+    pack_path: Path,
+    *,
+    artifact_store: ArtifactStore | None = None,
+    verify_quotes: bool = True,
+    run_id: str | None = None,
+) -> PackImportReport:
+    """Import a verified pack in one transaction; a refusal writes nothing.
+
+    Every check runs against the read members before the first INSERT, so a
+    tampered quote, a broken merkle root or a conflicting identity leaves the
+    database exactly as it was. Re-importing the same pack skips what is
+    already there and reports it, so the call is idempotent.
+    """
+    members = _read_archive(pack_path)
+    verification = _inspect(members, artifact_store=artifact_store, require_artifacts=False)
+    if not verification.valid:
+        raise ValidationError("invalid knowledge pack: " + "; ".join(verification.problems))
+    problems: list[str] = []
+    entities = _read_rows(members, _ENTITIES, problems)
+    links = _read_rows(members, _LINKS, problems)
+    topics = _read_rows(members, _TOPICS, problems)
+    if problems:
+        raise ValidationError("invalid knowledge pack: " + "; ".join(problems))
+    texts = _artifact_texts(members)
+    checked = _verify_quotes(entities, texts, artifact_store, verify_quotes)
+    _install_artifacts(texts, artifact_store)
+    imported: dict[str, int] = {}
+    skipped: dict[str, int] = {}
+    inserted_links = 0
+    inserted_artifacts = 0
+    with store.write_transaction() as conn:
+        for row in entities:
+            entity_id = str(row["id"])
+            kind = str(row["kind"])
+            payload = row["payload"]
+            found = conn.execute(
+                "SELECT kind FROM corpus_entities WHERE id = ?", (entity_id,)
+            ).fetchone()
+            if found is not None:
+                skipped[kind] = skipped.get(kind, 0) + 1
+                continue
+            key = identity_key(kind, payload)
+            if key is not None:
+                rival = conn.execute(
+                    "SELECT id FROM corpus_entities WHERE dedupe_key = ?", (key,)
+                ).fetchone()
+                if rival is not None:
+                    raise ValidationError(
+                        f"{kind} {entity_id} duplicates the identity of {rival['id']};"
+                        " merge the two corpora before importing"
+                    )
+            conn.execute(
+                "INSERT INTO corpus_entities"
+                " (id, kind, topic_id, session_id, created_at, payload, dedupe_key, run_id,"
+                "  published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    entity_id,
+                    kind,
+                    row.get("topic_id"),
+                    row.get("session_id"),
+                    str(row.get("created_at") or _now()),
+                    _canonical_json(payload),
+                    key,
+                    run_id or row.get("run_id"),
+                    published_day(payload),
+                ),
+            )
+            if kind == "paper":
+                for scheme, value in canonical_identifiers(payload).items():
+                    conn.execute(
+                        "INSERT OR IGNORE INTO paper_identifiers"
+                        " (scheme, value, paper_id, created_at) VALUES (?, ?, ?, ?)",
+                        (scheme, value, entity_id, _now()),
+                    )
+            elif kind == "entity":
+                for name in canonical_entity_names(payload):
+                    conn.execute(
+                        "INSERT OR IGNORE INTO corpus_entity_names"
+                        " (type, name, node_id, created_at) VALUES (?, ?, ?, ?)",
+                        (str(payload.get("type") or ""), name, entity_id, _now()),
+                    )
+            imported[kind] = imported.get(kind, 0) + 1
+        for row in links:
+            present = conn.execute(
+                "SELECT 1 FROM corpus_links WHERE src_id = ? AND dst_id = ? AND rel = ?",
+                (str(row["src_id"]), str(row["dst_id"]), str(row["rel"])),
+            ).fetchone()
+            if present is not None:
+                continue
+            cursor = conn.execute(
+                "INSERT INTO corpus_links"
+                " (src_id, dst_id, rel, version, confidence, reviewer_id, run_id, created_at,"
+                "  justification, source, resolve_method, valid_from, valid_to)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    str(row["src_id"]),
+                    str(row["dst_id"]),
+                    str(row["rel"]),
+                    int(row.get("version") or 1),
+                    float(row.get("confidence") or 1.0),
+                    str(row.get("reviewer_id") or "agent"),
+                    row.get("run_id"),
+                    str(row.get("created_at") or _now()),
+                    row.get("justification"),
+                    row.get("source"),
+                    row.get("resolve_method"),
+                    row.get("valid_from"),
+                    row.get("valid_to"),
+                ),
+            )
+            inserted_links += cursor.rowcount
+        for row in topics:
+            conn.execute(
+                "INSERT OR IGNORE INTO corpus_topics"
+                " (id, title, question, created_at, domain) VALUES (?, ?, ?, ?, ?)",
+                (
+                    str(row.get("id") or ""),
+                    str(row.get("title") or ""),
+                    str(row.get("question") or ""),
+                    str(row.get("created_at") or _now()),
+                    str(row.get("domain") or "biomed"),
+                ),
+            )
+        for digest, text in texts.items():
+            cursor = conn.execute(
+                "INSERT OR IGNORE INTO corpus_artifacts"
+                " (sha256, uri, chars, bytes, created_at) VALUES (?, ?, ?, ?, ?)",
+                (digest, f"pack:{digest}", len(text), len(text.encode("utf-8")), _now()),
+            )
+            inserted_artifacts += cursor.rowcount
+        if "entity" in imported:
+            conn.execute(
+                "UPDATE corpus_meta SET value = value + 1 WHERE key = 'entity_names_epoch'"
+            )
+        store.add_audit(
+            "agent",
+            "import_pack",
+            None,
+            f"imported {pack_path.name}: {sum(imported.values())} entities, {inserted_links} links",
+            run_id,
+        )
+    return PackImportReport(
+        imported=imported,
+        skipped=skipped,
+        links=inserted_links,
+        artifacts=inserted_artifacts,
+        quotes_checked=checked,
+        merkle_sha256=verification.manifest.merkle_sha256,
+    )

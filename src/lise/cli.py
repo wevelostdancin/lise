@@ -44,6 +44,7 @@ from lise.kernel import SqliteKernel
 from lise.llm import DEFAULT_BASE_URL, LlmCache, LlmConfig, OpenAiCompatibleClient
 from lise.models import Lineage, ValidationError
 from lise.novelty import judge_novelty
+from lise.packs import export_pack, import_pack, verify_pack
 from lise.profiles import PROFILE_NAMES, resolve_profile
 from lise.report import evidence_status, investigate, render_markdown
 from lise.resolve import contradiction_matrix, corpus_conflicts
@@ -1723,6 +1724,55 @@ def _cmd_cache(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_pack_export(args: argparse.Namespace) -> int:
+    """Write a knowledge pack of the scoped corpus."""
+    artifacts = FileArtifactStore(args.artifacts) if args.artifacts is not None else None
+    with SqliteKernel(args.db) as kernel:
+        manifest = export_pack(
+            kernel,
+            args.out,
+            topic_id=args.topic,
+            session_id=args.session,
+            artifact_store=artifacts,
+        )
+    counts = ", ".join(f"{kind} {count}" for kind, count in manifest.counts.items())
+    print(f"{args.out}: {manifest.format_version}, {counts}, merkle {manifest.merkle_sha256[:12]}")
+    return 0
+
+
+def _cmd_pack_verify(args: argparse.Namespace) -> int:
+    """Check a pack without importing it; a broken pack is exit code 1."""
+    artifacts = FileArtifactStore(args.artifacts) if args.artifacts is not None else None
+    verification = verify_pack(
+        args.pack, artifact_store=artifacts, require_artifacts=args.require_artifacts
+    )
+    if verification.valid:
+        print(f"{args.pack}: valid, merkle {verification.manifest.merkle_sha256[:12]}")
+        return 0
+    print(f"{args.pack}: invalid", file=sys.stderr)
+    for problem in verification.problems:
+        print(f"  {problem}", file=sys.stderr)
+    return 1
+
+
+def _cmd_pack_import(args: argparse.Namespace) -> int:
+    """Import a pack in one transaction and report what it wrote."""
+    artifacts = FileArtifactStore(args.artifacts) if args.artifacts is not None else None
+    with SqliteKernel(args.db) as kernel:
+        report = import_pack(
+            kernel,
+            args.pack,
+            artifact_store=artifacts,
+            verify_quotes=not args.no_verify_quotes,
+        )
+    imported = ", ".join(f"{kind} {count}" for kind, count in report.imported.items()) or "nothing"
+    print(
+        f"{args.pack}: imported {imported}; links {report.links};"
+        f" artifacts {report.artifacts}; quotes checked {report.quotes_checked}"
+    )
+    return 0
+
+
 def _cmd_sources(args: argparse.Namespace) -> int:
     """List the sources L0 can ingest from and their host policies."""
     from lise.ingest.sources import SOURCE_NAMES
@@ -2153,6 +2203,34 @@ def build_parser() -> argparse.ArgumentParser:
     sources_cmd = commands.add_parser("sources", help="list ingest sources and policies")
     sources_cmd.add_argument("--json", action="store_true")
     sources_cmd.set_defaults(handler=_cmd_sources)
+
+    pack_cmd = commands.add_parser("pack", help="export, import or verify a knowledge pack")
+    pack_commands = pack_cmd.add_subparsers(dest="pack_command", required=True)
+
+    pack_export = pack_commands.add_parser("export", help="write a pack from a corpus")
+    pack_export.add_argument("--db", required=True, type=Path)
+    pack_export.add_argument("--out", required=True, type=Path)
+    pack_export.add_argument("--topic")
+    pack_export.add_argument("--session")
+    pack_export.add_argument(
+        "--artifacts", type=Path, help="artifact store to read open texts from"
+    )
+    pack_export.set_defaults(handler=_cmd_pack_export)
+
+    pack_verify = pack_commands.add_parser("verify", help="check a pack without importing it")
+    pack_verify.add_argument("pack", type=Path)
+    pack_verify.add_argument(
+        "--artifacts", type=Path, help="artifact store with missing closed texts"
+    )
+    pack_verify.add_argument("--require-artifacts", action="store_true", dest="require_artifacts")
+    pack_verify.set_defaults(handler=_cmd_pack_verify)
+
+    pack_import = pack_commands.add_parser("import", help="import a pack in one transaction")
+    pack_import.add_argument("--db", required=True, type=Path)
+    pack_import.add_argument("pack", type=Path)
+    pack_import.add_argument("--artifacts", type=Path, help="artifact store to verify closed texts")
+    pack_import.add_argument("--no-verify-quotes", action="store_true", dest="no_verify_quotes")
+    pack_import.set_defaults(handler=_cmd_pack_import)
 
     return parser
 
