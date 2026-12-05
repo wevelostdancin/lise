@@ -1,0 +1,421 @@
+"""Knowledge packs: a deterministic, verifiable archive of a checked corpus.
+
+A pack carries the knowledge an agent has already verified - entities, their
+edges, the topics that scope them - in canonical JSONL inside a tar.gz. Full
+texts are not knowledge the corpus owns: an artifact travels only when its
+licence allows redistribution, and the manifest counts say how many did.
+"""
+
+from __future__ import annotations
+
+import gzip
+import hashlib
+import io
+import json
+import tarfile
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+from lise.artifacts import ArtifactStore, sha256_of
+from lise.kernel import LiseStore
+from lise.models import CorpusEntity, ValidationError, canonical_payload
+from lise.store import CorpusStore
+
+__all__ = [
+    "FORMAT_VERSION",
+    "PackManifest",
+    "PackVerification",
+    "export_pack",
+    "verify_pack",
+]
+
+#: The on-disk format this module writes and the only one it reads back.
+FORMAT_VERSION = "lise.pack/1"
+
+_MANIFEST = "manifest.json"
+_ENTITIES = "entities.jsonl"
+_LINKS = "links.jsonl"
+_TOPICS = "topics.jsonl"
+_ROWS: tuple[str, ...] = (_ENTITIES, _LINKS, _TOPICS)
+_ARTIFACTS = "artifacts/"
+
+#: A pack is a file, not a filesystem; these caps keep a hostile archive small.
+_MAX_MEMBER_BYTES = 64 * 1024 * 1024
+_MAX_TOTAL_BYTES = 512 * 1024 * 1024
+_PAGE_SIZE = 500
+
+
+@dataclass(frozen=True)
+class PackManifest:
+    """What a pack says about itself, before anything inside is trusted."""
+
+    format_version: str
+    domain: str
+    counts: Mapping[str, int]
+    licenses: Mapping[str, int]
+    merkle_sha256: str
+    created_at: str
+
+
+@dataclass(frozen=True)
+class PackVerification:
+    """The verdict on one archive plus the reasons it is not usable."""
+
+    manifest: PackManifest
+    valid: bool
+    problems: tuple[str, ...]
+
+    def raise_if_invalid(self) -> PackManifest:
+        """Return the manifest, or refuse with every problem found."""
+        if not self.valid:
+            raise ValidationError("invalid knowledge pack: " + "; ".join(self.problems))
+        return self.manifest
+
+
+def _now() -> str:
+    return datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def _canonical_json(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _jsonl(rows: Sequence[Mapping[str, Any]]) -> bytes:
+    return "".join(_canonical_json(row) + "\n" for row in rows).encode("utf-8")
+
+
+def _merkle(entries: Mapping[str, bytes]) -> str:
+    """Hash every member into one root; reordering files cannot change it."""
+    leaves = [
+        hashlib.sha256(f"{name}\n{hashlib.sha256(data).hexdigest()}".encode()).hexdigest()
+        for name, data in sorted(entries.items())
+    ]
+    if not leaves:
+        return hashlib.sha256(b"").hexdigest()
+    while len(leaves) > 1:
+        paired: list[str] = []
+        for index in range(0, len(leaves), 2):
+            left = leaves[index]
+            right = leaves[index + 1] if index + 1 < len(leaves) else left
+            paired.append(hashlib.sha256((left + right).encode()).hexdigest())
+        leaves = paired
+    return leaves[0]
+
+
+def _write_archive(path: Path, members: Mapping[str, bytes]) -> None:
+    """Write a reproducible tar.gz: fixed metadata, no wall-clock timestamps."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    partial = path.with_name(path.name + ".partial")
+    with (
+        open(partial, "wb") as raw,
+        gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as gz,
+        tarfile.open(fileobj=gz, mode="w") as archive,
+    ):
+        for name, data in members.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            info.mtime = 0
+            info.mode = 0o644
+            info.uid = info.gid = 0
+            info.uname = info.gname = ""
+            archive.addfile(info, io.BytesIO(data))
+    partial.replace(path)
+
+
+def _read_archive(path: Path) -> dict[str, bytes]:
+    """Read every member, refusing anything a pack never contains."""
+    members: dict[str, bytes] = {}
+    total = 0
+    try:
+        with tarfile.open(path, "r:gz") as archive:
+            for member in archive.getmembers():
+                name = member.name
+                pure = PurePosixPath(name)
+                if not member.isfile() or pure.is_absolute() or ".." in pure.parts:
+                    raise ValidationError(f"pack member {name!r} is not a regular relative file")
+                if name != _MANIFEST and name not in _ROWS and not name.startswith(_ARTIFACTS):
+                    raise ValidationError(f"unexpected pack member {name!r}")
+                if member.size > _MAX_MEMBER_BYTES or total + member.size > _MAX_TOTAL_BYTES:
+                    raise ValidationError(f"pack member {name!r} exceeds the size budget")
+                handle = archive.extractfile(member)
+                if handle is None:
+                    raise ValidationError(f"pack member {name!r} cannot be read")
+                data = handle.read()
+                if len(data) != member.size:
+                    raise ValidationError(f"pack member {name!r} is truncated")
+                members[name] = data
+                total += len(data)
+    except (tarfile.TarError, OSError) as exc:
+        raise ValidationError(f"{path} is not a readable knowledge pack: {exc}") from exc
+    return members
+
+
+def _entities_in_scope(
+    corpus: CorpusStore, *, topic_id: str | None, session_id: str | None
+) -> list[CorpusEntity]:
+    """Page through the scope newest-first; the pack sorts by id afterwards."""
+    entities: list[CorpusEntity] = []
+    cursor: str | None = None
+    while True:
+        batch = corpus.page(
+            topic_id=topic_id, session_id=session_id, limit=_PAGE_SIZE, before_id=cursor
+        )
+        entities.extend(batch)
+        if len(batch) < _PAGE_SIZE:
+            return entities
+        cursor = batch[-1].id
+
+
+def _entity_row(entity: CorpusEntity) -> dict[str, Any]:
+    return {
+        "id": entity.id,
+        "kind": entity.kind,
+        "topic_id": entity.topic_id,
+        "session_id": entity.session_id,
+        "created_at": entity.created_at,
+        "payload": entity.payload,
+    }
+
+
+def _link_row(link: Any) -> dict[str, Any]:
+    return {
+        "src_id": link.src_id,
+        "dst_id": link.dst_id,
+        "rel": link.rel,
+        "version": link.version,
+        "confidence": link.confidence,
+        "reviewer_id": link.reviewer_id,
+        "run_id": link.run_id,
+        "created_at": link.created_at,
+        "justification": link.justification,
+        "source": link.source,
+        "resolve_method": link.resolve_method,
+        "valid_from": link.valid_from,
+        "valid_to": link.valid_to,
+    }
+
+
+def _shipped_artifacts(
+    entities: Sequence[CorpusEntity], artifact_store: ArtifactStore | None
+) -> dict[str, bytes]:
+    """Carry full texts only where the licence lets them travel."""
+    shipped: dict[str, bytes] = {}
+    for entity in entities:
+        if entity.kind != "paper" or entity.payload.get("allowed_use") != "open":
+            continue
+        digest = entity.payload.get("artifact_sha256")
+        if not isinstance(digest, str) or not digest:
+            continue
+        if artifact_store is None or not artifact_store.has(digest):
+            continue
+        text = artifact_store.get(digest)
+        if sha256_of(text) != digest:
+            raise ValidationError(f"artifact {digest} does not hash to its declared digest")
+        shipped[_ARTIFACTS + digest + ".txt"] = text.encode("utf-8")
+    return shipped
+
+
+def _topic_rows(corpus: CorpusStore, topic_id: str | None) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for summary in corpus.topic_summaries():
+        if topic_id is not None and summary["id"] != topic_id:
+            continue
+        topic = corpus.get_topic(str(summary["id"]))
+        if topic is not None:
+            rows.append(topic)
+    return sorted(rows, key=lambda row: str(row["id"]))
+
+
+def _domain_of(topic: Mapping[str, Any] | None, topics: Sequence[Mapping[str, Any]]) -> str:
+    if topic is not None and topic.get("domain"):
+        return str(topic["domain"])
+    domains = {str(row.get("domain") or "biomed") for row in topics}
+    if len(domains) == 1:
+        return domains.pop()
+    return "mixed" if domains else "biomed"
+
+
+def export_pack(
+    store: LiseStore,
+    out_path: Path,
+    *,
+    topic_id: str | None = None,
+    session_id: str | None = None,
+    artifact_store: ArtifactStore | None = None,
+) -> PackManifest:
+    """Write one archive of the corpus in scope; return its manifest.
+
+    Args:
+        store: The kernel the scope is read from.
+        out_path: Where the pack lands; its parent directory is created.
+        topic_id: Package only this topic (and the sessions bound to it).
+        session_id: Package only the entities one session attached.
+        artifact_store: Source of open-licence texts; closed ones never ship.
+
+    Raises:
+        ValidationError: An artifact that does not hash to the digest its
+            paper declares.
+    """
+    corpus = store.corpus()
+    entities = sorted(
+        _entities_in_scope(corpus, topic_id=topic_id, session_id=session_id),
+        key=lambda entity: entity.id,
+    )
+    ids = {entity.id for entity in entities}
+    link_rows: list[dict[str, Any]] = []
+    for links in corpus.links_of_many(sorted(ids)).values():
+        link_rows.extend(_link_row(link) for link in links if link.dst_id in ids)
+    link_rows.sort(key=lambda row: (row["src_id"], row["dst_id"], row["rel"]))
+    topics = _topic_rows(corpus, topic_id)
+    artifacts = _shipped_artifacts(entities, artifact_store)
+    counts: dict[str, int] = {}
+    licenses: dict[str, int] = {}
+    for entity in entities:
+        counts[entity.kind] = counts.get(entity.kind, 0) + 1
+        if entity.kind == "paper":
+            license_name = str(entity.payload.get("license") or "unknown")
+            licenses[license_name] = licenses.get(license_name, 0) + 1
+    counts["links"] = len(link_rows)
+    counts["topics"] = len(topics)
+    counts["artifacts"] = len(artifacts)
+    scoped_topic = next((topic for topic in topics if topic_id == topic["id"]), None)
+    members: dict[str, bytes] = {
+        _ENTITIES: _jsonl([_entity_row(entity) for entity in entities]),
+        _LINKS: _jsonl(link_rows),
+        _TOPICS: _jsonl(topics),
+        **artifacts,
+    }
+    manifest = PackManifest(
+        format_version=FORMAT_VERSION,
+        domain=_domain_of(scoped_topic, topics),
+        counts=dict(sorted(counts.items())),
+        licenses=dict(sorted(licenses.items())),
+        merkle_sha256=_merkle(members),
+        created_at=_now(),
+    )
+    members[_MANIFEST] = _canonical_json(
+        {
+            "format_version": manifest.format_version,
+            "domain": manifest.domain,
+            "counts": manifest.counts,
+            "licenses": manifest.licenses,
+            "merkle_sha256": manifest.merkle_sha256,
+            "created_at": manifest.created_at,
+        }
+    ).encode("utf-8")
+    _write_archive(out_path, members)
+    return manifest
+
+
+def _parse_manifest(data: bytes) -> PackManifest:
+    try:
+        raw = json.loads(data)
+    except ValueError as exc:
+        raise ValidationError(f"pack manifest is not JSON: {exc}") from exc
+    if not isinstance(raw, dict):
+        raise ValidationError("pack manifest is not a JSON object")
+    try:
+        manifest = PackManifest(
+            format_version=str(raw["format_version"]),
+            domain=str(raw["domain"]),
+            counts={str(key): int(value) for key, value in raw["counts"].items()},
+            licenses={str(key): int(value) for key, value in raw["licenses"].items()},
+            merkle_sha256=str(raw["merkle_sha256"]),
+            created_at=str(raw["created_at"]),
+        )
+    except (KeyError, TypeError, ValueError, AttributeError) as exc:
+        raise ValidationError(f"pack manifest is incomplete: {exc}") from exc
+    if manifest.format_version != FORMAT_VERSION:
+        raise ValidationError(f"pack format {manifest.format_version!r} is not {FORMAT_VERSION!r}")
+    if len(manifest.merkle_sha256) != 64:
+        raise ValidationError("pack manifest has no usable merkle root")
+    return manifest
+
+
+def _read_rows(
+    members: Mapping[str, bytes], name: str, problems: list[str]
+) -> list[dict[str, Any]]:
+    """Parse canonical JSONL; a damaged line is a problem, not a dead end.
+
+    Verification must report every way an archive is wrong, so one unreadable
+    line does not hide the merkle mismatch next to it.
+    """
+    rows: list[dict[str, Any]] = []
+    text = members.get(name, b"").decode("utf-8", errors="replace")
+    for number, line in enumerate(text.splitlines(), start=1):
+        if not line.strip():
+            problems.append(f"{name}:{number} is blank; canonical JSONL has no blanks")
+            continue
+        try:
+            row = json.loads(line)
+        except ValueError:
+            problems.append(f"{name}:{number} is not JSON")
+            continue
+        if not isinstance(row, dict):
+            problems.append(f"{name}:{number} is not a JSON object")
+            continue
+        rows.append(row)
+    return rows
+
+
+def verify_pack(
+    pack_path: Path,
+    *,
+    artifact_store: ArtifactStore | None = None,
+    require_artifacts: bool = False,
+) -> PackVerification:
+    """Check an archive without importing it; content problems never raise.
+
+    Structural damage (not a tar, unsafe member, unreadable manifest) raises
+    ValidationError: there is nothing to report on. Content problems - a merkle
+    mismatch, an invalid payload, a missing artifact - are collected so the
+    caller sees all of them at once.
+    """
+    members = _read_archive(pack_path)
+    if _MANIFEST not in members:
+        raise ValidationError("pack has no manifest")
+    manifest = _parse_manifest(members[_MANIFEST])
+    problems: list[str] = []
+    content = {name: data for name, data in members.items() if name != _MANIFEST}
+    if _merkle(content) != manifest.merkle_sha256:
+        problems.append("merkle mismatch: the archive content does not match its manifest")
+    entities = _read_rows(members, _ENTITIES, problems)
+    seen: set[str] = set()
+    for row in entities:
+        try:
+            entity_id = str(row["id"])
+            kind = str(row["kind"])
+            canonical_payload(kind, row["payload"])
+        except (KeyError, TypeError, ValidationError) as exc:
+            problems.append(f"entity row is not a valid corpus record: {exc}")
+            continue
+        if entity_id in seen:
+            problems.append(f"entity {entity_id} appears twice")
+        seen.add(entity_id)
+    links = _read_rows(members, _LINKS, problems)
+    for row in links:
+        for side in ("src_id", "dst_id"):
+            if str(row.get(side)) not in seen:
+                problems.append(f"link {row.get('src_id')}->{row.get('dst_id')} leaves the pack")
+    for row in entities:
+        if row.get("kind") != "paper":
+            continue
+        digest = row["payload"].get("artifact_sha256")
+        if not isinstance(digest, str) or not digest:
+            continue
+        shipped = members.get(_ARTIFACTS + digest + ".txt")
+        if shipped is not None:
+            if sha256_of(shipped.decode("utf-8")) != digest:
+                problems.append(f"artifact {digest} does not hash to its name")
+        elif not require_artifacts:
+            continue
+        elif artifact_store is not None and artifact_store.has(digest):
+            # A closed text may be absent from the pack and still be verifiable
+            # locally; the caller's own store is the only place it can live.
+            continue
+        else:
+            problems.append(f"artifact {digest} is declared but not shipped")
+    return PackVerification(manifest=manifest, valid=not problems, problems=tuple(problems))
