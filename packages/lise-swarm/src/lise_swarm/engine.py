@@ -131,7 +131,7 @@ class ResearchSwarm:
         ledger = SpendLedger()
         ledger.record_resume(len(split.covered) + len(split.abstract_only))
         abstract_ids, deep_ids, no_artifact = await asyncio.to_thread(
-            self._divide_fresh, split.fresh, query
+            self._plan_harvest, split, query
         )
         decisions = list(split.decisions) + [
             SelectionEntry(paper_id, "excluded_no_artifact", reason="no artifact")
@@ -208,6 +208,7 @@ class ResearchSwarm:
                     topic_id=self._topic_id,
                     run_id=run_id,
                     domain=plan.domain,
+                    budget=query.token_budget,
                 )
                 zoom_report = None
                 for paper_id, locator in split.zoom_candidates[: query.max_fulltexts]:
@@ -359,14 +360,21 @@ class ResearchSwarm:
             zoom_terms=plan.terms,
         )
 
-    def _divide_fresh(
-        self, fresh: Sequence[str], query: ResearchQuery
+    def _plan_harvest(
+        self, split: Any, query: ResearchQuery
     ) -> tuple[list[str], list[str], list[str]]:
+        """Decide which papers get the abstract wave, the deep read or nothing.
+
+        A paper already triaged at abstract level is promoted to a deep read
+        when its artifact is a full text: the two layers are one memory, not
+        two separate corpora. A short artifact stays an abstract; a paper with
+        canonical coverage is left alone entirely.
+        """
         corpus = self._store.corpus()
         abstract: list[str] = []
         deep: list[str] = []
         missing: list[str] = []
-        for paper_id in fresh:
+        for paper_id in list(split.fresh) + list(split.abstract_only):
             paper = corpus.get(paper_id)
             if paper is None:
                 continue
@@ -374,7 +382,8 @@ class ResearchSwarm:
             if text is None:
                 missing.append(paper_id)
             elif len(text) <= ABSTRACT_MAX_CHARS:
-                abstract.append(paper_id)
+                if paper_id in split.fresh:
+                    abstract.append(paper_id)
             else:
                 deep.append(paper_id)
         return (

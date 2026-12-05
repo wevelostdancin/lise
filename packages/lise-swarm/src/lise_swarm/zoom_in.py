@@ -54,6 +54,7 @@ class Tier3ZoomInExtractor:
         topic_id: str | None = None,
         run_id: str | None = None,
         domain: str = "biomed",
+        budget: int | None = None,
     ) -> None:
         self._store = store
         self._artifacts = artifacts
@@ -63,6 +64,7 @@ class Tier3ZoomInExtractor:
         self._topic_id = topic_id
         self._run_id = run_id
         self._domain = domain
+        self._budget = budget
 
     def _block(self, paper_id: str, locator: str) -> tuple[str, int, int, str]:
         with self._store.locked() as conn:
@@ -78,6 +80,8 @@ class Tier3ZoomInExtractor:
     async def extract(
         self, paper_id: str, locator: str, *, ledger: SpendLedger | None = None
     ) -> HarvestReport:
+        if ledger is not None and self._budget is not None and ledger.spent_tokens >= self._budget:
+            return HarvestReport()
         paper = self._store.corpus().get(paper_id)
         if paper is None or paper.kind != "paper":
             raise ValidationError(f"unknown paper {paper_id!r}")
@@ -122,6 +126,8 @@ class Tier3ZoomInExtractor:
             topic_id=self._topic_id,
             run_id=self._run_id,
         )
+        if ledger is not None:
+            ledger.record_rejections(rejected)
         # The model names the block; the wave's locator is the addressable one.
         stamped = [
             {

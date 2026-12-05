@@ -28,6 +28,7 @@ PRISMA_STAGES = (
     "excluded_retracted",
     "excluded_year",
     "excluded_covered",
+    "excluded_no_artifact",
     "abstract_triage",
     "deep_read",
     "section_zoom",

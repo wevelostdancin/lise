@@ -129,3 +129,22 @@ def test_abstract_wave_respects_the_token_budget(kernel, artifacts) -> None:
     report = asyncio.run(scenario())
     assert report.calls == 1
     assert len(extractor.calls) == 1
+
+
+def test_rejected_claims_reach_the_run_metrics(kernel, artifacts) -> None:
+    extractor = FakeExtractor(bad_claims=1)
+    paper = make_paper(kernel, artifacts, doi="10.1/reject")
+
+    async def scenario():
+        async with SingleWriterCommitter(kernel) as committer:
+            ledger = SpendLedger()
+            harvester = Tier1AbstractHarvester(
+                kernel, artifacts, extractor, committer, session_id="s1"
+            )
+            report = await harvester.harvest([paper], ledger=ledger)
+            return report, ledger.summary()
+
+    report, summary = asyncio.run(scenario())
+    assert report.claims == 1
+    assert report.rejected == 1
+    assert summary.rejected_claims == 1

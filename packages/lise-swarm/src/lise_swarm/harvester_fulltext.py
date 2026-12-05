@@ -61,7 +61,7 @@ class Tier2FullTextHarvester:
                 if (
                     ledger is not None
                     and self._budget is not None
-                    and ledger.prompt_tokens >= self._budget
+                    and ledger.spent_tokens >= self._budget
                 ):
                     return HarvestReport()
                 return await self._harvest_one(paper_id, ledger)
@@ -93,6 +93,8 @@ class Tier2FullTextHarvester:
             topic_id=self._topic_id,
             run_id=self._run_id,
         )
+        if ledger is not None:
+            ledger.record_rejections(rejected)
         ids = await self._committer.submit(
             write_claims,
             self._store,

@@ -61,14 +61,17 @@ class SingleWriterCommitter:
             try:
                 if job is None:
                     return
-                if job.future.cancelled():
-                    continue
                 try:
                     result = await asyncio.to_thread(job.fn, *job.args, **job.kwargs)
                 except BaseException as exc:
-                    job.future.set_exception(exc)
+                    # A cancelled submit may have resolved the future already:
+                    # setting it again raises InvalidStateError and would kill
+                    # the only writer, hanging every later submit forever.
+                    if not job.future.done():
+                        job.future.set_exception(exc)
                 else:
-                    job.future.set_result(result)
+                    if not job.future.done():
+                        job.future.set_result(result)
             finally:
                 self._queue.task_done()
 
@@ -120,6 +123,11 @@ class SpendLedger:
 
     def record_rejections(self, count: int) -> None:
         self.rejected_claims += max(0, int(count))
+
+    @property
+    def spent_tokens(self) -> int:
+        """Prompt plus completion tokens: the budget is a total, not a half."""
+        return self.prompt_tokens + self.completion_tokens
 
     def summary(self) -> SpendSummary:
         return SpendSummary(

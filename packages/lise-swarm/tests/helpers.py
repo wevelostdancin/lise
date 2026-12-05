@@ -32,9 +32,10 @@ FACETS = {
 class FakeExtractor:
     """Deterministic transport: quotes a line of the prompt, counts its calls."""
 
-    def __init__(self, *, with_context: bool = False) -> None:
+    def __init__(self, *, with_context: bool = False, bad_claims: int = 0) -> None:
         self.calls: list[ExtractionPrompt] = []
         self.with_context = with_context
+        self.bad_claims = bad_claims
 
     def complete(self, prompt: ExtractionPrompt) -> RawExtraction:
         self.calls.append(prompt)
@@ -42,16 +43,24 @@ class FakeExtractor:
         quote = next((line for line in lines if "reduced" in line.lower()), "")
         if not quote:
             quote = lines[0] if lines else ""
-        payload: dict[str, object] = {
-            "claims": [
+        claims: list[dict[str, object]] = [
+            {
+                "text": f"Finding about {quote[:40]}",
+                "quote": quote,
+                "locator": "Results",
+                "facets": dict(FACETS),
+            }
+        ]
+        for index in range(self.bad_claims):
+            claims.append(
                 {
-                    "text": f"Finding about {quote[:40]}",
-                    "quote": quote,
+                    "text": f"Unquoted claim {index}",
+                    "quote": "this sentence is not in the paper at all",
                     "locator": "Results",
                     "facets": dict(FACETS),
                 }
-            ]
-        }
+            )
+        payload: dict[str, object] = {"claims": claims}
         if self.with_context:
             context_line = next((line for line in lines if "mice received" in line.lower()), "")
             if context_line:

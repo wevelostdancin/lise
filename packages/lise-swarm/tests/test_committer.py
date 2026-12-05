@@ -80,3 +80,55 @@ def test_prisma_log_records_and_summarises(tmp_path: Path) -> None:
         assert summary["excluded_retracted"] == 1
         assert summary["abstract_triage"] == 1
         assert prisma_summary(kernel, "missing")["pool"] == 0
+
+
+def test_a_cancelled_submit_does_not_kill_the_writer(tmp_path: Path) -> None:
+    with SqliteKernel(tmp_path / "swarm.db") as kernel:
+
+        async def scenario() -> None:
+            async with SingleWriterCommitter(kernel) as committer:
+                task = asyncio.create_task(
+                    committer.submit(kernel.add_audit, "agent", "slow", None, "slow job")
+                )
+                await asyncio.sleep(0)
+                task.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await task
+                result = await asyncio.wait_for(
+                    committer.submit(kernel.add_audit, "agent", "after", None, "after job"),
+                    timeout=2,
+                )
+                assert result is None
+                await committer.flush()
+
+        asyncio.run(scenario())
+        assert len(kernel.audit_by_action("after")) == 1
+
+
+def test_committer_runs_exactly_one_job_at_a_time(tmp_path: Path) -> None:
+    import threading
+    import time
+
+    with SqliteKernel(tmp_path / "swarm.db") as kernel:
+        lock = threading.Lock()
+        active = 0
+        peak = 0
+
+        def job(index: int) -> int:
+            nonlocal active, peak
+            with lock:
+                active += 1
+                peak = max(peak, active)
+            time.sleep(0.002)
+            with lock:
+                active -= 1
+            return index
+
+        async def scenario() -> list[int]:
+            async with SingleWriterCommitter(kernel) as committer:
+                return list(
+                    await asyncio.gather(*(committer.submit(job, index) for index in range(20)))
+                )
+
+        assert asyncio.run(scenario()) == list(range(20))
+        assert peak == 1

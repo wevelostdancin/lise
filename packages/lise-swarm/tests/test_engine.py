@@ -13,7 +13,7 @@ from lise.artifacts import InMemoryArtifactStore
 from lise.kernel import SqliteKernel
 from lise.models import Claim, ValidationError
 from lise.resolve import corpus_conflicts
-from lise.service import attach_claim
+from lise.service import add_evidence, attach_claim, citecheck, create_hypothesis
 from lise_lake.retriever import LakeRetriever
 from lise_lake.store import LakeStore
 from lise_swarm.engine import ResearchSwarm
@@ -228,3 +228,79 @@ def test_a_tampered_manifest_is_refused_on_replay(
     with pytest.raises(ValidationError, match="digest"):
         engine.replay(result.run_id)
     lake.close()
+
+
+def test_an_abstract_triaged_paper_is_promoted_to_a_deep_read(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    from lise.store import CoverageRecord
+
+    paper = make_paper(kernel, artifacts, doi="10.1000/promote", text=LONG_TEXT)
+    entity = kernel.corpus().get(paper)
+    assert entity is not None
+    kernel.corpus().record_coverage(
+        CoverageRecord(
+            paper_id=paper,
+            artifact_sha256=str(entity.payload["artifact_sha256"]),
+            pass_kind="abstract_triage",
+            scope_key="abstract",
+            domain="biomed",
+            schema_sha256="schema",
+            prompt_version="prompt",
+            model="fake",
+            claims_written=1,
+        )
+    )
+    extractor = FakeExtractor()
+    engine = ResearchSwarm(kernel, artifacts, extractor=extractor, session_id="s1")
+    query = ResearchQuery("ketogenic diet tumour")
+    result = asyncio.run(engine.run(query, paper_ids=[paper]))
+    assert result.spend_summary.extractor_calls == 1
+    coverage = kernel.corpus().coverage_of_many([paper])[paper]
+    assert sorted(record.pass_kind for record in coverage) == [
+        "abstract_triage",
+        "canonical_fulltext",
+    ]
+    assert result.prisma_summary["deep_read"] == 1
+    second = asyncio.run(engine.run(query, paper_ids=[paper]))
+    assert second.spend_summary.extractor_calls == 0
+
+
+def test_zoom_in_gate_finds_a_fact_missing_from_the_canonical_set(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    body = "The exact dose was 0.42 mg per kg."
+    full_text = LONG_TEXT + "\n" + body + "\n"
+    paper = make_paper(kernel, artifacts, doi="10.1000/zoom-gate", text=full_text)
+    extractor = FakeExtractor()
+    engine = ResearchSwarm(kernel, artifacts, extractor=extractor, session_id="s1")
+    canonical = asyncio.run(engine.run(ResearchQuery("ketogenic diet tumour"), paper_ids=[paper]))
+    canonical_quotes = {str(claim.payload["quote"]) for claim in kernel.corpus().claims_of(paper)}
+    assert body not in canonical_quotes
+    start = full_text.index(body)
+    kernel.corpus().index_paper_blocks(
+        paper, [("Table 3", "table", start, start + len(body), body)]
+    )
+    zoomed = asyncio.run(engine.run(ResearchQuery("exact dose 0.42 mg"), paper_ids=[paper]))
+    assert zoomed.prisma_summary["section_zoom"] == 1
+    claims = kernel.corpus().claims_of(paper)
+    zoom_claim = next(claim for claim in claims if claim.payload["quote"] == body)
+    payload = zoom_claim.payload
+    assert payload["evidence_tier"] == "table"
+    assert payload["locator"] == "Table 3"
+    assert canonical.run_id != zoomed.run_id
+    text = artifacts.get(str(kernel.corpus().get(paper).payload["artifact_sha256"]))
+    q_start, q_end = payload["quote_offsets"]
+    assert text[q_start:q_end] == body
+    hypothesis = create_hypothesis(kernel, "The dose is 0.42 mg/kg", session_id="s1")
+    add_evidence(kernel, hypothesis, zoom_claim.id, justification="table value", session_id="s1")
+    assert citecheck(kernel, hypothesis, artifact_store=artifacts).problems == ()
+
+
+def test_the_spend_summary_counts_rejected_claims(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    paper = make_paper(kernel, artifacts, doi="10.1000/reject-engine")
+    engine = ResearchSwarm(kernel, artifacts, extractor=FakeExtractor(bad_claims=1))
+    result = asyncio.run(engine.run(ResearchQuery("ketogenic diet tumour"), paper_ids=[paper]))
+    assert result.spend_summary.rejected_claims == 1
