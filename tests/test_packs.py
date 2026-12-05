@@ -716,3 +716,140 @@ def test_duplicate_members_are_refused(tmp_path: Path) -> None:
             archive.addfile(info, io.BytesIO(data))
     with pytest.raises(ValidationError, match="twice"):
         verify_pack(path)
+
+
+# -- session facts, topic divergence, archive hardening -------------------
+
+
+def test_session_bound_topic_membership_round_trips(tmp_path: Path) -> None:
+    artifacts = InMemoryArtifactStore()
+    source = SqliteKernel(tmp_path / "source.db")
+    source.corpus().add_topic("t1", title="Keto", question="q", created_at="2026-01-01T00:00:00Z")
+    source.set_fact("sX", "topic_id", {"topic_id": "t1"})
+    paper_id = attach_paper(
+        source,
+        Paper(
+            title="Session bound",
+            authors=("A",),
+            year=2020,
+            doi="10.1000/session-1",
+            license="cc-by-4.0",
+            allowed_use="open",
+        ),
+        session_id="sX",
+        artifact_store=artifacts,
+        artifact_text=TEXT,
+    )
+    quote = "KD reduced tumour volume at day 20"
+    claim_id = attach_claim(
+        source,
+        Claim(
+            text="KD reduced tumour volume at day 20.",
+            paper_id=paper_id,
+            locator="Results",
+            quote=quote,
+            quote_offsets=_offset(TEXT, quote),
+        ),
+        session_id="sX",
+        artifact_store=artifacts,
+    )
+    out = tmp_path / "session.lise-pack.tar.gz"
+    manifest = export_pack(source, out, topic_id="t1", artifact_store=artifacts)
+    assert manifest.counts["session_facts"] == 1
+    source.close()
+    with SqliteKernel(tmp_path / "target.db") as target:
+        report = import_pack(target, out, artifact_store=artifacts)
+        assert report.facts == 1
+        assert {entity.id for entity in target.corpus().page(topic_id="t1")} == {
+            paper_id,
+            claim_id,
+        }
+        assert set(target.corpus().claim_ids_for_cluster(topic_id="t1")) == {claim_id}
+
+
+def test_refused_import_leaves_the_artifact_store_untouched(tmp_path: Path) -> None:
+    source, artifacts, ids = _corpus(tmp_path)
+    out = tmp_path / "corpus.lise-pack.tar.gz"
+    export_pack(source, out, artifact_store=artifacts)
+    source.close()
+
+    def mutate(members: dict[str, bytes]) -> None:
+        rows = [json.loads(line) for line in members["entities.jsonl"].decode().splitlines()]
+        for row in rows:
+            if row["id"] == ids["paper"]:
+                row["payload"]["title"] = "A different title"
+        members["entities.jsonl"] = "".join(
+            json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
+            for row in rows
+        ).encode()
+
+    tampered = tmp_path / "diverged.lise-pack.tar.gz"
+    _rewrite_pack(out, tampered, mutate)
+    with SqliteKernel(tmp_path / "target.db") as target:
+        import_pack(target, out, artifact_store=artifacts)
+        spare = InMemoryArtifactStore()
+        spare.put(CLOSED_TEXT)
+        with pytest.raises(ValidationError, match="differs"):
+            import_pack(target, tampered, artifact_store=spare)
+        assert not spare.has(sha256_of(TEXT))
+
+
+def test_import_refuses_a_conflicting_topic(tmp_path: Path) -> None:
+    source, artifacts, _ids = _corpus(tmp_path)
+    out = tmp_path / "corpus.lise-pack.tar.gz"
+    export_pack(source, out, artifact_store=artifacts)
+    source.close()
+    with SqliteKernel(tmp_path / "target.db") as target:
+        target.corpus().add_topic(
+            "t1",
+            title="Another project",
+            question="",
+            created_at="2026-02-02T00:00:00Z",
+            domain="materials",
+        )
+        with pytest.raises(ValidationError, match="topic"):
+            import_pack(target, out, artifact_store=artifacts)
+        assert target.corpus().count() == 0
+        topic = target.corpus().get_topic("t1")
+        assert topic is not None and topic["domain"] == "materials"
+
+
+def test_archive_members_must_be_regular_relative_files(tmp_path: Path) -> None:
+    traversal = tmp_path / "traversal.lise-pack.tar.gz"
+    with tarfile.open(traversal, "w:gz") as archive:
+        data = b"x"
+        info = tarfile.TarInfo("../escape.txt")
+        info.size = len(data)
+        archive.addfile(info, io.BytesIO(data))
+    with pytest.raises(ValidationError, match="regular relative file"):
+        verify_pack(traversal)
+    symlink = tmp_path / "symlink.lise-pack.tar.gz"
+    with tarfile.open(symlink, "w:gz") as archive:
+        info = tarfile.TarInfo("artifacts/link.txt")
+        info.type = tarfile.SYMTYPE
+        info.linkname = "/etc/passwd"
+        archive.addfile(info)
+    with pytest.raises(ValidationError, match="regular relative file"):
+        verify_pack(symlink)
+
+
+def test_verify_cross_checks_the_manifest_domain(tmp_path: Path) -> None:
+    source, artifacts, _ids = _corpus(tmp_path)
+    out = tmp_path / "corpus.lise-pack.tar.gz"
+    export_pack(source, out, artifact_store=artifacts)
+    source.close()
+
+    def mutate(members: dict[str, bytes]) -> None:
+        rows = [json.loads(line) for line in members["topics.jsonl"].decode().splitlines()]
+        for row in rows:
+            row["domain"] = "materials"
+        members["topics.jsonl"] = "".join(
+            json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
+            for row in rows
+        ).encode()
+
+    tampered = tmp_path / "domain.lise-pack.tar.gz"
+    _rewrite_pack(out, tampered, mutate)
+    verification = verify_pack(tampered)
+    assert verification.valid is False
+    assert any("domain" in problem for problem in verification.problems)

@@ -2524,19 +2524,19 @@ expand_abbreviations(value: str, abbreviations: Mapping[str, LocalAbbreviation])
 
 ## Пакеты знаний и локальная онтология (Заход 2)
 
-Заход 2 не меняет схему корпуса (`SCHEMA_VERSION = 8⟧) и не добавляет
+Заход 2 не меняет схему корпуса (`SCHEMA_VERSION = 8`) и не добавляет
 runtime-зависимостей. Появляются два новых шва: перенос проверенного корпуса
-между установками (`lise.packs⟧) и оффлайн-разрешение имён в CURIE
-(`packages/lise-ontology⟧), а также `uv workspace⟧, в котором живут оба пакета.
+между установками (`lise.packs`) и оффлайн-разрешение имён в CURIE
+(`packages/lise-ontology`), а также `uv workspace`, в котором живут оба пакета.
 
 ### Рабочее пространство и границы
 
-- Корневой `pyproject.toml⟧ содержит `[tool.uv.workspace] members = ["packages/*"]⟧;
-  `lise-ontology⟧ подключён в dev-extra, поэтому `uv sync --extra dev⟧ ставит
-  и ядро, и пакет. Точка входа `lise⟧ и wheel ядра не меняются.
-- `tests/test_architecture_boundaries.py⟧ сканирует импорты через AST:
-  `src/lise⟧ не импортирует ни один `packages/*⟧; пакеты могут импортировать
-  `lise⟧, но не друг друга; `loom⟧ запрещён всем; сторонние библиотеки — никому.
+- Корневой `pyproject.toml` содержит `[tool.uv.workspace] members = ["packages/*"]`;
+  `lise-ontology` подключён в dev-extra, поэтому `uv sync --extra dev` ставит
+  и ядро, и пакет. Точка входа `lise` и wheel ядра не меняются.
+- `tests/test_architecture_boundaries.py` сканирует импорты через AST:
+  `src/lise` не импортирует ни один `packages/*`; пакеты могут импортировать
+  `lise`, но не друг друга; `loom` запрещён всем; сторонние библиотеки — никому.
   Правило проверяется на реальном дереве и на синтетической фикстуре нарушения.
 
 ### lise.packs
@@ -2565,6 +2565,7 @@ class PackImportReport:
     skipped: Mapping[str, int]
     links: int
     artifacts: int
+    facts: int                       # ревизии session_facts
     quotes_checked: int
     merkle_sha256: str
 
@@ -2575,25 +2576,37 @@ verify_pack(pack_path: Path, *, artifact_store: ArtifactStore | None = None,
 import_pack(store: LiseStore, pack_path: Path, *, artifact_store: ArtifactStore | None = None,
             verify_quotes: bool = True, run_id: str | None = None) -> PackImportReport
 ~~~
-- Архив — `tar.gz⟧ с членами `manifest.json⟧, `entities.jsonl⟧, `links.jsonl⟧,
-  `topics.jsonl⟧ и `artifacts/<sha256>.txt⟧. JSONL канонический: строки
-  сортированы по id, ключи отсортированы, пробелов нет.
-- `merkle_sha256⟧ — корень бинарного дерева над листьями
-  `sha256(path + "\n" + sha256(content))⟧, листья отсортированы по имени.
-  `manifest.json⟧ в дерево не входит, поэтому корень детерминирован и не
+- Архив — `tar.gz` с членами `manifest.json`, `entities.jsonl`, `links.jsonl`,
+  `topics.jsonl`, `session_facts.jsonl` и `artifacts/<sha256>.txt`. JSONL
+  канонический: строки сортированы по id, ключи отсортированы, пробелов нет.
+  Архив читается потоково (`r|gz`) с лимитами: ≤ 10 000 членов, 64 MiB на
+  член, 512 MiB суммарно; повтор имени, абсолютный путь, `..`, симлинк или
+  не-файл отвергаются до чтения тела.
+- `merkle_sha256` — корень бинарного дерева над листьями
+  `sha256(path + "\n" + sha256(content))`, листья отсортированы по имени.
+  `manifest.json` в дерево не входит, поэтому корень детерминирован и не
   зависит от timestamp'ов tar.
-- Полный текст статьи попадает в архив **только** при `allowed_use == "open"⟧;
-  `licenses⟧ в манифесте считает лицензии бумаг в scope.
-  `verify_pack(..., require_artifacts=True)⟧ отвергает бумагу с
-  `artifact_sha256⟧, текст которой не приложен и не найден в `artifact_store⟧.
-- `import_pack⟧ проверяет архив (меркл, payload'ы, ссылки, цитаты по
-  `check_quote⟧ и `artifact_sha256⟧) **до** первой записи и пишет всё одной
+- Полный текст статьи попадает в архив **только** при `allowed_use == "open"`;
+  `licenses` в манифесте считает лицензии бумаг в scope; `verify_pack`
+  сверяет `counts`/`licenses`/`domain` манифеста с содержимым архива.
+  `verify_pack(..., require_artifacts=True)` отвергает бумагу с
+  `artifact_sha256`, текст которой не приложен и не найден в `artifact_store`.
+- `import_pack` проверяет архив (меркл, payload'ы, ссылки, цитаты по
+  `check_quote` и `artifact_sha256`) **до** первой записи и пишет всё одной
   транзакцией; при ошибке БД остаётся пустой. Тот же пакет импортируется
-  идемпотентно: существующие id попадают в `skipped⟧, а не перезаписываются.
-  Совпадение `dedupe_key⟧ с другой строкой — отказ, а не тихое слияние.
-- При `verify_quotes=True⟧ цитата claim'а/контекста обязана лежать на артефакте;
-  если артефакта нет ни в паке, ни в `artifact_store⟧, импорт отказывает.
-  `verify_quotes=False⟧ переносит записи без проверки цитат.
+  идемпотентно: существующие id попадают в `skipped`, а не перезаписываются.
+  Совпадение `dedupe_key` с другой строкой — отказ, а не тихое слияние;
+  тот же id с другим payload, конфликтующая тема (id совпал, domain/заголовок
+  нет) и конфликтующая ревизия `session_facts` — тоже отказ.
+- `session_facts` переносятся целиком (для scope — сессии его сущностей и
+  сессии, последний topic-факт которых указывает на тему), поэтому
+  принадлежность теме, заданная через сессию, а не через `topic_id`,
+  восстанавливается после импорта.
+- `artifact_store` вызывающего меняется только после успешного коммита: отказ
+  оставляет и БД, и артефакт-стор нетронутыми.
+- При `verify_quotes=True` цитата claim'а/контекста обязана лежать на артефакте;
+  если артефакта нет ни в паке, ни в `artifact_store`, импорт отказывает.
+  `verify_quotes=False` переносит записи без проверки цитат.
 
 CLI:
 ~~~text
@@ -2601,8 +2614,8 @@ lise pack export --db DB --out PATH [--topic T] [--session S] [--artifacts DIR]
 lise pack verify PACK [--artifacts DIR] [--require-artifacts]
 lise pack import --db DB PACK [--artifacts DIR] [--no-verify-quotes]
 ~~~
-`pack verify⟧ возвращает 0 для целого пака, 1 — для повреждённого (проблемы в
-stderr); структурно нечитаемый архив и невалидный манифест — `ValidationError⟧.
+`pack verify` возвращает 0 для целого пака, 1 — для повреждённого (проблемы в
+stderr); структурно нечитаемый архив и невалидный манифест — `ValidationError`.
 
 ### packages/lise-ontology
 ~~~python
@@ -2631,20 +2644,20 @@ OntologyGrounder(db_path).ground(name, *, entity_type=None, organism_hint=None,
                                  local_abbrevs=None) -> GroundingResult
 OntologyGrounder.ground_corpus(store, *, topic_id=None, run_id=None) -> GroundingBatchReport
 ~~~
-- Источники сборки — локальные JSON (`{"terms": [...]}⟧), TSV с заголовком
-  `curie/label/synonyms/entity_type/organism/ontology⟧ (синонимы через `;⟧) и
-  OBO (`[Term]⟧, `synonym:⟧, `is_obsolete: true⟧ пропускается). Сети нет ни в
-  сборке, ни в `ground()⟧.
+- Источники сборки — локальные JSON (`{"terms": [...]}`), TSV с заголовком
+  `curie/label/synonyms/entity_type/organism/ontology` (синонимы через `;`) и
+  OBO (`[Term]`, `synonym:`, `is_obsolete: true` пропускается). Сети нет ни в
+  сборке, ни в `ground()`.
 - Индекс: `ontology_terms(form, curie, label, ontology, entity_type, organism,
-  synonym)⟧ с индексами по `form⟧ и `curie⟧; `form⟧ — `lise.matching.match_form⟧.
-  База открывается read-only; версия файла сверяется с `SCHEMA_VERSION⟧.
-- `ground()⟧ возвращает `matched⟧ только при единственном CURIE после
-  фильтрации по `entity_type⟧/`organism_hint⟧; два и более кандидатов —
-  `ambiguous⟧ с `curie=None⟧ и отсортированными `candidates⟧; пусто —
-  `unmatched⟧. Правила «молча выбрать первый» в коде нет.
-- `local_abbrevs⟧ (сокращения статьи) раскрываются до запроса; исходное
+  synonym)` с индексами по `form` и `curie`; `form` — `lise.matching.match_form`.
+  База открывается read-only; версия файла сверяется с `SCHEMA_VERSION`.
+- `ground()` возвращает `matched` только при единственном CURIE после
+  фильтрации по `entity_type`/`organism_hint`; два и более кандидатов —
+  `ambiguous` с `curie=None` и отсортированными `candidates`; пусто —
+  `unmatched`. Правила «молча выбрать первый» в коде нет.
+- `local_abbrevs` (сокращения статьи) раскрываются до запроса; исходное
   написание пробуется вторым.
-- `ground_corpus⟧ проходит `entity⟧-узлы scope, пишет `curie⟧ только для
+- `ground_corpus` проходит `entity`-узлы scope, пишет `curie` только для
   однозначно разрешённых и не перезаписывает уже заданный CURIE.
 
 CLI:

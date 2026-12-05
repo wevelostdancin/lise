@@ -49,7 +49,8 @@ _MANIFEST = "manifest.json"
 _ENTITIES = "entities.jsonl"
 _LINKS = "links.jsonl"
 _TOPICS = "topics.jsonl"
-_ROWS: tuple[str, ...] = (_ENTITIES, _LINKS, _TOPICS)
+_FACTS = "session_facts.jsonl"
+_ROWS: tuple[str, ...] = (_ENTITIES, _LINKS, _TOPICS, _FACTS)
 _ARTIFACTS = "artifacts/"
 
 #: A pack is a file, not a filesystem; these caps keep a hostile archive small.
@@ -82,6 +83,7 @@ class PackImportReport:
     skipped: Mapping[str, int]
     links: int
     artifacts: int
+    facts: int
     quotes_checked: int
     merkle_sha256: str
 
@@ -252,6 +254,46 @@ def _shipped_artifacts(
     return shipped
 
 
+def _facts_of_sessions(store: LiseStore, session_ids: Sequence[str]) -> list[dict[str, Any]]:
+    """Read every revision of the facts of these sessions, oldest first."""
+    rows: list[dict[str, Any]] = []
+    ids = list(dict.fromkeys(session_ids))
+    for start in range(0, len(ids), _PAGE_SIZE):
+        chunk = ids[start : start + _PAGE_SIZE]
+        placeholders = ", ".join("?" for _ in chunk)
+        with store.locked() as conn:
+            found = conn.execute(
+                "SELECT session_id, kind, revision, payload, created_at FROM session_facts"
+                f" WHERE session_id IN ({placeholders}) ORDER BY session_id, kind, revision",
+                chunk,
+            ).fetchall()
+        rows.extend(
+            {
+                "session_id": row["session_id"],
+                "kind": row["kind"],
+                "revision": int(row["revision"]),
+                "payload": json.loads(row["payload"]),
+                "created_at": row["created_at"],
+            }
+            for row in found
+        )
+    return rows
+
+
+def _topic_sessions(store: LiseStore, topic_id: str) -> list[str]:
+    """Sessions whose latest topic fact points at this topic."""
+    with store.locked() as conn:
+        rows = conn.execute(
+            "SELECT f.session_id AS session_id FROM session_facts AS f"
+            " WHERE f.kind = 'topic_id'"
+            " AND f.revision = (SELECT MAX(g.revision) FROM session_facts AS g"
+            "                   WHERE g.session_id = f.session_id AND g.kind = f.kind)"
+            " AND json_extract(f.payload, '$.topic_id') = ?",
+            (topic_id,),
+        ).fetchall()
+    return [str(row["session_id"]) for row in rows]
+
+
 def _topic_rows(corpus: CorpusStore, topic_id: str | None) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for summary in corpus.topic_summaries():
@@ -304,6 +346,10 @@ def export_pack(
         link_rows.extend(_link_row(link) for link in links if link.dst_id in ids)
     link_rows.sort(key=lambda row: (row["src_id"], row["dst_id"], row["rel"]))
     topics = _topic_rows(corpus, topic_id)
+    sessions = {str(entity.session_id) for entity in entities if entity.session_id}
+    if topic_id is not None:
+        sessions.update(_topic_sessions(store, topic_id))
+    facts = _facts_of_sessions(store, sorted(sessions))
     artifacts = _shipped_artifacts(entities, artifact_store)
     counts: dict[str, int] = {}
     licenses: dict[str, int] = {}
@@ -315,11 +361,13 @@ def export_pack(
     counts["links"] = len(link_rows)
     counts["topics"] = len(topics)
     counts["artifacts"] = len(artifacts)
+    counts["session_facts"] = len(facts)
     scoped_topic = next((topic for topic in topics if topic_id == topic["id"]), None)
     members: dict[str, bytes] = {
         _ENTITIES: _jsonl([_entity_row(entity) for entity in entities]),
         _LINKS: _jsonl(link_rows),
         _TOPICS: _jsonl(topics),
+        _FACTS: _jsonl(facts),
         **artifacts,
     }
     manifest = PackManifest(
@@ -456,6 +504,20 @@ def _inspect(
             if str(row.get(side)) not in seen:
                 problems.append(f"link {row.get('src_id')}->{row.get('dst_id')} leaves the pack")
     topics = _read_rows(members, _TOPICS, problems)
+    facts = _read_rows(members, _FACTS, problems)
+    valid_facts: list[Mapping[str, Any]] = []
+    for row in facts:
+        try:
+            if int(row["revision"]) < 1:
+                raise ValidationError("revision must be positive")
+            if not isinstance(row["payload"], Mapping):
+                raise ValidationError("payload is not an object")
+            if not isinstance(row["session_id"], str) or not isinstance(row["kind"], str):
+                raise ValidationError("session_id and kind must be strings")
+        except (KeyError, TypeError, ValueError, ValidationError) as exc:
+            problems.append(f"session fact is not a valid record: {exc}")
+            continue
+        valid_facts.append(row)
     texts = _artifact_texts(members)
     for digest, text in texts.items():
         # Content addressing is over the normalized text: an artifact store
@@ -480,6 +542,7 @@ def _inspect(
     counted["links"] = len(links)
     counted["topics"] = len(topics)
     counted["artifacts"] = len(texts)
+    counted["session_facts"] = len(valid_facts)
     if dict(manifest.counts) != counted:
         problems.append(
             f"manifest counts {dict(manifest.counts)} do not match the archive {counted}"
@@ -537,11 +600,9 @@ def _verify_quotes(
         if text is None and artifact_store is not None and isinstance(digest, str):
             text = artifact_store.get(digest) if artifact_store.has(digest) else None
         if text is None:
-            if verify_quotes:
-                raise ValidationError(
-                    f"quote of {entity_id} cannot be verified: artifact {digest} is unavailable"
-                )
-            continue
+            raise ValidationError(
+                f"quote of {entity_id} cannot be verified: artifact {digest} is unavailable"
+            )
         text = normalize_text(text)
         if isinstance(digest, str) and sha256_of(text) != digest:
             raise ValidationError(f"artifact {digest} does not hash to its declared digest")
@@ -584,15 +645,16 @@ def import_pack(
     entities = _read_rows(members, _ENTITIES, problems)
     links = _read_rows(members, _LINKS, problems)
     topics = _read_rows(members, _TOPICS, problems)
+    facts = _read_rows(members, _FACTS, problems)
     if problems:
         raise ValidationError("invalid knowledge pack: " + "; ".join(problems))
     texts = _artifact_texts(members)
     checked = _verify_quotes(entities, texts, artifact_store, verify_quotes)
-    _install_artifacts(texts, artifact_store)
     imported: dict[str, int] = {}
     skipped: dict[str, int] = {}
     inserted_links = 0
     inserted_artifacts = 0
+    inserted_facts = 0
     ordered = sorted(
         entities,
         key=lambda row: (_IMPORT_KIND_ORDER.get(str(row.get("kind")), 1), str(row["id"])),
@@ -601,17 +663,58 @@ def import_pack(
         # Topics first: the claim-index trigger reads the topic's domain while
         # the claim row itself is inserted.
         for row in topics:
+            incoming = (
+                str(row.get("title") or ""),
+                str(row.get("question") or ""),
+                str(row.get("created_at") or _now()),
+                str(row.get("domain") or "biomed"),
+            )
+            present = conn.execute(
+                "SELECT title, question, created_at, domain FROM corpus_topics WHERE id = ?",
+                (str(row.get("id") or ""),),
+            ).fetchone()
+            if present is not None:
+                stored_topic = tuple(str(present[index]) for index in range(4))
+                if stored_topic != incoming:
+                    raise ValidationError(
+                        f"topic {row.get('id')!r} differs from the topic already stored;"
+                        " the claim index would read the wrong domain"
+                    )
+                continue
             conn.execute(
-                "INSERT OR IGNORE INTO corpus_topics"
+                "INSERT INTO corpus_topics"
                 " (id, title, question, created_at, domain) VALUES (?, ?, ?, ?, ?)",
+                (str(row.get("id") or ""), *incoming),
+            )
+        for row in facts:
+            session_id = str(row["session_id"])
+            kind = str(row["kind"])
+            revision = int(row["revision"])
+            payload = row["payload"]
+            present = conn.execute(
+                "SELECT payload FROM session_facts WHERE session_id = ? AND kind = ?"
+                " AND revision = ?",
+                (session_id, kind, revision),
+            ).fetchone()
+            if present is not None:
+                if json.loads(str(present["payload"])) != payload:
+                    raise ValidationError(
+                        f"session fact {session_id}/{kind}/{revision} differs from the"
+                        " record already stored"
+                    )
+                continue
+            conn.execute(
+                "INSERT INTO session_facts (session_id, kind, revision, payload, created_at)"
+                " VALUES (?, ?, ?, ?, ?)",
                 (
-                    str(row.get("id") or ""),
-                    str(row.get("title") or ""),
-                    str(row.get("question") or ""),
+                    session_id,
+                    kind,
+                    revision,
+                    _canonical_json(payload),
                     str(row.get("created_at") or _now()),
-                    str(row.get("domain") or "biomed"),
                 ),
             )
+            inserted_facts += 1
         for digest, text in texts.items():
             cursor = conn.execute(
                 "INSERT OR IGNORE INTO corpus_artifacts"
@@ -718,14 +821,19 @@ def import_pack(
             "agent",
             "import_pack",
             None,
-            f"imported {pack_path.name}: {sum(imported.values())} entities, {inserted_links} links",
+            f"imported {pack_path.name}: {sum(imported.values())} entities,"
+            f" {inserted_links} links, {inserted_facts} facts",
             run_id,
         )
+    # Only a committed import may touch the caller's artifact store: a refused
+    # one leaves both the database and the store exactly as they were.
+    _install_artifacts(texts, artifact_store)
     return PackImportReport(
         imported=imported,
         skipped=skipped,
         links=inserted_links,
         artifacts=inserted_artifacts,
+        facts=inserted_facts,
         quotes_checked=checked,
         merkle_sha256=verification.manifest.merkle_sha256,
     )
