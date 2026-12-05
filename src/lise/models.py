@@ -34,6 +34,7 @@ __all__ = [
     "ENTITY_MODELS",
     "ENTITY_TYPES",
     "EVIDENCE_RELATIONS",
+    "EVIDENCE_TIERS",
     "EXTRACTION_FACETS",
     "FACET_KEYS",
     "HYPOTHESIS_STATUSES",
@@ -62,6 +63,7 @@ __all__ = [
     "Lineage",
     "Method",
     "Paper",
+    "StudyContext",
     "ValidationError",
     "canonical_entity_names",
     "canonical_identifiers",
@@ -76,7 +78,7 @@ __all__ = [
     "published_day",
 ]
 
-EntityKind = Literal["paper", "claim", "method", "hypothesis", "entity"]
+EntityKind = Literal["paper", "claim", "method", "hypothesis", "entity", "context"]
 
 #: Upper bound on the JSON payload of one entity (bytes, UTF-8).
 MAX_PAYLOAD_BYTES = 4 * 1024
@@ -101,6 +103,7 @@ FACET_KEYS = frozenset(
         "sample_size",
         "analysis_scope",
         "timepoint",
+        "dosage",
     }
 )
 
@@ -215,8 +218,20 @@ OUTCOME_POLARITY: dict[str, str] = {
 #: written before the class existed must still be comparable there.
 EXTRACTION_FACETS = REQUIRED_FACETS | {"outcome_class"}
 
+#: The facets the extractor prompt asks the model for. "dosage" is accepted by
+#: the compiler and used by the resolver, but the prompt does not ask for it
+#: yet: asking would change the prompt text and its version, which needs a live
+#: model gate (Contour B) of its own. Keeping the two sets apart is what lets
+#: the substrate grow without silently changing what the model is told.
+PROMPT_FACET_KEYS = FACET_KEYS - {"dosage"}
+
 #: How the outcome moved. "unclear" is honest, not a synonym for "no_effect".
 EFFECT_DIRECTIONS = frozenset({"increase", "decrease", "no_effect", "mixed", "unclear"})
+
+#: Which layer of the article a claim was read from. The layer is part of the
+#: claim's honesty: an abstract sentence is weaker evidence than a results
+#: paragraph, and a table cell is neither. Never silently upgraded.
+EVIDENCE_TIERS = frozenset({"full_text", "table", "supplement", "abstract"})
 
 #: What kind of study produced the claim. Lab data is out of scope by design.
 STUDY_TYPES = frozenset(
@@ -235,6 +250,9 @@ STUDY_TYPES = frozenset(
 
 #: One facet value: a condition or a model, not a paragraph.
 MAX_FACET_CHARS = 200
+
+#: The stated effect with its CI and p-value: a sentence, not a table.
+MAX_EFFECT_METRIC_CHARS = 400
 
 #: Where a paper record came from. "manual" is a hand-entered record.
 SOURCE_KINDS = frozenset(
@@ -649,6 +667,47 @@ class Claim:
     #: rather than guess it, because a guessed facet is noise for the delta
     #: engine, not evidence.
     facets: dict[str, str] | None = None
+    #: The experiment this result belongs to (a StudyContext id), when the
+    #: reader linked the claim to the methods rather than to its own sentence.
+    context_id: str | None = None
+    #: Which layer of the article the quote came from; defaults to the strongest.
+    evidence_tier: str = "full_text"
+    #: The quantitative effect as the authors state it ("-48% volume, 95% CI
+    #: -61..-32, p=0.003"), kept verbatim: the direction facet loses the size.
+    effect_metric: str = ""
+
+
+@dataclass(frozen=True)
+class StudyContext:
+    """The experiment a result belongs to, quoted from its own sentence.
+
+    A results sentence says what happened; the line of mice, the diet, the
+    comparator and the dosage live three pages earlier in Methods.  Keeping them
+    in one record with their own verbatim quote lets a strict quote-only judge
+    check the result against its sentence and the conditions against Methods,
+    instead of failing a valid claim because the context is not in the quote.
+    """
+
+    paper_id: str
+    #: Stable name of the arm inside the article ("arm_kd_aj_mice").
+    name: str
+    #: The biological system: species, strain, cell line, cohort.
+    system: str
+    #: The design of the experiment, from the domain pack vocabulary.
+    study_type: str
+    #: What was done to the system.
+    intervention: str
+    locator: str
+    quote: str
+    quote_offsets: tuple[int, int]
+    comparator: str = ""
+    dosage_regime: str = ""
+    assay_method: str = ""
+    sample_size: str = ""
+    #: Methodological caveats the authors state: antibody artefacts, vehicle
+    #: effects, non-physiological concentrations. Evidence, not advice.
+    pitfalls: tuple[str, ...] = ()
+    lineage: Lineage | None = None
 
 
 @dataclass(frozen=True)
@@ -698,6 +757,7 @@ ENTITY_MODELS: dict[str, type[Any]] = {
     "method": Method,
     "hypothesis": Hypothesis,
     "entity": EntityNode,
+    "context": StudyContext,
 }
 
 
@@ -831,10 +891,8 @@ def _validate_paper(body: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _validate_claim(body: dict[str, Any]) -> dict[str, Any]:
-    body["text"] = _text(body.get("text"), "text")
-    body["paper_id"] = _text(body.get("paper_id"), "paper_id")
-    body["locator"] = _text(body.get("locator"), "locator")
+def _quote_span(body: dict[str, Any]) -> tuple[str, tuple[int, int]]:
+    """Validate that the payload's quote is a verbatim, forward, sized span."""
     quote = body.get("quote")
     if not isinstance(quote, str) or not quote:
         raise ValidationError("a claim needs the quote it was read from")
@@ -854,7 +912,34 @@ def _validate_claim(body: dict[str, Any]) -> dict[str, Any]:
             f"quote_offsets ({start}, {end}) span {end - start} characters, "
             f"but the quote is {len(quote)}: the quote must be verbatim"
         )
-    offsets = (start, end)
+    return quote, (start, end)
+
+
+def _validate_claim(body: dict[str, Any]) -> dict[str, Any]:
+    body["text"] = _text(body.get("text"), "text")
+    body["paper_id"] = _text(body.get("paper_id"), "paper_id")
+    body["locator"] = _text(body.get("locator"), "locator")
+    quote, offsets = _quote_span(body)
+    tier = body.get("evidence_tier") or "full_text"
+    if tier not in EVIDENCE_TIERS:
+        raise ValidationError(
+            f"unknown evidence_tier {tier!r}: expected one of {sorted(EVIDENCE_TIERS)}"
+        )
+    effect = body.get("effect_metric") or ""
+    if not isinstance(effect, str):
+        raise ValidationError("effect_metric must be a string")
+    effect = effect.strip()
+    if len(effect) > MAX_EFFECT_METRIC_CHARS:
+        raise ValidationError(
+            f"effect_metric is {len(effect)} characters; the limit is {MAX_EFFECT_METRIC_CHARS}"
+        )
+    context_id = body.get("context_id")
+    if context_id is not None:
+        if not isinstance(context_id, str) or not context_id.strip():
+            raise ValidationError("context_id must be a non-empty string when given")
+        context_id = context_id.strip()
+        if len(context_id) > MAX_FACET_CHARS:
+            raise ValidationError("context_id is longer than the annotation budget")
     return {
         **body,
         "quote": quote,
@@ -862,6 +947,47 @@ def _validate_claim(body: dict[str, Any]) -> dict[str, Any]:
         "citation_token": citation_token(body["paper_id"], offsets, quote),
         "lineage": _lineage(body.get("lineage")),
         "facets": _facets(body.get("facets")),
+        "evidence_tier": tier,
+        "effect_metric": effect,
+        "context_id": context_id,
+    }
+
+
+def _validate_context(body: dict[str, Any]) -> dict[str, Any]:
+    for key in ("paper_id", "name", "system", "study_type", "intervention", "locator"):
+        body[key] = _text(body.get(key), key)
+    if len(body["study_type"]) > MAX_FACET_CHARS:
+        raise ValidationError("study_type is longer than the facet budget")
+    quote, offsets = _quote_span(body)
+    clean: dict[str, str] = {}
+    for key in ("comparator", "dosage_regime", "assay_method", "sample_size"):
+        value = body.get(key) or ""
+        if not isinstance(value, str):
+            raise ValidationError(f"{key} must be a string")
+        value = value.strip()
+        if len(value) > MAX_FACET_CHARS * 2:
+            raise ValidationError(f"{key} is longer than the context budget")
+        clean[key] = value
+    raw = body.get("pitfalls") or ()
+    if isinstance(raw, str) or not isinstance(raw, (list, tuple)):
+        raise ValidationError("pitfalls must be a list of strings")
+    pitfalls: list[str] = []
+    for item in raw:
+        if not isinstance(item, str):
+            raise ValidationError("pitfalls must be a list of strings")
+        text = item.strip()
+        if not text:
+            continue
+        if len(text) > MAX_FACET_CHARS * 2:
+            raise ValidationError("a pitfall is longer than the context budget")
+        pitfalls.append(text)
+    return {
+        **body,
+        **clean,
+        "quote": quote,
+        "quote_offsets": list(offsets),
+        "pitfalls": pitfalls,
+        "lineage": _lineage(body.get("lineage")),
     }
 
 
@@ -959,6 +1085,7 @@ _VALIDATORS = {
     "paper": _validate_paper,
     "claim": _validate_claim,
     "method": _validate_method,
+    "context": _validate_context,
     "hypothesis": _validate_hypothesis,
 }
 

@@ -1,0 +1,73 @@
+{
+  "id": "general_science",
+  "version": "1",
+  "study_types": [
+    "experiment",
+    "observational",
+    "modeling",
+    "simulation",
+    "benchmark",
+    "meta_analysis",
+    "review",
+    "case_report"
+  ],
+  "outcome_classes": [
+    "performance",
+    "accuracy",
+    "efficiency",
+    "error_rate",
+    "latency",
+    "robustness",
+    "cost",
+    "other"
+  ],
+  "outcome_polarity": {
+    "performance": "higher_better",
+    "accuracy": "higher_better",
+    "efficiency": "higher_better",
+    "error_rate": "higher_worse",
+    "latency": "higher_worse",
+    "robustness": "higher_better",
+    "cost": "higher_worse",
+    "other": "axis"
+  },
+  "outcome_keywords": {
+    "performance": [
+      "performance",
+      "throughput"
+    ],
+    "accuracy": [
+      "accuracy",
+      "precision",
+      "f1"
+    ],
+    "efficiency": [
+      "efficiency",
+      "runtime"
+    ],
+    "error_rate": [
+      "error rate",
+      "failure rate"
+    ],
+    "latency": [
+      "latency",
+      "response time"
+    ],
+    "robustness": [
+      "robustness",
+      "generalization"
+    ],
+    "cost": [
+      "cost",
+      "price"
+    ]
+  },
+  "comparison_axes": [
+    "population",
+    "dataset",
+    "timepoint",
+    "configuration",
+    "co_intervention"
+  ],
+  "extraction_guidance": ""
+}

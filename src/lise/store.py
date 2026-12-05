@@ -34,7 +34,7 @@ from lise.models import (
     published_day,
 )
 
-__all__ = ["CorpusStore", "Link", "SqliteCorpusStore"]
+__all__ = ["BlockHit", "CorpusStore", "CoverageRecord", "Link", "SqliteCorpusStore"]
 
 _COLUMNS = "e.id, e.kind, e.topic_id, e.session_id, e.created_at, e.payload"
 
@@ -187,6 +187,56 @@ def _as_link(row: sqlite3.Row) -> Link:
     )
 
 
+@dataclass(frozen=True)
+class CoverageRecord:
+    """What one reading pass covered of one article artifact."""
+
+    paper_id: str
+    artifact_sha256: str
+    pass_kind: str
+    scope_key: str
+    domain: str = "biomed"
+    schema_sha256: str = ""
+    prompt_version: str = ""
+    model: str = ""
+    claims_written: int = 0
+    truncated: bool = False
+    omitted_locators: tuple[str, ...] = ()
+    run_id: str | None = None
+    created_at: str = ""
+
+
+@dataclass(frozen=True)
+class BlockHit:
+    """One addressable block matched by the block index."""
+
+    paper_id: str
+    locator: str
+    kind: str
+    start: int
+    end: int
+    snippet: str
+    rank: float
+
+
+def _as_coverage(row: sqlite3.Row) -> CoverageRecord:
+    return CoverageRecord(
+        paper_id=row["paper_id"],
+        artifact_sha256=row["artifact_sha256"],
+        pass_kind=row["pass_kind"],
+        scope_key=row["scope_key"],
+        domain=row["domain"],
+        schema_sha256=row["schema_sha256"],
+        prompt_version=row["prompt_version"],
+        model=row["model"],
+        claims_written=row["claims_written"],
+        truncated=bool(row["truncated"]),
+        omitted_locators=tuple(json.loads(row["omitted_locators"] or "[]")),
+        run_id=row["run_id"],
+        created_at=row["created_at"],
+    )
+
+
 class CorpusStore(Protocol):
     """The corpus operations used by the rest of lise."""
 
@@ -300,6 +350,45 @@ class CorpusStore(Protocol):
         self, entity_id: str, *, rel: str | None = None, as_of: str | None = None
     ) -> list[Link]: ...
 
+    def links_of_many(
+        self,
+        entity_ids: Sequence[str],
+        *,
+        rel: str | None = None,
+        as_of: str | None = None,
+    ) -> dict[str, list[Link]]: ...
+
+    def record_coverage(self, entry: CoverageRecord) -> None: ...
+
+    def coverage_of_many(
+        self, paper_ids: Sequence[str], *, domain: str | None = None
+    ) -> dict[str, list[CoverageRecord]]: ...
+
+    def index_paper_blocks(
+        self, paper_id: str, blocks: Sequence[tuple[str, str, int, int, str]]
+    ) -> int: ...
+
+    def search_paper_blocks(
+        self,
+        query: str,
+        *,
+        paper_ids: Sequence[str] | None = None,
+        kinds: Sequence[str] | None = None,
+        limit: int = 50,
+    ) -> list[BlockHit]: ...
+
+    def claim_ids_for_cluster(
+        self,
+        *,
+        domain: str = "biomed",
+        outcome_class: str | None = None,
+        study_type: str | None = None,
+        published_before: str | None = None,
+        limit: int | None = None,
+    ) -> list[str]: ...
+
+    def entity_names_epoch(self) -> int: ...
+
     def links_to(
         self, entity_id: str, *, rel: str | None = None, as_of: str | None = None
     ) -> list[Link]: ...
@@ -334,7 +423,15 @@ class CorpusStore(Protocol):
 
     def hypothesis_versions(self, hypothesis_id: str) -> list[dict[str, Any]]: ...
 
-    def add_topic(self, topic_id: str, *, title: str, question: str, created_at: str) -> None: ...
+    def add_topic(
+        self,
+        topic_id: str,
+        *,
+        title: str,
+        question: str,
+        created_at: str,
+        domain: str = "biomed",
+    ) -> None: ...
 
     def get_topic(self, topic_id: str) -> dict[str, Any] | None: ...
 
@@ -633,6 +730,7 @@ class SqliteCorpusStore:
                 " VALUES (?, ?, ?, ?) ON CONFLICT(type, name) DO NOTHING",
                 (entity_type, name, node_id, _now()),
             )
+        conn.execute("UPDATE corpus_meta SET value = value + 1 WHERE key = 'entity_names_epoch'")
 
     def find_entities_by_names(self, entity_type: str, names: Sequence[str]) -> dict[str, str]:
         """Return the node id of each normalized name that is indexed."""
@@ -962,6 +1060,222 @@ class SqliteCorpusStore:
             rows = conn.execute(sql, params).fetchall()
         return [_as_link(row) for row in rows]
 
+    def links_of_many(
+        self,
+        entity_ids: Sequence[str],
+        *,
+        rel: str | None = None,
+        as_of: str | None = None,
+    ) -> dict[str, list[Link]]:
+        """Batch links_of: one query per chunk, empty lists for unknown ids."""
+        ids = list(dict.fromkeys(entity_ids))
+        result: dict[str, list[Link]] = {entity_id: [] for entity_id in ids}
+        if not ids:
+            return result
+        as_of = _day(as_of, "as_of")
+        for start in range(0, len(ids), _GET_MANY_CHUNK):
+            chunk = ids[start : start + _GET_MANY_CHUNK]
+            placeholders = ", ".join("?" for _ in chunk)
+            sql = (
+                "SELECT l.src_id, l.dst_id, l.rel, l.confidence, l.reviewer_id,"
+                " l.created_at, l.version, l.run_id, l.justification, l.source,"
+                " l.resolve_method, l.valid_from, l.valid_to FROM corpus_links AS l"
+                f" WHERE l.src_id IN ({placeholders}) AND {_LATEST_VERSION}"
+            )
+            params: list[Any] = list(chunk)
+            if rel is not None:
+                sql += " AND l.rel = ?"
+                params.append(rel)
+            if as_of is not None:
+                sql += " AND l.valid_from IS NOT NULL AND l.valid_from <= ?"
+                sql += " AND (l.valid_to IS NULL OR l.valid_to > ?)"
+                params.extend((as_of, as_of))
+            sql += " ORDER BY l.src_id, l.created_at, l.dst_id"
+            with self._store.locked() as conn:
+                rows = conn.execute(sql, params).fetchall()
+            for row in rows:
+                result.setdefault(row["src_id"], []).append(_as_link(row))
+        return result
+
+    def record_coverage(self, entry: CoverageRecord) -> None:
+        """Upsert one reading pass; the ledger is replaceable, never historical."""
+        created = entry.created_at or _now()
+        with self._store.write_transaction() as conn:
+            conn.execute(
+                "INSERT INTO paper_coverage"
+                " (paper_id, artifact_sha256, pass_kind, scope_key, domain,"
+                "  schema_sha256, prompt_version, model, claims_written, truncated,"
+                "  omitted_locators, run_id, created_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                " ON CONFLICT(paper_id, artifact_sha256, pass_kind, scope_key, domain)"
+                " DO UPDATE SET schema_sha256 = excluded.schema_sha256,"
+                " prompt_version = excluded.prompt_version, model = excluded.model,"
+                " claims_written = excluded.claims_written,"
+                " truncated = excluded.truncated,"
+                " omitted_locators = excluded.omitted_locators,"
+                " run_id = excluded.run_id, created_at = excluded.created_at",
+                (
+                    entry.paper_id,
+                    entry.artifact_sha256,
+                    entry.pass_kind,
+                    entry.scope_key,
+                    entry.domain,
+                    entry.schema_sha256,
+                    entry.prompt_version,
+                    entry.model,
+                    entry.claims_written,
+                    int(entry.truncated),
+                    json.dumps(list(entry.omitted_locators), ensure_ascii=False),
+                    entry.run_id,
+                    created,
+                ),
+            )
+
+    def coverage_of_many(
+        self, paper_ids: Sequence[str], *, domain: str | None = None
+    ) -> dict[str, list[CoverageRecord]]:
+        """Return the coverage rows of many papers in one query per chunk."""
+        ids = list(dict.fromkeys(paper_ids))
+        result: dict[str, list[CoverageRecord]] = {paper_id: [] for paper_id in ids}
+        if not ids:
+            return result
+        for start in range(0, len(ids), _GET_MANY_CHUNK):
+            chunk = ids[start : start + _GET_MANY_CHUNK]
+            placeholders = ", ".join("?" for _ in chunk)
+            sql = (
+                "SELECT paper_id, artifact_sha256, pass_kind, scope_key, domain,"
+                " schema_sha256, prompt_version, model, claims_written, truncated,"
+                " omitted_locators, run_id, created_at FROM paper_coverage"
+                f" WHERE paper_id IN ({placeholders})"
+            )
+            params: list[Any] = list(chunk)
+            if domain is not None:
+                sql += " AND domain = ?"
+                params.append(domain)
+            sql += " ORDER BY paper_id, pass_kind, scope_key"
+            with self._store.locked() as conn:
+                rows = conn.execute(sql, params).fetchall()
+            for row in rows:
+                result.setdefault(row["paper_id"], []).append(_as_coverage(row))
+        return result
+
+    def index_paper_blocks(
+        self, paper_id: str, blocks: Sequence[tuple[str, str, int, int, str]]
+    ) -> int:
+        """Insert or replace the addressable blocks of one paper artifact."""
+        rows = [block for block in blocks if block[3] > block[2]]
+        if not rows:
+            return 0
+        with self._store.write_transaction() as conn:
+            conn.executemany(
+                "INSERT OR REPLACE INTO paper_blocks"
+                " (paper_id, locator, kind, start, end, body) VALUES (?, ?, ?, ?, ?, ?)",
+                [
+                    (paper_id, locator, kind, start, end, body)
+                    for locator, kind, start, end, body in rows
+                ],
+            )
+        return len(rows)
+
+    def search_paper_blocks(
+        self,
+        query: str,
+        *,
+        paper_ids: Sequence[str] | None = None,
+        kinds: Sequence[str] | None = None,
+        limit: int = 50,
+    ) -> list[BlockHit]:
+        """Find blocks by their text; the result keeps the locator and the span."""
+        tokens = _TOKEN.findall(query)
+        if not tokens:
+            raise ValidationError("block search needs at least one word")
+        if limit <= 0:
+            raise ValidationError("search limit must be positive")
+        match = '"' + " ".join(tokens) + '"'
+        sql = (
+            "SELECT b.paper_id, b.locator, b.kind, b.start, b.end,"
+            " snippet(paper_blocks_fts, 0, '[', ']', '...', 12) AS snippet,"
+            " bm25(paper_blocks_fts) AS rank"
+            " FROM paper_blocks_fts JOIN paper_blocks AS b"
+            " ON b.rowid = paper_blocks_fts.rowid"
+            " WHERE paper_blocks_fts MATCH ?"
+        )
+        params: list[Any] = [match]
+        if paper_ids is not None:
+            ids = list(dict.fromkeys(paper_ids))
+            if not ids:
+                return []
+            placeholders = ", ".join("?" for _ in ids)
+            sql += f" AND b.paper_id IN ({placeholders})"
+            params.extend(ids)
+        if kinds is not None:
+            family = list(dict.fromkeys(kinds))
+            if not family:
+                return []
+            placeholders = ", ".join("?" for _ in family)
+            sql += f" AND b.kind IN ({placeholders})"
+            params.extend(family)
+        sql += " ORDER BY rank, b.paper_id, b.start LIMIT ?"
+        params.append(limit)
+        with self._store.locked() as conn:
+            rows = conn.execute(sql, params).fetchall()
+        return [
+            BlockHit(
+                paper_id=row["paper_id"],
+                locator=row["locator"],
+                kind=row["kind"],
+                start=row["start"],
+                end=row["end"],
+                snippet=row["snippet"],
+                rank=float(row["rank"]),
+            )
+            for row in rows
+        ]
+
+    def claim_ids_for_cluster(
+        self,
+        *,
+        domain: str = "biomed",
+        outcome_class: str | None = None,
+        study_type: str | None = None,
+        published_before: str | None = None,
+        limit: int | None = None,
+    ) -> list[str]:
+        """Read one indexed cluster instead of paging the whole corpus."""
+        _check_published_before(published_before)
+        sql = (
+            "SELECT ci.claim_id AS claim_id FROM claim_index AS ci"
+            " JOIN corpus_entities AS e ON e.id = ci.claim_id"
+            " WHERE ci.domain = ?"
+        )
+        params: list[Any] = [domain]
+        if outcome_class is not None:
+            sql += " AND ci.outcome_class = ?"
+            params.append(outcome_class)
+        if study_type is not None:
+            sql += " AND ci.study_type = ?"
+            params.append(study_type)
+        if published_before is not None:
+            sql += " AND ci.published_day IS NOT NULL AND ci.published_day < ?"
+            params.append(published_before)
+        sql += " ORDER BY e.rowid DESC"
+        if limit is not None:
+            if limit < 0:
+                raise ValidationError("limit must not be negative")
+            sql += " LIMIT ?"
+            params.append(limit)
+        with self._store.locked() as conn:
+            rows = conn.execute(sql, params).fetchall()
+        return [row["claim_id"] for row in rows]
+
+    def entity_names_epoch(self) -> int:
+        """Monotone counter: bumping it invalidates a cached NameIndex."""
+        with self._store.locked() as conn:
+            row = conn.execute(
+                "SELECT value FROM corpus_meta WHERE key = 'entity_names_epoch'"
+            ).fetchone()
+        return int(row["value"]) if row is not None else 0
+
     def link_versions(self, src_id: str, dst_id: str, rel: str) -> list[Link]:
         """Return every version of one link, oldest first."""
         with self._store.locked() as conn:
@@ -1019,12 +1333,21 @@ class SqliteCorpusStore:
 
     # -- topics -----------------------------------------------------------
 
-    def add_topic(self, topic_id: str, *, title: str, question: str, created_at: str) -> None:
-        """Insert one research topic."""
+    def add_topic(
+        self,
+        topic_id: str,
+        *,
+        title: str,
+        question: str,
+        created_at: str,
+        domain: str = "biomed",
+    ) -> None:
+        """Insert one research topic with its disciplinary profile."""
         with self._store.write_transaction() as conn:
             conn.execute(
-                "INSERT INTO corpus_topics (id, title, question, created_at) VALUES (?, ?, ?, ?)",
-                (topic_id, title, question, created_at),
+                "INSERT INTO corpus_topics (id, title, question, created_at, domain)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (topic_id, title, question, created_at, domain),
             )
 
     def get_topic(self, topic_id: str) -> dict[str, Any] | None:

@@ -82,6 +82,60 @@ CLAIM_CHECK_PROMPT_VERSION = hashlib.sha256(
     ).encode("utf-8")
 ).hexdigest()[:12]
 
+#: The extended vocabulary used only when the caller supplies the experiment
+#: context: a claim can distort the result, or borrow context the quote lacks.
+#: "distorts_result" is a defect of the claim; "missing_context_in_quote" is a
+#: property of the quote, not necessarily a defect, so the two must not share a
+#: bucket in the report.
+EXTENDED_VERDICTS: tuple[str, ...] = (
+    *VERDICTS,
+    "distorts_result",
+    "missing_context_in_quote",
+)
+
+_CONTEXT_DEFINITIONS = (
+    "A study context extracted from the same paper's Methods is supplied below. "
+    "When it is supplied, use the extended vocabulary: distorts_result means the "
+    "quote states a weaker, narrower or less certain result than the claim "
+    "(direction, magnitude, certainty); missing_context_in_quote means the claim "
+    "adds population, tissue, design or dosage that the quote does not contain but "
+    "the context does. Both need a reason. follows means the quote alone supports "
+    "the claim."
+)
+
+EXTENDED_CLAIM_CHECK_SYSTEM_PROMPT = CLAIM_CHECK_SYSTEM_PROMPT + "\n\n" + _CONTEXT_DEFINITIONS
+
+EXTENDED_CLAIM_CHECK_PROMPT_VERSION = hashlib.sha256(
+    (
+        EXTENDED_CLAIM_CHECK_SYSTEM_PROMPT
+        + "\n"
+        + CLAIM_CHECK_USER_TEMPLATE
+        + "\n"
+        + json.dumps(RESPONSE_FORMAT, sort_keys=True)
+    ).encode("utf-8")
+).hexdigest()[:12]
+
+_CONTEXT_FIELDS: tuple[str, ...] = (
+    "system",
+    "study_type",
+    "intervention",
+    "comparator",
+    "dosage_regime",
+    "assay_method",
+    "sample_size",
+)
+
+
+def _context_block(context: Mapping[str, Any]) -> str:
+    """One readable line of the experiment the claim belongs to."""
+    parts = [
+        f"{key}: {str(context[key]).strip()}"
+        for key in _CONTEXT_FIELDS
+        if str(context.get(key) or "").strip()
+    ]
+    return "; ".join(parts)
+
+
 _KEYS = frozenset({"verdict", "reason"})
 
 _BATCH_KEYS = frozenset({"verdicts"})
@@ -158,11 +212,21 @@ def _claim_entry(entity: Any) -> dict[str, Any]:
         "quote": str(payload.get("quote") or ""),
         "citation_token": str(payload.get("citation_token") or ""),
         "facets": payload.get("facets") or {},
+        "context_id": payload.get("context_id"),
     }
 
 
-def build_claim_check_prompt(claim: Mapping[str, Any]) -> ExtractionPrompt:
-    """Build the deterministic input of one check; no model call, no write."""
+def build_claim_check_prompt(
+    claim: Mapping[str, Any],
+    *,
+    context: Mapping[str, Any] | None = None,
+) -> ExtractionPrompt:
+    """Build the deterministic input of one check; no model call, no write.
+
+    Without a context the prompt and its version are byte-identical to the
+    historical quote-only check; with one, the system prompt gains the extended
+    vocabulary and its own version, so the two modes never share a receipt.
+    """
     text = str(claim.get("text") or "").strip()
     quote = str(claim.get("quote") or "").strip()
     if not text:
@@ -170,14 +234,23 @@ def build_claim_check_prompt(claim: Mapping[str, Any]) -> ExtractionPrompt:
     if not quote:
         raise ValidationError("a claim check needs a non-empty quote")
     user = CLAIM_CHECK_USER_TEMPLATE.replace("{claim}", text).replace("{quote}", quote)
+    system = CLAIM_CHECK_SYSTEM_PROMPT
+    version = CLAIM_CHECK_PROMPT_VERSION
+    if context is not None:
+        block = _context_block(context)
+        if not block:
+            raise ValidationError("a context-aware claim check needs a non-empty context")
+        user = user + "\nContext (from Methods): " + block
+        system = EXTENDED_CLAIM_CHECK_SYSTEM_PROMPT
+        version = EXTENDED_CLAIM_CHECK_PROMPT_VERSION
     return ExtractionPrompt(
         paper_id=str(claim.get("paper_id") or ""),
         artifact_sha256="",
-        prompt_version=CLAIM_CHECK_PROMPT_VERSION,
+        prompt_version=version,
         schema_sha256=SCHEMA_SHA256,
         text=user,
         messages=(
-            {"role": "system", "content": CLAIM_CHECK_SYSTEM_PROMPT},
+            {"role": "system", "content": system},
             {"role": "user", "content": user},
         ),
         response_format=dict(RESPONSE_FORMAT),
@@ -217,7 +290,7 @@ def build_claim_batch_prompt(claims: Sequence[Mapping[str, Any]]) -> ExtractionP
     )
 
 
-def parse_claim_check(raw_json: str) -> ClaimCheck:
+def parse_claim_check(raw_json: str, *, verdicts: Sequence[str] = VERDICTS) -> ClaimCheck:
     """Validate one answer against the closed vocabulary and the reason rule."""
     try:
         data = json.loads(raw_json)
@@ -229,8 +302,8 @@ def parse_claim_check(raw_json: str) -> ClaimCheck:
     if unknown:
         raise ValidationError(f"unknown claim check key(s) {', '.join(sorted(unknown))}")
     verdict = data.get("verdict")
-    if verdict not in VERDICTS:
-        raise ValidationError(f"unknown verdict {verdict!r}: expected one of {sorted(VERDICTS)}")
+    if verdict not in verdicts:
+        raise ValidationError(f"unknown verdict {verdict!r}: expected one of {sorted(verdicts)}")
     reason = data.get("reason", "")
     if not isinstance(reason, str):
         raise ValidationError("reason must be a string")
@@ -239,7 +312,9 @@ def parse_claim_check(raw_json: str) -> ClaimCheck:
     return ClaimCheck(verdict=str(verdict), reason=reason.strip())
 
 
-def parse_claim_batch(raw_json: str, count: int) -> list[ClaimCheck]:
+def parse_claim_batch(
+    raw_json: str, count: int, *, verdicts: Sequence[str] = VERDICTS
+) -> list[ClaimCheck]:
     """Validate one batch answer against the closed vocabulary and every index."""
     if count < 0:
         raise ValidationError("a batch claim check needs a non-negative claim count")
@@ -270,9 +345,9 @@ def parse_claim_batch(raw_json: str, count: int) -> list[ClaimCheck]:
         if index in answers:
             raise ValidationError(f"duplicate batch index {index}")
         verdict = item.get("verdict")
-        if verdict not in VERDICTS:
+        if verdict not in verdicts:
             raise ValidationError(
-                f"unknown verdict {verdict!r}: expected one of {sorted(VERDICTS)}"
+                f"unknown verdict {verdict!r}: expected one of {sorted(verdicts)}"
             )
         reason = item.get("reason", "")
         if not isinstance(reason, str):
@@ -286,7 +361,12 @@ def parse_claim_batch(raw_json: str, count: int) -> list[ClaimCheck]:
     return [answers[index] for index in range(1, count + 1)]
 
 
-def prepare_claim_check(store: LiseStore, claim_id: str) -> ClaimCheckCall:
+def prepare_claim_check(
+    store: LiseStore,
+    claim_id: str,
+    *,
+    context: Mapping[str, Any] | None = None,
+) -> ClaimCheckCall:
     """Read one stored claim and build its prompt; nothing is written."""
     claim = store.corpus().get(claim_id)
     if claim is None:
@@ -294,7 +374,9 @@ def prepare_claim_check(store: LiseStore, claim_id: str) -> ClaimCheckCall:
     if claim.kind != "claim":
         raise ValidationError(f"claim check: {claim_id!r} is not a claim")
     entry = _claim_entry(claim)
-    return ClaimCheckCall(claim_id=claim_id, claim=entry, prompt=build_claim_check_prompt(entry))
+    return ClaimCheckCall(
+        claim_id=claim_id, claim=entry, prompt=build_claim_check_prompt(entry, context=context)
+    )
 
 
 def _result_row(entry: Mapping[str, Any], answer: ClaimCheck) -> dict[str, Any]:
@@ -308,10 +390,17 @@ def _result_row(entry: Mapping[str, Any], answer: ClaimCheck) -> dict[str, Any]:
     }
 
 
-def check_claim(store: LiseStore, claim_id: str, client: ClaimCheckerClient) -> dict[str, Any]:
+def check_claim(
+    store: LiseStore,
+    claim_id: str,
+    client: ClaimCheckerClient,
+    *,
+    context: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
     """Ask the verifier about one claim; never write to the corpus."""
-    call = prepare_claim_check(store, claim_id)
-    answer = parse_claim_check(client.complete(call.prompt).raw_json)
+    call = prepare_claim_check(store, claim_id, context=context)
+    allowed = EXTENDED_VERDICTS if context is not None else VERDICTS
+    answer = parse_claim_check(client.complete(call.prompt).raw_json, verdicts=allowed)
     return _result_row(call.claim, answer)
 
 

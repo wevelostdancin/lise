@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from itertools import combinations
 from typing import Any
 
@@ -23,9 +23,9 @@ from lise.kernel import LiseStore
 from lise.matching import NameIndex, match_form
 from lise.models import (
     EVIDENCE_RELATIONS,
-    FACET_KEYS,
     OUTCOME_CLASSES,
     OUTCOME_POLARITY,
+    PROMPT_FACET_KEYS,
     REQUIRED_FACETS,
     CorpusEntity,
     ValidationError,
@@ -85,7 +85,7 @@ def _claim_entry(link: Link, entity: CorpusEntity, mentions: list[str]) -> dict[
         "valid_from": link.valid_from,
         "valid_to": link.valid_to,
         "facets": facets,
-        "missing_facets": sorted(FACET_KEYS - set(facets)),
+        "missing_facets": sorted(PROMPT_FACET_KEYS - set(facets)),
         "mentions": mentions,
     }
 
@@ -99,6 +99,29 @@ def _mention_names(corpus: Any, claim_id: str) -> dict[str, frozenset[str]]:
         for node_id, node in nodes.items()
         if node.kind == "entity"
     }
+
+
+def _mention_names_many(
+    corpus: Any, claim_ids: Sequence[str]
+) -> dict[str, dict[str, frozenset[str]]]:
+    """Batch _mention_names: one links query per chunk instead of one per claim."""
+    ids = list(dict.fromkeys(claim_ids))
+    if not ids:
+        return {}
+    batch = getattr(corpus, "links_of_many", None)
+    if batch is None:
+        return {claim_id: _mention_names(corpus, claim_id) for claim_id in ids}
+    links_by_claim = batch(ids, rel=_REL_MENTION)
+    targets = sorted({link.dst_id for rows in links_by_claim.values() for link in rows})
+    nodes = corpus.get_many(targets) if targets else {}
+    result: dict[str, dict[str, frozenset[str]]] = {}
+    for claim_id in ids:
+        result[claim_id] = {
+            link.dst_id: frozenset(canonical_entity_names(nodes[link.dst_id].payload))
+            for link in links_by_claim.get(claim_id, [])
+            if link.dst_id in nodes and nodes[link.dst_id].kind == "entity"
+        }
+    return result
 
 
 def _name_index(corpus: Any) -> NameIndex:
@@ -687,6 +710,11 @@ def _classify(
                             and a_scope != b_scope
                         ):
                             axes.append("analysis_scope")
+                    if "dosage" in a_facets and "dosage" in b_facets:
+                        a_dosage = normalize_entity_name(str(a_facets["dosage"]))
+                        b_dosage = normalize_entity_name(str(b_facets["dosage"]))
+                        if a_dosage and b_dosage and a_dosage != b_dosage:
+                            axes.append("dosage")
                     a_arm, _ = split_condition(str(a_facets.get("intervention") or ""))
                     b_arm, _ = split_condition(str(b_facets.get("intervention") or ""))
                     a_co = a_cache.co_tokens(a_arm) if a_cache else _co_tokens(a_arm, index)
@@ -738,14 +766,15 @@ def contradiction_matrix(store: LiseStore, hypothesis_id: str) -> dict[str, Any]
     evidence = [link for link in corpus.links_of(hypothesis_id) if link.rel in EVIDENCE_RELATIONS]
     entities = corpus.get_many([link.dst_id for link in evidence])
     claims: list[dict[str, Any]] = []
-    mentions_by_claim: dict[str, dict[str, frozenset[str]]] = {}
+    evidence_claims: list[CorpusEntity] = []
     for link in evidence:
         entity = entities.get(link.dst_id)
         if entity is None or entity.kind != "claim":
             raise ValidationError(f"contradiction_matrix: evidence {link.dst_id!r} is not a claim")
-        names = _mention_names(corpus, entity.id)
-        mentions_by_claim[entity.id] = names
-        claims.append(_claim_entry(link, entity, sorted(names)))
+        evidence_claims.append(entity)
+    mentions_by_claim = _mention_names_many(corpus, [entity.id for entity in evidence_claims])
+    for link, entity in zip(evidence, evidence_claims, strict=False):
+        claims.append(_claim_entry(link, entity, sorted(mentions_by_claim[entity.id])))
     claims.sort(key=lambda claim: claim["claim_id"])
 
     index = _name_index(corpus)
@@ -833,6 +862,8 @@ def corpus_conflicts(
     *,
     topic_id: str | None = None,
     limit: int | None = None,
+    outcome_class: str | None = None,
+    domain: str = "biomed",
 ) -> dict[str, Any]:
     """Read the whole corpus and name its cross-paper disagreements.
 
@@ -845,9 +876,16 @@ def corpus_conflicts(
     unknown condition cannot be reported as a conflict.
     """
     corpus = store.corpus()
-    total = corpus.count(kind="claim", topic_id=topic_id)
-    claims = corpus.page(kind="claim", topic_id=topic_id, limit=limit or total)
+    if outcome_class is not None:
+        ids = corpus.claim_ids_for_cluster(domain=domain, outcome_class=outcome_class, limit=limit)
+        fetched = corpus.get_many(ids)
+        claims = [fetched[claim_id] for claim_id in ids if claim_id in fetched]
+        total = len(claims)
+    else:
+        total = corpus.count(kind="claim", topic_id=topic_id)
+        claims = corpus.page(kind="claim", topic_id=topic_id, limit=limit or total)
     index = _name_index(corpus)
+    mentions_by_claim = _mention_names_many(corpus, [entity.id for entity in claims])
     caches: dict[str, _FacetCache] = {}
     groups: dict[tuple[Any, ...], list[dict[str, Any]]] = defaultdict(list)
     skipped = 0
@@ -856,17 +894,17 @@ def corpus_conflicts(
         payload = entity.payload
         raw_facets = payload.get("facets")
         facets = dict(raw_facets) if isinstance(raw_facets, Mapping) else {}
-        missing = sorted(FACET_KEYS - set(facets))
+        missing = sorted(PROMPT_FACET_KEYS - set(facets))
         if REQUIRED_FACETS & set(missing):
             skipped += 1
             continue
-        mentions = _mention_names(corpus, entity.id)
+        mentions = mentions_by_claim[entity.id]
         caches[entity.id] = _FacetCache(index, mentions)
         arm, _comparator = split_condition(str(facets.get("intervention") or ""))
-        outcome_class = _outcome_class(facets)
+        claim_class = _outcome_class(facets)
         outcome_key: tuple[str, str] = (
-            ("class", outcome_class)
-            if outcome_class
+            ("class", claim_class)
+            if claim_class
             else ("text", match_form(str(facets.get("outcome") or "")))
         )
         key = (

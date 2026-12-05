@@ -14,7 +14,13 @@ from typing import Any
 
 from lise.artifacts import ArtifactStore
 from lise.kernel import LiseStore
-from lise.models import EVIDENCE_RELATIONS, FACET_KEYS, CorpusEntity, ValidationError, published_day
+from lise.models import (
+    EVIDENCE_RELATIONS,
+    PROMPT_FACET_KEYS,
+    CorpusEntity,
+    ValidationError,
+    published_day,
+)
 from lise.score import GoldenCase, score_report
 from lise.service import CITATION_OUTCOMES, citation_outcome
 
@@ -345,7 +351,7 @@ def arena(
                     "b": reports[b]["facets"][key],
                     "winner": _winner(reports[a]["facets"][key], reports[b]["facets"][key]),
                 }
-                for key in sorted(FACET_KEYS)
+                for key in sorted(PROMPT_FACET_KEYS)
             }
             by_case: dict[str, dict[str, Any]] = {}
             wins = {"a": 0, "b": 0, "tie": 0}

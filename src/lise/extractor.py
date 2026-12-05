@@ -18,12 +18,13 @@ from lise.artifacts import ArtifactStore
 from lise.extract import ExtractBatch, RejectedClaim
 from lise.ingest.offsets import Block, OffsetMap
 from lise.kernel import LiseStore
+from lise.lexicon import LocalAbbreviation, expand_abbreviations, extract_local_abbreviations
 from lise.models import (
     ANALYSIS_SCOPES,
     EFFECT_DIRECTIONS,
     EXTRACTION_FACETS,
-    FACET_KEYS,
     OUTCOME_CLASSES,
+    PROMPT_FACET_KEYS,
     STUDY_TYPES,
     Lineage,
     ValidationError,
@@ -94,7 +95,7 @@ EXTRACTION_SYSTEM_PROMPT = (
     "every facet value must be a non-empty string (for example, "
     '"sample_size": "24 rats", never a bare number). '
     "Use only these keys: "
-    + ", ".join(sorted(FACET_KEYS))
+    + ", ".join(sorted(PROMPT_FACET_KEYS))
     + ". A finding you cannot place in all required facets is not a claim: "
     "leave it out rather than invent a value, because the comparison matrix "
     "cannot use it. Copy a facet value in the words of the text rather than "
@@ -173,7 +174,7 @@ PROMPT_VERSION = hashlib.sha256(
 _SCHEMA_MATERIAL = json.dumps(
     {
         "effect_directions": sorted(EFFECT_DIRECTIONS),
-        "facet_keys": sorted(FACET_KEYS),
+        "facet_keys": sorted(PROMPT_FACET_KEYS),
         "outcome_classes": sorted(OUTCOME_CLASSES),
         "study_types": sorted(STUDY_TYPES),
     },
@@ -205,6 +206,9 @@ class ExtractionPrompt:
     segments: tuple[tuple[int, int, int], ...] = ()
     #: Locators of blocks the budget left out, so a loss is never silent.
     omitted: tuple[str, ...] = ()
+    #: Short forms this article defines, (short, long), so a facet value can be
+    #: expanded to the authors' own words without another model call.
+    abbreviations: tuple[tuple[str, str], ...] = ()
 
     def source_offsets(self, start: int, end: int) -> tuple[int, int]:
         """Translate excerpt offsets to artifact offsets, refusing a gap."""
@@ -264,6 +268,9 @@ def build_extraction_prompt(
             f"paper {paper_id!r} has no artifact: an unverifiable quote is not provenance"
         )
     sha = str(paper.payload["artifact_sha256"])
+    abbreviations = tuple(
+        sorted((item.short, item.long) for item in extract_local_abbreviations(text).values())
+    )
 
     truncated = len(text) > max_chars
     segments: tuple[tuple[int, int, int], ...] = ()
@@ -299,6 +306,7 @@ def build_extraction_prompt(
         truncated=truncated,
         segments=segments,
         omitted=omitted,
+        abbreviations=abbreviations,
     )
 
 
@@ -474,6 +482,31 @@ def _compile_claim(item: object, prompt: ExtractionPrompt) -> dict[str, Any]:
     return claim
 
 
+def _expand_local_terms(
+    payload: dict[str, Any], abbreviations: Sequence[tuple[str, str]]
+) -> dict[str, Any]:
+    """Expand the article's own short forms in facet values, then re-validate.
+
+    Only facets are rewritten: the quote and its offsets are the evidence and
+    must stay byte-identical. The expansion is the authors' definition from the
+    same article, never an external dictionary, and a no-op leaves the payload
+    untouched so receipts keep the model's exact values.
+    """
+    if not abbreviations:
+        return payload
+    facets = payload.get("facets")
+    if not isinstance(facets, Mapping):
+        return payload
+    catalog = {
+        short: LocalAbbreviation(short=short, long=long, offsets=(0, 0))
+        for short, long in abbreviations
+    }
+    expanded = {key: expand_abbreviations(str(value), catalog) for key, value in facets.items()}
+    if expanded == dict(facets):
+        return payload
+    return canonical_payload("claim", {**payload, "facets": expanded})
+
+
 def compile_extract_batch(
     prompt: ExtractionPrompt,
     raw: RawExtraction,
@@ -510,7 +543,7 @@ def compile_extract_batch(
     rejected: list[RejectedClaim] = []
     for index, item in enumerate(raw_claims):
         try:
-            claims.append(_compile_claim(item, prompt))
+            claims.append(_expand_local_terms(_compile_claim(item, prompt), prompt.abbreviations))
         except ValidationError as exc:
             if not salvage:
                 raise ValidationError(f"claim[{index}]: {exc}") from exc

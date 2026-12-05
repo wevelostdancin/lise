@@ -1,0 +1,99 @@
+{
+  "id": "molecular_biology",
+  "version": "1",
+  "study_types": [
+    "biochemical_assay",
+    "structural_determination",
+    "crispr_screen",
+    "cell_assay",
+    "sequencing",
+    "in_vivo",
+    "computational_design",
+    "molecular_dynamics"
+  ],
+  "outcome_classes": [
+    "binding_affinity",
+    "catalytic_efficiency",
+    "thermostability",
+    "expression_yield",
+    "editing_efficiency",
+    "off_target_activity",
+    "conformational_state",
+    "protein_interaction",
+    "solubility",
+    "toxicity"
+  ],
+  "outcome_polarity": {
+    "binding_affinity": "axis",
+    "catalytic_efficiency": "higher_better",
+    "thermostability": "higher_better",
+    "expression_yield": "higher_better",
+    "editing_efficiency": "higher_better",
+    "off_target_activity": "higher_worse",
+    "conformational_state": "axis",
+    "protein_interaction": "axis",
+    "solubility": "higher_better",
+    "toxicity": "higher_worse"
+  },
+  "outcome_keywords": {
+    "binding_affinity": [
+      "kd",
+      "ki",
+      "binding affinity",
+      "dissociation constant"
+    ],
+    "catalytic_efficiency": [
+      "kcat",
+      "catalytic efficiency",
+      "turnover"
+    ],
+    "thermostability": [
+      "tm",
+      "melting temperature",
+      "thermostability"
+    ],
+    "expression_yield": [
+      "expression level",
+      "yield",
+      "titer"
+    ],
+    "editing_efficiency": [
+      "editing efficiency",
+      "knockout efficiency",
+      "indel frequency"
+    ],
+    "off_target_activity": [
+      "off-target",
+      "off target",
+      "off-target editing"
+    ],
+    "conformational_state": [
+      "conformation",
+      "conformational state",
+      "folded"
+    ],
+    "protein_interaction": [
+      "interaction",
+      "binding partner",
+      "complex formation"
+    ],
+    "solubility": [
+      "solubility",
+      "soluble fraction",
+      "aggregation"
+    ],
+    "toxicity": [
+      "toxicity",
+      "cytotoxicity",
+      "cell death"
+    ]
+  },
+  "comparison_axes": [
+    "organism",
+    "construct",
+    "timepoint",
+    "dosage",
+    "assay_conditions"
+  ],
+  "extraction_guidance": ""
+}

@@ -2399,6 +2399,129 @@ linked}` и регистрирует `add_run` с payload вида `selection`.
 
 Версия пакета: `lise.__version__ == "0.18.0"`. Runtime-зависимостей нет.
 
+## Schema v8: субстрат платформы (0.19)
+
+Версия схемы `SCHEMA_VERSION = 8`. Миграция `v7 → v8` идемпотентна: старые
+БД бэкфиллятся в той же транзакции, БД из будущего отвергается `SchemaError`.
+Код ядра остаётся `stdlib-only`; все новые колонки nullable или с дефолтом.
+
+### lise.domains
+```python
+@dataclass(frozen=True)
+class DomainPack:
+    id: str
+    version: str
+    study_types: frozenset[str]
+    outcome_classes: frozenset[str]
+    outcome_polarity: Mapping[str, str]        # higher_better | higher_worse | axis
+    outcome_keywords: Mapping[str, tuple[str, ...]]
+    comparison_axes: tuple[str, ...]
+    extraction_guidance: str = ""
+
+DEFAULT_DOMAIN = "biomed"
+def get_domain_pack(domain_id: str = "biomed") -> DomainPack   # неизвестный id -> ValueError
+def list_domain_packs() -> tuple[str, ...]                    # biomed первым
+```
+Пакеты лежат в `src/lise/data/domains/*.json`: `biomed` (дефолт, побитово
+совпадает с константами models/resolve), `molecular_biology`,
+`chemistry_materials`, `general_science`.
+
+### lise.models
+- `EVIDENCE_TIERS = frozenset({"full_text", "table", "supplement", "abstract"})`.
+- `FACET_KEYS` получает `"dosage"`; `PROMPT_FACET_KEYS = FACET_KEYS - {"dosage"}`.
+  Промпт экстрактора перечисляет только `PROMPT_FACET_KEYS`, поэтому текст
+  промпта и его версия не менялись; `SCHEMA_SHA256` считается по тому же
+  набору.
+- `EntityKind` получает `"context"`; `StudyContext` (kind `context`):
+  `paper_id, name, system, study_type, intervention, locator, quote,
+  quote_offsets` обязательны, `comparator, dosage_regime, assay_method,
+  sample_size, pitfalls, lineage` опциональны. Цитата проверяется тем же
+  правилом, что у claim: `end - start == len(quote)`.
+- `Claim` получает `context_id: str | None = None`, `evidence_tier: str =
+  "full_text"`, `effect_metric: str = ""`. `evidence_tier` проверяется по
+  закрытому множеству; `effect_metric` — свободный текст ≤ `MAX_EFFECT_METRIC_CHARS`.
+
+### lise.kernel / lise.store (v8)
+Новые таблицы (все — индексы, источник истины остаётся в payload):
+- `claim_index(claim_id PK, paper_id, domain, outcome_class, direction,
+  study_type, evidence_tier, published_day)` — поддерживается триггерами на
+  `corpus_entities`; `domain` берётся из `corpus_topics.domain`;
+- `paper_coverage(paper_id, artifact_sha256, pass_kind, scope_key, domain,
+  schema_sha256, prompt_version, model, claims_written, truncated,
+  omitted_locators, run_id, created_at, PK(...))` — реестр прочитанного;
+- `paper_blocks(paper_id, locator, kind, start, end, body)` + FTS5
+  `paper_blocks_fts` — секционный поиск для Zoom-In;
+- `corpus_meta(key, value)` — счётчик `entity_names_epoch`;
+- `corpus_topics.domain TEXT NOT NULL DEFAULT 'biomed'`; `add_topic(...,
+  domain="biomed")`.
+
+Новые методы `CorpusStore` (и `SqliteCorpusStore`):
+```python
+CoverageRecord(paper_id, artifact_sha256, pass_kind, scope_key, domain="biomed",
+               schema_sha256="", prompt_version="", model="", claims_written=0,
+               truncated=False, omitted_locators=(), run_id=None, created_at="")
+BlockHit(paper_id, locator, kind, start, end, snippet, rank)
+
+links_of_many(entity_ids, *, rel=None, as_of=None) -> dict[str, list[Link]]
+record_coverage(entry: CoverageRecord) -> None          # upsert
+coverage_of_many(paper_ids, *, domain=None) -> dict[str, list[CoverageRecord]]
+index_paper_blocks(paper_id, blocks) -> int
+search_paper_blocks(query, *, paper_ids=None, kinds=None, limit=50) -> list[BlockHit]
+claim_ids_for_cluster(*, domain="biomed", outcome_class=None, study_type=None,
+                      published_before=None, limit=None) -> list[str]
+entity_names_epoch() -> int
+```
+
+### lise.service
+- `attach_context(store, context, *, session_id, topic_id=None, audit="",
+  artifact_store=None, lineage=None, run_id=None, require_artifact=True) -> str` —
+  проверяет `artifact_text[start:end] == context.quote` и не-отозванность
+  статьи, пишет узел и ребро `context_of` к статье.
+- `attach_claim`: если у claim задан `context_id`, пишет ребро `in_context`
+  после проверки, что контекст существует и принадлежит той же статье
+  (`ValidationError` иначе).
+- `attach_paper`: при наличии `artifact_text` и `artifact_map` индексирует
+  блоки в `paper_blocks` (идемпотентно).
+- Константы рёбер: `REL_CONTEXT_PAPER = "context_of"`,
+  `REL_CLAIM_CONTEXT = "in_context"`.
+
+### lise.resolve
+- `corpus_conflicts(store, *, topic_id=None, limit=None, outcome_class=None,
+  domain="biomed")`: при `outcome_class` читает только срез `claim_index`
+  вместо страницы всего корпуса; семантика вердиктов не меняется.
+- Новая ось `dosage`: пара с противоположным эффектом и разными значениями
+  фасета `dosage` даёт `conditional_divergence(axes=["dosage"])`.
+- `missing_facets` считается по `PROMPT_FACET_KEYS`, поэтому старые claim'ы
+  не начинают «не хватать» dosage.
+- Чтение `mentions` батчится через `links_of_many` (один запрос на чанк).
+
+### lise.lexicon
+```python
+@dataclass(frozen=True)
+class LocalAbbreviation(short, long, offsets: tuple[int, int])
+extract_local_abbreviations(text: str) -> dict[str, LocalAbbreviation]  # Schwartz–Hearst
+expand_abbreviations(value: str, abbreviations: Mapping[str, LocalAbbreviation]) -> str
+```
+Смещения указывают на определение в тексте статьи; раскрытие — только целыми
+токенами и только из определений этой же статьи.
+
+### lise.extractor
+- `ExtractionPrompt.abbreviations: tuple[tuple[str, str], ...] = ()` — короткие
+  формы, определённые в статье.
+- `compile_extract_batch` раскрывает эти формы в значениях фасетов и
+  перепроверяет payload; `quote`/`quote_offsets` не меняются.
+- Промпт и его версии не изменились (см. тест на дрейф промптов).
+
+### lise.claimcheck
+- `EXTENDED_VERDICTS = (*VERDICTS, "distorts_result", "missing_context_in_quote")`
+  и отдельная версия промпта `EXTENDED_CLAIM_CHECK_PROMPT_VERSION`; без
+  контекста промпт, версия и словарь остаются прежними.
+- `build_claim_check_prompt(claim, *, context=None)`,
+  `check_claim(..., *, context=None)`, `prepare_claim_check(..., *, context=None)`:
+  при переданном контексте модель видит условия из Methods и расширенный
+  словарь вердиктов; `distorts_result` считается дефектом claim'а,
+  `missing_context_in_quote` — свойством цитаты.
+
 ## lise.ingest — детерминированный ввод (L0)
 
 Пакет `lise.ingest` — сетевой слой L0: HTTP с политиками, постоянный кэш,

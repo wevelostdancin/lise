@@ -26,8 +26,8 @@ from lise.kernel import SqliteKernel
 from lise.models import (
     EFFECT_DIRECTIONS,
     EXTRACTION_FACETS,
-    FACET_KEYS,
     OUTCOME_CLASSES,
+    PROMPT_FACET_KEYS,
     STUDY_TYPES,
     Paper,
     ValidationError,
@@ -122,7 +122,7 @@ def test_prompt_carries_title_text_and_stable_versions(
         json.dumps(
             {
                 "effect_directions": sorted(EFFECT_DIRECTIONS),
-                "facet_keys": sorted(FACET_KEYS),
+                "facet_keys": sorted(PROMPT_FACET_KEYS),
                 "outcome_classes": sorted(OUTCOME_CLASSES),
                 "study_types": sorted(STUDY_TYPES),
             },

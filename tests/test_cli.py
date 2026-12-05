@@ -12,7 +12,7 @@ from lise.artifacts import FileArtifactStore
 from lise.cli import main
 from lise.extractor import RawExtraction
 from lise.kernel import SCHEMA_VERSION, SqliteKernel
-from lise.models import FACET_KEYS, Claim, EntityNode, Paper, ValidationError
+from lise.models import PROMPT_FACET_KEYS, Claim, EntityNode, Paper, ValidationError
 from lise.service import (
     add_evidence,
     attach_claim,
@@ -806,7 +806,7 @@ def test_score_facets_matching_batch_prints_clean_report(
     report = json.loads(capsys.readouterr().out)
     assert report["name"] == "rock"
     assert report["claims"] == {"expected": 1, "matched": 1, "missed": 0, "extra": 0, "shared": 0}
-    assert set(report["facets"]) == set(FACET_KEYS)
+    assert set(report["facets"]) == set(PROMPT_FACET_KEYS)
     for counts in report["facets"].values():
         assert counts == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
 

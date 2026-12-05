@@ -26,7 +26,7 @@ __all__ = [
     "SqliteKernel",
 ]
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 #: One step of a migration: a statement, or Python work the SQL cannot express.
 MigrationStep = str | Callable[[sqlite3.Connection], None]
@@ -448,6 +448,130 @@ END""",
     _backfill_text_index,
 )
 
+
+# Schema v8 turns the corpus into a substrate the platform can slice and resume:
+# a claim index for cluster reads, an explicit coverage ledger of what was read
+# from which artifact, a block index for section-level zoom-in, and a names
+# epoch so a cached NameIndex knows when the corpus vocabulary changed.
+def _backfill_claim_index(conn: sqlite3.Connection) -> None:
+    """Index the claims that were written before schema v8."""
+    conn.execute(
+        """INSERT OR REPLACE INTO claim_index
+  (claim_id, paper_id, domain, outcome_class, direction, study_type, evidence_tier, published_day)
+  SELECT e.id,
+         COALESCE(json_extract(e.payload, '$.paper_id'), ''),
+         COALESCE((SELECT t.domain FROM corpus_topics AS t WHERE t.id = e.topic_id), 'biomed'),
+         json_extract(e.payload, '$.facets.outcome_class'),
+         json_extract(e.payload, '$.facets.direction'),
+         json_extract(e.payload, '$.facets.study_type'),
+         COALESCE(json_extract(e.payload, '$.evidence_tier'), 'full_text'),
+         (SELECT substr(json_extract(p.payload, '$.published_at'), 1, 10)
+            FROM corpus_entities AS p
+           WHERE p.id = json_extract(e.payload, '$.paper_id'))
+    FROM corpus_entities AS e
+   WHERE e.kind = 'claim'"""
+    )
+
+
+V8_STATEMENTS: tuple[MigrationStep, ...] = (
+    """ALTER TABLE corpus_topics ADD COLUMN domain TEXT NOT NULL DEFAULT 'biomed'""",
+    """CREATE TABLE IF NOT EXISTS claim_index (
+  claim_id TEXT PRIMARY KEY REFERENCES corpus_entities(id) ON DELETE CASCADE,
+  paper_id TEXT NOT NULL,
+  domain TEXT NOT NULL DEFAULT 'biomed',
+  outcome_class TEXT,
+  direction TEXT,
+  study_type TEXT,
+  evidence_tier TEXT NOT NULL DEFAULT 'full_text',
+  published_day TEXT
+)""",
+    """CREATE INDEX IF NOT EXISTS idx_claim_index_cluster
+  ON claim_index (domain, outcome_class, study_type, published_day)""",
+    """CREATE INDEX IF NOT EXISTS idx_claim_index_paper ON claim_index (paper_id)""",
+    """CREATE TRIGGER IF NOT EXISTS claim_index_ai AFTER INSERT ON corpus_entities
+WHEN new.kind = 'claim' BEGIN
+  INSERT OR REPLACE INTO claim_index
+    (claim_id, paper_id, domain, outcome_class, direction, study_type, evidence_tier, published_day)
+  SELECT new.id,
+         COALESCE(json_extract(new.payload, '$.paper_id'), ''),
+         COALESCE((SELECT t.domain FROM corpus_topics AS t WHERE t.id = new.topic_id), 'biomed'),
+         json_extract(new.payload, '$.facets.outcome_class'),
+         json_extract(new.payload, '$.facets.direction'),
+         json_extract(new.payload, '$.facets.study_type'),
+         COALESCE(json_extract(new.payload, '$.evidence_tier'), 'full_text'),
+         (SELECT substr(json_extract(p.payload, '$.published_at'), 1, 10)
+            FROM corpus_entities AS p
+           WHERE p.id = json_extract(new.payload, '$.paper_id'));
+END""",
+    """CREATE TRIGGER IF NOT EXISTS claim_index_ad AFTER DELETE ON corpus_entities
+WHEN old.kind = 'claim' BEGIN
+  DELETE FROM claim_index WHERE claim_id = old.id;
+END""",
+    """CREATE TRIGGER IF NOT EXISTS claim_index_au AFTER UPDATE ON corpus_entities
+WHEN old.kind = 'claim' OR new.kind = 'claim' BEGIN
+  DELETE FROM claim_index WHERE claim_id = old.id;
+  INSERT OR REPLACE INTO claim_index
+    (claim_id, paper_id, domain, outcome_class, direction, study_type, evidence_tier, published_day)
+  SELECT new.id,
+         COALESCE(json_extract(new.payload, '$.paper_id'), ''),
+         COALESCE((SELECT t.domain FROM corpus_topics AS t WHERE t.id = new.topic_id), 'biomed'),
+         json_extract(new.payload, '$.facets.outcome_class'),
+         json_extract(new.payload, '$.facets.direction'),
+         json_extract(new.payload, '$.facets.study_type'),
+         COALESCE(json_extract(new.payload, '$.evidence_tier'), 'full_text'),
+         (SELECT substr(json_extract(p.payload, '$.published_at'), 1, 10)
+            FROM corpus_entities AS p
+           WHERE p.id = json_extract(new.payload, '$.paper_id'))
+   WHERE new.kind = 'claim';
+END""",
+    """CREATE TABLE IF NOT EXISTS paper_coverage (
+  paper_id TEXT NOT NULL REFERENCES corpus_entities(id) ON DELETE CASCADE,
+  artifact_sha256 TEXT NOT NULL,
+  pass_kind TEXT NOT NULL,
+  scope_key TEXT NOT NULL,
+  domain TEXT NOT NULL DEFAULT 'biomed',
+  schema_sha256 TEXT NOT NULL,
+  prompt_version TEXT NOT NULL,
+  model TEXT NOT NULL,
+  claims_written INTEGER NOT NULL DEFAULT 0,
+  truncated INTEGER NOT NULL DEFAULT 0,
+  omitted_locators TEXT NOT NULL DEFAULT '[]',
+  run_id TEXT,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (paper_id, artifact_sha256, pass_kind, scope_key, domain)
+)""",
+    """CREATE INDEX IF NOT EXISTS idx_paper_coverage_paper ON paper_coverage (paper_id)""",
+    """CREATE TABLE IF NOT EXISTS paper_blocks (
+  paper_id TEXT NOT NULL REFERENCES corpus_entities(id) ON DELETE CASCADE,
+  locator TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  start INTEGER NOT NULL,
+  end INTEGER NOT NULL CHECK (end > start),
+  body TEXT NOT NULL,
+  PRIMARY KEY (paper_id, locator, kind, start)
+)""",
+    """CREATE VIRTUAL TABLE IF NOT EXISTS paper_blocks_fts USING fts5(
+  body, tokenize="porter unicode61 remove_diacritics 2"
+)""",
+    """CREATE TRIGGER IF NOT EXISTS paper_blocks_fts_ai AFTER INSERT ON paper_blocks BEGIN
+  INSERT INTO paper_blocks_fts (rowid, body) VALUES (new.rowid, new.body);
+END""",
+    """CREATE TRIGGER IF NOT EXISTS paper_blocks_fts_ad AFTER DELETE ON paper_blocks BEGIN
+  DELETE FROM paper_blocks_fts WHERE rowid = old.rowid;
+END""",
+    """CREATE TRIGGER IF NOT EXISTS paper_blocks_fts_au AFTER UPDATE ON paper_blocks BEGIN
+  DELETE FROM paper_blocks_fts WHERE rowid = old.rowid;
+  INSERT INTO paper_blocks_fts (rowid, body) VALUES (new.rowid, new.body);
+END""",
+    """CREATE TABLE IF NOT EXISTS corpus_meta (
+  key TEXT PRIMARY KEY,
+  value INTEGER NOT NULL
+)""",
+    """INSERT OR IGNORE INTO corpus_meta (key, value) VALUES ('entity_names_epoch', 0)""",
+    _backfill_claim_index,
+)
+
+
 MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {
     1: V1_STATEMENTS,
     2: V2_STATEMENTS,
@@ -456,6 +580,7 @@ MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {
     5: V5_STATEMENTS,
     6: V6_STATEMENTS,
     7: V7_STATEMENTS,
+    8: V8_STATEMENTS,
 }
 
 

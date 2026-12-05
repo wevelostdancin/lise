@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from lise.kernel import SqliteKernel
-from lise.models import FACET_KEYS, Claim, EntityNode, Paper, ValidationError
+from lise.models import PROMPT_FACET_KEYS, Claim, EntityNode, Paper, ValidationError
 from lise.resolve import (
     classify_outcome,
     contradiction_matrix,
@@ -223,7 +223,7 @@ def test_claims_without_facets_are_insufficient_and_name_the_missing_keys(
     assert "missing facets" in pair["reason"]
     for claim in matrix["claims"]:
         assert claim["facets"] == {}
-        assert claim["missing_facets"] == sorted(FACET_KEYS)
+        assert claim["missing_facets"] == sorted(PROMPT_FACET_KEYS)
 
 
 def test_one_missing_facet_is_not_a_guess(kernel: SqliteKernel) -> None:

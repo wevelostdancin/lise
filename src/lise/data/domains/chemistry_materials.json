@@ -1,0 +1,72 @@
+{
+  "id": "chemistry_materials",
+  "version": "1",
+  "study_types": [
+    "synthesis",
+    "catalysis_assay",
+    "spectroscopy",
+    "electrochemistry",
+    "materials_characterization",
+    "computational_chemistry",
+    "in_vitro",
+    "in_vivo"
+  ],
+  "outcome_classes": [
+    "reaction_yield",
+    "selectivity",
+    "material_stability",
+    "conductivity",
+    "bandgap",
+    "conversion_efficiency",
+    "toxicity"
+  ],
+  "outcome_polarity": {
+    "reaction_yield": "higher_better",
+    "selectivity": "higher_better",
+    "material_stability": "higher_better",
+    "conductivity": "higher_better",
+    "bandgap": "axis",
+    "conversion_efficiency": "higher_better",
+    "toxicity": "higher_worse"
+  },
+  "outcome_keywords": {
+    "reaction_yield": [
+      "yield",
+      "conversion"
+    ],
+    "selectivity": [
+      "selectivity",
+      "enantioselectivity",
+      "ee"
+    ],
+    "material_stability": [
+      "stability",
+      "degradation",
+      "shelf life"
+    ],
+    "conductivity": [
+      "conductivity",
+      "conductance"
+    ],
+    "bandgap": [
+      "band gap",
+      "bandgap"
+    ],
+    "conversion_efficiency": [
+      "efficiency",
+      "power conversion efficiency"
+    ],
+    "toxicity": [
+      "toxicity",
+      "hazard"
+    ]
+  },
+  "comparison_axes": [
+    "solvent",
+    "temperature",
+    "timepoint",
+    "dosage",
+    "atmosphere"
+  ],
+  "extraction_guidance": ""
+}

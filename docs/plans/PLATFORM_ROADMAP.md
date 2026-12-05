@@ -64,7 +64,7 @@
 |---|---|---|---|---|---|
 | — | Спецификация платформы + мастер-план | done | 2026-12-05 | — | `docs/specs/` + `PLATFORM_ROADMAP.md` |
 | **0** | Эпистемическая гигиена: архивация 52 отчётов, `bench/corpora/` без `/tmp` и `uuid4`, автогенерация `SCORECARD.md` | done | 2026-12-05 | a04d785 + правки по ревью | корпуса golden_8 / conflict_v1 / human_sr_v1 пересобираются офлайн; SCORECARD генерируется из 18 квитанций; 1326 passed |
-| **1** | Ядро `lise` (v8): `DomainPack`, `StudyContext`, `claim_index`, `paper_coverage`, `paper_blocks_fts`, Шварц–Хёрст, `claimcheck` split | pending | — | — | — |
+| **1** | Ядро `lise` (v8): `DomainPack`, `StudyContext`, `claim_index`, `paper_coverage`, `paper_blocks_fts`, Шварц–Хёрст, `claimcheck` split | done | 2026-12-06 | этот коммит | 1354 passed; кластер 11.0 мс [10.2..11.4] на 50k; recall conflict_v1 9/32 без деградации |
 | **2** | Обмен знаниями `lise.packs` (`stdlib`) + `uv workspace` + AST-тест границ + оффлайн-онтология `packages/lise-ontology` | pending | — | — | — |
 | **3** | Озеро литературы `packages/lise-lake`: гибридный поиск, граф цитирований `< 200 мс`, нормализаторы таблиц и LaTeX | pending | — | — | — |
 | **4** | Стигмергический рой `packages/lise-swarm`: двухслойная память, 3-секундный триаж абстрактов, Zoom-In, PRISMA-лог, внешний слепой тест | pending | — | — | — |
@@ -428,6 +428,28 @@
    Переход на токен возможен только вместе с детерминированными id
    (кандидат — отдельный инкремент Захода 1).
 
+### 6.6. Зафиксированные отклонения Захода 1 (2026-12-06)
+
+1. **Промпты не менялись, Контур Б не запускался.** `dosage` принимается
+   компилятором и работает в резолвере, но промпт его не просит: включение
+   фасета в `PROMPT_FACET_KEYS` меняет текст промпта и требует живого гейта
+   N=5. Это работа Захода 4 вместе с двухслойным извлечением; до тех пор новые
+   claim-ы не получают dosage от модели. Тест на дрейф промптов фиксирует
+   версии 8b69546a1417 / 81c2cbbbbbec / 2ffb886252a2.
+2. **`claim_index` хранит объявленный `outcome_class`,** а не класс,
+   выведенный классификатором. Срез по индексу
+   (`corpus_conflicts(..., outcome_class=...)`) поэтому не эквивалентен полному
+   скану для claim-ов без класса; путь по умолчанию не менялся, вердикты не
+   зависят от индекса.
+3. **`human_sr_v1` не задействован резолвером** — в нём только тексты и
+   таблица истины. Прирост аббревиатур измерен на golden_8 (тоже CC BY,
+   офлайн); слепой тест на human_sr остаётся воротами Захода 4.
+4. **`attach_context` не дедуплицируется:** у контекста нет естественного
+   ключа, повторный вызов пишет новый узел. Дедупликация — отдельное решение
+   Захода 2 вместе с `lise.packs`.
+5. **Блоки индексируются только при `attach_paper` с `artifact_map`;** старые
+   БД не бэкфиллятся, карт в БД нет.
+
 ---
 
 ## 7. Журнал исполнения заходов
@@ -443,6 +465,12 @@
 | 2026-12-05 | 0 | А | SCORECARD генерируется из квитанций | `uv run python bench/build_scorecard.py --check` | ok, 18 строк | этот коммит |
 | 2026-12-05 | 0 | А | Правки по ревью mimo: baseline 9/32 в SCORECARD, валидация кэша корпусов, негативные тесты | `loader --check all`, `build_scorecard.py --check`, `pytest tests -q` | 19 строк; кэш сверяется по входам и счётчикам; 1329 passed | этот коммит |
 | 2026-12-05 | 0 | А | Контур А после захода | `ruff check`, `ruff format --check`, `mypy src`, `pytest tests/ -q` | 1326 passed in 11.64s; ruff/mypy чисто | этот коммит |
+| 2026-12-06 | 1 | А | Старт: факты (SCHEMA_VERSION=7, 1329 passed, HEAD 2e5ca86) | `uv run pytest tests -q --collect-only` | 1329 collected | 2e5ca86 |
+| 2026-12-06 | 1 | А | Схема v8: миграция, claim_index, paper_coverage, paper_blocks_fts, corpus_meta, domain у топиков | `loader --check conflict_v1` | бэкфилл и триггеры проверены тестами | этот коммит |
+| 2026-12-06 | 1 | А | DomainPack (4 профиля), StudyContext, dosage-фасет, Шварц–Хёрст, claimcheck split | `pytest tests/test_v8_substrate.py tests/test_domains.py tests/test_lexicon_abbrev.py` | 25 новых тестов | этот коммит |
+| 2026-12-06 | 1 | А | Перф кластера на 50 000 claim-ов | `bench/platform/conflict_scale.py --claims 50000 --runs 5` | median 11.0 мс [10.2..11.4], порог 200 мс | этот коммит |
+| 2026-12-06 | 1 | А | Качество на conflict_v1 и прирост аббревиатур | `bench/conflict/check.py`, `bench/platform/abbrev_gain.py` | recall 9/32 (без деградации); 8 статей / 116 определений / 10 раскрытых | этот коммит |
+| 2026-12-06 | 1 | А | Контур А | `ruff`, `format`, `mypy`, `pytest` | 1354 passed in 17.06s | этот коммит |
 
 ---
 

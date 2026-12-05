@@ -34,6 +34,7 @@ from lise.models import (
     Lineage,
     Method,
     Paper,
+    StudyContext,
     ValidationError,
     canonical_entity_names,
     canonical_identifiers,
@@ -51,13 +52,16 @@ __all__ = [
     "CLOSING_STATUSES",
     "EVIDENCE_RELATIONS",
     "HYPOTHESIS_STATUSES",
+    "REL_CLAIM_CONTEXT",
     "REL_CLAIM_ENTITY",
     "REL_CLAIM_PAPER",
+    "REL_CONTEXT_PAPER",
     "CiteCheck",
     "EntityConflictError",
     "EntityResolution",
     "add_evidence",
     "attach_claim",
+    "attach_context",
     "attach_entity",
     "attach_method",
     "attach_paper",
@@ -78,6 +82,8 @@ __all__ = [
 
 REL_CLAIM_ENTITY = "mentions"
 REL_CLAIM_PAPER = "claim_of"
+REL_CONTEXT_PAPER = "context_of"
+REL_CLAIM_CONTEXT = "in_context"
 CLOSING_STATUSES = frozenset({"supported", "refuted"})
 
 #: The closed set of verdicts one citation can receive; the first failure wins.
@@ -295,7 +301,7 @@ def evidence_tier(paper: CorpusEntity) -> str:
 def _verify_claim(
     store: LiseStore,
     paper: CorpusEntity,
-    claim: Claim,
+    claim: Claim | StudyContext,
     *,
     artifact_store: ArtifactStore | None,
     require_artifact: bool = True,
@@ -318,6 +324,37 @@ def _verify_claim(
     problem = check_quote(text, (start, end), claim.quote)
     if problem is not None:
         raise ValidationError(f"claim quote does not match paper {claim.paper_id}: {problem}")
+
+
+def _index_paper_blocks(
+    corpus: Any,
+    paper_id: str,
+    artifact_text: str,
+    artifact_map: Mapping[str, Any],
+) -> int:
+    """Index the addressable blocks of one artifact, from its offset map."""
+    raw_blocks = artifact_map.get("blocks")
+    if not isinstance(raw_blocks, list) or not raw_blocks:
+        return 0
+    text = normalize_text(artifact_text)
+    rows: list[tuple[str, str, int, int, str]] = []
+    for block in raw_blocks:
+        if not isinstance(block, Mapping):
+            continue
+        locator = block.get("locator")
+        kind = block.get("kind")
+        start = block.get("start")
+        end = block.get("end")
+        if not isinstance(locator, str) or not locator:
+            continue
+        if not isinstance(kind, str) or not kind:
+            continue
+        if not isinstance(start, int) or not isinstance(end, int):
+            continue
+        if start < 0 or end <= start or end > len(text):
+            continue
+        rows.append((locator, kind, start, end, text[start:end]))
+    return corpus.index_paper_blocks(paper_id, rows)
 
 
 def _canonical_json(payload: Mapping[str, Any]) -> str:
@@ -442,7 +479,10 @@ def attach_paper(
         if current is not None and current.payload.get("artifact_sha256"):
             # A known paper keeps its first artifact: enrichment never rewrites
             # it, so storing the new text would only leave an orphan blob and a
-            # digest the corpus will never point at.
+            # digest the corpus will never point at. Its blocks are still worth
+            # indexing when the caller brought the map for the first time.
+            if existing is not None and artifact_text is not None and artifact_map is not None:
+                _index_paper_blocks(_corpus(store), str(existing), artifact_text, artifact_map)
             artifact_text = None
             artifact_map = None
     if artifact_text is not None:
@@ -501,6 +541,8 @@ def attach_paper(
                 run_id=run_id,
             )
             corpus.index_identifiers(entity_id, identifiers)
+            if artifact_text is not None and artifact_map is not None:
+                _index_paper_blocks(corpus, entity_id, artifact_text, artifact_map)
             store.add_audit(
                 "agent", "attach_paper", session_id, audit or f"paper {entity_id}", run_id
             )
@@ -572,6 +614,24 @@ def attach_claim(
                 run_id=run_id,
                 valid_from=published_day(paper.payload),
             )
+            if claim.context_id:
+                context_node = corpus.get(claim.context_id)
+                if context_node is None or context_node.kind != "context":
+                    raise ValidationError(
+                        f"claim context {claim.context_id!r} is not a study context"
+                    )
+                if context_node.payload.get("paper_id") != claim.paper_id:
+                    raise ValidationError(
+                        f"claim context {claim.context_id!r} belongs to another paper"
+                    )
+                corpus.link(
+                    entity_id,
+                    claim.context_id,
+                    REL_CLAIM_CONTEXT,
+                    justification="claim read in this experiment",
+                    source=claim.paper_id,
+                    run_id=run_id,
+                )
             store.add_audit(
                 "agent", "attach_claim", session_id, audit or f"claim {entity_id}", run_id
             )
@@ -581,6 +641,58 @@ def attach_claim(
         if existing is None:
             raise
         return str(existing.id)
+    return entity_id
+
+
+def attach_context(
+    store: LiseStore,
+    context: StudyContext,
+    *,
+    session_id: str,
+    topic_id: str | None = None,
+    audit: str = "",
+    artifact_store: ArtifactStore | None = None,
+    lineage: Lineage | None = None,
+    run_id: str | None = None,
+    require_artifact: bool = True,
+) -> str:
+    """Attach one quoted experiment and link it to its paper.
+
+    The context quote is verified against the same artifact as a claim quote:
+    conditions read from Methods are evidence, and evidence needs the bytes it
+    was read from. The record has no natural key, so a repeat call writes a new
+    node rather than guessing that two contexts describe one experiment.
+    """
+    payload = _with_lineage(_payload("context", context), lineage, run_id)
+    corpus = _corpus(store)
+    with store.write_transaction():
+        paper = _live_paper(store, context.paper_id, owner="context")
+        _verify_claim(
+            store,
+            paper,
+            context,
+            artifact_store=artifact_store,
+            require_artifact=require_artifact,
+        )
+        entity_id = corpus.add_entity(
+            "context",
+            payload,
+            topic_id=topic_id,
+            session_id=session_id,
+            run_id=run_id,
+        )
+        corpus.link(
+            entity_id,
+            context.paper_id,
+            REL_CONTEXT_PAPER,
+            justification=context.quote,
+            source=context.paper_id,
+            run_id=run_id,
+            valid_from=published_day(paper.payload),
+        )
+        store.add_audit(
+            "agent", "attach_context", session_id, audit or f"context {entity_id}", run_id
+        )
     return entity_id
 
 

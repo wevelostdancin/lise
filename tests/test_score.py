@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from lise.models import FACET_KEYS, ValidationError
+from lise.models import PROMPT_FACET_KEYS, ValidationError
 from lise.score import (
     GOLDEN_VERSION,
     GoldenCase,
@@ -92,10 +92,10 @@ def test_score_case_exact_match_counts_every_facet_correct() -> None:
 
     assert report["name"] == "c1"
     assert report["claims"] == {"expected": 1, "matched": 1, "missed": 0, "extra": 0, "shared": 0}
-    assert set(report["facets"]) == set(FACET_KEYS)
+    assert set(report["facets"]) == set(PROMPT_FACET_KEYS)
     assert all(
         report["facets"][key] == {"correct": 1, "wrong": 0, "missed": 0, "extra": 0}
-        for key in FACET_KEYS
+        for key in PROMPT_FACET_KEYS
     )
 
 
@@ -217,7 +217,7 @@ def test_score_report_sums_cases_and_computes_zero_safe_rates() -> None:
         "shared": 0,
     }
     totals = report["totals"]["facets"]
-    assert set(totals) == set(FACET_KEYS)
+    assert set(totals) == set(PROMPT_FACET_KEYS)
     assert totals["system"] == {
         "correct": 1,
         "wrong": 0,
@@ -354,7 +354,7 @@ def test_score_report_zero_counters_give_zero_rates() -> None:
         "extra": 1,
         "shared": 0,
     }
-    for key in FACET_KEYS:
+    for key in PROMPT_FACET_KEYS:
         assert report["totals"]["facets"][key] == {
             "correct": 0,
             "wrong": 0,

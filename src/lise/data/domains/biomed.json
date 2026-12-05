@@ -1,0 +1,288 @@
+{
+  "id": "biomed",
+  "version": "1",
+  "study_types": [
+    "case_report",
+    "ex_vivo",
+    "in_vitro",
+    "in_vivo",
+    "meta_analysis",
+    "modeling",
+    "observational",
+    "rct",
+    "review"
+  ],
+  "outcome_classes": [
+    "adverse_event",
+    "body_weight",
+    "cell_growth",
+    "clinical_outcome",
+    "coagulation",
+    "cognition",
+    "drug_level",
+    "gene_expression",
+    "glucose",
+    "histology",
+    "imaging_quality",
+    "immune_response",
+    "insulin_homeostasis",
+    "insulin_level",
+    "insulin_resistance",
+    "insulin_sensitivity",
+    "ketones",
+    "lipids",
+    "meta_summary",
+    "microbiome",
+    "other",
+    "protein_activity",
+    "survival",
+    "symptom_severity",
+    "treatment_response",
+    "tumor_burden",
+    "tumor_initiation",
+    "tumor_metabolism"
+  ],
+  "outcome_polarity": {
+    "adverse_event": "higher_worse",
+    "body_weight": "axis",
+    "cell_growth": "axis",
+    "clinical_outcome": "axis",
+    "coagulation": "axis",
+    "cognition": "higher_better",
+    "drug_level": "axis",
+    "gene_expression": "axis",
+    "glucose": "higher_worse",
+    "histology": "axis",
+    "imaging_quality": "higher_better",
+    "immune_response": "axis",
+    "insulin_homeostasis": "axis",
+    "insulin_level": "higher_worse",
+    "insulin_resistance": "higher_worse",
+    "insulin_sensitivity": "higher_better",
+    "ketones": "axis",
+    "lipids": "axis",
+    "meta_summary": "axis",
+    "microbiome": "axis",
+    "other": "axis",
+    "protein_activity": "axis",
+    "survival": "higher_better",
+    "symptom_severity": "higher_worse",
+    "treatment_response": "higher_better",
+    "tumor_burden": "higher_worse",
+    "tumor_initiation": "higher_worse",
+    "tumor_metabolism": "axis"
+  },
+  "outcome_keywords": {
+    "tumor_burden": [
+      "tumor growth",
+      "tumour growth",
+      "tumor volume",
+      "tumour volume",
+      "tumor weight",
+      "tumour weight",
+      "tumor burden",
+      "tumour burden",
+      "tumor size",
+      "tumour size",
+      "tumor mass",
+      "bioluminescence",
+      "metastasis",
+      "metastases",
+      "melanoma",
+      "carcinoma",
+      "glioma",
+      "neoplasm"
+    ],
+    "tumor_initiation": [
+      "tumor incidence",
+      "tumour incidence",
+      "tumor multiplicity",
+      "tumour multiplicity",
+      "incidence",
+      "initiation",
+      "latency"
+    ],
+    "cell_growth": [
+      "proliferation",
+      "viability",
+      "ki-67",
+      "ki67",
+      "apoptosis",
+      "cell growth",
+      "colony formation"
+    ],
+    "survival": [
+      "survival",
+      "lifespan",
+      "life span",
+      "mortality"
+    ],
+    "body_weight": [
+      "body weight",
+      "bodyweight",
+      "body mass",
+      "weight gain"
+    ],
+    "glucose": [
+      "blood glucose",
+      "glucose",
+      "glycemia",
+      "glycaemia",
+      "fasting glucose"
+    ],
+    "ketones": [
+      "β-hydroxybutyrate",
+      "beta-hydroxybutyrate",
+      "βhb",
+      "ketone bodies",
+      "ketones",
+      "acetoacetate"
+    ],
+    "tumor_metabolism": [
+      "lactate",
+      "oxphos",
+      "oxidative phosphorylation",
+      "metabolic flux",
+      "glycolysis",
+      "atp",
+      "metabolite",
+      "metabolites"
+    ],
+    "lipids": [
+      "cholesterol",
+      "hdl",
+      "ldl",
+      "triglyceride",
+      "triglycerides",
+      "tag",
+      "lipid",
+      "lipids",
+      "fatty acid"
+    ],
+    "insulin_homeostasis": [],
+    "insulin_sensitivity": [
+      "insulin sensitivity"
+    ],
+    "insulin_resistance": [
+      "insulin resistance",
+      "homa-ir"
+    ],
+    "insulin_level": [
+      "insulin level",
+      "insulin levels",
+      "fasting insulin",
+      "plasma insulin",
+      "serum insulin"
+    ],
+    "immune_response": [
+      "immune",
+      "cd8",
+      "cd4",
+      "t-cell",
+      "t cells",
+      "macrophage",
+      "cytokine",
+      "iba-1",
+      "infiltration",
+      "foxp3",
+      "lymphocyte"
+    ],
+    "gene_expression": [
+      "expression",
+      "mrna",
+      "transcript",
+      "transcription"
+    ],
+    "protein_activity": [
+      "phosphorylation",
+      "enzyme activity",
+      "kinase activity",
+      "protein level",
+      "protein levels"
+    ],
+    "histology": [
+      "histology",
+      "histological",
+      "morphology",
+      "staining",
+      "necrosis",
+      "fibrosis",
+      "invasion",
+      "density"
+    ],
+    "microbiome": [
+      "microbiome",
+      "microbiota",
+      "diversity",
+      "richness"
+    ],
+    "cognition": [
+      "cognition",
+      "cognitive",
+      "memory",
+      "behavior",
+      "behaviour",
+      "learning"
+    ],
+    "clinical_outcome": [
+      "disease activity",
+      "pasdas",
+      "course"
+    ],
+    "symptom_severity": [
+      "symptom",
+      "symptoms",
+      "severity",
+      "depression score",
+      "depressive symptoms",
+      "bdi",
+      "hamd",
+      "madrs",
+      "hrsd",
+      "symptom score"
+    ],
+    "treatment_response": [
+      "response rate",
+      "clinical response",
+      "remission",
+      "improvement",
+      "responder"
+    ],
+    "adverse_event": [
+      "adverse",
+      "toxicity",
+      "side effect",
+      "side effects",
+      "safety"
+    ],
+    "coagulation": [
+      "platelet",
+      "platelets",
+      "coagulation",
+      "thrombosis",
+      "clotting"
+    ],
+    "drug_level": [
+      "plasma concentration",
+      "serum concentration",
+      "plasma level",
+      "serum level",
+      "bioavailability",
+      "drug level",
+      "concentration"
+    ],
+    "meta_summary": [
+      "heterogeneity",
+      "publication bias",
+      "meta-analysis",
+      "pooled"
+    ]
+  },
+  "comparison_axes": [
+    "co_intervention",
+    "analysis_scope",
+    "timepoint",
+    "dosage"
+  ],
+  "extraction_guidance": ""
+}

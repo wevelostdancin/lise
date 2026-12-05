@@ -17,7 +17,7 @@ from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
 
-from lise.models import FACET_KEYS, ValidationError, _facets
+from lise.models import PROMPT_FACET_KEYS, ValidationError, _facets
 
 __all__ = [
     "FREE_FACETS",
@@ -139,7 +139,7 @@ def _counters() -> dict[str, int]:
 #: and "24 adult albino rats" are the same finding in different words, and an
 #: exact comparison calls both a miss and an invention without saying which.
 TOKEN_F1_THRESHOLD = 0.5
-FREE_FACETS: frozenset[str] = frozenset(FACET_KEYS) - {
+FREE_FACETS: frozenset[str] = frozenset(PROMPT_FACET_KEYS) - {
     "direction",
     "study_type",
     "outcome_class",
@@ -256,13 +256,13 @@ def score_case(
         raise ValidationError(
             f"unknown quote match mode {match_quotes!r}: expected one of {QUOTE_MATCH_MODES}"
         )
-    facets = {key: _counters() for key in sorted(FACET_KEYS)}
-    token_sums = {key: 0.0 for key in sorted(FACET_KEYS)}
-    token_pairs = {key: 0 for key in sorted(FACET_KEYS)}
+    facets = {key: _counters() for key in sorted(PROMPT_FACET_KEYS)}
+    token_sums = {key: 0.0 for key in sorted(PROMPT_FACET_KEYS)}
+    token_pairs = {key: 0 for key in sorted(PROMPT_FACET_KEYS)}
     #: The same overlap over every answered pair, correct ones counted as 1.0:
     #: the wrong-only mean cannot show that a model agrees with the label.
-    token_all_sums = {key: 0.0 for key in sorted(FACET_KEYS)}
-    token_all_pairs = {key: 0 for key in sorted(FACET_KEYS)}
+    token_all_sums = {key: 0.0 for key in sorted(PROMPT_FACET_KEYS)}
+    token_all_pairs = {key: 0 for key in sorted(PROMPT_FACET_KEYS)}
     claims = {key: 0 for key in _CLAIM_COUNTERS}
     claims["expected"] = len(case.claims)
     used = [False] * len(produced)
@@ -346,7 +346,7 @@ def score_case(
                         if key in facets:
                             facets[key]["extra"] += 1
     token: dict[str, dict[str, float | int]] = {}
-    for key in sorted(FACET_KEYS):
+    for key in sorted(PROMPT_FACET_KEYS):
         pairs = token_pairs[key]
         all_pairs = token_all_pairs[key]
         token[key] = {
@@ -383,11 +383,11 @@ def score_report(
         for case in cases
     ]
     claims = {key: sum(report["claims"][key] for report in reports) for key in _CLAIM_COUNTERS}
-    totals = {key: _counters() for key in sorted(FACET_KEYS)}
-    token_sums = {key: 0.0 for key in sorted(FACET_KEYS)}
-    token_pairs = {key: 0 for key in sorted(FACET_KEYS)}
-    token_all_sums = {key: 0.0 for key in sorted(FACET_KEYS)}
-    token_all_pairs = {key: 0 for key in sorted(FACET_KEYS)}
+    totals = {key: _counters() for key in sorted(PROMPT_FACET_KEYS)}
+    token_sums = {key: 0.0 for key in sorted(PROMPT_FACET_KEYS)}
+    token_pairs = {key: 0 for key in sorted(PROMPT_FACET_KEYS)}
+    token_all_sums = {key: 0.0 for key in sorted(PROMPT_FACET_KEYS)}
+    token_all_pairs = {key: 0 for key in sorted(PROMPT_FACET_KEYS)}
     for report in reports:
         for key, counts in report["facets"].items():
             for outcome in _COUNTERS:

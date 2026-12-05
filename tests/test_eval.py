@@ -20,7 +20,7 @@ from lise.eval import (
 )
 from lise.kernel import SqliteKernel
 from lise.models import (
-    FACET_KEYS,
+    PROMPT_FACET_KEYS,
     Claim,
     CorpusEntity,
     Paper,
@@ -494,7 +494,7 @@ def test_arena_reports_every_facet_key() -> None:
     )
 
     (pair,) = report["pairs"]
-    assert set(pair["facets"]) == set(FACET_KEYS)
+    assert set(pair["facets"]) == set(PROMPT_FACET_KEYS)
     assert pair["facets"]["system"]["winner"] == "a"
     assert pair["facets"]["direction"]["winner"] == "tie"
 
