@@ -6,6 +6,12 @@ resolution-markers = [
     "python_full_version < '3.15'",
 ]
 
+[manifest]
+members = [
+    "lise",
+    "lise-ontology",
+]
+
 [[package]]
 name = "ast-serialize"
 version = "0.13.1"
@@ -340,6 +346,7 @@ source = { editable = "." }
 
 [package.optional-dependencies]
 dev = [
+    { name = "lise-ontology" },
     { name = "mypy" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -349,6 +356,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "lise-ontology", marker = "extra == 'dev'", editable = "packages/lise-ontology" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=2.4.1,<3" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=9.2.0,<10" },
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=7.1.0,<8" },
@@ -356,6 +364,17 @@ requires-dist = [
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.17.6,<1" },
 ]
 provides-extras = ["dev"]
+
+[[package]]
+name = "lise-ontology"
+version = "0.1.0"
+source = { editable = "packages/lise-ontology" }
+dependencies = [
+    { name = "lise" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "lise", editable = "." }]
 
 [[package]]
 name = "mypy"
