@@ -187,3 +187,26 @@ def test_a_retracted_work_cannot_seed_the_snowball(lake: LakeStore) -> None:
     result = LakeRetriever(lake).search("ketogenic diet tumour", limit=10)
     assert {candidate.work_id for candidate in result.candidates} == {"W_good"}
     assert "W_anc" not in {candidate.work_id for candidate in result.candidates}
+
+
+def test_snowball_respects_hops_and_frontier_order(lake: LakeStore) -> None:
+    from lise_lake.snowball import co_citation_snowball
+
+    lake.upsert_works(
+        [
+            {"work_id": "A", "title": "A", "abstract": ""},
+            {"work_id": "B", "title": "B", "abstract": ""},
+            {"work_id": "C", "title": "C", "abstract": ""},
+        ]
+    )
+    lake.add_citations([("A", "B"), ("B", "C")])
+    assert co_citation_snowball(lake, ["A"], hops=0) == []
+    assert co_citation_snowball(lake, ["A"], hops=1) == [("B", 1)]
+    assert co_citation_snowball(lake, ["A"], hops=2) == [("B", 1), ("C", 1)]
+
+
+def test_a_dimension_mismatch_is_refused(lake: LakeStore) -> None:
+    lake.upsert_works([_work("W1", "Ketogenic diet")])
+    lake.upsert_vectors([("W1", [1.0, -1.0, 1.0, -1.0])])
+    with pytest.raises(ValidationError, match="dimension"):
+        LakeRetriever(lake).search("ketogenic", query_vector=[1.0, 2.0, 3.0])

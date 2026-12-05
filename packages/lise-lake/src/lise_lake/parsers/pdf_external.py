@@ -22,11 +22,13 @@ def _paragraph(element: ElementTree.Element) -> str:
 def _collect_texts(node: Any) -> list[str]:
     found: list[str] = []
     if isinstance(node, dict):
-        value = node.get("text")
-        if isinstance(value, str) and value.strip():
-            found.append(" ".join(value.split()))
         for key, child in node.items():
-            if key != "text":
+            if key == "text" and isinstance(child, str):
+                if child.strip():
+                    found.append(" ".join(child.split()))
+            else:
+                # A nested "text" object (Docling sometimes nests it) is walked
+                # like any other container instead of being dropped.
                 found.extend(_collect_texts(child))
     elif isinstance(node, list):
         for child in node:

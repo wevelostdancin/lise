@@ -80,17 +80,49 @@ def _openalex_identifiers(row: Mapping[str, Any]) -> dict[str, str]:
     return found
 
 
-def _openalex_work(row: Mapping[str, Any], store: LakeStore) -> dict[str, Any] | None:
-    identifiers = _openalex_identifiers(row)
-    native = _openalex_id(row.get("id"))
-    known = store.find_work_id(**identifiers)
+def _pending_key(identifiers: Mapping[str, str]) -> tuple[str, str] | None:
+    for scheme in ("doi", "pmid", "pmcid"):
+        value = identifiers.get(scheme)
+        if value is not None:
+            return scheme, value
+    return None
+
+
+def _register_pending(
+    pending: dict[tuple[str, str], str], identifiers: Mapping[str, str], work_id: str
+) -> None:
+    for scheme, value in identifiers.items():
+        pending[(scheme, value)] = work_id
+
+
+def _resolve_known(
+    pending: Mapping[tuple[str, str], str],
+    identifiers: Mapping[str, str],
+    store: LakeStore,
+    native: str | None,
+) -> str | None:
+    key = _pending_key(identifiers)
+    if key is not None and key in pending:
+        return pending[key]
+    known = store.find_work_id(
+        doi=identifiers.get("doi"),
+        pmid=identifiers.get("pmid"),
+        pmcid=identifiers.get("pmcid"),
+        arxiv_id=identifiers.get("arxiv"),
+    )
     if known is None and native is not None:
         known = store.resolve_alias(native)
+    return known
+
+
+def _openalex_work(
+    row: Mapping[str, Any], store: LakeStore, *, known: str | None = None
+) -> dict[str, Any] | None:
+    identifiers = _openalex_identifiers(row)
+    native = _openalex_id(row.get("id"))
+    if known is None:
+        known = _resolve_known({}, identifiers, store, native)
     work_id = known or native
-    if known is not None and native is not None and native != known:
-        # The row merged into a work keyed by another source: keep the native
-        # id as an alias, or every later reference to it becomes "unknown".
-        store.add_alias(native, known)
     if work_id is None:
         doi = identifiers.get("doi")
         work_id = f"doi:{doi}" if doi else None
@@ -139,40 +171,53 @@ def _iter_jsonl(path: Path) -> Iterator[Mapping[str, Any]]:
 
 
 def ingest_openalex(path: Path, store: LakeStore, *, batch: int = BATCH) -> IngestReport:
-    """Load an OpenAlex works JSONL: rows, referenced works, and their edges."""
+    """Load an OpenAlex works JSONL: rows, referenced works, and their edges.
+
+    Identifiers seen in the current batch resolve to the same work, so a dump
+    that repeats a DOI does not produce two rows; references are staged on disk
+    and resolved after the whole file, so a baseline-sized dump never holds the
+    citation list in memory.
+    """
     works = 0
     buffer: list[dict[str, Any]] = []
-    references: list[tuple[str, str]] = []
-    known: set[str] = set()
+    pending: dict[tuple[str, str], str] = {}
+    edges: list[tuple[str, str]] = []
+    aliases: list[tuple[str, str]] = []
     for row in _iter_jsonl(path):
-        record = _openalex_work(row, store)
+        identifiers = _openalex_identifiers(row)
+        native = _openalex_id(row.get("id"))
+        known = _resolve_known(pending, identifiers, store, native)
+        record = _openalex_work(row, store, known=known)
         if record is None:
             continue
         work_id = str(record["work_id"])
         buffer.append(record)
-        known.add(work_id)
+        _register_pending(pending, identifiers, work_id)
+        if known is not None and native is not None and native != known:
+            # The row merged into a work keyed by another source: keep the
+            # native id as an alias, or later references to it become unknown.
+            aliases.append((native, known))
         for raw in row.get("referenced_works") or ():
             cited = _openalex_id(raw)
             if cited is not None:
-                references.append((work_id, store.resolve_alias(cited) or cited))
+                edges.append((work_id, cited))
         if len(buffer) >= batch:
             works += store.upsert_works(buffer)
+            for alias, target in aliases:
+                store.add_alias(alias, target)
+            store.buffer_citations(edges)
             buffer.clear()
+            edges.clear()
+            aliases.clear()
     if buffer:
         works += store.upsert_works(buffer)
-    destinations = {cited for _, cited in references if cited not in known}
-    present = store.get_many(sorted(destinations)) if destinations else {}
-    keep = [
-        (citing, cited)
-        for citing, cited in references
-        if citing in known and (cited in known or cited in present)
-    ]
-    citations = store.add_citations(keep)
-    return IngestReport(
-        works=works,
-        citations=citations,
-        unknown_references=len(references) - len(keep),
-    )
+        for alias, target in aliases:
+            store.add_alias(alias, target)
+        aliases.clear()
+    if edges:
+        store.buffer_citations(edges)
+    citations, unknown = store.resolve_buffered_citations()
+    return IngestReport(works=works, citations=citations, unknown_references=unknown)
 
 
 def _element_text(element: Any) -> str:
@@ -277,10 +322,11 @@ def ingest_pubmed_xml(path: Path, store: LakeStore, *, batch: int = BATCH) -> In
     return IngestReport(works=works)
 
 
-def ingest_pmc_inventory(path: Path, store: LakeStore) -> IngestReport:
-    """Mark works open-access from the PMC OA inventory CSV."""
+def ingest_pmc_inventory(path: Path, store: LakeStore, *, batch: int = BATCH) -> IngestReport:
+    """Mark works open-access from the PMC OA inventory CSV, in batches."""
     works = 0
     skipped = 0
+    updates: list[dict[str, Any]] = []
     with open(path, encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
         for row in reader:
@@ -290,37 +336,49 @@ def ingest_pmc_inventory(path: Path, store: LakeStore) -> IngestReport:
             if work_id is None:
                 skipped += 1
                 continue
-            store.upsert_works(
-                [
-                    {
-                        "work_id": work_id,
-                        "pmcid": pmcid or "",
-                        "pmid": pmid or "",
-                        "is_oa": True,
-                        "license": str(row.get("License") or ""),
-                        "oa_body_uri": str(row.get("OA File Location") or ""),
-                    }
-                ]
+            updates.append(
+                {
+                    "work_id": work_id,
+                    "pmcid": pmcid or "",
+                    "pmid": pmid or "",
+                    "is_oa": True,
+                    "license": str(row.get("License") or ""),
+                    "oa_body_uri": str(row.get("OA File Location") or ""),
+                }
             )
-            works += 1
+            if len(updates) >= batch:
+                works += store.upsert_works(updates)
+                updates.clear()
+    if updates:
+        works += store.upsert_works(updates)
     return IngestReport(works=works, skipped=skipped)
 
 
 def ingest_arxiv(path: Path, store: LakeStore) -> IngestReport:
-    """Load an arXiv metadata JSONL dump."""
+    """Load an arXiv metadata JSONL dump, merging rows that carry a known DOI."""
     works = 0
     buffer: list[dict[str, Any]] = []
+    pending: dict[tuple[str, str], str] = {}
     for row in _iter_jsonl(path):
         arxiv_id = _identifier("arxiv", row.get("id"))
-        if arxiv_id is None:
+        doi = _identifier("doi", row.get("doi"))
+        if arxiv_id is None and doi is None:
             continue
-        work_id = store.find_work_id(arxiv_id=arxiv_id) or f"arxiv:{arxiv_id}"
+        identifiers: dict[str, str] = {}
+        if arxiv_id is not None:
+            identifiers["arxiv"] = arxiv_id
+        if doi is not None:
+            identifiers["doi"] = doi
+        known = _resolve_known(pending, identifiers, store, None)
+        work_id = known or (f"arxiv:{arxiv_id}" if arxiv_id else f"doi:{doi}")
+        _register_pending(pending, identifiers, work_id)
         published = str(row.get("published") or "")
         year = int(published[:4]) if published[:4].isdigit() else None
         buffer.append(
             {
                 "work_id": work_id,
-                "arxiv_id": arxiv_id,
+                "arxiv_id": arxiv_id or "",
+                "doi": doi or "",
                 "title": str(row.get("title") or ""),
                 "abstract": str(row.get("abstract") or ""),
                 "year": year,

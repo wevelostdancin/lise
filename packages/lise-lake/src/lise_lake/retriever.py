@@ -213,6 +213,12 @@ class LakeRetriever:
             return []
         items = self._store.dense_items(dims)
         if not items:
+            stored = self._store.vectors()
+            if stored:
+                sizes = sorted({vector.dims for vector in stored.values()})
+                raise ValidationError(
+                    f"query vector has {dims} dimensions; the lake stores {sizes}"
+                )
             return []
         query_bits = quantize(query_vector)
         # The whole index is scanned (that is what dense retrieval means), but

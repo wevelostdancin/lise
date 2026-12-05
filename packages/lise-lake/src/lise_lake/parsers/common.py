@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from typing import Any
 from xml.sax.saxutils import escape
 
-from lise.ingest.offsets import SCHEMA, Block, OffsetMap, Run
+from lise.ingest.offsets import NORMALIZERS, SCHEMA, Block, OffsetMap, Run
 from lise.ingest.pipeline import ParsedFullText
 
 __all__ = ["SpanBuilder", "build_offset_map", "sha256_of_bytes", "verify_offset_map"]
@@ -28,6 +28,8 @@ def build_offset_map(
     blocks: Sequence[tuple[str, str, int, int, int, int]],
 ) -> dict[str, Any]:
     """Build the canonical OffsetMap JSON for one normalized text."""
+    if normalizer not in NORMALIZERS:
+        raise ValueError(f"unsupported offset map normalizer: {normalizer!r}")
     offset_map = OffsetMap(
         schema=SCHEMA,
         normalizer=normalizer,
@@ -56,7 +58,13 @@ def verify_offset_map(raw: bytes, parsed: ParsedFullText) -> None:
         raise ValueError("map text_sha256 does not match the text")
     if offset_map.raw_sha256 != sha256_of_bytes(raw):
         raise ValueError("map raw_sha256 does not match the raw bytes")
+    previous_end = 0
     for index, run in enumerate(offset_map.runs):
+        if run.start < previous_end:
+            raise ValueError(
+                f"runs[{index}] is not sorted by text start or overlaps its predecessor"
+            )
+        previous_end = run.end
         if run.end > len(text) or run.start > run.end:
             raise ValueError(f"runs[{index}] text span is outside the text")
         if run.raw_end > len(raw) or run.raw_start > run.raw_end:
@@ -68,7 +76,13 @@ def verify_offset_map(raw: bytes, parsed: ParsedFullText) -> None:
                 raise ValueError(f"runs[{index}] exact span is not UTF-8") from exc
             if decoded != text[run.start : run.end]:
                 raise ValueError(f"runs[{index}] exact span does not match the text")
+    previous_block_end = 0
     for index, block in enumerate(offset_map.blocks):
+        if block.start < previous_block_end:
+            raise ValueError(
+                f"blocks[{index}] is not sorted by text start or overlaps its predecessor"
+            )
+        previous_block_end = block.end
         if block.end > len(text) or block.start > block.end:
             raise ValueError(f"blocks[{index}] text span is outside the text")
         if block.raw_end > len(raw) or block.raw_start > block.raw_end:
@@ -100,6 +114,12 @@ class SpanBuilder:
         if index >= 0:
             self._cursor = index + len(escaped)
             return index, index + len(escaped), False
+        # JSON exports escape quotes and control characters, not XML entities.
+        json_escaped = json.dumps(needle, ensure_ascii=False)[1:-1].encode("utf-8")
+        index = self.raw.find(json_escaped, self._cursor)
+        if index >= 0:
+            self._cursor = index + len(json_escaped)
+            return index, index + len(json_escaped), False
         return None
 
     def emit(self, piece: str, *, source: str | None = None) -> tuple[int, int]:

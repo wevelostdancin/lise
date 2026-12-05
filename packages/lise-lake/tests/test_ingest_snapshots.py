@@ -203,3 +203,43 @@ def test_vector_strings_are_refused(tmp_path: Path, lake: LakeStore) -> None:
     vectors.write_text(json.dumps({"work_id": "W1", "vector": "123"}))
     with pytest.raises(ValidationError, match="vector"):
         ingest_vectors(vectors, lake)
+
+
+def test_a_duplicate_doi_inside_one_snapshot_is_one_work(tmp_path: Path, lake: LakeStore) -> None:
+    works = tmp_path / "works.jsonl"
+    works.write_text(
+        "\n".join(
+            [
+                _openalex_line("W1", ids={"doi": "https://doi.org/10.1000/dup"}),
+                _openalex_line("W2", ids={"doi": "https://doi.org/10.1000/dup"}),
+                _openalex_line("W3", referenced_works=["https://openalex.org/W2"]),
+            ]
+        )
+    )
+    report = ingest_openalex(works, lake)
+    assert report.works == 3
+    assert lake.counts()["works"] == 2
+    assert report.citations == 1
+    assert report.unknown_references == 0
+
+
+def test_arxiv_rows_merge_into_a_doi_work(tmp_path: Path, lake: LakeStore) -> None:
+    works = tmp_path / "works.jsonl"
+    works.write_text(_openalex_line("W1", ids={"doi": "https://doi.org/10.1000/pre"}))
+    ingest_openalex(works, lake)
+    meta = tmp_path / "arxiv.jsonl"
+    meta.write_text(
+        json.dumps(
+            {
+                "id": "2402.00002",
+                "doi": "10.1000/pre",
+                "title": "Preprint version",
+                "abstract": "Same paper.",
+                "published": "2024-02-02",
+            }
+        )
+    )
+    ingest_arxiv(meta, lake)
+    assert lake.counts()["works"] == 1
+    row = lake.get_many(["W1"])["W1"]
+    assert row["arxiv_id"] == "2402.00002"

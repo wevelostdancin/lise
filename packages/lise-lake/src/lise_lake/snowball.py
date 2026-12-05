@@ -23,23 +23,31 @@ def co_citation_snowball(
     limit: int = 200,
 ) -> list[tuple[str, int]]:
     """Rank works by how often the frontier cites them or is cited by them."""
-    if limit <= 0:
+    if hops <= 0 or limit <= 0:
         return []
     counts: Counter[str] = Counter()
     seen = {str(seed) for seed in seeds if seed}
     frontier = sorted(seen)
-    for _ in range(max(1, hops)):
+    for _ in range(hops):
         if not frontier:
             break
         neighbours: list[tuple[str, int]] = []
         neighbours.extend(store.ancestors_of(frontier, limit=limit * 4))
         neighbours.extend(store.descendants_of(frontier, limit=limit * 4))
-        next_frontier: list[str] = []
+        round_counts: Counter[str] = Counter()
         for work_id, hits in neighbours:
             if work_id in seen:
                 continue
-            counts[work_id] += hits
-            next_frontier.append(work_id)
-        seen.update(next_frontier)
-        frontier = sorted(dict.fromkeys(next_frontier))[:limit]
+            round_counts[work_id] += hits
+        if not round_counts:
+            break
+        seen.update(round_counts)
+        counts.update(round_counts)
+        # A wide frontier is cut by co-citation hits, not alphabetically.
+        frontier = [
+            work_id
+            for work_id, _hits in sorted(
+                round_counts.items(), key=lambda item: (-item[1], item[0])
+            )[:limit]
+        ]
     return sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:limit]

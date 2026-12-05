@@ -13,7 +13,8 @@ __all__ = ["NORMALIZER", "ArxivLatexParser"]
 
 NORMALIZER = "lise.latex/1"
 
-_COMMAND = re.compile(r"\\[a-zA-Z@]+\*?(\[[^\]]*\])?")
+_COMMAND = re.compile(r"\\[a-zA-Z@]+\*?(\[[^\]]*\])?(\{[^{}]*\})?")
+_SECTION = re.compile(r"\\(?:sub)*section\*?\{([^{}]*)\}")
 _PROTECTED = (("\\%", "%"), ("\\&", "&"), ("\\_", "_"), ("\\#", "#"))
 
 
@@ -36,9 +37,12 @@ def _clean(line: str) -> str:
     # A comment starts at a percent escaped by an even number of backslashes;
     # the escaped literals survive because the comment is cut first.
     text = _without_comment(line)
+    # A section title is the one command whose argument is prose.
+    text = _SECTION.sub(r"\1 ", text)
     for escaped, literal in _PROTECTED:
         text = text.replace(escaped, literal)
     text = _COMMAND.sub(" ", text)
+    text = _COMMAND.sub(" ", text)  # a second pass strips nested command arguments
     text = text.replace("\\\\", " ").replace("{", " ").replace("}", " ")
     text = text.replace("$", " ").replace("~", " ")
     return " ".join(text.split())

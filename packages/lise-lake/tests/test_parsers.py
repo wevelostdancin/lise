@@ -156,3 +156,47 @@ def test_latex_double_backslash_before_a_percent_is_a_comment() -> None:
     assert "this is a comment" not in parsed.text
     assert "by 48% in mice." in parsed.text
     verify_offset_map(source, parsed)
+
+
+def test_build_offset_map_refuses_an_unknown_normalizer() -> None:
+    from lise_lake.parsers.common import build_offset_map
+
+    with pytest.raises(ValueError, match="normalizer"):
+        build_offset_map(raw=b"x", text="x", normalizer="lise.ocr/1", runs=(), blocks=())
+
+
+def test_verify_offset_map_refuses_unsorted_blocks() -> None:
+    parsed = StructuredTableNormalizer().normalize_jats_tables(JATS)
+    data = json.loads(json.dumps(parsed.offset_map))
+    first = data["blocks"][0]
+    data["blocks"] = [
+        {**first, "locator": "first", "start": 0, "end": 3, "raw_start": 0, "raw_end": 3},
+        {**first, "locator": "second", "start": 5, "end": 8, "raw_start": 0, "raw_end": 3},
+    ]
+    data["blocks"].reverse()
+    tampered = ParsedFullText(text=parsed.text, offset_map=data)
+    with pytest.raises(ValueError, match="sorted"):
+        verify_offset_map(JATS, tampered)
+
+
+def test_latex_command_arguments_do_not_leak_into_text() -> None:
+    source = b"\\begin{document}\nSee \\cite{smith2020} for the result.\n\\end{document}\n"
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
+        info = tarfile.TarInfo("main.tex")
+        info.size = len(source)
+        archive.addfile(info, io.BytesIO(source))
+    parsed = ArxivLatexParser().parse_archive(buffer.getvalue())
+    assert "smith2020" not in parsed.text
+    assert "document" not in parsed.text.split()
+    assert "for the result." in parsed.text
+    verify_offset_map(source, parsed)
+
+
+def test_docling_nested_text_objects_are_collected() -> None:
+    payload = json.dumps(
+        {"body": {"children": [{"text": {"text": "Nested text"}}, {"text": "Plain text"}]}}
+    ).encode()
+    parsed = PdfExternalAdapter().from_docling_json(payload)
+    assert "Nested text" in parsed.text
+    assert "Plain text" in parsed.text

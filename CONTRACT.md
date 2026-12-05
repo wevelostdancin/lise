@@ -2695,6 +2695,10 @@ class LakeStore:
     def find_work_id(self, *, doi=None, pmid=None, pmcid=None, arxiv_id=None) -> str | None
     def vectors(self) -> dict[str, WorkVector]
     def dense_items(self, dims: int) -> list[tuple[int, str]]
+    def add_alias(self, alias: str, work_id: str) -> None
+    def resolve_alias(self, alias: str) -> str | None
+    def buffer_citations(self, pairs) -> int
+    def resolve_buffered_citations(self) -> tuple[int, int]   # (inserted, unresolved)
     def counts(self) -> dict[str, int]
 ```
 - Таблицы: `works` (идентификаторы, title, abstract, year, published_day, is_oa,
@@ -2722,9 +2726,13 @@ def ingest_pmc_inventory(path, store) -> IngestReport
 def ingest_arxiv(path, store) -> IngestReport
 def ingest_vectors(path, store, *, batch=2000) -> IngestReport
 ```
-Потоковое чтение (JSONL построчно, PubMed XML через `iterparse`, PMC — CSV по
-строкам); повторная загрузка идемпотентна; неизвестные цитируемые работы
-считаются в `unknown_references`, а не отвергают весь снапшот.
+Потоковое чтение (JSONL построчно, PubMed XML через `iterparse` с очисткой
+корня, PMC — CSV по строкам); повторная загрузка идемпотентна; неизвестные
+цитируемые работы считаются в `unknown_references`, а не отвергают весь
+снапшот. Ссылки не копятся в памяти: `ingest_openalex` складывает их в
+таблицу `pending_citations` и разрешает после прохода, когда известны все
+работы и alias'ы; дубликат идентификатора внутри одного батча склеивается в
+одну работу.
 
 ### LakeRetriever
 ```python
@@ -2777,15 +2785,16 @@ verify_offset_map(raw: bytes, parsed: ParsedFullText) -> None
   детерминированно; `raw` карты — конкатенация декодированных `.tex`.
 - Внешний PDF: GROBID TEI и Docling JSON превращаются в абзацные блоки; OCR в
   пакет не входит.
-- `verify_offset_map` сверяет оба дайджеста, границы спанов и каждый
-  `exact`-run: сдвиг на 1 байт отвергается.
+- `verify_offset_map` сверяет оба дайджеста, порядок и непересечение
+  спанов и каждый `exact`-run: сдвиг на 1 байт отвергается, если сдвинутые
+  байты отличаются; сдвиг в позицию с идентичным содержимым неотличим по
+  содержимому — карта фиксирует позицию, а не identity байтов.
 
 ### Ворота Захода 3
 `bench/platform/lake_bench.py` на 100 000 работ (BM25 + dense + snowball + RRF,
-5 тёплых прогонов): медиана **35.7 мс**; холодный первый запрос **118.2 мс**;
-широкий запрос на 300 терминов **191.3 мс**; бюджет 200 мс проверяется по
+5 тёплых прогонов): медиана **36.5 мс**; холодный первый запрос **121.2 мс**;
+широкий запрос на 300 терминов **196.0 мс**; бюджет 200 мс проверяется по
 максимуму из трёх.
-```
 
 ## lise.ingest — детерминированный ввод (L0)
 

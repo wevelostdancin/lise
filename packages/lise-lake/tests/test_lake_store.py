@@ -139,3 +139,13 @@ def test_a_future_schema_version_is_refused(tmp_path: Path) -> None:
     store.close()
     with pytest.raises(ValidationError, match="schema"):
         LakeStore(path)
+
+
+def test_buffered_citations_are_resolved_and_counted(lake: LakeStore) -> None:
+    lake.upsert_works([_work("W1", title="A"), _work("W2", title="B")])
+    lake.buffer_citations([("W1", "W2"), ("W1", "W2"), ("W1", "missing")])
+    inserted, unknown = lake.resolve_buffered_citations()
+    assert inserted == 1
+    assert unknown == 1
+    assert lake.counts()["citations"] == 1
+    assert lake.resolve_buffered_citations() == (0, 0)

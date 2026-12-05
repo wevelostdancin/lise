@@ -74,6 +74,11 @@ END""",
   PRIMARY KEY (citing_id, cited_id)
 ) WITHOUT ROWID""",
     "CREATE INDEX IF NOT EXISTS idx_citations_cited ON citations (cited_id, citing_id)",
+    """CREATE TABLE IF NOT EXISTS pending_citations (
+  citing_id TEXT NOT NULL,
+  cited_id TEXT NOT NULL,
+  PRIMARY KEY (citing_id, cited_id)
+) WITHOUT ROWID""",
     """CREATE TABLE IF NOT EXISTS work_aliases (
   alias TEXT PRIMARY KEY,
   work_id TEXT NOT NULL
@@ -209,6 +214,43 @@ class LakeStore:
                 "INSERT INTO work_aliases (alias, work_id) VALUES (?, ?)",
                 (clean_alias, str(work_id)),
             )
+
+    def buffer_citations(self, pairs: Iterable[tuple[str, str]]) -> int:
+        """Stage edges on disk so a huge snapshot never accumulates in RAM."""
+        cleaned = [(str(src), str(dst)) for src, dst in pairs]
+        if not cleaned:
+            return 0
+        with self._conn:
+            for citing, cited in cleaned:
+                self._conn.execute(
+                    "INSERT OR IGNORE INTO pending_citations (citing_id, cited_id) VALUES (?, ?)",
+                    (citing, cited),
+                )
+        return len(cleaned)
+
+    def resolve_buffered_citations(self) -> tuple[int, int]:
+        """Turn staged edges into citations; return (inserted, unresolved)."""
+        with self._conn:
+            unresolved = int(
+                self._conn.execute(
+                    "SELECT COUNT(*) FROM pending_citations AS p"
+                    " LEFT JOIN work_aliases AS a ON a.alias = p.cited_id"
+                    " WHERE NOT (p.cited_id IN (SELECT work_id FROM works)"
+                    "            OR a.work_id IS NOT NULL)"
+                ).fetchone()[0]
+            )
+            before = int(self._conn.execute("SELECT COUNT(*) FROM citations").fetchone()[0])
+            self._conn.execute(
+                "INSERT OR IGNORE INTO citations (citing_id, cited_id)"
+                " SELECT p.citing_id, COALESCE(a.work_id, p.cited_id)"
+                " FROM pending_citations AS p"
+                " LEFT JOIN work_aliases AS a ON a.alias = p.cited_id"
+                " WHERE p.citing_id != COALESCE(a.work_id, p.cited_id)"
+                " AND (p.cited_id IN (SELECT work_id FROM works) OR a.work_id IS NOT NULL)"
+            )
+            after = int(self._conn.execute("SELECT COUNT(*) FROM citations").fetchone()[0])
+            self._conn.execute("DELETE FROM pending_citations")
+        return after - before, unresolved
 
     def resolve_alias(self, alias: str) -> str | None:
         """Return the work an external id was merged into, or None."""
@@ -375,7 +417,7 @@ class LakeStore:
             if not value:
                 continue
             row = self._conn.execute(
-                f"SELECT work_id FROM works WHERE {column} = ? LIMIT 1", (value,)
+                f"SELECT work_id FROM works WHERE {column} = ? ORDER BY work_id LIMIT 1", (value,)
             ).fetchone()
             if row is not None:
                 return str(row["work_id"])
