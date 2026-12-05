@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+
 from lise_ontology.builder import build_ontology
 from lise_ontology.grounder import OntologyGrounder
 

@@ -17,7 +17,8 @@ uv run ruff check src tests packages
 uv run ruff format --check src tests packages
 uv run mypy src
 uv run mypy packages/lise-ontology/src
-uv run pytest tests/ packages/lise-ontology/tests -q
+uv run mypy packages/lise-lake/src
+uv run pytest tests/ packages/lise-ontology/tests packages/lise-lake/tests -q
 ```
 
 Перед первым прогоном в свежем клоне: `UV_CACHE_DIR="$PWD/.uv-cache" uv sync --extra dev`
@@ -36,8 +37,9 @@ uv run pytest tests/ packages/lise-ontology/tests -q
 - **Миграции идемпотентны и версионируются.** SCHEMA_VERSION = 8; новая колонка
   — новая версия схемы; несовместимые БД отвергаются `SchemaError`.
 - **Границы пакетов — в AST-тесте.** `src/lise` не импортирует `packages/*`;
-  пакеты (например, `packages/lise-ontology`) импортируют `lise`, но не друг
-  друга. Новый пакет живёт в `packages/` и подключается через workspace.
+  пакет может импортировать `lise` и `lise_ontology` (общий субстрат), но не
+  другой необязательный пакет. Новый пакет живёт в `packages/` и подключается
+  через workspace.
 - **Bulk data — в артефакты.** Payload ≤ 4 KiB, проверяется в
   `canonical_payload`.
 - **Коммиты** — conventional commits, английский язык: `feat(service): …`.

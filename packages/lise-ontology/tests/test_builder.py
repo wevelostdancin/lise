@@ -6,10 +6,10 @@ import json
 from pathlib import Path
 
 import pytest
-from lise_ontology.builder import build_ontology
-from lise_ontology.schema import SCHEMA_VERSION, open_ontology
 
 from lise.models import ValidationError
+from lise_ontology.builder import build_ontology
+from lise_ontology.schema import SCHEMA_VERSION, open_ontology
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

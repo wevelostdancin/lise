@@ -8,10 +8,10 @@ from pathlib import Path
 import pytest
 
 from lise.models import ValidationError
+from lise_lake.retriever import LakeRetrievalResult, LakeRetriever
+from lise_lake.store import LakeStore
 from lise_ontology.builder import build_ontology
 from lise_ontology.grounder import OntologyGrounder
-from lise_lake.retriever import LakeRetriever, LakeRetrievalResult
-from lise_lake.store import LakeStore
 
 ONTOLOGY = {
     "ontology": "test",

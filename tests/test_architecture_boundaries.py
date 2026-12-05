@@ -42,7 +42,9 @@ def scan_violations(source_root: Path, unit: str) -> list[str]:
     """
     allowed = STDLIB | {unit}
     if unit != "lise":
-        allowed = allowed | {"lise"}
+        # lise_ontology is the shared substrate every package may depend on;
+        # a package still may not import another optional package.
+        allowed = allowed | {"lise", "lise_ontology"}
     violations: list[str] = []
     for path in sorted(source_root.rglob("*.py")):
         for module in imported_modules(path):
@@ -123,6 +125,19 @@ def test_scanner_catches_each_forbidden_edge(tmp_path: Path) -> None:
     assert "lise_ontology/loom.py: imports loom.client" in scan_violations(
         packages, "lise_ontology"
     )
+
+
+def test_a_package_may_import_the_ontology_substrate(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "lise_lake/ok.py",
+        "import lise.matching\nfrom lise_ontology.grounder import OntologyGrounder\n",
+    )
+    _write(tmp_path, "lise_ontology/bad.py", "import lise_lake.store\n")
+    assert scan_violations(tmp_path / "lise_lake", "lise_lake") == []
+    assert scan_violations(tmp_path / "lise_ontology", "lise_ontology") == [
+        "bad.py: imports lise_lake.store"
+    ]
 
 
 def test_relative_imports_are_not_boundary_crossings(tmp_path: Path) -> None:

@@ -2672,6 +2672,119 @@ lise-ontology ground --db ontology.db NAME [--entity-type T] [--organism O]
                     [--abbrev SHORT=LONG] [--json]
 ~~~
 
+## Озеро литературы lise-lake (Заход 3)
+
+Пакет `packages/lise-lake` — локальный каталог литературы и детерминированные
+нормализаторы небазовых источников. Сети нет: всё строится из снапшотов,
+которые уже лежат на диске.
+
+### LakeStore
+```python
+SCHEMA_VERSION = 1
+
+class LakeStore:
+    def __init__(self, path: str | Path) -> None
+    def upsert_works(self, rows: Iterable[Mapping[str, Any]]) -> int
+    def add_citations(self, pairs: Iterable[tuple[str, str]]) -> int      # citing -> cited
+    def upsert_vectors(self, rows: Iterable[tuple[str, Sequence[float]]]) -> int
+    def search_lexical(self, query, *, limit=50, year_from=None, year_to=None) -> list[tuple[str, float]]
+    def search_terms(self, terms, *, require_all=True, limit=50, year_from=None, year_to=None) -> list[tuple[str, float]]
+    def ancestors_of(self, work_ids, *, limit=100) -> list[tuple[str, int]]
+    def descendants_of(self, work_ids, *, limit=100) -> list[tuple[str, int]]
+    def get_many(self, work_ids) -> dict[str, dict[str, Any]]
+    def find_work_id(self, *, doi=None, pmid=None, pmcid=None, arxiv_id=None) -> str | None
+    def vectors(self) -> dict[str, WorkVector]
+    def dense_items(self, dims: int) -> list[tuple[int, str]]
+    def counts(self) -> dict[str, int]
+```
+- Таблицы: `works` (идентификаторы, title, abstract, year, published_day, is_oa,
+  license, is_retracted, best_quartile_rank, cited_by_count, oa_body_uri),
+  `works_fts` (FTS5, porter+unicode61), `citations(citing_id, cited_id)` с
+  двусторонними индексами, `work_vectors(work_id, dims, bits)`.
+- `upsert_works` сливает записи: пустое поле не стирает сохранённое, `is_oa`/
+  `is_retracted`/`cited_by_count` монотонно растут; идентификаторы служат
+  склейкой (`find_work_id`), поэтому OpenAlex- и PubMed-строки об одной статье
+  дают одну работу.
+- `add_citations` отказывает `ValidationError`, если конец ребра неизвестен.
+- `upsert_vectors` принимает готовые dense-эмбеддинги и квантует их в знак
+  (бит на измерение). Модель эмбеддингов в пакет не входит: правилом проекта
+  запрещены runtime-зависимости (ONNX Runtime из спеки §6.1 не подключается),
+  поэтому вектор считает внешний инструмент, а пакет хранит и ищет биты.
+- `ancestors_of`/`descendants_of` — один индексный запрос с подсчётом
+  совместных цитирований.
+
+### Загрузчики снапшотов
+```python
+class IngestReport:  # works, citations, vectors, unknown_references, skipped
+def ingest_openalex(path, store, *, batch=2000) -> IngestReport
+def ingest_pubmed_xml(path, store, *, batch=2000) -> IngestReport
+def ingest_pmc_inventory(path, store) -> IngestReport
+def ingest_arxiv(path, store) -> IngestReport
+def ingest_vectors(path, store, *, batch=2000) -> IngestReport
+```
+Потоковое чтение (JSONL построчно, PubMed XML через `iterparse`, PMC — CSV по
+строкам); повторная загрузка идемпотентна; неизвестные цитируемые работы
+считаются в `unknown_references`, а не отвергают весь снапшот.
+
+### LakeRetriever
+```python
+RRF_K = 60
+
+@dataclass(frozen=True)
+class CandidateWork:
+    work_id: str; identifiers: Mapping[str, str]; title: str; abstract: str
+    year: int | None; published_day: str; is_oa: bool; license: str
+    is_retracted: bool; cited_by_count: int; best_quartile_rank: str
+    oa_body_uri: str; retrieval_sources: tuple[str, ...]; rrf_score: float
+
+@dataclass(frozen=True)
+class LakeRetrievalResult:
+    candidates: tuple[CandidateWork, ...]
+    excluded_retracted: tuple[CandidateWork, ...]
+    stats: Mapping[str, int]
+
+LakeRetriever(store, *, grounder: OntologyGrounder | None = None)
+.search(query, *, limit=2000, year_from=None, year_to=None, snowball_hops=1,
+        query_vector: Sequence[float] | None = None) -> LakeRetrievalResult
+```
+- BM25 (FTS5) с OR-расширением: каждый токен запроса прогоняется через
+  `OntologyGrounder.ground`, совпавший термин добавляет токены своей метки.
+- Dense — бинарный индекс: Хэмминг по знакам, `heapq.nsmallest` на весь индекс;
+  без `query_vector` плотное ранжирование пропускается.
+- Co-citation snowball: top-20 семян из BM25 и dense, 1 hop назад и вперёд с
+  подсчётом совместных цитирований.
+- Слияние — RRF(k=60); веса: `bm25` 1.0, `dense` 1.0, `snowball` 0.5, чтобы
+  графовый кандидат не обгонял прямой лексический хит при равном ранге.
+- Отозванные работы (`is_retracted`) никогда не попадают в `candidates`: они
+  уходят в `excluded_retracted` и считаются в `stats["excluded_retracted"]`.
+- Год фильтруется после слияния, поэтому фильтр действует на все три источника.
+
+### Нормализаторы (OffsetMap)
+```python
+StructuredTableNormalizer().normalize_jats_tables(xml_bytes) -> ParsedFullText
+ArxivLatexParser().parse_archive(tar_gz_bytes) -> ParsedFullText
+PdfExternalAdapter().from_grobid_tei(tei_bytes) -> ParsedFullText
+PdfExternalAdapter().from_docling_json(json_bytes) -> ParsedFullText
+verify_offset_map(raw: bytes, parsed: ParsedFullText) -> None
+```
+- `lise.ingest.offsets.NORMALIZERS` расширен совместимо: `lise.jats/1` (дефолт)
+  плюс `lise.tables/1`, `lise.latex/1`, `lise.external/1`; неизвестное имя
+  по-прежнему отвергается `OffsetMap.from_json`.
+- Таблицы: одна самодостаточная строка на строку данных
+  (`[Table 2] Group: KD | Day: 21 | Volume: 140 ± 22 mm3`), точные `Run` на
+  значения ячеек и `Block` на таблицу.
+- LaTeX: `.tex`-члены архива в порядке имён, комментарии и команды вычищаются
+  детерминированно; `raw` карты — конкатенация декодированных `.tex`.
+- Внешний PDF: GROBID TEI и Docling JSON превращаются в абзацные блоки; OCR в
+  пакет не входит.
+- `verify_offset_map` сверяет оба дайджеста, границы спанов и каждый
+  `exact`-run: сдвиг на 1 байт отвергается.
+
+### Ворота Захода 3
+`bench/platform/lake_bench.py` на 100 000 работ (BM25 + dense + snowball + RRF,
+5 прогонов): медиана **38.3 мс** `37.9..47.2` при бюджете 200 мс.
+```
+
 ## lise.ingest — детерминированный ввод (L0)
 
 Пакет `lise.ingest` — сетевой слой L0: HTTP с политиками, постоянный кэш,

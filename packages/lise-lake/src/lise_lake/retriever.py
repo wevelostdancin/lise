@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
+import heapq
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 from lise.models import ValidationError
-from lise_ontology.grounder import OntologyGrounder
-
 from lise_lake.snowball import co_citation_snowball
 from lise_lake.store import LakeStore, quantize
+from lise_ontology.grounder import OntologyGrounder
 
 __all__ = ["RRF_K", "CandidateWork", "LakeRetrievalResult", "LakeRetriever"]
 
@@ -19,6 +19,8 @@ __all__ = ["RRF_K", "CandidateWork", "LakeRetrievalResult", "LakeRetriever"]
 RRF_K = 60
 #: How many top hits become the seed set of one snowballing step.
 SEED_SIZE = 20
+#: How many fused ids one hydration round fetches.
+_HYDRATE_CHUNK = 1_000
 
 _TOKEN = re.compile(r"[^\W_]+(?:-[^\W_]+)*", re.UNICODE)
 _RRF_WEIGHTS: Mapping[str, float] = {"bm25": 1.0, "dense": 1.0, "snowball": 0.5}
@@ -53,7 +55,7 @@ class LakeRetrievalResult:
     stats: Mapping[str, int]
 
 
-def _candidate(row: Mapping[str, Any], sources: Sequence[str], score: float) -> CandidateWork:
+def _candidate(row: Mapping[str, Any], sources: Iterable[str], score: float) -> CandidateWork:
     identifiers = {
         scheme: str(row[column])
         for scheme, column in (
@@ -124,7 +126,9 @@ class LakeRetriever:
             year_from=year_from,
             year_to=year_to,
         )
-        dense = self._dense_ranking(query_vector, pool) if query_vector else []
+        # The dense ranker scans every vector, so it only has to keep as many
+        # ids as the answer can hold; the lexical pool stays wider for snowball.
+        dense = self._dense_ranking(query_vector, limit) if query_vector else []
         rankings: list[tuple[str, list[str]]] = [
             ("bm25", [work_id for work_id, _score in lexical]),
             ("dense", [work_id for work_id, _score in dense]),
@@ -144,23 +148,30 @@ class LakeRetriever:
                 scores[work_id] = scores.get(work_id, 0.0) + weight / (RRF_K + rank + 1)
                 sources.setdefault(work_id, set()).add(name)
         ordered = sorted(scores, key=lambda work_id: (-scores[work_id], work_id))
-        rows = self._store.get_many(ordered)
         candidates: list[CandidateWork] = []
         excluded: list[CandidateWork] = []
-        for work_id in ordered:
-            row = rows.get(work_id)
-            if row is None:
-                continue
-            candidate = _candidate(row, sources[work_id], round(scores[work_id], 6))
-            if candidate.is_retracted:
-                excluded.append(candidate)
-                continue
-            year = candidate.year
-            if year_from is not None and (year is None or year < year_from):
-                continue
-            if year_to is not None and (year is None or year > year_to):
-                continue
-            if len(candidates) < limit:
+        # Hydrate in chunks and stop as soon as the answer is full: a 2 000-row
+        # answer must not pay for fetching every fused id.
+        for start in range(0, len(ordered), _HYDRATE_CHUNK):
+            if len(candidates) >= limit:
+                break
+            chunk = ordered[start : start + _HYDRATE_CHUNK]
+            rows = self._store.get_many(chunk)
+            for work_id in chunk:
+                if len(candidates) >= limit:
+                    break
+                row = rows.get(work_id)
+                if row is None:
+                    continue
+                candidate = _candidate(row, sources[work_id], round(scores[work_id], 6))
+                if candidate.is_retracted:
+                    excluded.append(candidate)
+                    continue
+                year = candidate.year
+                if year_from is not None and (year is None or year < year_from):
+                    continue
+                if year_to is not None and (year is None or year > year_to):
+                    continue
                 candidates.append(candidate)
         stats = {
             "bm25": len(lexical),
@@ -188,17 +199,18 @@ class LakeRetriever:
         return list(dict.fromkeys(expanded))
 
     def _dense_ranking(self, query_vector: Sequence[float], limit: int) -> list[tuple[str, float]]:
-        vectors = self._store.vectors()
-        if not vectors:
-            return []
         dims = len(query_vector)
         if dims == 0:
             return []
+        items = self._store.dense_items(dims)
+        if not items:
+            return []
         query_bits = quantize(query_vector)
-        scored = [
-            ((vector.bits ^ query_bits).bit_count(), work_id)
-            for work_id, vector in vectors.items()
-            if vector.dims == dims
-        ]
-        scored.sort()
-        return [(work_id, float(-distance)) for distance, work_id in scored[:limit]]
+        # The whole index is scanned (that is what dense retrieval means), but
+        # only a heap of the best ids is built: sorting 100k distances would
+        # cost more than the answer is worth.
+        best = heapq.nsmallest(
+            limit,
+            (((bits ^ query_bits).bit_count(), work_id) for bits, work_id in items),
+        )
+        return [(work_id, float(-distance)) for distance, work_id in best]

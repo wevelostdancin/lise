@@ -17,6 +17,12 @@ All notable changes to this project are documented here.  The format follows
   hints, article-local abbreviations, and ambiguity reported instead of guessed;
 - a `uv workspace` (`packages/*`) and an AST test that fails on any import
   crossing the core/package boundary;
+- `packages/lise-lake`: a local literature lake (SQLite) with streaming
+  OpenAlex/PubMed/PMC/arXiv snapshot loaders, BM25, a sign-quantized dense
+  index over pre-computed embeddings, one-hop co-citation snowballing and
+  RRF(k=60) fusion, retracted works diverted into `excluded_retracted`;
+- deterministic `OffsetMap` normalizers for JATS tables, arXiv LaTeX and
+  external GROBID/Docling output, with a 100k-works benchmark under budget;
 - `analysis_scope` and `timepoint` facets, optional and backward compatible;
 - the extraction prompt names the closed `analysis_scope` vocabulary and the free
   `timepoint` text, so a model no longer invents a value the seam rejects;

@@ -21,7 +21,7 @@ NORMALIZER = "lise.jats/1"
 #: adds its name here with a test; an unknown name stays a hard refusal.
 NORMALIZERS = frozenset({NORMALIZER, "lise.tables/1", "lise.latex/1", "lise.external/1"})
 
-__all__ = ["NORMALIZERS", "NORMALIZER", "SCHEMA", "Block", "OffsetMap", "Run"]
+__all__ = ["NORMALIZER", "NORMALIZERS", "SCHEMA", "Block", "OffsetMap", "Run"]
 
 _RUN_KEYS = frozenset({"raw_start", "raw_end", "start", "end", "exact"})
 _BLOCK_KEYS = frozenset({"locator", "kind", "start", "end", "raw_start", "raw_end"})

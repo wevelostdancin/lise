@@ -127,6 +127,7 @@ class LakeStore:
                 (str(SCHEMA_VERSION),),
             )
         self._vector_cache: dict[str, WorkVector] | None = None
+        self._dense_cache: dict[int, list[tuple[int, str]]] = {}
 
     # -- lifecycle --------------------------------------------------------
 
@@ -218,6 +219,7 @@ class LakeStore:
                 )
                 written += 1
         self._vector_cache = None
+        self._dense_cache.clear()
         return written
 
     # -- reads ------------------------------------------------------------
@@ -355,6 +357,17 @@ class LakeStore:
                 ).fetchall()
             }
         return self._vector_cache
+
+    def dense_items(self, dims: int) -> list[tuple[int, str]]:
+        """(bits, work_id) pairs for one dimension, cached for a search loop."""
+        if dims not in self._dense_cache:
+            rows = self._conn.execute(
+                "SELECT work_id, bits FROM work_vectors WHERE dims = ?", (dims,)
+            ).fetchall()
+            self._dense_cache[dims] = [
+                (_unpack(row["bits"], dims), str(row["work_id"])) for row in rows
+            ]
+        return self._dense_cache[dims]
 
     def counts(self) -> dict[str, int]:
         """Row counts for the three tables a caller monitors."""

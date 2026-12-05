@@ -7,7 +7,6 @@ import re
 import tarfile
 
 from lise.ingest.pipeline import ParsedFullText
-
 from lise_lake.parsers.common import SpanBuilder, build_offset_map
 
 __all__ = ["NORMALIZER", "ArxivLatexParser"]

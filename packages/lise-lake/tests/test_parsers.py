@@ -91,11 +91,11 @@ def test_latex_archive_becomes_text_with_a_map() -> None:
 
 def test_grobid_tei_becomes_paragraph_blocks() -> None:
     tei = (
-        "<TEI><text><body><div>"
-        "<p>The first paragraph of the article.</p>"
-        "<p>The second paragraph names the outcome.</p>"
-        "</div></body></text></TEI>"
-    ).encode()
+        b"<TEI><text><body><div>"
+        b"<p>The first paragraph of the article.</p>"
+        b"<p>The second paragraph names the outcome.</p>"
+        b"</div></body></text></TEI>"
+    )
     parsed = PdfExternalAdapter().from_grobid_tei(tei)
     assert "first paragraph" in parsed.text and "second paragraph" in parsed.text
     offset_map = OffsetMap.from_json(json.dumps(parsed.offset_map))

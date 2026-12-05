@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import time
 
-from lise_ontology.grounder import OntologyGrounder
-
 from lise.kernel import SqliteKernel
 from lise.models import canonical_payload
+from lise_ontology.grounder import OntologyGrounder
 
 
 def test_expands_the_articles_own_abbreviation(grounder: OntologyGrounder) -> None:
