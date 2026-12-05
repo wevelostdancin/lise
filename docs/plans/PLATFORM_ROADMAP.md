@@ -1,0 +1,427 @@
+# PLATFORM_ROADMAP — мастер-план заходов к платформе вокруг ядра lise
+
+> **Для автономных агентов-исполнителей:** перед любым изменением кода прочитайте §0–§3 целиком и раздел своего текущего захода в §5. В работе одновременно находится **ровно один заход**. Задачи отмечены чекбоксами (`- [ ]`) для отслеживания прогресса.
+
+Живой документ. Обновляется **тем же коммитом**, что и заход, который он описывает: статус в §1, числа в §7 и факты в §3 не должны расходиться с `main`. Пока этот файл не обновлён — заход считается незакрытым, даже если код написан и тесты зелёные.
+
+**Источники истины в порядке приоритета:**
+
+1. [CONTRACT.md](../../CONTRACT.md) — публичный контракт ядра `lise`. Меняется только осознанным решением в том же коммите, что и поведение.
+2. [PLAN.md](PLAN.md) — действующие инварианты ядра.
+3. [Архитектурная спецификация платформы](../specs/2026-12-05-platform-architecture-design.md) — подробное устройство всех подсистем и обоснование решений. Настоящий файл задаёт **порядок работ, точные межмодульные контракты и исполняемые ворота**, а не пересказывает спеку.
+4. [AGENTS.md](../../AGENTS.md) — правила окружения и проверок репозитория.
+
+---
+
+## 0. Протокол исполнителя (читается до любого действия)
+
+### 0.1. Старт захода
+
+1. Прочитать §1 (текущий статусборд), §2 (железные правила), §3 (двухконтурные ворота), затем раздел своего захода в §5.
+2. Прочитать [PLAN.md](PLAN.md) §0 (инварианты) и [CONTRACT.md](../../CONTRACT.md) (сигнатуры, которые нельзя ломать молча).
+3. **Проверить реальное состояние дерева командами, а не верить тексту на слово:**
+
+       grep -n 'SCHEMA_VERSION =' src/lise/kernel.py
+       UV_CACHE_DIR="$PWD/.uv-cache" uv run pytest tests -q --collect-only | tail -2
+       git status -sb
+       git log --oneline -5
+
+   Если фактические числа или версия схемы разошлись с описанием — сначала выполнить §0.5, и только потом начинать правки.
+4. Записать в §7 строку «старт»: дата, номер захода, стартовый `commit`, фактическое число собранных тестов.
+
+### 0.2. Один заход — одна изолированная поставка
+
+- Запрещено перескакивать через незакрытый заход (за исключением явной параллельности Захода 5 после Захода 2, оговорённой в §5).
+- Внутри захода делается **строго объём этого захода** (блок «Объём и файлы»). Любая попутная идея «заодно причешем соседний модуль» записывается одной строкой в §6 «Развилки», но **не входит в дифф**.
+- Если в репозитории параллельно работают другие агенты — правки ведутся только в отдельном `git worktree`.
+
+### 0.3. Закрытие захода
+
+1. Прогнать базовые ворота Контура А (§3.1), Контур Б (§3.2, если менялись промпты/модели) и специфические ворота текущего захода. Все команды обязаны завершиться с `exit 0`.
+2. Если заход производит замер — оформить отчёт в `docs/reports/` строго по шаблону 7 разделов (§4.1) и перегенерировать `bench/SCORECARD.md` скриптом (начиная с Захода 0).
+3. Обновить §1 (статус `done`, дата, `commit`, ключевая метрика) и §7 (полные команды и распределения).
+4. Ответить на 6 контрольных вопросов самопроверки из §8.
+5. Зафиксировать результат conventional-коммитом на английском языке (`feat(scope): ...`, `chore(bench): ...`), включая код, тесты, документацию контракта и обновление этого файла.
+
+### 0.4. Абсолютные запреты (Anti-Drift стоп-лист)
+
+- **Запрещено ослаблять правила отказа ради позеленения теста:** заменять `ValidationError` на предупреждение, подставлять фиктивные `offsets = [0, len(quote)]` в продуктовые или приёмочные пути, добавлять `xfail/skip` без внешней причины в §6.
+- **Запрещено тащить runtime-зависимости в `src/lise/`** (и сторонние импорты в корневой `tests/`, проверяющий ядро).
+- **Запрещено менять `SCHEMA_VERSION` без идемпотентной миграции**, бэкфилла существующих строк в той же транзакции и теста отказа `SchemaError` на версии из будущего.
+- **Запрещено выдавать `evidence_tier="abstract"` за `"full_text"`** в API, отчётах или UI.
+- **Запрещено копировать числа с малых выборок без указания `n` и разброса**, а также публиковать «лучший из N прогонов» вместо `median [min..max]`.
+- **Запрещено начинать UI/оркестрацию раньше готовности субстрата:** Заход 6 блокирован до полного закрытия Заходов 0–4.
+
+### 0.5. Если факты разошлись с планом
+
+Не подгонять тесты под устаревшее ожидание. Зафиксировать расхождение в §6, выбрать минимальную совместимую поправку и в том же коммите синхронизировать [спеку](../specs/2026-12-05-platform-architecture-design.md) и этот файл.
+
+---
+
+## 1. Статусборд
+
+| заход | тема | статус | дата | commit | ключевой результат |
+|---|---|---|---|---|---|
+| — | Спецификация платформы + мастер-план | done | 2026-12-05 | — | `docs/specs/` + `PLATFORM_ROADMAP.md` |
+| **0** | Эпистемическая гигиена: архивация 52 отчётов, `bench/corpora/` без `/tmp` и `uuid4`, автогенерация `SCORECARD.md` | pending | — | — | — |
+| **1** | Ядро `lise` (v8): `DomainPack`, `StudyContext`, `claim_index`, `paper_coverage`, `paper_blocks_fts`, Шварц–Хёрст, `claimcheck` split | pending | — | — | — |
+| **2** | Обмен знаниями `lise.packs` (`stdlib`) + `uv workspace` + AST-тест границ + оффлайн-онтология `packages/lise-ontology` | pending | — | — | — |
+| **3** | Озеро литературы `packages/lise-lake`: гибридный поиск, граф цитирований `< 200 мс`, нормализаторы таблиц и LaTeX | pending | — | — | — |
+| **4** | Стигмергический рой `packages/lise-swarm`: двухслойная память, 3-секундный триаж абстрактов, Zoom-In, PRISMA-лог, внешний слепой тест | pending | — | — | — |
+| **5** | Шина научных БД `packages/lise-bio` (`UniProt`, `PDB/AlphaFold`, `Orthologs`, `ChEMBL`) и `PreWetLabAuditor` | pending | — | — | — |
+| **6** | Веб-платформа исследователя `packages/lise-web`: FastAPI SSE + Split-View UI + `Provenance Drawer` | pending | — | — | — |
+
+Допустимые статусы: `pending` → `in_progress` → `done` | `blocked` (только при объективном внешнем блокере с записью в §6; «сложно» или «долго» блокером не является).
+
+---
+
+## 2. Железные архитектурные правила
+
+1. **Ядро `src/lise/` навсегда `stdlib-only`.** Ноль внешних runtime-зависимостей, ноль импортов из `packages/*`. Начиная с Захода 2 контролируется автоматически тестом `tests/test_architecture_boundaries.py`.
+2. **Строгая иерархия пакетов.** `packages/{lise-ontology,lise-lake,lise-bio}` импортируют только `lise`; `packages/lise-swarm` импортирует `lise` и пакеты субстрата; `packages/lise-web` импортирует `lise` и `lise-swarm`. Обратные импорты запрещены.
+3. **Неослабляемый провенанс.** `Claim` и `StudyContext` обязаны иметь проверенный идентификатор статьи, `locator`, дословную `quote` и точные символьные `quote_offsets`, совпадающие с `artifact_text[start:end]` не-отозванной статьи. `DbFact` обязан нести `source_release`, `record_uri` и `record_sha256`.
+4. **Детерминированная канонизация вместо догадок модели.** Расширение аббревиатур, привязка к `CURIE` и расчёт матрицы расхождений выполняются детерминированным кодом; любая омонимия без однозначного разрешения остаётся `ambiguous`, а не сливается молча.
+5. **Воспроизводимость без `/tmp` и случайных `uuid4`.** Начиная с закрытия Захода 0 ни один приёмочный скрипт или тест не имеет права падать из-за отсутствия подготовленного руками файла в `/tmp` или искать записи по префиксам случайных `uuid4`.
+6. **Человеческий золотой стандарт вместо «LLM судит LLM».** Внешняя валидация извлечения и поиска противоречий опирается на опубликованные людьми систематические обзоры (таблицы характеристик исследований и мета-анализов CC-BY), а не на согласие между языковыми моделями.
+
+---
+
+## 3. Двухконтурные ворота проверки
+
+### 3.1. Контур А — Детерминированный Offline Replay Gate (обязателен в КАЖДОМ заходе, без сети и без ключей)
+
+В песочнице `uv` требует доступный каталог кэша:
+
+    export UV_CACHE_DIR="$PWD/.uv-cache"
+    uv sync --extra dev
+
+    uv run ruff check src tests
+    uv run ruff format --check src tests
+    uv run mypy src
+    uv run pytest tests/ -q
+
+Начиная с Захода 2 команды `ruff`, `mypy` и `pytest` расширяются на `packages/*/src` и `packages/*/tests`.
+Начиная с закрытия Захода 0 сюда же входит оффлайн-проверка эталонных корпусов из `bench/corpora/` (пересборка в `.bench-cache/` + сверка дайджестов и цитат за `0` сетевых вызовов).
+
+**Базовая линия на старте (2026-12-05):** `1318 passed` (Python 3.13), `ruff check` и `ruff format --check` — чисто, `mypy src` — 51 файл без ошибок. Общее число тестов от захода к заходу не может уменьшаться.
+
+### 3.2. Контур Б — Live Model Gate (обязателен при изменении промптов, схемы экстрактора или селектора)
+
+1. Не менее **`N = 5` независимых прогонов** со свежим ключом кэша (чтобы исключить чтение старых ответов и замерить провайдерскую дисперсию).
+2. Метрики публикуются строго в виде **`median [min..max]`** по всем 5 прогонам (публикация только лучшего прогона запрещена).
+3. Все 5 наборов сырых JSON-ответов сохраняются в репозиторий, становясь детерминированными фикстурами Контура А для CI и внешних разработчиков без API-ключей.
+
+---
+
+## 4. Стандарты отчётности и метрик
+
+### 4.1. Шаблон отчёта в `docs/reports/YYYY-MM-DD-<slug>.md`
+В `docs/reports/` кладутся **только** отчёты о измерениях (архитектурные заметки, брейнштормы и ревью кладутся в `docs/notes/`). Каждый файл обязан начинаться с шапки метаданных (`commit`, `corpus_id`, `n`, `model`, `prompt_version`, `mode: offline_replay | live_5x`) и содержать 7 фиксированных разделов:
+1. `Контекст и проверяемый вопрос` (порог успеха назван до прогона);
+2. `Метод и корпус` (ссылка на `corpus_id` из `bench/corpora/manifest.json`);
+3. `Числа` (`median [min..max]`, без округления провалов);
+4. `Пределы` (размер выборки `n`, домен, что этот замер НЕ доказывает);
+5. `Решение` (принято / отклонено / запарковано);
+6. `Воспроизведение` (точные команды из чистого клона репозитория);
+7. `Проверки ворот` (вывод Контура А).
+
+### 4.2. Строка в журнале §7 этого документа
+
+| дата | заход | контур | что измеряли | команда | результат (`median [min..max]`) | commit |
+|---|---|---|---|---|---|---|
+
+---
+
+## 5. Детальные планы заходов (Заход 0 → Заход 6)
+
+---
+
+### Заход 0. Эпистемическая гигиена, архивация отчётов и воспроизводимый `bench/`
+
+**Цель.** Расчистить навигационный шум из 52 исторических отчётов, устранить рассинхрон ручных цифр между `README.md` / `PLAN.md` / `SCORECARD.md` и ликвидировать зависимость бенчмарков от исчезающего `/tmp/lise-real/` и случайных `uuid4`.
+
+**Предусловия.** Нет. Выполняется до любых правок `src/lise/`.
+
+**Объём и файлы.**
+- Переместить (`git mv`): `docs/reports/2026-11-*.md` → `docs/archive/v0.18-reports/` + создать `docs/archive/v0.18-reports/INDEX.md` и `docs/reports/TEMPLATE.md`, `docs/notes/.gitkeep`.
+- Создать: `bench/corpora/manifest.json`, `bench/corpora/loader.py`, `bench/build_scorecard.py`, `tests/test_bench_manifest.py`.
+- Создать эталонную человеческую фикстуру: `bench/corpora/human_sr/` (минимум 1 открытый систематический обзор CC-BY с 10–15 открытыми первичными статьями PMC CC-BY, сжатыми текстами/абстрактами и таблицей характеристик/эффектов `human_ground_truth.json`, выписанной из таблиц самого обзора).
+- Исправить: `bench/m3/accept_v8.py` (перевести поиск целевых утверждений с мёртвых префиксов `uuid4` на детерминированные `(pmcid, citation_token)`), `bench/conflict/rebuild_corpus.py` (явно помечать синтетические оффсеты флагом фикстуры и выводить в `.bench-cache/`), `.gitignore` (добавить `.bench-cache/`), `README.md` (убрать захардкоженное устаревшее число тестов в пользу ссылки на `bench/SCORECARD.md`).
+
+**Интерфейсный контракт.**
+- *Потребляет:* существующий публичный API `lise` (`0.18.0`, `SCHEMA_VERSION = 7`).
+- *Производит:*
+  - `bench.corpora.loader.ensure_corpus(corpus_id: str, cache_dir: Path = Path(".bench-cache")) -> Path` — идемпотентно собирает и проверяет по `sha256` корпус из `bench/corpora/manifest.json` без сети;
+  - `python bench/build_scorecard.py --check` — проверяет, что `bench/SCORECARD.md` совпадает с JSON-квитанциями прогонов.
+
+**Задачи.**
+- [ ] Перенести 52 файла `2026-11-*.md` из `docs/reports/` в `docs/archive/v0.18-reports/` с поясняющим `INDEX.md`; положить пустой шаблон 7 разделов в `docs/reports/TEMPLATE.md`.
+- [ ] Описать воспроизводимые корпуса (`golden_8`, `conflict_v1`, `human_sr_v1`) в `bench/corpora/manifest.json` с проверкой `sha256` и лицензий; закоммитить компактные сжатые входные тексты для оффлайн-сборки из чистого клона; добавить `.bench-cache/` в `.gitignore`.
+- [ ] Починить `bench/m3/accept_v8.py`: избавиться от хардкода случайных `uuid4` строк умершей `m6.db`, переведя адресацию на детерминированные идентификаторы статей и `citation_token`.
+- [ ] Написать `bench/build_scorecard.py` и перегенерировать `bench/SCORECARD.md` напрямую из JSON-квитанций; синхронизировать ссылки в `README.md`.
+- [ ] Добавить тест `tests/test_bench_manifest.py`, проверяющий валидность `manifest.json` и работу `build_scorecard.py --check`.
+
+**Запрещено.** Менять код в `src/lise/`; редактировать задним числом цифры внутри архивных отчётов `v0.18-reports/`; удалять существующие JSON-квитанции прогонов.
+
+**Ворота приёмки Захода 0.**
+1. Базовые ворота Контура А (§3.1) — зелёные.
+2. С удалённым `/tmp/lise-real` и пустым `.bench-cache/` команды оффлайн-пересборки и проверки корпусов (`golden_8`, `conflict_v1`, `human_sr_v1`) отрабатывают с нуля за `0` сетевых вызовов и возвращают `exit 0`.
+3. `UV_CACHE_DIR="$PWD/.uv-cache" uv run python bench/build_scorecard.py --check` — `exit 0`.
+4. В `docs/reports/` лежит только `TEMPLATE.md` (0 неструктурированных старых отчётов).
+
+---
+
+### Заход 1. Ядро `lise`: `DomainPack`, `StudyContext`, индексы `v8`, локальные аббревиатуры и `claimcheck`
+
+**Цель.** Сделать ядро универсальным по научным дисциплинам, отделить проверяемый контекст эксперимента (`StudyContext`) от утверждения результата (`Claim`), добавить двухслойный учёт покрытия статьи (`paper_coverage` + `paper_blocks_fts`) и ускорить выборку кластеров до миллисекунд на десятках тысяч утверждений при `0` внешних зависимостей.
+
+**Предусловия.** Заход 0 закрыт. Проверено текущее значение `SCHEMA_VERSION` в `src/lise/kernel.py` (ожидается `7` → целевое `8`, см. §6.1).
+
+**Объём и файлы.**
+- Создать: `src/lise/domains.py`, `src/lise/data/domains/{biomed,molecular_biology,chemistry_materials,general_science}.json`.
+- Изменить: `src/lise/models.py`, `src/lise/kernel.py`, `src/lise/store.py`, `src/lise/service.py`, `src/lise/lexicon.py`, `src/lise/extractor.py`, `src/lise/resolve.py`, `src/lise/claimcheck.py`, `CONTRACT.md`.
+- Тесты и бенчмарк: `tests/test_domains.py`, `tests/test_study_context.py`, `tests/test_migrate_v8.py`, `tests/test_lexicon_abbrev.py`, `tests/test_coverage.py`, `bench/platform/conflict_scale.py`.
+
+**Интерфейсный контракт.**
+- *Потребляет:* ядро `lise` и воспроизводимые корпуса из Захода 0.
+- *Производит (стабильные сигнатуры для Заходов 2–6):*
+  - `lise.domains`: `DomainPack`, `get_domain_pack(domain_id: str = "biomed") -> DomainPack`, `list_domain_packs() -> tuple[str, ...]`;
+  - `lise.models`: `EVIDENCE_TIERS`, `StudyContext` (`EntityKind` включает `"context"`), расширенный `Claim(..., context_id: str | None = None, evidence_tier: str = "full_text", effect_metric: str = "")`, ключ `"dosage"` в `FACET_KEYS`;
+  - `lise.service`: `attach_context(store: LiseStore, context: StudyContext, *, session_id: str, topic_id: str | None = None, artifact_store: ArtifactStore | None = None, run_id: str | None = None) -> str` (проверяет `artifact_text[start:end] == context.quote`);
+  - `lise.store.CorpusStore`:
+    - `CoverageRecord(paper_id, artifact_sha256, pass_kind, scope_key, domain, schema_sha256, prompt_version, model, claims_written, truncated, omitted_locators, run_id, created_at)`,
+    - `BlockHit(paper_id, locator, kind, start, end, snippet, rank)`,
+    - `record_coverage(entry: CoverageRecord) -> None`,
+    - `coverage_of_many(paper_ids: Sequence[str], *, domain: str | None = None) -> dict[str, list[CoverageRecord]]`,
+    - `links_of_many(entity_ids: Sequence[str], *, rel: str | None = None, as_of: str | None = None) -> dict[str, list[Link]]`,
+    - `search_paper_blocks(query: str, *, paper_ids: Sequence[str] | None = None, kinds: Sequence[str] | None = None, limit: int = 50) -> list[BlockHit]`,
+    - `entity_names_epoch() -> int`;
+  - `lise.lexicon`: `LocalAbbreviation(short: str, long: str, offsets: tuple[int, int])`, `extract_local_abbreviations(text: str) -> dict[str, LocalAbbreviation]`;
+  - `lise.claimcheck`: разделение вердиктов `distorts_result` и `missing_context_in_quote`, поддержка проверки с привязанным `StudyContext`.
+
+**Задачи.**
+- [ ] Реализовать `src/lise/domains.py` и 4 JSON-профиля; гарантировать тестом побитовое совпадение словарей `biomed.json` с текущими константами `models.py` и `resolve.py`.
+- [ ] Добавить `StudyContext`, новые поля `Claim` и фасет `dosage` в `models.py` и `service.py` (`attach_context` с обязательной проверкой цитаты по артефакту и ретракции статьи).
+- [ ] Реализовать идемпотентную миграцию `SCHEMA_VERSION = 8` в `kernel.py`: колонка `domain` в `corpus_topics`, таблицы `claim_index`, `paper_coverage`, `paper_blocks` + `paper_blocks_fts`, транзакционный бэкфилл БД `v7 → v8`.
+- [ ] Реализовать новые батч-методы в `SqliteCorpusStore`, индексацию блоков при наличии `OffsetMap` и кэширование `NameIndex` по `entity_names_epoch`; перевести `resolve.py` на `claim_index`, `links_of_many` и ось `dosage`.
+- [ ] Реализовать детерминированный алгоритм Шварца–Хёрста `extract_local_abbreviations` в `lexicon.py` и подключить раскрытие локальных сокращений статьи в компиляторе батчей и резолвере.
+- [ ] Разделить `distorts_result` и `missing_context_in_quote` в `claimcheck.py` и поддержать передачу `StudyContext`.
+- [ ] Синхронно обновить `CONTRACT.md`.
+
+**Запрещено.** Добавлять внешние зависимости; ломать обратную совместимость вызовов с дефолтным `domain="biomed"`; ослаблять валидацию смещений у `StudyContext`.
+
+**Ворота приёмки Захода 1.**
+1. Контур А (§3.1) зелёный; все старые 1 318 тестов проходят без удаления + зелёные все 5 новых тестовых модулей.
+2. Производительность: `UV_CACHE_DIR="$PWD/.uv-cache" uv run python bench/platform/conflict_scale.py --claims 50000` выполняет расчёт конфликтов по целевому кластеру быстрее **`200 мс`** (записать `median [min..max]` по 5 запускам в §7).
+3. Качество на корпусах `conflict_v1` и `human_sr_v1` (оффлайн): деградация `0` потерянных золотых пар; отдельно замерить и зафиксировать в отчёте прирост от `extract_local_abbreviations` без ручного словаря условий.
+
+---
+
+### Заход 2. Пакеты проверенных знаний `lise.packs` + `uv workspace` + локальная онтология `lise-ontology`
+
+**Цель.** Открыть детерминированный обмен проверенными корпусами (`.lise-pack.tar.gz` на чистом `stdlib`), конструктивно запереть архитектурные границы пакетов AST-тестом и решить проблему «холодного старта» сущностей через мгновенный локальный оффлайн-индекс мировых онтологий (`CURIE`).
+
+**Предусловия.** Заход 1 закрыт.
+
+**Объём и файлы.**
+- Создать в ядре: `src/lise/packs.py`, обновить `src/lise/cli.py` и `CONTRACT.md`.
+- Создать защиту границ: `tests/test_architecture_boundaries.py`, `tests/test_packs.py`.
+- Настроить `uv workspace` в корневом `pyproject.toml`.
+- Создать пакет `packages/lise-ontology/`: `pyproject.toml`, `src/lise_ontology/{__init__.py,schema.py,builder.py,grounder.py,cli.py}`, `tests/`.
+
+**Интерфейсный контракт.**
+- *Потребляет:* `StudyContext`, `Claim`, `paper_coverage`, `extract_local_abbreviations`, `match_form` из Захода 1.
+- *Производит:*
+  - `lise.packs`:
+    - `PackManifest(format_version, domain, counts, licenses, merkle_sha256, created_at)`,
+    - `export_pack(store: LiseStore, out_path: Path, *, topic_id: str | None = None, session_id: str | None = None) -> PackManifest`,
+    - `verify_pack(pack_path: Path, *, artifact_store: ArtifactStore | None = None, require_artifacts: bool = False) -> PackVerification`,
+    - `import_pack(store: LiseStore, pack_path: Path, *, artifact_store: ArtifactStore | None = None, verify_quotes: bool = True, run_id: str | None = None) -> PackImportReport`,
+    - CLI: `lise pack export | import | verify`;
+  - `lise_ontology`:
+    - `GroundingResult(status: Literal["matched", "ambiguous", "unmatched"], curie: str | None, label: str, ontology: str, candidates: tuple[str, ...])`,
+    - `OntologyGrounder.ground(name: str, *, entity_type: str | None = None, organism_hint: str | None = None, local_abbrevs: Mapping[str, str] | None = None) -> GroundingResult`,
+    - `OntologyGrounder.ground_corpus(store: LiseStore, *, topic_id: str | None = None, run_id: str | None = None) -> GroundingBatchReport`,
+    - CLI: `lise-ontology build` (из локальных TSV/JSON/OBO дампов HGNC, UniProt, ChEBI, MONDO, Cellosaurus, NCBI Taxonomy, MeSH).
+
+**Задачи.**
+- [ ] Реализовать `src/lise/packs.py` (`tar.gz` с каноническим JSONL без полных закрытых текстов, расчёт `merkle_sha256`, транзакционный `import_pack` с проверкой `check_quote` и `artifact_sha256`) и подключить команды `lise pack` в `cli.py`.
+- [ ] Написать `tests/test_architecture_boundaries.py` (AST-сканер `src/lise/` и `packages/*/src/`, отвергающий любые запрещённые импорты; проверить на синтетической фикстуре нарушения).
+- [ ] Настроить `[tool.uv.workspace]` в `pyproject.toml`, проверив сохранность точки входа `lise` и сборки wheel ядра.
+- [ ] Реализовать `packages/lise-ontology`: сборщик компактной SQLite-базы `ontology.db` с индексами по `match_form` и `OntologyGrounder` с учётом типа сущности, таксона из `StudyContext.system` и локальных аббревиатур статьи.
+- [ ] Создать замороженную мини-фикстуру онтологии в `packages/lise-ontology/tests/fixtures/` (включая реальные синонимы `βHB / beta-hydroxybutyrate / (R)-3-hydroxybutyrate → CHEBI:17066`, клеточные линии, гены мыши/человека и конфликтные омонимы `IL-6` vs `IL-6R`, `EPA` vs `EPA+DHA`).
+
+**Запрещено.** Вызовы сети внутри `OntologyGrounder.ground()`; молчаливый выбор одного `CURIE` при неразрешённой омонимии; включение закрытых текстов статей в `.lise-pack.tar.gz`.
+
+**Ворота приёмки Захода 2.**
+1. Контур А зелёный по всему workspace (`src/lise` + `packages/lise-ontology`); AST-тест архитектурных границ зелёный.
+2. Round-trip пакета: экспорт эталонного корпуса → импорт в пустую БД с `verify_quotes=True` даёт 100% совпадение всех сущностей, связей и `citation_token`; искажение 1 байта цитаты или `merkle_sha256` бросает `ValidationError` и оставляет БД пустой.
+3. Производительность и точность `OntologyGrounder`: скорость **`> 5 000 терминов/сек`** (`median` на 10 000 запросов), **`0` ложных слияний** на наборе омонимов и составных рукавов.
+
+---
+
+### Заход 3. Озеро литературы `packages/lise-lake`: гибридный поиск, граф цитирований и нормализаторы
+
+**Цель.** Обеспечить отбор релевантной современной и исторической литературы из локального каталога за **`< 200 мс`** без сетевых API, а также детерминированный разбор таблиц и исходников LaTeX с точным `OffsetMap`.
+
+**Предусловия.** Заход 2 закрыт (используется `OntologyGrounder` для синонимического расширения поисковых запросов).
+
+**Объём и файлы.**
+- Создать пакет `packages/lise-lake/`: `pyproject.toml`, `src/lise_lake/{__init__.py,store.py,ingest_snapshots.py,retriever.py,snowball.py,parsers/{tables.py,latex.py,pdf_external.py}}`, `tests/`, `bench/platform/lake_bench.py`.
+
+**Интерфейсный контракт.**
+- *Потребляет:* `lise.ingest.offsets.OffsetMap`, `lise.models.normalize_identifier`, `lise_ontology.OntologyGrounder`.
+- *Производит:*
+  - `CandidateWork(work_id, identifiers, title, abstract, year, published_day, is_oa, license, is_retracted, cited_by_count, best_quartile_rank, oa_body_uri, retrieval_sources, rrf_score)`;
+  - `LakeRetrievalResult(candidates: tuple[CandidateWork, ...], excluded_retracted: tuple[CandidateWork, ...], stats: Mapping[str, int])`;
+  - `LakeRetriever.search(query: str, *, limit: int = 2000, year_from: int | None = None, year_to: int | None = None, snowball_hops: int = 1) -> LakeRetrievalResult`;
+  - `StructuredTableNormalizer.normalize_jats_tables(xml_bytes: bytes) -> ParsedFullText` (совместимый с `OffsetMap` `lise.fulltext/1`);
+  - `ArxivLatexParser.parse_archive(tar_gz_bytes: bytes) -> ParsedFullText` (`normalizer="lise.latex/1"`, при необходимости расширить допустимые `normalizer` в `lise.ingest.offsets` отдельным совместимым коммитом с тестом).
+
+**Задачи.**
+- [ ] Реализовать `LakeStore` и потоковые загрузчики снапшотов (OpenAlex JSONL, PubMed XML, инвентарь PMC OA, arXiv метаданные) + двунаправленную таблицу `citations(citing_id, cited_id)`.
+- [ ] Реализовать `LakeRetriever`: BM25 с расширением терминов через `lise-ontology` + локальный квантованный векторный индекс (`int8/binary`) + 1-hop backward/forward co-citation snowballing + слияние `RRF(k=60)` с автоматическим отведением `is_retracted=1` в `excluded_retracted`.
+- [ ] Реализовать `StructuredTableNormalizer` (самодостаточные строки таблиц с заголовками колонок и точными байтовыми спанами `Run`/`Block`), `ArxivLatexParser` и тонкий `PdfExternalAdapter` (конвертация GROBID TEI / Docling JSON в `OffsetMap`).
+- [ ] Покрыть тестами нахождение «исторического предка» (статья 1980-х без современного термина в тексте находится через co-citation от семенного пула) и точность байтовых смещений на таблицах и LaTeX.
+
+**Запрещено.** Писать собственный OCR/PDF-движок; ходить в сеть внутри тестов; записывать необработанных кандидатов напрямую в `CorpusStore` в обход провенанса.
+
+**Ворота приёмки Захода 3.**
+1. Контур А зелёный по всему workspace.
+2. Скорость на локальном озере `≥ 100 000` работ: `lake_bench.py` выдаёт `median < 200 мс` на полный цикл `BM25 + dense + co-citation snowball + RRF`.
+3. `100%` сгенерированных из таблиц и LaTeX `OffsetMap` проходят валидацию `OffsetMap.from_json` и `check_quote`; намеренный сдвиг на 1 байт отвергается.
+
+---
+
+### Заход 4. Стигмергический рой и Двухслойная память (`packages/lise-swarm`)
+
+**Цель.** Собрать сквозной исследовательский движок: секунды на первичную карту по сотням абстрактов, вечное переиспользование уже прочитанных статей (`0` повторных вызовов экстрактора), точечный `Zoom-In` по секциям/таблицам без слепых пятен и полная трассируемость выводов (`PRISMA` + `VerdictProof` + `RunBundle`).
+
+**Предусловия.** Заходы 0–3 закрыты.
+
+**Объём и файлы.**
+- Создать пакет `packages/lise-swarm/`: `pyproject.toml`, `src/lise_swarm/{__init__.py,models.py,committer.py,planner.py,harvester_abstract.py,harvester_fulltext.py,zoom_in.py,prisma_log.py,verdict_proof.py,engine.py,cli.py}`, `tests/`.
+
+**Интерфейсный контракт.**
+- *Потребляет:* `lise` (`DomainPack`, `StudyContext`, `Claim`, `paper_coverage`, `paper_blocks_fts`, `resolve`, `falsify`), `lise_ontology.OntologyGrounder`, `lise_lake.LakeRetriever`.
+- *Производит:*
+  - `ResearchQuery(question: str, domain: str = "biomed", year_from: int | None = None, year_to: int | None = None, max_abstracts: int = 300, max_fulltexts: int = 40, token_budget: int = 500_000)`;
+  - `SwarmEvent` (типизированные события прогресса `wave_0_pool`, `wave_1_abstract_map`, `wave_2_deep_delta`, `completed` для CLI и будущего SSE в Заходе 6);
+  - `ResearchResult(run_id, plan, prisma_summary, delta_matrix, verdict_proofs, study_contexts, falsification, spend_summary, manifest_sha256)`;
+  - `ResearchSwarm.run(query: ResearchQuery, *, on_event: Callable[[SwarmEvent], None] | None = None) -> Awaitable[ResearchResult]`;
+  - `ResearchSwarm.replay(run_id: str) -> ResearchResult` (детерминированное воспроизведение).
+
+**Задачи.**
+- [ ] Реализовать `SingleWriterCommitter` (асинхронная очередь пакетных транзакций к `SqliteKernel`), `SpendLedger` и таблицу/лог `run_selection_log` (PRISMA).
+- [ ] Реализовать `QueryPlanner` и `Tier0Selector` (разделение кандидатов `LakeRetriever` через `coverage_of_many` на уже покрытые статьи, новые абстракты и кандидаты глубокого чтения / секционного `Zoom-In`).
+- [ ] Реализовать `Tier1AbstractHarvester` (высокопараллельное асинхронное извлечение из абстрактов с кэшируемым системным промптом, `evidence_tier="abstract"` и записью `abstract_triage` в `paper_coverage`).
+- [ ] Реализовать `Tier2FullTextHarvester` (`StudyContext + Claims`, `canonical_fulltext`) и `Tier3ZoomInExtractor` (поиск узких параметров запроса через `search_paper_blocks`, отправка блока `≤ 1 500` символов, пересчёт смещений через `ExtractionPrompt.source_offsets`, запись `section_zoom` в `paper_coverage`).
+- [ ] Реализовать `DeltaAndFalsificationRunner` с генерацией `VerdictProof` (цепочка канонизации и осей расхождения на каждую пару) и `replay(run_id)`.
+
+**Запрещено.** Неструктурированная текстовая переписка между агентами; смешивание `abstract` и `full_text` уровней без фильтра; игнорирование отвергнутых швом цитат (все отказы фиксируются в метриках рана).
+
+**Ворота приёмки Захода 4.**
+1. Контур А зелёный по всему workspace (включая стресс-тест `100` параллельных корутин записи через `SingleWriterCommitter` — `0` ошибок `database is locked`).
+2. **Тест вечной памяти («Никогда не ходить дважды»):** повторный запуск `ResearchSwarm.run` по смежному вопросу над тем же пулом из 100 статей совершает **`0` повторных вызовов экстрактора** на покрытых документах.
+3. **Тест `Zoom-In` без слепых зон:** целевой численный факт из таблицы/подсекции, отсутствующий в первичном каноническом наборе 20 утверждений статьи, обнаруживается через `paper_blocks_fts`, до-извлекается с валидными байтовыми смещениями исходного артефакта и проходит `citecheck`.
+4. **Слепой тест на человеческом эталоне (`human_sr_v1` из Захода 0):** прогон Контура А (и при наличии ключей — Контура Б `5x` с фиксацией `median [min..max]`) на внешнем систематическом обзоре с человеческой таблицей истины; отчёт публикуется в `docs/reports/` по шаблону §4.1.
+
+---
+
+### Заход 5. Шина баз белков, ДНК и молекул (`packages/lise-bio`) и `PreWetLabAuditor`
+
+**Цель.** Соединить литературные доказательства со структурированными биологическими и химическими БД через `EntityNode.curie` и автоматически выявлять риски эксперимента до похода в лабораторию.
+
+**Предусловия.** Заход 2 закрыт (нужны `StudyContext` и `CURIE` из `lise-ontology`; может выполняться после Захода 4 либо параллельно в отдельном worktree).
+
+**Объём и файлы.**
+- Создать пакет `packages/lise-bio/`: `pyproject.toml`, `src/lise_bio/{__init__.py,models.py,bus.py,adapters/{uniprot.py,structure.py,orthologs.py,chembl.py},auditor.py}`, `tests/` (с замороженными JSON-ответами открытых API в `tests/fixtures/`).
+
+**Интерфейсный контракт.**
+- *Потребляет:* `EntityNode.curie`, `StudyContext`, `Claim`, `ArtifactStore`, `LicensePolicy`.
+- *Производит:*
+  - `DbFact(subject_curie, source_db, source_release, record_uri, record_sha256, license, facet_kind, summary, structured_data)`;
+  - `WetLabRiskFlag(severity: Literal["high", "medium", "info"], kind: str, summary: str, supporting_claims: tuple[str, ...], supporting_db_facts: tuple[str, ...])`;
+  - `BioDbBus.enrich_entities(curies: Sequence[str]) -> tuple[DbFact, ...]`;
+  - `PreWetLabAuditor.audit(store: LiseStore, *, topic_id: str | None = None, target_organism: str = "NCBITaxon:9606", db_facts: Sequence[DbFact]) -> tuple[WetLabRiskFlag, ...]`.
+
+**Задачи.**
+- [ ] Реализовать `BioDbBus` с локальным кэшем, строгим лицензионным гейтом и сохранением сырых записей в `ArtifactStore` под `record_sha256`.
+- [ ] Реализовать 4 открытых адаптера: `UniProtAdapter` (домены, активные сайты, субклеточная локализация), `StructureAdapter` (PDB + AlphaFold `pLDDT`), `OrthologConservationAdapter` (консервативность белка и сайта между модельным организмом `StudyContext.system` и целевым таксоном), `ChEMBLBioactivityAdapter` (панель `Kd / Ki / IC50` и off-target мишеней в концентрации из `StudyContext.dosage_regime`).
+- [ ] Реализовать детерминированный `PreWetLabAuditor`, порождающий `WetLabRiskFlag` при межвидовом несовпадении сайта, неселективной рабочей концентрации или недостижимой локализации мишени.
+
+**Запрещено.** Подключать источники с закрытой/несовместимой лицензией без явного отказа гейта; сохранять `DbFact` без `source_release` и `record_sha256`; выдавать запись БД за литературный `Claim`.
+
+**Ворота приёмки Захода 5.**
+1. Контур А зелёный по всему workspace (0 сетевых вызовов в тестах, полная проверка на замороженных фикстурах).
+2. Сквозной сценарий: мышиная литературная гипотеза + малая молекула → аудитор автоматически поднимает карточку мишени, находит неконсервативный остаток при переносе на человека и off-target активность в рабочей дозе, проверяя все `record_sha256`.
+3. Негативный тест: попытка скормить запись с закрытой/неизвестной лицензией или битым дайджестом детерминированно отвергается.
+
+---
+
+### Заход 6. Исследовательский веб-интерфейс и сервер (`packages/lise-web`)
+
+**Цель.** Дать учёному полноценное рабочее место: диалог постановки задачи слева, потоковая телеметрия роя, интерактивная дельта-матрица, протокольный чеклист и 1-клик инспектор дословных цитат справа.
+
+**Предусловия.** Заходы 0–4 (и Заход 5 для вкладки BioDB) полностью закрыты.
+
+**Объём и файлы.**
+- Создать пакет `packages/lise-web/`:
+  - `backend/` (FastAPI приложение: REST + SSE эндпоинты, чтение из `lise`, `lise-swarm`, `lise-bio`);
+  - `frontend/` (React + TypeScript + Vite: Split-View лабораторный интерфейс с высоким контрастом >= 4.5:1 и навигацией с клавиатуры);
+  - `tests/` (API-тесты `TestClient` + браузерный E2E-сценарий Playwright на детерминированном демо-корпусе).
+
+**Интерфейсный контракт.**
+- *Потребляет:* `ResearchSwarm`, `PreWetLabAuditor`, `lise.packs`, `lise.bibtex`, `lise.service.citecheck`.
+- *Производит:*
+  - HTTP/SSE API: `POST /api/runs` (запуск), `GET /api/runs/{run_id}/events` (SSE поток волн Wave 0/1/2), `GET /api/runs/{run_id}/matrix`, `GET /api/papers/{paper_id}/excerpt?start=...&end=...` (проверенный срез артефакта для подсветки), `GET /api/topics/{topic_id}/pack`, `GET /api/topics/{topic_id}/bibtex`;
+  - Веб-клиент с 4 вкладками (`Дельта-матрица`, `Pre-Wet-Lab & BioDB`, `Фальсификатор`, `PRISMA & Экспорт`) и выезжающим `Provenance Drawer`.
+
+**Задачи.**
+- [ ] Реализовать FastAPI бэкенд с потоковой отдачей `SwarmEvent` по SSE и строгой выдачей фрагментов артефакта с проверкой `artifact_sha256`.
+- [ ] Реализовать Split-View фронтенд: панель диалога и живой PRISMA-воронки слева; 4 аналитические вкладки и фильтр `только full_text / включая abstract` справа.
+- [ ] Реализовать `Provenance Drawer`: подсветка точного диапазона `artifact_text[start:end]` в контексте секции статьи, карточка условий `StudyContext` с её цитатой из *Methods*, статус ретракции и дерево `VerdictProof`.
+- [ ] Подготовить детерминированный оффлайн демо-стенд одной командой из чистого клона (на фикстурах Контура А, без необходимости живого LLM-ключа для проверки UI).
+
+**Запрещено.** Вычислять или склеивать противоречия/оффсеты на клиенте; смешивать `abstract` и `full_text` утверждения без явного бейджа уровня; запускать неуправляемые фоновые серверы в обход правил сессии.
+
+**Ворота приёмки Захода 6.**
+1. Контур А зелёный по всему монорепозиторию (включая все backend-тесты и `tsc --noEmit` фронтенда).
+2. E2E Playwright на оффлайн демо-стенде: отправка гипотезы в чат → отображение Wave 1 → рендер полной Дельта-матрицы и вкладки Pre-Wet-Lab → клик по выводу открывает `Provenance Drawer`, где выделенный текст дословно равен `Claim.quote`; `0` ошибок в консоли браузера и сетевых ответов `5xx`.
+
+---
+
+## 6. Развилки и граничные решения (решать явно, не молча)
+
+### 6.1. Номер версии схемы БД (`SCHEMA_VERSION`)
+На 2026-12-05 в `src/lise/kernel.py` установлено `SCHEMA_VERSION = 7` (в `PLAN.md` словом «v8» называлась семантическая линия правок payload без подъёма версии таблиц). Перед стартом Захода 1 исполнитель проверяет `grep -n 'SCHEMA_VERSION =' src/lise/kernel.py`: если версия `7` — миграция получает номер `8`; если занят — берётся следующий свободный номер с синхронным обновлением `CONTRACT.md` и спеки.
+
+### 6.2. Расположение спецификации в git
+Решено 2026-12-05: поскольку `docs/superpowers/` игнорируется в `.gitignore`, каноническая архитектурная спецификация размещена под версионным контролем в [docs/specs/2026-12-05-platform-architecture-design.md](../specs/2026-12-05-platform-architecture-design.md), чтобы любой чистый клон и worktree имели полный контекст без локальных файлов.
+
+### 6.3. Упаковка `uv workspace`
+Перевод корневого `pyproject.toml` в workspace в Заходе 2 не должен менять имя пакета `lise`, CLI-точку входа `lise = "lise.cli:main"` и нулевой список `dependencies = []` у корневого пакета.
+
+### 6.4. Тяжёлые дампы данных вне git
+Полные снапшоты OpenAlex, PubMed и многогигабайтные дампы онтологий в git не коммитятся (передаются путями в CLI `build`/`sync`). В git хранятся только компактные самодостаточные фикстуры `bench/corpora/` и `tests/fixtures/`, гарантирующие 100% работу Контура А без сети.
+
+---
+
+## 7. Журнал исполнения заходов
+
+| дата | заход | контур | что сделано / измерено | команда | результат | commit |
+|---|---|---|---|---|---|---|
+| 2026-12-05 | — | А | Утверждена спецификация в `docs/specs/` и мастер-план `Заход 0 → 6` с двухконтурными воротами | `UV_CACHE_DIR="$PWD/.uv-cache" uv run pytest tests/ -q` | спека + roadmap готовы; база 1318 passed | — |
+
+---
+
+## 8. Чеклист самопроверки диффа перед закрытием любого захода
+
+Перед коммитом захода исполнитель обязан проверить и получить ответ **«да»** на все 6 вопросов:
+
+1. Каждая изменённая строка прослеживается строго к задачам текущего захода (нет попутного рефакторинга соседних модулей)?
+2. Ни один существующий тест не удалён, не ослаблен и не обёрнут в `skip/xfail`?
+3. Каждое новое правило валидации или отказа покрыто негативным тестом, который гарантированно падает при отключении проверки?
+4. Все пути в тестах и бенчмарках работают без ручных файлов в `/tmp` и без хардкода случайных `uuid4`?
+5. Все числа в отчёте и в §7 получены исполняемой командой на этом коммите (для живых прогонов моделей — `median [min..max]` на `N ≥ 5`)?
+6. Контракты раздела «Производит» текущего захода реализованы с точными именами и типами, которых ждёт следующий заход?
