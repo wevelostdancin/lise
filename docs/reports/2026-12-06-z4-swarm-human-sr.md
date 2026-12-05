@@ -2,7 +2,7 @@
 
 | поле | значение |
 |---|---|
-| commit | e9a9f5b |
+| commit | cb7ed12 |
 | corpus_id | human_sr_v1 |
 | n | 12 строк таблицы истины, 7 первичных статей с текстом, 8 кандидатов в пуле |
 | model | — (оффлайн, без экстрактора) |
@@ -18,6 +18,8 @@
 (5 строк обзора — только числа, без текста; они физически недостижимы), при
 размере пула не более 10× размера таблицы истины.
 
+Порог закодирован в скрипте как `THRESHOLD_RECALL = 1.0` и
+`THRESHOLD_POOL_FACTOR = 10` и проверяется полем `gate_met`.
 Качество извлечения claim'ов этим замером **не проверяется** (нужен Контур Б
 с ключами и `5x`); это записано в разделе «Пределы».
 
@@ -85,4 +87,4 @@ UV_CACHE_DIR="$PWD/.uv-cache" uv run python -m bench.swarm.human_sr_pool
 | `uv run ruff format --check src tests packages` | 154 files already formatted |
 | `uv run mypy src` | 53 файла, чисто |
 | `uv run mypy packages/lise-ontology/src packages/lise-lake/src packages/lise-swarm/src` | 27 файлов, чисто |
-| `uv run pytest tests/ packages/lise-ontology/tests packages/lise-lake/tests packages/lise-swarm/tests -q` | 1483 passed |
+| `uv run pytest tests/ packages/lise-ontology/tests packages/lise-lake/tests packages/lise-swarm/tests -q` | 1492 passed |
