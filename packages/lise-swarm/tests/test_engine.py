@@ -124,7 +124,7 @@ def test_second_run_never_calls_the_extractor_again(
     lake.close()
 
 
-def test_replay_rebuilds_the_result_without_an_extractor(
+def test_replay_rebuilds_a_stored_result(
     kernel: SqliteKernel, artifacts: InMemoryArtifactStore, tmp_path: Path
 ) -> None:
     make_paper(kernel, artifacts, doi="10.1000/long", text=LONG_TEXT)
@@ -304,3 +304,46 @@ def test_the_spend_summary_counts_rejected_claims(
     engine = ResearchSwarm(kernel, artifacts, extractor=FakeExtractor(bad_claims=1))
     result = asyncio.run(engine.run(ResearchQuery("ketogenic diet tumour"), paper_ids=[paper]))
     assert result.spend_summary.rejected_claims == 1
+
+
+def test_capped_papers_are_logged_not_silently_dropped(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    papers = [
+        make_paper(kernel, artifacts, doi=f"10.1000/cap-{index}", text=TEXT) for index in range(3)
+    ]
+    engine = ResearchSwarm(kernel, artifacts, extractor=FakeExtractor())
+    result = asyncio.run(
+        engine.run(
+            ResearchQuery("ketogenic diet tumour", max_abstracts=1),
+            paper_ids=papers,
+        )
+    )
+    assert result.prisma_summary["pool"] == 3
+    assert result.prisma_summary["abstract_triage"] == 1
+    assert result.prisma_summary["excluded_cap"] == 2
+    assert (
+        len(kernel.corpus().claims_of(papers[0]))
+        + len(kernel.corpus().claims_of(papers[1]))
+        + len(kernel.corpus().claims_of(papers[2]))
+        == 1
+    )
+
+
+def test_two_concurrent_runs_get_two_ids_and_two_replays(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    paper = make_paper(kernel, artifacts, doi="10.1000/concurrent", text=TEXT)
+    engine = ResearchSwarm(kernel, artifacts, extractor=FakeExtractor())
+    query = ResearchQuery("ketogenic diet tumour")
+
+    async def scenario():
+        return await asyncio.gather(
+            engine.run(query, paper_ids=[paper]),
+            engine.run(query, paper_ids=[paper]),
+        )
+
+    first, second = asyncio.run(scenario())
+    assert first.run_id != second.run_id
+    assert engine.replay(first.run_id).as_dict() == first.as_dict()
+    assert engine.replay(second.run_id).as_dict() == second.as_dict()

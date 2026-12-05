@@ -133,6 +133,7 @@ class Tier2FullTextHarvester:
         )
         return HarvestReport(
             papers=1,
+            paper_ids=(paper_id,),
             claims=len(ids),
             contexts=len(context_ids),
             rejected=rejected,

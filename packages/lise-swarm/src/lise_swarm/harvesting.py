@@ -37,6 +37,7 @@ class HarvestReport:
     """One wave's typed counters; nothing about a wave is remembered in prose."""
 
     papers: int = 0
+    paper_ids: tuple[str, ...] = ()
     claims: int = 0
     contexts: int = 0
     rejected: int = 0
@@ -47,6 +48,7 @@ class HarvestReport:
     def merged(self, other: HarvestReport) -> HarvestReport:
         return HarvestReport(
             papers=self.papers + other.papers,
+            paper_ids=self.paper_ids + other.paper_ids,
             claims=self.claims + other.claims,
             contexts=self.contexts + other.contexts,
             rejected=self.rejected + other.rejected,

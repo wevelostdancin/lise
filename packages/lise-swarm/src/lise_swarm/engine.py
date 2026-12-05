@@ -11,6 +11,7 @@ import asyncio
 import hashlib
 import json
 from collections.abc import Callable, Mapping, Sequence
+from datetime import UTC, datetime
 from typing import Any
 
 from lise.artifacts import ArtifactStore
@@ -54,6 +55,10 @@ def _canonical(value: Mapping[str, Any]) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
+def _now() -> str:
+    return datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
 def _sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -84,14 +89,35 @@ class ResearchSwarm:
 
     # -- run ---------------------------------------------------------------
 
-    def _allocate_run_id(self, base: str) -> str:
-        """Never reuse a stored run id: a re-run is a new run, not a rewrite."""
-        candidate = base
-        index = 2
-        while self._store.get_run(candidate) is not None:
-            candidate = f"{base}-{index}"
-            index += 1
-        return candidate
+    def _reserve_run_id(self, base: str) -> str:
+        """Reserve a run id in one transaction before any wave writes rows.
+
+        A reservation survives a crash, so a retry cannot inherit an aborted
+        attempt's lineage rows; two concurrent runs of the same query cannot
+        both pick the same id.
+        """
+        with self._store.write_transaction() as conn:
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS swarm_run_reservations ("
+                "run_id TEXT PRIMARY KEY, created_at TEXT NOT NULL)"
+            )
+            candidate = base
+            index = 2
+            while True:
+                reserved = conn.execute(
+                    "SELECT 1 FROM swarm_run_reservations WHERE run_id = ?", (candidate,)
+                ).fetchone()
+                stored = conn.execute(
+                    "SELECT 1 FROM corpus_runs WHERE id = ?", (candidate,)
+                ).fetchone()
+                if reserved is None and stored is None:
+                    conn.execute(
+                        "INSERT INTO swarm_run_reservations (run_id, created_at) VALUES (?, ?)",
+                        (candidate, _now()),
+                    )
+                    return candidate
+                candidate = f"{base}-{index}"
+                index += 1
 
     def run_id_for(self, query: ResearchQuery) -> str:
         """A run id is a digest of the plan inputs, stable across replays."""
@@ -116,7 +142,7 @@ class ResearchSwarm:
         paper_ids: Sequence[str] | None = None,
     ) -> ResearchResult:
         """Run the three waves and write one manifest for the run."""
-        run_id = self._allocate_run_id(self.run_id_for(query))
+        run_id = self._reserve_run_id(self.run_id_for(query))
         plan = QueryPlanner().build(query, grounder=self._grounder)
         pool, lake_retracted = await asyncio.to_thread(self._resolve_pool, query, paper_ids)
         self._emit(
@@ -130,13 +156,19 @@ class ResearchSwarm:
         )
         ledger = SpendLedger()
         ledger.record_resume(len(split.covered) + len(split.abstract_only))
-        abstract_ids, deep_ids, no_artifact = await asyncio.to_thread(
+        abstract_all, deep_all, no_artifact = await asyncio.to_thread(
             self._plan_harvest, split, query
         )
+        abstract_ids = abstract_all[: query.max_abstracts]
+        deep_ids = deep_all[: query.max_fulltexts]
+        capped_ids = abstract_all[query.max_abstracts :] + deep_all[query.max_fulltexts :]
         decisions = list(split.decisions) + [
             SelectionEntry(paper_id, "excluded_no_artifact", reason="no artifact")
             for paper_id in no_artifact
         ]
+        decisions.extend(
+            SelectionEntry(paper_id, "excluded_cap", reason="run cap") for paper_id in capped_ids
+        )
         decisions.extend(lake_retracted)
         abstract_report = None
         fulltext_report = None
@@ -156,15 +188,21 @@ class ResearchSwarm:
                     domain=plan.domain,
                     budget=query.token_budget,
                 ).harvest(abstract_ids, ledger=ledger)
-                await committer.submit(
-                    record_selection,
-                    self._store,
-                    run_id,
-                    [
-                        SelectionEntry(paper_id, "abstract_triage", reason="abstract map")
-                        for paper_id in abstract_ids
-                    ],
+                processed = set(abstract_report.paper_ids)
+                selection = [
+                    SelectionEntry(paper_id, "abstract_triage", reason="abstract map")
+                    for paper_id in abstract_report.paper_ids
+                ]
+                selection.extend(
+                    SelectionEntry(
+                        paper_id,
+                        "excluded_cap",
+                        reason="abstract cap or token budget",
+                    )
+                    for paper_id in abstract_ids
+                    if paper_id not in processed
                 )
+                await committer.submit(record_selection, self._store, run_id, selection)
             self._emit(
                 on_event,
                 SwarmEvent(
@@ -189,15 +227,21 @@ class ResearchSwarm:
                     domain=plan.domain,
                     budget=query.token_budget,
                 ).harvest(deep_ids, ledger=ledger)
-                await committer.submit(
-                    record_selection,
-                    self._store,
-                    run_id,
-                    [
-                        SelectionEntry(paper_id, "deep_read", reason="canonical full text")
-                        for paper_id in deep_ids
-                    ],
+                processed_deep = set(fulltext_report.paper_ids)
+                selection = [
+                    SelectionEntry(paper_id, "deep_read", reason="canonical full text")
+                    for paper_id in fulltext_report.paper_ids
+                ]
+                selection.extend(
+                    SelectionEntry(
+                        paper_id,
+                        "excluded_cap",
+                        reason="full-text cap or token budget",
+                    )
+                    for paper_id in deep_ids
+                    if paper_id not in processed_deep
                 )
+                await committer.submit(record_selection, self._store, run_id, selection)
             if self._extractor is not None and split.zoom_candidates:
                 zoom = Tier3ZoomInExtractor(
                     self._store,
@@ -214,12 +258,13 @@ class ResearchSwarm:
                 for paper_id, locator in split.zoom_candidates[: query.max_fulltexts]:
                     report = await zoom.extract(paper_id, locator, ledger=ledger)
                     zoom_report = report if zoom_report is None else zoom_report.merged(report)
-                    await committer.submit(
-                        record_selection,
-                        self._store,
-                        run_id,
-                        [SelectionEntry(paper_id, "section_zoom", reason=f"block {locator}")],
-                    )
+                    if report.paper_ids:
+                        await committer.submit(
+                            record_selection,
+                            self._store,
+                            run_id,
+                            [SelectionEntry(paper_id, "section_zoom", reason=f"block {locator}")],
+                        )
         self._emit(
             on_event,
             SwarmEvent(
@@ -386,11 +431,7 @@ class ResearchSwarm:
                     abstract.append(paper_id)
             else:
                 deep.append(paper_id)
-        return (
-            abstract[: query.max_abstracts],
-            deep[: query.max_fulltexts],
-            missing,
-        )
+        return abstract, deep, missing
 
     def _analyse(
         self,
@@ -414,11 +455,13 @@ class ResearchSwarm:
             if entity.kind == "claim"
         }
         proofs = build_verdict_proofs(delta, claims, self._grounder)
-        contexts = tuple(
-            entity.id
-            for entity in corpora.page(kind="context", limit=10_000)
-            if (entity.payload.get("lineage") or {}).get("run_id") == run_id
-        )
+        with self._store.locked() as conn:
+            rows = conn.execute(
+                "SELECT id FROM corpus_entities WHERE kind = 'context'"
+                " AND json_extract(payload, '$.lineage.run_id') = ? ORDER BY id",
+                (run_id,),
+            ).fetchall()
+        contexts = tuple(str(row["id"]) for row in rows)
         return delta, claims, proofs, prisma_summary(self._store, run_id), contexts
 
     def _falsify(self, plan: ResearchPlan, run_id: str) -> Mapping[str, Any] | None:

@@ -44,9 +44,10 @@ def imported_modules(path: Path) -> list[str]:
 def scan_violations(source_root: Path, unit: str) -> list[str]:
     """Return one line per import that crosses a boundary of `unit`.
 
-    Allowed: the standard library, and the unit itself. `lise` additionally may
-    import nothing else. A package may import `lise`; it may not import another
-    top-level `lise_*` package. `loom` is never allowed for anyone.
+    Allowed: the standard library and the unit itself; a package may also import
+    the layers declared for it in _PACKAGE_DEPS (the shared ontology substrate
+    and, above it, the lake). `loom` is never allowed for anyone, and the core
+    imports no package at all.
     """
     allowed = STDLIB | {unit}
     if unit != "lise":

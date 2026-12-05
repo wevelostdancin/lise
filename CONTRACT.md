@@ -2831,10 +2831,12 @@ class ResearchResult:
     run_id; plan; prisma_summary; delta_matrix; verdict_proofs
     study_contexts; falsification; spend_summary; manifest_sha256
 ```
-`run_id` — дайджест входов плана; если прогон с таким id уже сохранён,
-движок добавляет суффикс `-2`, `-3` (повторный запуск — новый прогон, а не
-перезапись), и `replay` каждого id детерминированно восстанавливает именно его
-результат: манифест проверяется по `manifest_sha256`, экстрактор не вызывается.
+`run_id` — дайджест входов плана; перед первой волной он **резервируется**
+одной транзакцией (`swarm_run_reservations`), поэтому упавший прогон не
+переиспользует id, а два параллельных запуска одного вопроса получают разные
+id (`base`, `base-2`). `replay` каждого id детерминированно восстанавливает
+именно его результат: манифест проверяется по `manifest_sha256`, экстрактор не
+вызывается.
 
 ### SingleWriterCommitter и SpendLedger
 ```python
@@ -2857,8 +2859,13 @@ class SpendLedger:
 Таблица `run_selection_log(run_id, paper_id, stage, score, reason, created_at)`
 создаётся пакетом; стадии: `pool, excluded_retracted, excluded_year,
 excluded_covered, excluded_no_artifact, abstract_triage, deep_read,
-section_zoom`. `prisma_summary(store, run_id)` — счётчики по стадиям; ни одна
-исключённая статья не исчезает без причины.
+excluded_cap, section_zoom`. `prisma_summary(store, run_id)` — счётчики по
+стадиям; ни одна исключённая статья не исчезает без причины: статьи за
+пределами `max_abstracts`/`max_fulltexts` и пропущенные по бюджету получают
+`excluded_cap`, а стадии `abstract_triage`/`deep_read` пишутся только тем,
+кого экстрактор действительно прочитал. `section_zoom`-кандидаты
+ограничены `max_fulltexts`, и на статью пишется одна строка с последним
+блоком (ключ PRISMA — `(run_id, paper_id, stage)`).
 
 ### Planner и Tier0
 ```python
@@ -2908,8 +2915,8 @@ lise-swarm replay --db DB --run-id RUN
 ```
 
 ### Ворота Захода 4 (измерено)
-- Контур А: `1492 passed`; стресс-тест коммиттера 100/100 без блокировок, сериализация
-  доказана пиком одновременных задач = 1.
+- Контур А: `1495 passed`; стресс-тест коммиттера 100/100 без блокировок, сериализация
+  доказана пиком одновременных задач = 1; отмена submit не убивает писателя.
 - «Никогда не ходить дважды»: повторный прогон по смежному вопросу над тем же
   пулом — 0 вызовов экстрактора, `resumed_papers` учитывает пропущенное.
 - Zoom-In: факт из таблицы, отсутствующий в каноническом наборе, найден через

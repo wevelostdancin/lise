@@ -119,6 +119,7 @@ class Tier1AbstractHarvester:
         )
         return HarvestReport(
             papers=1,
+            paper_ids=(paper_id,),
             claims=len(ids),
             rejected=rejected,
             calls=1,

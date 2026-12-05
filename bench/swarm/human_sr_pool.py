@@ -120,7 +120,7 @@ def run(*, abstract_chars: int = 1_500) -> dict[str, Any]:
     lake.close()
     metrics = measure_pool(pool, with_file)
     metrics["pool_recall_all_rows"] = round(metrics["hit"] / len(rows), 4) if rows else 0.0
-    metrics["rows_with_text"] = len(with_file)
+    metrics["rows_with_pmcid"] = len(with_file)
     metrics["rows_total"] = len(rows)
     return {
         "corpus_id": "human_sr_v1",

@@ -70,7 +70,7 @@ class Tier3ZoomInExtractor:
         with self._store.locked() as conn:
             row = conn.execute(
                 "SELECT kind, start, end, body FROM paper_blocks"
-                " WHERE paper_id = ? AND locator = ? LIMIT 1",
+                " WHERE paper_id = ? AND locator = ? ORDER BY kind, start LIMIT 1",
                 (paper_id, locator),
             ).fetchone()
         if row is None:
@@ -161,6 +161,7 @@ class Tier3ZoomInExtractor:
         )
         return HarvestReport(
             papers=1,
+            paper_ids=(paper_id,),
             claims=len(ids),
             rejected=rejected,
             calls=1,
