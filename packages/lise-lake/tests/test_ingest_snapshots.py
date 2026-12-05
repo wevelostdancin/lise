@@ -5,6 +5,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
+from lise.models import ValidationError
 from lise_lake.ingest_snapshots import (
     ingest_arxiv,
     ingest_openalex,
@@ -144,3 +147,59 @@ def test_reingest_is_idempotent(tmp_path: Path, lake: LakeStore) -> None:
     ingest_openalex(path, lake)
     ingest_openalex(path, lake)
     assert lake.counts()["works"] == 1
+
+
+def test_pubmed_keeps_nested_markup_text(tmp_path: Path, lake: LakeStore) -> None:
+    xml = tmp_path / "nested.xml"
+    xml.write_text(
+        "<PubmedArticleSet><PubmedArticle><MedlineCitation><PMID>777</PMID><Article>"
+        "<ArticleTitle>The <i>ketogenic</i> diet</ArticleTitle>"
+        "<Abstract><AbstractText>Result <b>was</b> positive.</AbstractText></Abstract>"
+        "<Journal><JournalIssue><PubDate><MedlineDate>2019 Jan-Feb</MedlineDate>"
+        "</PubDate></JournalIssue></Journal></Article></MedlineCitation></PubmedArticle>"
+        "</PubmedArticleSet>"
+    )
+    ingest_pubmed_xml(xml, lake)
+    row = lake.get_many(["pmid:777"])["pmid:777"]
+    assert row["title"] == "The ketogenic diet"
+    assert row["abstract"] == "Result was positive."
+    assert row["year"] == 2019
+
+
+def test_openalex_id_merges_into_a_pubmed_work_and_keeps_its_references(
+    tmp_path: Path, lake: LakeStore
+) -> None:
+    xml = tmp_path / "pubmed.xml"
+    xml.write_text(
+        "<PubmedArticleSet><PubmedArticle><MedlineCitation><PMID>555</PMID><Article>"
+        "<ArticleTitle>Seed</ArticleTitle>"
+        '<ELocationID EIdType="doi">10.1000/seed</ELocationID>'
+        "</Article></MedlineCitation></PubmedArticle></PubmedArticleSet>"
+    )
+    ingest_pubmed_xml(xml, lake)
+    assert lake.counts()["works"] == 1
+    works = tmp_path / "works.jsonl"
+    works.write_text(
+        "\n".join(
+            [
+                _openalex_line(
+                    "W555",
+                    ids={"pmid": "555", "doi": "https://doi.org/10.1000/seed"},
+                ),
+                _openalex_line("W9", referenced_works=["https://openalex.org/W555"]),
+            ]
+        )
+    )
+    report = ingest_openalex(works, lake)
+    assert lake.counts()["works"] == 2
+    assert report.citations == 1
+    assert report.unknown_references == 0
+    assert lake.ancestors_of(["W9"]) == [("pmid:555", 1)]
+
+
+def test_vector_strings_are_refused(tmp_path: Path, lake: LakeStore) -> None:
+    lake.upsert_works([{"work_id": "W1", "title": "A", "abstract": ""}])
+    vectors = tmp_path / "vectors.jsonl"
+    vectors.write_text(json.dumps({"work_id": "W1", "vector": "123"}))
+    with pytest.raises(ValidationError, match="vector"):
+        ingest_vectors(vectors, lake)

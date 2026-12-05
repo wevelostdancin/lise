@@ -29,6 +29,7 @@ THEMES = 1_000
 CITATIONS_PER_WORK = 3
 RUNS = 5
 LIMIT = 2_000
+BROAD_TERMS = 300
 BUDGET_MS = 200.0
 
 
@@ -46,15 +47,10 @@ def _theme_words(theme: int) -> list[str]:
 
 def _work_row(index: int) -> dict[str, object]:
     words = _theme_words(_theme_of(index))
-    title = " ".join(
-        words[_digest_int(f"t:{index}:{slot}", len(words))] for slot in range(6)
-    )
+    title = " ".join(words[_digest_int(f"t:{index}:{slot}", len(words))] for slot in range(6))
     abstract = " ".join(
         [
-            *(
-                words[_digest_int(f"a:{index}:{slot}", len(words))]
-                for slot in range(12)
-            ),
+            *(words[_digest_int(f"a:{index}:{slot}", len(words))] for slot in range(12)),
             *(f"common{_digest_int(f'c:{index}:{slot}', 5000)}" for slot in range(18)),
         ]
     )
@@ -113,6 +109,7 @@ def _bits_to_floats(bits: int) -> list[int]:
 
 def main() -> int:
     query = " ".join(_theme_words(0)[:3])
+    broad_query = " ".join(_theme_words(theme)[0] for theme in range(BROAD_TERMS))
     with tempfile.TemporaryDirectory() as tmp:
         started = time.perf_counter()
         store = build(Path(tmp) / "lake.db")
@@ -120,7 +117,11 @@ def main() -> int:
         counts = store.counts()
         retriever = LakeRetriever(store)
         query_vector = _vector(0)
-        retriever.search(query, limit=LIMIT, query_vector=query_vector)  # warm caches
+        # The first search pays for the lazy vector load; a median alone would
+        # hide that a cold process is slower than a warm one.
+        started = time.perf_counter()
+        cold = retriever.search(query, limit=LIMIT, query_vector=query_vector)
+        cold_ms = (time.perf_counter() - started) * 1_000
         durations: list[float] = []
         for _ in range(RUNS):
             started = time.perf_counter()
@@ -128,22 +129,30 @@ def main() -> int:
                 query, limit=LIMIT, year_from=1960, snowball_hops=1, query_vector=query_vector
             )
             durations.append((time.perf_counter() - started) * 1_000)
+        started = time.perf_counter()
+        broad = retriever.search(
+            broad_query, limit=LIMIT, snowball_hops=1, query_vector=query_vector
+        )
+        broad_ms = (time.perf_counter() - started) * 1_000
         store.close()
     durations.sort()
     median = statistics.median(durations)
+    worst = max(median, cold_ms, broad_ms)
     print(
         f"works={counts['works']} citations={counts['citations']} vectors={counts['vectors']}"
         f" build_s={built:.1f}"
     )
     print(
         f"candidates={len(result.candidates)} excluded_retracted={len(result.excluded_retracted)}"
-        f" stats={dict(result.stats)}"
+        f" stats={dict(result.stats)} cold_candidates={len(cold.candidates)}"
+        f" broad_candidates={len(broad.candidates)} broad_stats={dict(broad.stats)}"
     )
     print(
-        f"median {median:.1f} ms [{durations[0]:.1f}..{durations[-1]:.1f}]"
-        f" over {RUNS} runs, budget {BUDGET_MS:.0f} ms"
+        f"median {median:.1f} ms [{durations[0]:.1f}..{durations[-1]:.1f}] over {RUNS} runs;"
+        f" cold {cold_ms:.1f} ms; broad({BROAD_TERMS} terms) {broad_ms:.1f} ms;"
+        f" budget {BUDGET_MS:.0f} ms"
     )
-    return 0 if median < BUDGET_MS else 1
+    return 0 if worst < BUDGET_MS else 1
 
 
 if __name__ == "__main__":

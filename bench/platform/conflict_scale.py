@@ -28,10 +28,26 @@ from lise.models import canonical_payload  # noqa: E402
 from lise.resolve import corpus_conflicts  # noqa: E402
 
 CLASSES = (
-    "glucose", "ketones", "lipids", "body_weight", "survival", "cell_growth",
-    "tumor_initiation", "tumor_metabolism", "immune_response", "gene_expression",
-    "protein_activity", "histology", "microbiome", "cognition", "adverse_event",
-    "coagulation", "drug_level", "imaging_quality", "meta_summary", "other",
+    "glucose",
+    "ketones",
+    "lipids",
+    "body_weight",
+    "survival",
+    "cell_growth",
+    "tumor_initiation",
+    "tumor_metabolism",
+    "immune_response",
+    "gene_expression",
+    "protein_activity",
+    "histology",
+    "microbiome",
+    "cognition",
+    "adverse_event",
+    "coagulation",
+    "drug_level",
+    "imaging_quality",
+    "meta_summary",
+    "other",
 )
 DIRECTIONS = ("increase", "decrease")
 

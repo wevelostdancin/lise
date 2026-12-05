@@ -74,6 +74,10 @@ END""",
   PRIMARY KEY (citing_id, cited_id)
 ) WITHOUT ROWID""",
     "CREATE INDEX IF NOT EXISTS idx_citations_cited ON citations (cited_id, citing_id)",
+    """CREATE TABLE IF NOT EXISTS work_aliases (
+  alias TEXT PRIMARY KEY,
+  work_id TEXT NOT NULL
+)""",
     """CREATE TABLE IF NOT EXISTS work_vectors (
   work_id TEXT PRIMARY KEY,
   dims INTEGER NOT NULL CHECK (dims > 0),
@@ -119,6 +123,18 @@ class LakeStore:
         self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.execute("PRAGMA foreign_keys=ON")
         self._conn.execute("PRAGMA busy_timeout=5000")
+        known = self._conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'lake_meta'"
+        ).fetchone()
+        if known is not None:
+            row = self._conn.execute(
+                "SELECT value FROM lake_meta WHERE key = 'schema_version'"
+            ).fetchone()
+            if row is not None and int(row["value"]) != SCHEMA_VERSION:
+                self._conn.close()
+                raise ValidationError(
+                    f"lake schema version {row['value']} is not {SCHEMA_VERSION}; rebuild the lake"
+                )
         with self._conn:
             for statement in _SCHEMA:
                 self._conn.execute(statement)
@@ -171,9 +187,43 @@ class LakeStore:
                 written += 1
         return written
 
+    def add_alias(self, alias: str, work_id: str) -> None:
+        """Remember that an external id names an existing work after a merge."""
+        clean_alias = str(alias).strip()
+        if not clean_alias:
+            raise ValidationError("an alias must be non-empty")
+        known = self._conn.execute(
+            "SELECT 1 FROM works WHERE work_id = ?", (str(work_id),)
+        ).fetchone()
+        if known is None:
+            raise ValidationError(f"alias names an unknown work: {work_id}")
+        current = self._conn.execute(
+            "SELECT work_id FROM work_aliases WHERE alias = ?", (clean_alias,)
+        ).fetchone()
+        if current is not None:
+            if str(current["work_id"]) == str(work_id):
+                return
+            raise ValidationError(f"alias {clean_alias!r} already names {current['work_id']}")
+        with self._conn:
+            self._conn.execute(
+                "INSERT INTO work_aliases (alias, work_id) VALUES (?, ?)",
+                (clean_alias, str(work_id)),
+            )
+
+    def resolve_alias(self, alias: str) -> str | None:
+        """Return the work an external id was merged into, or None."""
+        row = self._conn.execute(
+            "SELECT work_id FROM work_aliases WHERE alias = ?", (str(alias),)
+        ).fetchone()
+        return None if row is None else str(row["work_id"])
+
     def add_citations(self, pairs: Iterable[tuple[str, str]]) -> int:
-        """Record citing -> cited edges, refusing edges with unknown endpoints."""
-        cleaned = [(str(src), str(dst)) for src, dst in pairs if str(src) != str(dst)]
+        """Record citing -> cited edges, refusing edges with unknown endpoints.
+
+        Every endpoint is validated first, including a self-edge: a typo must
+        be refused, not silently dropped as "a work citing itself".
+        """
+        cleaned = [(str(src), str(dst)) for src, dst in pairs]
         if not cleaned:
             return 0
         known: set[str] = set()
@@ -191,6 +241,8 @@ class LakeStore:
         inserted = 0
         with self._conn:
             for src, dst in cleaned:
+                if src == dst:
+                    continue
                 cursor = self._conn.execute(
                     "INSERT OR IGNORE INTO citations (citing_id, cited_id) VALUES (?, ?)",
                     (src, dst),

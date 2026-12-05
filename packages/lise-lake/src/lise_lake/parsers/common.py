@@ -87,19 +87,20 @@ class SpanBuilder:
         self._cursor = 0
 
     def _locate(self, needle: str) -> tuple[int, int, bool] | None:
+        # Search only forward. A fallback from byte 0 would attribute a second
+        # occurrence of a value to the first occurrence's bytes, which turns a
+        # wrong raw citation into a plausible-looking one.
         encoded = needle.encode("utf-8")
         index = self.raw.find(encoded, self._cursor)
-        if index < 0:
-            index = self.raw.find(encoded)
-        if index < 0:
-            escaped = escape(needle).encode("utf-8")
-            index = self.raw.find(escaped, self._cursor)
-            if index < 0:
-                return None
+        if index >= 0:
+            self._cursor = index + len(encoded)
+            return index, index + len(encoded), True
+        escaped = escape(needle).encode("utf-8")
+        index = self.raw.find(escaped, self._cursor)
+        if index >= 0:
             self._cursor = index + len(escaped)
             return index, index + len(escaped), False
-        self._cursor = index + len(encoded)
-        return index, index + len(encoded), True
+        return None
 
     def emit(self, piece: str, *, source: str | None = None) -> tuple[int, int]:
         """Append one line; return its text span."""

@@ -30,7 +30,9 @@ def main() -> int:
     from bench.corpora.loader import ensure_corpus
 
     corpus_dir = ensure_corpus("golden_8")
-    manifest = json.loads((ROOT / "bench" / "corpora" / "manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads(
+        (ROOT / "bench" / "corpora" / "manifest.json").read_text(encoding="utf-8")
+    )
     cases = {item["case"]: item for item in manifest["corpora"]["golden_8"]["texts"]}
     golden = json.loads(FACETS.read_text(encoding="utf-8"))
     articles = 0
@@ -59,7 +61,9 @@ def main() -> int:
                 if expanded != value:
                     values_changed += 1
                     if len(examples) < 12:
-                        examples.append({"case": name, "key": key, "before": value, "after": expanded})
+                        examples.append(
+                            {"case": name, "key": key, "before": value, "after": expanded}
+                        )
     print(
         json.dumps(
             {

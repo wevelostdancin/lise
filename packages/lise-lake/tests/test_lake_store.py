@@ -109,3 +109,33 @@ def test_citations_of_unknown_works_are_refused(lake: LakeStore) -> None:
     lake.upsert_works([_work("W1", title="A")])
     with pytest.raises(ValidationError, match="unknown work"):
         lake.add_citations([("W1", "missing")])
+
+
+def test_aliases_survive_a_source_merge(lake: LakeStore) -> None:
+    lake.upsert_works([{"work_id": "pmid:555", "pmid": "555", "doi": "10.1/x", "title": "A"}])
+    lake.add_alias("W555", "pmid:555")
+    lake.add_alias("W555", "pmid:555")
+    assert lake.resolve_alias("W555") == "pmid:555"
+    assert lake.resolve_alias("W999") is None
+    with pytest.raises(ValidationError, match="unknown work"):
+        lake.add_alias("W1", "missing")
+    with pytest.raises(ValidationError, match="alias"):
+        lake.add_alias("W555", "other")
+
+
+def test_self_edges_are_validated_then_ignored(lake: LakeStore) -> None:
+    lake.upsert_works([_work("W1", title="A")])
+    with pytest.raises(ValidationError, match="unknown work"):
+        lake.add_citations([("missing", "missing")])
+    assert lake.add_citations([("W1", "W1")]) == 0
+    assert lake.counts()["citations"] == 0
+
+
+def test_a_future_schema_version_is_refused(tmp_path: Path) -> None:
+    path = tmp_path / "lake.db"
+    store = LakeStore(path)
+    with store._conn:
+        store._conn.execute("UPDATE lake_meta SET value = '99' WHERE key = 'schema_version'")
+    store.close()
+    with pytest.raises(ValidationError, match="schema"):
+        LakeStore(path)

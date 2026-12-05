@@ -14,14 +14,28 @@ __all__ = ["NORMALIZER", "ArxivLatexParser"]
 NORMALIZER = "lise.latex/1"
 
 _COMMAND = re.compile(r"\\[a-zA-Z@]+\*?(\[[^\]]*\])?")
-_COMMENT = re.compile(r"(?<!\\)%.*$")
 _PROTECTED = (("\\%", "%"), ("\\&", "&"), ("\\_", "_"), ("\\#", "#"))
 
 
+def _without_comment(line: str) -> str:
+    """Cut at a percent escaped by an even number of backslashes."""
+    for index, char in enumerate(line):
+        if char != "%":
+            continue
+        slashes = 0
+        back = index - 1
+        while back >= 0 and line[back] == "\\":
+            slashes += 1
+            back -= 1
+        if slashes % 2 == 0:
+            return line[:index]
+    return line
+
+
 def _clean(line: str) -> str:
-    # A comment starts at an unescaped percent, so the escaped literals must
-    # survive the comment strip that runs first.
-    text = _COMMENT.sub("", line)
+    # A comment starts at a percent escaped by an even number of backslashes;
+    # the escaped literals survive because the comment is cut first.
+    text = _without_comment(line)
     for escaped, literal in _PROTECTED:
         text = text.replace(escaped, literal)
     text = _COMMAND.sub(" ", text)

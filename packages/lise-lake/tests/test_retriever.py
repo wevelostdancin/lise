@@ -160,3 +160,30 @@ def test_search_is_deterministic(lake: LakeStore) -> None:
 def test_empty_query_is_refused(lake: LakeStore) -> None:
     with pytest.raises(ValidationError, match="query"):
         LakeRetriever(lake).search("   ", limit=10)
+
+
+def test_retracted_hits_beyond_the_limit_are_still_reported(lake: LakeStore) -> None:
+    lake.upsert_works(
+        [
+            _work("W_good", "Ketogenic diet and tumour volume in mice"),
+            _work("W_ret", "Ketogenic diet", is_retracted=True),
+        ]
+    )
+    result = LakeRetriever(lake).search("ketogenic diet tumour", limit=1)
+    assert len(result.candidates) == 1
+    assert {candidate.work_id for candidate in result.excluded_retracted} == {"W_ret"}
+    assert result.stats["excluded_retracted"] == 1
+
+
+def test_a_retracted_work_cannot_seed_the_snowball(lake: LakeStore) -> None:
+    lake.upsert_works(
+        [
+            _work("W_good", "Ketogenic diet and tumour metabolism", year=2020),
+            _work("W_ret", "Ketogenic diet tumour trial retracted", year=2021, is_retracted=True),
+            _work("W_anc", "Fat oxidation in transplanted tissue", year=1985),
+        ]
+    )
+    lake.add_citations([("W_ret", "W_anc")])
+    result = LakeRetriever(lake).search("ketogenic diet tumour", limit=10)
+    assert {candidate.work_id for candidate in result.candidates} == {"W_good"}
+    assert "W_anc" not in {candidate.work_id for candidate in result.candidates}

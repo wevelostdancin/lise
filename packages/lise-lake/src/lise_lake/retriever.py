@@ -136,7 +136,9 @@ class LakeRetriever:
         if snowball_hops > 0:
             seeds = [work_id for work_id, _score in lexical[:SEED_SIZE]]
             seeds.extend(work_id for work_id, _score in dense[:SEED_SIZE])
-            snowball = co_citation_snowball(self._store, seeds, hops=snowball_hops, limit=pool)
+            snowball = co_citation_snowball(
+                self._store, self._live_seeds(seeds), hops=snowball_hops, limit=pool
+            )
             rankings.append(("snowball", [work_id for work_id, _hits in snowball]))
         scores: dict[str, float] = {}
         sources: dict[str, set[str]] = {}
@@ -150,23 +152,22 @@ class LakeRetriever:
         ordered = sorted(scores, key=lambda work_id: (-scores[work_id], work_id))
         candidates: list[CandidateWork] = []
         excluded: list[CandidateWork] = []
-        # Hydrate in chunks and stop as soon as the answer is full: a 2 000-row
-        # answer must not pay for fetching every fused id.
+        # Hydrate in chunks: the answer stops growing at the limit, but every
+        # remaining fused id is still classified, because a retracted work
+        # ranked below the cut must still reach the exclusion log.
         for start in range(0, len(ordered), _HYDRATE_CHUNK):
-            if len(candidates) >= limit:
-                break
             chunk = ordered[start : start + _HYDRATE_CHUNK]
             rows = self._store.get_many(chunk)
             for work_id in chunk:
-                if len(candidates) >= limit:
-                    break
                 row = rows.get(work_id)
                 if row is None:
                     continue
-                candidate = _candidate(row, sources[work_id], round(scores[work_id], 6))
-                if candidate.is_retracted:
-                    excluded.append(candidate)
+                if row.get("is_retracted"):
+                    excluded.append(_candidate(row, sources[work_id], round(scores[work_id], 6)))
                     continue
+                if len(candidates) >= limit:
+                    continue
+                candidate = _candidate(row, sources[work_id], round(scores[work_id], 6))
                 year = candidate.year
                 if year_from is not None and (year is None or year < year_from):
                     continue
@@ -185,6 +186,14 @@ class LakeRetriever:
             excluded_retracted=tuple(excluded),
             stats=stats,
         )
+
+    def _live_seeds(self, seeds: Sequence[str]) -> list[str]:
+        """Drop retracted works from the snowball seeds; they must not propagate."""
+        unique = list(dict.fromkeys(seed for seed in seeds if seed))
+        if not unique:
+            return []
+        rows = self._store.get_many(unique)
+        return [seed for seed in unique if not rows.get(seed, {}).get("is_retracted")]
 
     def _expanded_terms(self, query: str) -> list[str]:
         terms = _TOKEN.findall(query)

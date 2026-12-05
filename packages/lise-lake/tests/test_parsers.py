@@ -120,3 +120,39 @@ def test_unknown_normalizer_is_still_refused() -> None:
     data["normalizer"] = "lise.ocr/1"
     with pytest.raises(ValueError, match="normalizer"):
         OffsetMap.from_json(json.dumps(data))
+
+
+DUP_VALUE_JATS = (
+    b"<article><body><table-wrap><label>Table 1</label>"
+    b"<table><thead><tr><th>Group</th><th>Day</th></tr></thead><tbody>"
+    b"<tr><th>KD</th><td>21</td></tr>"
+    b"<tr><th>SD</th><td>2<b>1</b></td></tr>"
+    b"</tbody></table></table-wrap></body></article>"
+)
+
+
+def test_a_repeated_cell_value_is_not_attributed_to_an_earlier_cell() -> None:
+    parsed = StructuredTableNormalizer().normalize_jats_tables(DUP_VALUE_JATS)
+    offset_map = OffsetMap.from_json(json.dumps(parsed.offset_map))
+    positions = [index for index in range(len(parsed.text)) if parsed.text.startswith("21", index)]
+    assert len(positions) == 2, parsed.text
+    first, second = positions
+    first_runs = [run for run in offset_map.runs if run.exact and run.start == first]
+    second_runs = [run for run in offset_map.runs if run.exact and run.start == second]
+    assert first_runs
+    for run in second_runs:
+        assert run.raw_start not in {other.raw_start for other in first_runs}
+    verify_offset_map(DUP_VALUE_JATS, parsed)
+
+
+def test_latex_double_backslash_before_a_percent_is_a_comment() -> None:
+    source = b"A \\\\% this is a comment\nby 48\\% in mice.\n"
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
+        info = tarfile.TarInfo("main.tex")
+        info.size = len(source)
+        archive.addfile(info, io.BytesIO(source))
+    parsed = ArxivLatexParser().parse_archive(buffer.getvalue())
+    assert "this is a comment" not in parsed.text
+    assert "by 48% in mice." in parsed.text
+    verify_offset_map(source, parsed)

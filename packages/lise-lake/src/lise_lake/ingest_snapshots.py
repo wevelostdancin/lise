@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -83,7 +84,13 @@ def _openalex_work(row: Mapping[str, Any], store: LakeStore) -> dict[str, Any] |
     identifiers = _openalex_identifiers(row)
     native = _openalex_id(row.get("id"))
     known = store.find_work_id(**identifiers)
+    if known is None and native is not None:
+        known = store.resolve_alias(native)
     work_id = known or native
+    if known is not None and native is not None and native != known:
+        # The row merged into a work keyed by another source: keep the native
+        # id as an alias, or every later reference to it becomes "unknown".
+        store.add_alias(native, known)
     if work_id is None:
         doi = identifiers.get("doi")
         work_id = f"doi:{doi}" if doi else None
@@ -147,7 +154,7 @@ def ingest_openalex(path: Path, store: LakeStore, *, batch: int = BATCH) -> Inge
         for raw in row.get("referenced_works") or ():
             cited = _openalex_id(raw)
             if cited is not None:
-                references.append((work_id, cited))
+                references.append((work_id, store.resolve_alias(cited) or cited))
         if len(buffer) >= batch:
             works += store.upsert_works(buffer)
             buffer.clear()
@@ -166,6 +173,23 @@ def ingest_openalex(path: Path, store: LakeStore, *, batch: int = BATCH) -> Inge
         citations=citations,
         unknown_references=len(references) - len(keep),
     )
+
+
+def _element_text(element: Any) -> str:
+    """All text of an element, including text nested in inline markup."""
+    return " ".join("".join(element.itertext()).split())
+
+
+def _pubmed_year(body: Any) -> int | None:
+    year_text = body.findtext("Journal/JournalIssue/PubDate/Year")
+    if year_text and year_text.strip().isdigit():
+        return int(year_text.strip())
+    medline_date = body.findtext("Journal/JournalIssue/PubDate/MedlineDate")
+    if medline_date:
+        match = re.search(r"(\d{4})", medline_date)
+        if match is not None:
+            return int(match.group(1))
+    return None
 
 
 def _pubmed_record(article: Any, store: LakeStore) -> dict[str, Any] | None:
@@ -201,22 +225,23 @@ def _pubmed_record(article: Any, store: LakeStore) -> dict[str, Any] | None:
         work_id = f"pmid:{pmid_value}" if pmid_value else (f"doi:{doi}" if doi else None)
     if work_id is None:
         return None
-    title = body.findtext("ArticleTitle") if body is not None else ""
+    title = ""
     abstract = ""
-    if body is not None:
-        parts = [(node.text or "").strip() for node in body.findall("Abstract/AbstractText")]
-        abstract = " ".join(part for part in parts if part)
     year: int | None = None
     if body is not None:
-        year_text = body.findtext("Journal/JournalIssue/PubDate/Year")
-        if year_text and year_text.strip().isdigit():
-            year = int(year_text.strip())
+        title_element = body.find("ArticleTitle")
+        if title_element is not None:
+            title = _element_text(title_element)
+        abstract = " ".join(
+            _element_text(node) for node in body.findall("Abstract/AbstractText")
+        ).strip()
+        year = _pubmed_year(body)
     return {
         "work_id": work_id,
         "doi": doi,
         "pmid": identifiers.get("pmid", ""),
         "pmcid": pmcid,
-        "title": (title or "").strip(),
+        "title": title,
         "abstract": abstract,
         "year": year,
         "is_retracted": False,
@@ -228,13 +253,22 @@ def ingest_pubmed_xml(path: Path, store: LakeStore, *, batch: int = BATCH) -> In
     works = 0
     buffer: list[dict[str, Any]] = []
     with open(path, "rb") as handle:
-        for _event, element in ElementTree.iterparse(handle, events=("end",)):
+        root: Any = None
+        for event, element in ElementTree.iterparse(handle, events=("start", "end")):
+            if event == "start":
+                if root is None:
+                    root = element
+                continue
             if element.tag != "PubmedArticle":
                 continue
             record = _pubmed_record(element, store)
             if record is not None:
                 buffer.append(record)
             element.clear()
+            if root is not None:
+                # Without clearing the root, iterparse retains every emptied
+                # article and a baseline dump grows with the file.
+                root.clear()
             if len(buffer) >= batch:
                 works += store.upsert_works(buffer)
                 buffer.clear()
@@ -310,8 +344,12 @@ def ingest_vectors(path: Path, store: LakeStore, *, batch: int = BATCH) -> Inges
     for row in _iter_jsonl(path):
         work_id = row.get("work_id")
         embedding = row.get("vector")
-        if not isinstance(work_id, str) or not isinstance(embedding, Sequence):
-            raise ValidationError(f"{path}: a vector line needs work_id and vector")
+        if (
+            not isinstance(work_id, str)
+            or not isinstance(embedding, Sequence)
+            or isinstance(embedding, (str, bytes))
+        ):
+            raise ValidationError(f"{path}: a vector line needs work_id and a numeric vector")
         buffer.append((work_id, [float(value) for value in embedding]))
         if len(buffer) >= batch:
             vectors += store.upsert_vectors(buffer)
