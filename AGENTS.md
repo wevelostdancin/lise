@@ -19,7 +19,18 @@ uv run mypy src
 uv run mypy packages/lise-ontology/src
 uv run mypy packages/lise-lake/src
 uv run mypy packages/lise-swarm/src
-uv run pytest tests/ packages/lise-ontology/tests packages/lise-lake/tests packages/lise-swarm/tests -q
+uv run mypy packages/lise-bio/src
+uv run mypy packages/lise-web/src
+uv run pytest tests/ packages/lise-ontology/tests packages/lise-lake/tests packages/lise-swarm/tests packages/lise-bio/tests packages/lise-web/tests -q
+```
+
+Фронтенд Захода 6 проверяется отдельно из `packages/lise-web/frontend/`:
+
+```bash
+npm ci
+npx tsc --noEmit
+npm run build
+npx playwright test
 ```
 
 Перед первым прогоном в свежем клоне: `UV_CACHE_DIR="$PWD/.uv-cache" uv sync --extra dev`

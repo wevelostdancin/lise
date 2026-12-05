@@ -28,6 +28,8 @@ dev = [
   "lise-ontology",
   "lise-lake",
   "lise-swarm",
+  "lise-bio",
+  "lise-web",
 ]
 
 [project.scripts]
@@ -50,6 +52,8 @@ members = ["packages/*"]
 lise-ontology = { workspace = true }
 lise-lake = { workspace = true }
 lise-swarm = { workspace = true }
+lise-bio = { workspace = true }
+lise-web = { workspace = true }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/lise"]
@@ -67,7 +71,15 @@ select = ["E", "F", "W", "B", "I", "UP", "SIM", "RUF"]
 ignore = ["E501", "RUF001", "RUF002", "RUF003"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["lise", "lise_ontology", "lise_lake", "lise_swarm", "tests"]
+known-first-party = [
+  "lise",
+  "lise_ontology",
+  "lise_lake",
+  "lise_swarm",
+  "lise_bio",
+  "lise_web",
+  "tests",
+]
 
 [tool.mypy]
 python_version = "3.11"

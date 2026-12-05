@@ -22,6 +22,11 @@ _PACKAGE_DEPS: dict[str, set[str]] = {
     "lise_ontology": {"lise"},
     "lise_lake": {"lise", "lise_ontology"},
     "lise_swarm": {"lise", "lise_ontology", "lise_lake"},
+    # The bio bus sits at the substrate level: literature + open DB records.
+    "lise_bio": {"lise"},
+    # The web server is the top of the DAG: it may read the swarm result and
+    # the bio bus, but the substrate never reaches up into HTTP or the UI.
+    "lise_web": {"lise", "lise_swarm", "lise_bio"},
 }
 
 
@@ -149,6 +154,14 @@ def test_a_package_may_import_the_ontology_substrate(tmp_path: Path) -> None:
     assert scan_violations(tmp_path / "lise_ontology", "lise_ontology") == [
         "bad.py: imports lise_lake.store"
     ]
+
+
+def test_web_may_import_swarm_and_bio_but_not_lake(tmp_path: Path) -> None:
+    """The top of the DAG reads results; the substrate never imports upward."""
+    source = tmp_path / "lise_web"
+    _write(source, "ok.py", "import lise_swarm.engine\nimport lise_bio.bus\n")
+    _write(source, "bad.py", "from lise_lake import store\n")
+    assert scan_violations(source, "lise_web") == ["bad.py: imports lise_lake"]
 
 
 def test_relative_imports_are_not_boundary_crossings(tmp_path: Path) -> None:

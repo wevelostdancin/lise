@@ -18,6 +18,14 @@ typography/
 ui/
 docs/superpowers/
 
+# node toolchain and the offline web stand
+node_modules/
+.lise-web-demo/
+packages/lise-web/frontend/dist/
+packages/lise-web/frontend/test-results/
+packages/lise-web/frontend/playwright-report/
+packages/lise-web/frontend/.vite/
+
 # secrets
 .env
 .env.*
