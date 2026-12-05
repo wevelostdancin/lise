@@ -8,8 +8,10 @@ matching form. No download, no API, no network anywhere in this package.
 from __future__ import annotations
 
 import json
+import os
 import re
-from collections.abc import Iterable, Sequence
+import tempfile
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -44,15 +46,18 @@ def _term(
     *,
     curie: str,
     label: str,
-    synonyms: Iterable[str],
+    synonyms: Iterable[str] | str,
     ontology: str,
     entity_type: str,
     organism: str,
 ) -> dict[str, Any]:
+    # A JSON dump sometimes holds one synonym as a bare string; iterating it
+    # per character would index single letters as ontology names.
+    names = [synonyms] if isinstance(synonyms, str) else list(synonyms)
     return {
         "curie": curie.strip(),
         "label": label.strip(),
-        "synonyms": [str(item).strip() for item in synonyms if str(item).strip()],
+        "synonyms": [str(item).strip() for item in names if str(item).strip()],
         "ontology": ontology.strip(),
         "entity_type": entity_type.strip(),
         "organism": organism.strip(),
@@ -97,8 +102,11 @@ def _read_tsv(path: Path) -> list[dict[str, Any]]:
         if not line.strip():
             continue
         fields = line.split("\t")
-        if len(fields) < len(columns):
-            raise ValidationError(f"{path}:{number} has fewer fields than the header")
+        if len(fields) != len(columns):
+            raise ValidationError(
+                f"{path}:{number} has {len(fields)} fields; the header has {len(columns)}"
+                " (quote or escape tabs inside a field)"
+            )
         terms.append(
             _term(
                 curie=fields[index["curie"]],
@@ -135,9 +143,9 @@ def _read_obo(path: Path) -> list[dict[str, Any]]:
         stanza, synonyms, obsolete = None, [], False
 
     for line in path.read_text(encoding="utf-8").splitlines():
-        if line.strip() == "[Term]":
+        if line.strip().startswith("[") and line.strip().endswith("]"):
             flush()
-            stanza = {"id": "", "name": ""}
+            stanza = {"id": "", "name": ""} if line.strip() == "[Term]" else None
             continue
         if stanza is None:
             if line.startswith("ontology:"):
@@ -206,19 +214,11 @@ def _index_rows(terms: Iterable[dict[str, Any]]) -> dict[tuple[str, str], TermRo
     return rows
 
 
-def build_ontology(sources: Sequence[Path], out_path: Path) -> BuildReport:
-    """Read every source and write one index atomically; refuse an empty result."""
-    collected: list[dict[str, Any]] = []
-    for source in sources:
-        collected.extend(_read_source(Path(source)))
-    rows = _index_rows(collected)
-    if not rows:
-        raise ValidationError("no terms were read from the given sources")
-    out_path = Path(out_path)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    partial = out_path.with_name(out_path.name + ".partial")
-    partial.unlink(missing_ok=True)
-    with write_ontology(partial) as connection:
+def _write_index(
+    path: Path, rows: Mapping[tuple[str, str], TermRow], sources: Sequence[Path]
+) -> None:
+    """Write one index file in a single transaction."""
+    with write_ontology(path) as connection:
         connection.executemany(
             "INSERT OR REPLACE INTO ontology_terms"
             " (form, label, curie, ontology, entity_type, organism, synonym)"
@@ -233,7 +233,28 @@ def build_ontology(sources: Sequence[Path], out_path: Path) -> BuildReport:
             ],
         )
         connection.commit()
-    partial.replace(out_path)
+
+
+def build_ontology(sources: Sequence[Path], out_path: Path) -> BuildReport:
+    """Read every source and write one index atomically; refuse an empty result."""
+    collected: list[dict[str, Any]] = []
+    for source in sources:
+        collected.extend(_read_source(Path(source)))
+    rows = _index_rows(collected)
+    if not rows:
+        raise ValidationError("no terms were read from the given sources")
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    handle, partial_name = tempfile.mkstemp(
+        prefix=out_path.name + ".", suffix=".partial", dir=out_path.parent
+    )
+    os.close(handle)
+    partial = Path(partial_name)
+    try:
+        _write_index(partial, rows, sources)
+        partial.replace(out_path)
+    finally:
+        partial.unlink(missing_ok=True)
     curies = {row["curie"] for row in rows.values()}
     return BuildReport(
         path=out_path,

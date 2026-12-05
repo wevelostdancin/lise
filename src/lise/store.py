@@ -1363,7 +1363,7 @@ class SqliteCorpusStore:
         """Return one topic as a plain row, or None."""
         with self._store.locked() as conn:
             row = conn.execute(
-                "SELECT id, title, question, created_at FROM corpus_topics WHERE id = ?",
+                "SELECT id, title, question, created_at, domain FROM corpus_topics WHERE id = ?",
                 (topic_id,),
             ).fetchone()
         if row is None:
@@ -1373,6 +1373,7 @@ class SqliteCorpusStore:
             "title": row["title"],
             "question": row["question"],
             "created_at": row["created_at"],
+            "domain": row["domain"],
         }
 
     def topic_summaries(self) -> list[dict[str, Any]]:

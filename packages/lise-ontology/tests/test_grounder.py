@@ -116,3 +116,32 @@ def test_grounding_speed(grounder: OntologyGrounder) -> None:
         rates.append(calls / (time.perf_counter() - started))
     median = sorted(rates)[2]
     assert median > 5_000, f"grounding speed {median:.0f}/s; runs {rates}"
+
+
+def test_entity_type_is_case_insensitive(grounder: object) -> None:
+    assert grounder.ground("IL-6", entity_type="GENE").curie == "HGNC:5961"  # type: ignore[attr-defined]
+
+
+def test_ground_corpus_does_not_report_a_conflicting_existing_curie(grounder: object) -> None:
+    from lise.kernel import SqliteKernel
+    from lise.models import canonical_payload
+
+    with SqliteKernel(":memory:") as kernel:
+        node = kernel.corpus().add_entity(
+            "entity",
+            canonical_payload(
+                "entity",
+                {
+                    "type": "gene",
+                    "label": "IL-6",
+                    "curie": "CHEBI:16737",
+                    "source": "manual",
+                },
+            ),
+            session_id="s1",
+        )
+        report = grounder.ground_corpus(kernel)  # type: ignore[attr-defined]
+        assert report.matched == 1
+        assert report.resolved == {}
+        payload = kernel.corpus().get(node).payload  # type: ignore[union-attr]
+        assert payload["curie"] == "CHEBI:16737"

@@ -97,8 +97,11 @@ class OntologyGrounder:
             (form,),
         ).fetchall()
         if entity_type:
+            wanted_type = entity_type.strip().casefold()
             rows = [
-                row for row in rows if not row["entity_type"] or row["entity_type"] == entity_type
+                row
+                for row in rows
+                if not row["entity_type"] or str(row["entity_type"]).casefold() == wanted_type
             ]
         if organism_hint:
             wanted = organism_hint.casefold()
@@ -180,9 +183,15 @@ class OntologyGrounder:
             if result.status == "matched":
                 matched += 1
                 assert result.curie is not None
-                resolved[entity.id] = result.curie
-                if not payload.get("curie"):
+                existing = payload.get("curie")
+                if not existing:
                     corpus.update_payload(entity.id, {**payload, "curie": result.curie})
+                    resolved[entity.id] = result.curie
+                elif existing == result.curie:
+                    resolved[entity.id] = result.curie
+                # An existing different CURIE is not overwritten and not
+                # reported as resolved: the grounder does not silently rewrite
+                # another pass's decision.
             elif result.status == "ambiguous":
                 ambiguous += 1
             else:

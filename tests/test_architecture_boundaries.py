@@ -63,15 +63,39 @@ def test_workspace_lists_the_packages() -> None:
     assert "packages/*" in members
 
 
-def test_ontology_package_exists_and_imports_cleanly() -> None:
-    source = ROOT / "packages" / "lise-ontology" / "src"
-    package = source / "lise_ontology" / "__init__.py"
-    assert package.is_file(), f"missing package: {package}"
-    assert scan_violations(source, "lise_ontology") == []
+def _package_sources(root: Path) -> list[Path]:
+    """Every workspace package source root, discovered rather than named."""
+    return sorted((root / "packages").glob("*/src"))
+
+
+def _unit(source: Path) -> str:
+    """The importable top-level name inside one package source root."""
+    modules = [
+        entry.name
+        for entry in source.iterdir()
+        if entry.is_dir() and not entry.name.startswith(("__", "."))
+    ]
+    assert len(modules) == 1, f"expected one package in {source}, got {modules}"
+    return modules[0]
+
+
+def test_every_workspace_package_imports_cleanly() -> None:
+    packages = _package_sources(ROOT)
+    assert packages, "the workspace has no packages to check"
+    for source in packages:
+        assert scan_violations(source, _unit(source)) == [], source
     manifest = tomllib.loads(
         (ROOT / "packages" / "lise-ontology" / "pyproject.toml").read_text(encoding="utf-8")
     )
     assert manifest["project"]["scripts"]["lise-ontology"] == "lise_ontology.cli:main"
+
+
+def test_a_new_package_is_checked_too(tmp_path: Path) -> None:
+    packages = tmp_path / "packages"
+    _write(packages, "lise_foo/src/lise_foo/x.py", "import loom.client\n")
+    sources = _package_sources(tmp_path)
+    assert [_unit(source) for source in sources] == ["lise_foo"]
+    assert scan_violations(sources[0], _unit(sources[0])) == ["lise_foo/x.py: imports loom.client"]
 
 
 def _write(root: Path, relative: str, body: str) -> None:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -59,3 +60,53 @@ def test_empty_source_is_refused(tmp_path: Path) -> None:
     source.write_text('{"ontology": "X", "terms": []}')
     with pytest.raises(ValidationError, match="no terms"):
         build_ontology([source], tmp_path / "out.db")
+
+
+def test_json_string_synonyms_are_one_synonym(tmp_path: Path) -> None:
+    source = tmp_path / "string-synonyms.json"
+    source.write_text(
+        json.dumps(
+            {"ontology": "X", "terms": [{"curie": "X:1", "label": "alpha", "synonyms": "beta"}]}
+        )
+    )
+    out = tmp_path / "out.db"
+    report = build_ontology([source], out)
+    assert report.terms == 2
+    with open_ontology(out) as conn:
+        forms = {row[0] for row in conn.execute("SELECT form FROM ontology_terms")}
+    assert forms == {"alpha", "beta"}
+
+
+def test_tsv_row_with_an_extra_field_is_refused(tmp_path: Path) -> None:
+    source = tmp_path / "extra.tsv"
+    source.write_text("curie\tlabel\tsynonyms\nX:1\talpha\tbeta\textra-column\n")
+    with pytest.raises(ValidationError, match="fields"):
+        build_ontology([source], tmp_path / "out.db")
+
+
+def test_obo_typedef_does_not_hijack_a_term(tmp_path: Path) -> None:
+    source = tmp_path / "typed.obo"
+    source.write_text(
+        "ontology: tst\n\n[Term]\nid: TST:1\nname: first\n"
+        "[Typedef]\nid: part_of\nname: part of\n\n[Term]\nid: TST:2\nname: second\n"
+    )
+    out = tmp_path / "out.db"
+    build_ontology([source], out)
+    with open_ontology(out) as conn:
+        rows = {
+            row[0]: row[1]
+            for row in conn.execute("SELECT curie, label FROM ontology_terms").fetchall()
+        }
+    assert rows == {"TST:1": "first", "TST:2": "second"}
+
+
+def test_failed_build_leaves_no_partial_file(tmp_path: Path) -> None:
+    good = tmp_path / "good.json"
+    good.write_text(json.dumps({"ontology": "X", "terms": [{"curie": "X:1", "label": "alpha"}]}))
+    bad = tmp_path / "bad.yaml"
+    bad.write_text("not: supported")
+    out = tmp_path / "out.db"
+    with pytest.raises(ValidationError, match="unsupported"):
+        build_ontology([good, bad], out)
+    assert not out.exists()
+    assert list(tmp_path.glob("*.partial")) == []

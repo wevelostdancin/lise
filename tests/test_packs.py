@@ -448,3 +448,271 @@ def test_cli_pack_export_verify_import(tmp_path: Path, capsys: pytest.CaptureFix
     with SqliteKernel(target) as kernel:
         assert kernel.corpus().count() == 2
     capsys.readouterr()
+
+
+# -- import ordering, versioning, robustness ------------------------------
+
+
+def test_import_preserves_claim_index_domain_and_published_day(tmp_path: Path) -> None:
+    artifacts = InMemoryArtifactStore()
+    db = tmp_path / "source.db"
+    with SqliteKernel(db) as source:
+        source.corpus().add_topic(
+            "tm",
+            title="Materials",
+            question="Which alloy?",
+            created_at="2026-01-01T00:00:00Z",
+            domain="materials",
+        )
+        paper_id = attach_paper(
+            source,
+            Paper(
+                title="Alloy",
+                authors=("A",),
+                year=2020,
+                doi="10.1000/mat-1",
+                published_at="2020-03-01",
+                license="cc-by-4.0",
+                allowed_use="open",
+            ),
+            session_id="s1",
+            topic_id="tm",
+            artifact_store=artifacts,
+            artifact_text=TEXT,
+        )
+        quote = "KD reduced tumour volume at day 20"
+        claim_id = attach_claim(
+            source,
+            Claim(
+                text="KD reduced tumour volume at day 20.",
+                paper_id=paper_id,
+                locator="Results",
+                quote=quote,
+                quote_offsets=_offset(TEXT, quote),
+                facets={"outcome_class": "tumor_burden", "direction": "decrease"},
+            ),
+            session_id="s1",
+            topic_id="tm",
+            artifact_store=artifacts,
+        )
+        out = tmp_path / "materials.lise-pack.tar.gz"
+        manifest = export_pack(source, out, topic_id="tm", artifact_store=artifacts)
+        assert manifest.domain == "materials"
+    with SqliteKernel(tmp_path / "target.db") as target:
+        import_pack(target, out, artifact_store=artifacts)
+        assert target.corpus().claim_ids_for_cluster(domain="materials") == [claim_id]
+        assert target.corpus().claim_ids_for_cluster(
+            domain="materials", published_before="2021-01-01"
+        ) == [claim_id]
+        topic = target.corpus().get_topic("tm")
+        assert topic is not None and topic["domain"] == "materials"
+
+
+def test_import_accepts_a_newer_link_version(tmp_path: Path) -> None:
+    source, artifacts, ids = _corpus(tmp_path)
+    first = tmp_path / "v1.lise-pack.tar.gz"
+    export_pack(source, first, artifact_store=artifacts)
+    assert source.corpus().links_of(ids["claim"])[0].version == 1
+    source.corpus().link(
+        ids["claim"],
+        ids["paper"],
+        "claim_of",
+        justification="reread on a later pass",
+        source=ids["paper"],
+    )
+    second = tmp_path / "v2.lise-pack.tar.gz"
+    export_pack(source, second, artifact_store=artifacts)
+    source.close()
+    with SqliteKernel(tmp_path / "target.db") as target:
+        import_pack(target, first, artifact_store=artifacts)
+        report = import_pack(target, second, artifact_store=artifacts)
+        assert report.links >= 1
+        links = [link for link in target.corpus().links_of(ids["claim"]) if link.rel == "claim_of"]
+        assert links and links[0].version == 2
+        assert links[0].justification == "reread on a later pass"
+
+
+def test_import_refuses_a_same_id_with_a_different_payload(tmp_path: Path) -> None:
+    source, artifacts, ids = _corpus(tmp_path)
+    out = tmp_path / "corpus.lise-pack.tar.gz"
+    export_pack(source, out, artifact_store=artifacts)
+    source.close()
+
+    def mutate(members: dict[str, bytes]) -> None:
+        rows = [json.loads(line) for line in members["entities.jsonl"].decode().splitlines()]
+        for row in rows:
+            if row["id"] == ids["paper"]:
+                row["payload"]["title"] = "A different title"
+        members["entities.jsonl"] = "".join(
+            json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
+            for row in rows
+        ).encode()
+
+    tampered = tmp_path / "diverged.lise-pack.tar.gz"
+    _rewrite_pack(out, tampered, mutate)
+    with SqliteKernel(tmp_path / "target.db") as target:
+        import_pack(target, out, artifact_store=artifacts)
+        with pytest.raises(ValidationError, match="differs"):
+            import_pack(target, tampered, artifact_store=artifacts)
+        stored = target.corpus().get(ids["paper"])
+        assert stored is not None and stored.payload["title"] == "Keto"
+
+
+def test_verify_reports_malformed_payload_instead_of_raising(tmp_path: Path) -> None:
+    source, artifacts, _ids = _corpus(tmp_path)
+    out = tmp_path / "corpus.lise-pack.tar.gz"
+    export_pack(source, out, artifact_store=artifacts)
+    source.close()
+
+    def mutate(members: dict[str, bytes]) -> None:
+        rows = [json.loads(line) for line in members["entities.jsonl"].decode().splitlines()]
+        rows[0]["payload"] = "not-a-dict"
+        members["entities.jsonl"] = "".join(
+            json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
+            for row in rows
+        ).encode()
+
+    tampered = tmp_path / "bad-payload.lise-pack.tar.gz"
+    _rewrite_pack(out, tampered, mutate)
+    verification = verify_pack(tampered)
+    assert verification.valid is False
+    assert any("valid corpus record" in problem for problem in verification.problems)
+
+
+def test_verify_cross_checks_the_manifest_counts(tmp_path: Path) -> None:
+    source, artifacts, _ids = _corpus(tmp_path)
+    out = tmp_path / "corpus.lise-pack.tar.gz"
+    export_pack(source, out, artifact_store=artifacts)
+    source.close()
+    members = _members(out)
+    manifest = json.loads(members["manifest.json"])
+    manifest["counts"]["paper"] = 999
+    manifest["licenses"]["cc-by-4.0"] = 50
+    content = {name: data for name, data in members.items() if name != "manifest.json"}
+    manifest["merkle_sha256"] = _merkle(content)
+    members["manifest.json"] = json.dumps(manifest, sort_keys=True).encode()
+    _write_archive(tmp_path / "lying.lise-pack.tar.gz", members)
+    verification = verify_pack(tmp_path / "lying.lise-pack.tar.gz")
+    assert verification.valid is False
+    assert any("counts" in problem for problem in verification.problems)
+    assert any("licenses" in problem for problem in verification.problems)
+
+
+def test_import_stores_the_normalized_artifact(tmp_path: Path) -> None:
+    artifacts = InMemoryArtifactStore()
+    source = SqliteKernel(tmp_path / "source.db")
+    paper_id = attach_paper(
+        source,
+        Paper(
+            title="Open",
+            authors=("A",),
+            year=2020,
+            doi="10.1000/open-1",
+            license="cc-by-4.0",
+            allowed_use="open",
+        ),
+        session_id="s1",
+        artifact_store=artifacts,
+        artifact_text=TEXT,
+    )
+    quote = "KD reduced tumour volume at day 20"
+    attach_claim(
+        source,
+        Claim(
+            text="KD reduced tumour volume at day 20.",
+            paper_id=paper_id,
+            locator="Results",
+            quote=quote,
+            quote_offsets=_offset(TEXT, quote),
+        ),
+        session_id="s1",
+        artifact_store=artifacts,
+    )
+    out = tmp_path / "corpus.lise-pack.tar.gz"
+    export_pack(source, out, artifact_store=artifacts)
+    source.close()
+    digest = sha256_of(TEXT)
+
+    def crlf(members: dict[str, bytes]) -> None:
+        members[f"artifacts/{digest}.txt"] = TEXT.replace("\n", "\r\n").encode()
+
+    crlf_pack = tmp_path / "crlf.lise-pack.tar.gz"
+    _rewrite_pack(out, crlf_pack, crlf)
+    assert verify_pack(crlf_pack).valid is True
+    target_artifacts = InMemoryArtifactStore()
+    with SqliteKernel(tmp_path / "target.db") as target:
+        report = import_pack(target, crlf_pack, artifact_store=target_artifacts)
+        assert report.quotes_checked == 1
+        assert target_artifacts.has(digest)
+        assert target_artifacts.get(digest) == TEXT
+    bad = tmp_path / "bad-artifact.lise-pack.tar.gz"
+    _rewrite_pack(
+        out, bad, lambda members: members.update({f"artifacts/{digest}.txt": b"tampered text"})
+    )
+    verification = verify_pack(bad)
+    assert verification.valid is False
+    assert any("artifact" in problem and "hash" in problem for problem in verification.problems)
+
+
+def test_verify_refuses_too_many_members(tmp_path: Path) -> None:
+    path = tmp_path / "many.lise-pack.tar.gz"
+    with tarfile.open(path, "w:gz") as archive:
+        for index in range(10_001):
+            data = b"x"
+            info = tarfile.TarInfo(f"artifacts/{index}.txt")
+            info.size = len(data)
+            archive.addfile(info, io.BytesIO(data))
+    with pytest.raises(ValidationError, match="members"):
+        verify_pack(path)
+
+
+def test_import_without_quote_checks_transfers_tampered_quotes(tmp_path: Path) -> None:
+    source, artifacts, _ids = _corpus(tmp_path)
+    out = tmp_path / "corpus.lise-pack.tar.gz"
+    export_pack(source, out, artifact_store=artifacts)
+    source.close()
+
+    def mutate(members: dict[str, bytes]) -> None:
+        rows = [json.loads(line) for line in members["entities.jsonl"].decode().splitlines()]
+        for row in rows:
+            if row["kind"] == "claim":
+                row["payload"]["quote"] = row["payload"]["quote"].replace("day 20", "day 21")
+        members["entities.jsonl"] = "".join(
+            json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
+            for row in rows
+        ).encode()
+
+    tampered = tmp_path / "tampered.lise-pack.tar.gz"
+    _rewrite_pack(out, tampered, mutate)
+    assert verify_pack(tampered).valid is True
+    with SqliteKernel(tmp_path / "target.db") as target:
+        report = import_pack(target, tampered, artifact_store=artifacts, verify_quotes=False)
+        assert report.quotes_checked == 0
+        assert report.imported["claim"] == 2
+
+
+def test_merkle_covers_links_topics_and_artifacts(tmp_path: Path) -> None:
+    source, artifacts, _ids = _corpus(tmp_path)
+    out = tmp_path / "corpus.lise-pack.tar.gz"
+    export_pack(source, out, artifact_store=artifacts)
+    source.close()
+    for member_name in ("links.jsonl", "topics.jsonl"):
+        members = _members(out)
+        members[member_name] = members[member_name] + b"\n"
+        tampered = tmp_path / f"tampered-{member_name}.tar.gz"
+        _write_archive(tampered, members)
+        verification = verify_pack(tampered)
+        assert verification.valid is False, member_name
+        assert any("merkle" in problem for problem in verification.problems), member_name
+
+
+def test_duplicate_members_are_refused(tmp_path: Path) -> None:
+    path = tmp_path / "duplicate.lise-pack.tar.gz"
+    with tarfile.open(path, "w:gz") as archive:
+        for _ in range(2):
+            data = b"{}\\n"
+            info = tarfile.TarInfo("entities.jsonl")
+            info.size = len(data)
+            archive.addfile(info, io.BytesIO(data))
+    with pytest.raises(ValidationError, match="twice"):
+        verify_pack(path)

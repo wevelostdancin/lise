@@ -19,7 +19,7 @@ from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from lise.artifacts import ArtifactStore, check_quote, sha256_of
+from lise.artifacts import ArtifactStore, check_quote, normalize_text, sha256_of
 from lise.kernel import LiseStore
 from lise.models import (
     CorpusEntity,
@@ -55,7 +55,11 @@ _ARTIFACTS = "artifacts/"
 #: A pack is a file, not a filesystem; these caps keep a hostile archive small.
 _MAX_MEMBER_BYTES = 64 * 1024 * 1024
 _MAX_TOTAL_BYTES = 512 * 1024 * 1024
+#: A pack holds a corpus, not a filesystem: a million tiny members are an attack.
+_MAX_MEMBERS = 10_000
 _PAGE_SIZE = 500
+#: The claim-index trigger reads the topic and the paper at insert time.
+_IMPORT_KIND_ORDER = {"paper": 0, "context": 1, "claim": 2}
 
 
 @dataclass(frozen=True)
@@ -148,18 +152,26 @@ def _write_archive(path: Path, members: Mapping[str, bytes]) -> None:
 
 
 def _read_archive(path: Path) -> dict[str, bytes]:
-    """Read every member, refusing anything a pack never contains."""
+    """Stream every member, refusing anything a pack never contains.
+
+    The stream is read one member at a time (|gz): reading every header first
+    would decompress the whole archive before the size caps could refuse it.
+    """
     members: dict[str, bytes] = {}
     total = 0
     try:
-        with tarfile.open(path, "r:gz") as archive:
-            for member in archive.getmembers():
+        with tarfile.open(path, "r|gz") as archive:
+            for member in archive:
+                if len(members) >= _MAX_MEMBERS:
+                    raise ValidationError(f"a pack carries at most {_MAX_MEMBERS} members")
                 name = member.name
                 pure = PurePosixPath(name)
                 if not member.isfile() or pure.is_absolute() or ".." in pure.parts:
                     raise ValidationError(f"pack member {name!r} is not a regular relative file")
                 if name != _MANIFEST and name not in _ROWS and not name.startswith(_ARTIFACTS):
                     raise ValidationError(f"unexpected pack member {name!r}")
+                if name in members:
+                    raise ValidationError(f"pack member {name!r} appears twice")
                 if member.size > _MAX_MEMBER_BYTES or total + member.size > _MAX_TOTAL_BYTES:
                     raise ValidationError(f"pack member {name!r} exceeds the size budget")
                 handle = archive.extractfile(member)
@@ -416,51 +428,83 @@ def _inspect(
         problems.append("merkle mismatch: the archive content does not match its manifest")
     entities = _read_rows(members, _ENTITIES, problems)
     seen: set[str] = set()
+    payloads: dict[str, Mapping[str, Any]] = {}
+    kinds: dict[str, int] = {}
+    licenses: dict[str, int] = {}
     for row in entities:
         try:
             entity_id = str(row["id"])
             kind = str(row["kind"])
-            canonical_payload(kind, row["payload"])
-        except (KeyError, TypeError, ValidationError) as exc:
+            payload = row["payload"]
+            if not isinstance(payload, Mapping):
+                raise ValidationError("payload is not an object")
+            canonical_payload(kind, payload)
+        except (KeyError, TypeError, ValueError, ValidationError) as exc:
             problems.append(f"entity row is not a valid corpus record: {exc}")
             continue
         if entity_id in seen:
             problems.append(f"entity {entity_id} appears twice")
         seen.add(entity_id)
+        payloads[entity_id] = payload
+        kinds[kind] = kinds.get(kind, 0) + 1
+        if kind == "paper":
+            name = str(payload.get("license") or "unknown")
+            licenses[name] = licenses.get(name, 0) + 1
     links = _read_rows(members, _LINKS, problems)
     for row in links:
         for side in ("src_id", "dst_id"):
             if str(row.get(side)) not in seen:
                 problems.append(f"link {row.get('src_id')}->{row.get('dst_id')} leaves the pack")
-    for row in entities:
-        if row.get("kind") != "paper":
+    topics = _read_rows(members, _TOPICS, problems)
+    texts = _artifact_texts(members)
+    for digest, text in texts.items():
+        # Content addressing is over the normalized text: an artifact store
+        # keys the same bytes this way, and a raw-CRLF member would otherwise
+        # land under a digest the store never answers to.
+        if sha256_of(normalize_text(text)) != digest:
+            problems.append(f"artifact {digest} does not hash to its name")
+    for entity_id, payload in payloads.items():
+        declared = payload.get("artifact_sha256")
+        if not isinstance(declared, str) or not declared:
             continue
-        digest = row["payload"].get("artifact_sha256")
-        if not isinstance(digest, str) or not digest:
+        if declared in texts:
             continue
-        shipped = members.get(_ARTIFACTS + digest + ".txt")
-        if shipped is not None:
-            if sha256_of(shipped.decode("utf-8")) != digest:
-                problems.append(f"artifact {digest} does not hash to its name")
-        elif not require_artifacts:
+        if not require_artifacts:
             continue
-        elif artifact_store is not None and artifact_store.has(digest):
+        if artifact_store is not None and artifact_store.has(declared):
             # A closed text may be absent from the pack and still be verifiable
             # locally; the caller's own store is the only place it can live.
             continue
-        else:
-            problems.append(f"artifact {digest} is declared but not shipped")
+        problems.append(f"artifact {declared} is declared but not shipped ({entity_id})")
+    counted: dict[str, int] = dict(kinds)
+    counted["links"] = len(links)
+    counted["topics"] = len(topics)
+    counted["artifacts"] = len(texts)
+    if dict(manifest.counts) != counted:
+        problems.append(
+            f"manifest counts {dict(manifest.counts)} do not match the archive {counted}"
+        )
+    if dict(manifest.licenses) != licenses:
+        problems.append(
+            f"manifest licenses {dict(manifest.licenses)} do not match the archive {licenses}"
+        )
+    if len(topics) == 1:
+        expected_domain = str(topics[0].get("domain") or "biomed")
+        if manifest.domain != expected_domain:
+            problems.append(
+                f"manifest domain {manifest.domain!r} does not match the topic {expected_domain!r}"
+            )
     return PackVerification(manifest=manifest, valid=not problems, problems=tuple(problems))
 
 
 def _artifact_texts(members: Mapping[str, bytes]) -> dict[str, str]:
-    """The open-licence texts a pack ships, keyed by their digest."""
+    """The open-licence texts a pack ships, keyed by their digest, normalized."""
     texts: dict[str, str] = {}
     for name, data in members.items():
         if not name.startswith(_ARTIFACTS) or not name.endswith(".txt"):
             continue
         digest = name[len(_ARTIFACTS) : -len(".txt")]
-        texts[digest] = data.decode("utf-8")
+        texts[digest] = normalize_text(data.decode("utf-8"))
     return texts
 
 
@@ -477,6 +521,10 @@ def _verify_quotes(
     if it is nowhere to be found the import refuses instead of importing an
     unverifiable quote.
     """
+    if not verify_quotes:
+        # The contract says verify_quotes=False transfers records without
+        # checking quotes, even when the pack ships the text.
+        return 0
     papers = {str(row["id"]): row["payload"] for row in entities if str(row.get("kind")) == "paper"}
     checked = 0
     for row in entities:
@@ -494,6 +542,7 @@ def _verify_quotes(
                     f"quote of {entity_id} cannot be verified: artifact {digest} is unavailable"
                 )
             continue
+        text = normalize_text(text)
         if isinstance(digest, str) and sha256_of(text) != digest:
             raise ValidationError(f"artifact {digest} does not hash to its declared digest")
         offsets = payload["quote_offsets"]
@@ -544,15 +593,45 @@ def import_pack(
     skipped: dict[str, int] = {}
     inserted_links = 0
     inserted_artifacts = 0
+    ordered = sorted(
+        entities,
+        key=lambda row: (_IMPORT_KIND_ORDER.get(str(row.get("kind")), 1), str(row["id"])),
+    )
     with store.write_transaction() as conn:
-        for row in entities:
+        # Topics first: the claim-index trigger reads the topic's domain while
+        # the claim row itself is inserted.
+        for row in topics:
+            conn.execute(
+                "INSERT OR IGNORE INTO corpus_topics"
+                " (id, title, question, created_at, domain) VALUES (?, ?, ?, ?, ?)",
+                (
+                    str(row.get("id") or ""),
+                    str(row.get("title") or ""),
+                    str(row.get("question") or ""),
+                    str(row.get("created_at") or _now()),
+                    str(row.get("domain") or "biomed"),
+                ),
+            )
+        for digest, text in texts.items():
+            cursor = conn.execute(
+                "INSERT OR IGNORE INTO corpus_artifacts"
+                " (sha256, uri, chars, bytes, created_at) VALUES (?, ?, ?, ?, ?)",
+                (digest, f"pack:{digest}", len(text), len(text.encode("utf-8")), _now()),
+            )
+            inserted_artifacts += cursor.rowcount
+        for row in ordered:
             entity_id = str(row["id"])
             kind = str(row["kind"])
             payload = row["payload"]
             found = conn.execute(
-                "SELECT kind FROM corpus_entities WHERE id = ?", (entity_id,)
+                "SELECT payload FROM corpus_entities WHERE id = ?", (entity_id,)
             ).fetchone()
             if found is not None:
+                if json.loads(str(found["payload"])) != payload:
+                    raise ValidationError(
+                        f"entity {entity_id} differs from the record already stored;"
+                        " one id cannot hold two payloads"
+                    )
                 skipped[kind] = skipped.get(kind, 0) + 1
                 continue
             key = identity_key(kind, payload)
@@ -597,11 +676,17 @@ def import_pack(
                     )
             imported[kind] = imported.get(kind, 0) + 1
         for row in links:
-            present = conn.execute(
-                "SELECT 1 FROM corpus_links WHERE src_id = ? AND dst_id = ? AND rel = ?",
+            version = int(row.get("version") or 1)
+            latest = conn.execute(
+                "SELECT MAX(version) AS version FROM corpus_links"
+                " WHERE src_id = ? AND dst_id = ? AND rel = ?",
                 (str(row["src_id"]), str(row["dst_id"]), str(row["rel"])),
             ).fetchone()
-            if present is not None:
+            if (
+                latest is not None
+                and latest["version"] is not None
+                and int(latest["version"]) >= (version)
+            ):
                 continue
             cursor = conn.execute(
                 "INSERT INTO corpus_links"
@@ -625,25 +710,6 @@ def import_pack(
                 ),
             )
             inserted_links += cursor.rowcount
-        for row in topics:
-            conn.execute(
-                "INSERT OR IGNORE INTO corpus_topics"
-                " (id, title, question, created_at, domain) VALUES (?, ?, ?, ?, ?)",
-                (
-                    str(row.get("id") or ""),
-                    str(row.get("title") or ""),
-                    str(row.get("question") or ""),
-                    str(row.get("created_at") or _now()),
-                    str(row.get("domain") or "biomed"),
-                ),
-            )
-        for digest, text in texts.items():
-            cursor = conn.execute(
-                "INSERT OR IGNORE INTO corpus_artifacts"
-                " (sha256, uri, chars, bytes, created_at) VALUES (?, ?, ?, ?, ?)",
-                (digest, f"pack:{digest}", len(text), len(text.encode("utf-8")), _now()),
-            )
-            inserted_artifacts += cursor.rowcount
         if "entity" in imported:
             conn.execute(
                 "UPDATE corpus_meta SET value = value + 1 WHERE key = 'entity_names_epoch'"
