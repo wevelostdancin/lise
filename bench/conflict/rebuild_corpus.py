@@ -17,9 +17,13 @@ Source priority follows the corpus history: the M6 leap run first, then the
 expansion batches that were merged into m6.db, then the M7 re-extraction, which
 is the only source for the papers neither earlier batch carries.
 
+Offsets absent from the dumps are marked synthetic: the fixture keeps the quote
+whole, records the fact in synthetic_offsets.json next to the database and never
+pretends the span was located by lise.
+
 Usage:
-  uv run python bench/conflict/rebuild_corpus.py --out /tmp/lise-real/conflict.db
-  uv run python bench/conflict/check.py --db /tmp/lise-real/conflict.db
+  uv run python bench/conflict/rebuild_corpus.py --out .bench-cache/conflict_v1/conflict.db
+  uv run python bench/conflict/check.py --db .bench-cache/conflict_v1/conflict.db
 """
 
 from __future__ import annotations
@@ -109,21 +113,23 @@ def _paper_payload(pmcid: str, title: str, published_at: str) -> dict[str, Any]:
     )
 
 
-def _claim_body(claim: dict[str, Any], paper_id: str) -> dict[str, Any] | None:
+def _claim_body(claim: dict[str, Any], paper_id: str) -> tuple[dict[str, Any], bool] | None:
     quote = str(claim.get("quote") or "").strip()
     if not quote or not claim.get("facets"):
         return None
     offsets = claim.get("quote_offsets")
+    synthetic = False
     if (
         not isinstance(offsets, list)
         or len(offsets) != 2
         or int(offsets[1]) - int(offsets[0]) != len(quote)
     ):
         # The expansion and M7 dumps record no offsets; the fixture keeps the
-        # quote whole and lets provenance stay a bench concern, not a claim of
-        # the product: the corpus is only read through the conflict scan.
+        # quote whole and records the substitution in synthetic_offsets.json, so
+        # no reader mistakes the span for a located one.
         offsets = [0, len(quote)]
-    return {
+        synthetic = True
+    body = {
         "text": str(claim.get("text") or quote),
         "paper_id": paper_id,
         "locator": str(claim.get("locator") or "unknown"),
@@ -131,11 +137,12 @@ def _claim_body(claim: dict[str, Any], paper_id: str) -> dict[str, Any] | None:
         "quote_offsets": offsets,
         "facets": dict(claim["facets"]),
     }
+    return body, synthetic
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, default=Path("/tmp/lise-real/conflict.db"))
+    parser.add_argument("--out", type=Path, default=Path(".bench-cache/conflict_v1/conflict.db"))
     args = parser.parse_args()
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -175,12 +182,18 @@ def main() -> int:
                 entities += 1
 
         claims = 0
+        synthetic_offsets: list[dict[str, str]] = []
         for pmcid, row in sorted(chosen.items()):
             paper_id = paper_ids[pmcid]
             for claim in row["claims"]:
-                body = _claim_body(claim, paper_id)
-                if body is None:
+                built = _claim_body(claim, paper_id)
+                if built is None:
                     continue
+                body, synthetic = built
+                if synthetic:
+                    synthetic_offsets.append(
+                        {"pmcid": pmcid, "locator": str(body["locator"])}
+                    )
                 claim_id = corpus.add_entity(
                     "claim", canonical_payload("claim", body), session_id="conflict-fixture"
                 )
@@ -196,6 +209,17 @@ def main() -> int:
         store.add_audit("agent", "conflict_fixture", "conflict-fixture", f"{claims} claims")
         report = extract_mentions(store, MentionScope(), run_id="conflict-fixture")
 
+    sidecar = args.out.with_name("synthetic_offsets.json")
+    sidecar.write_text(
+        json.dumps(
+            {"count": len(synthetic_offsets), "claims": synthetic_offsets},
+            ensure_ascii=False,
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
     print(
         json.dumps(
             {
@@ -204,6 +228,7 @@ def main() -> int:
                 "claims": claims,
                 "entities": entities,
                 "mentions": report.mentions_written,
+                "synthetic_offsets": len(synthetic_offsets),
             },
             ensure_ascii=False,
             sort_keys=True,

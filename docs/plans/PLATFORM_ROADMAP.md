@@ -63,7 +63,7 @@
 | заход | тема | статус | дата | commit | ключевой результат |
 |---|---|---|---|---|---|
 | — | Спецификация платформы + мастер-план | done | 2026-12-05 | — | `docs/specs/` + `PLATFORM_ROADMAP.md` |
-| **0** | Эпистемическая гигиена: архивация 52 отчётов, `bench/corpora/` без `/tmp` и `uuid4`, автогенерация `SCORECARD.md` | pending | — | — | — |
+| **0** | Эпистемическая гигиена: архивация 52 отчётов, `bench/corpora/` без `/tmp` и `uuid4`, автогенерация `SCORECARD.md` | done | 2026-12-05 | этот коммит | корпуса golden_8 / conflict_v1 / human_sr_v1 пересобираются офлайн; SCORECARD генерируется из 18 квитанций; 1326 passed |
 | **1** | Ядро `lise` (v8): `DomainPack`, `StudyContext`, `claim_index`, `paper_coverage`, `paper_blocks_fts`, Шварц–Хёрст, `claimcheck` split | pending | — | — | — |
 | **2** | Обмен знаниями `lise.packs` (`stdlib`) + `uv workspace` + AST-тест границ + оффлайн-онтология `packages/lise-ontology` | pending | — | — | — |
 | **3** | Озеро литературы `packages/lise-lake`: гибридный поиск, граф цитирований `< 200 мс`, нормализаторы таблиц и LaTeX | pending | — | — | — |
@@ -405,6 +405,23 @@
 ### 6.4. Тяжёлые дампы данных вне git
 Полные снапшоты OpenAlex, PubMed и многогигабайтные дампы онтологий в git не коммитятся (передаются путями в CLI `build`/`sync`). В git хранятся только компактные самодостаточные фикстуры `bench/corpora/` и `tests/fixtures/`, гарантирующие 100% работу Контура А без сети.
 
+### 6.5. Зафиксированные отклонения Захода 0 (2026-12-05)
+
+1. **human_sr_v1: 7 CC BY первичных текстов вместо 10–15.** Проверены четыре
+   открытых обзора (PMC4861343 — 7/12, PMC7400909 — 6/14, PMC7705738 — 7/12,
+   PMC5464580 — 1/15). Ограничение лицензионное, внешнее. Корпус хранит все 12
+   строк человеческой истины и раздаёт только CC BY тексты; цель —
+   `manifest.corpora.human_sr_v1.target_primaries`. Follow-up: при появлении
+   обзора с 10+ CC BY первичными добавить его как `human_sr_v2`, не меняя v1.
+2. **Recall конфликтного скана 9/32, а не 25/32.** 25/32 требовал словаря I7,
+   применявшегося к базе в /tmp; в репозитории шага канонизации нет. Baseline
+   зафиксирован в `manifest.corpora.conflict_v1.expect.recall`. Заход 1 меряет
+   прирост от `extract_local_abbreviations` относительно 9/32.
+3. **bench/audit всё ещё читает /tmp/lise-real** (`bench/audit/conftest.py`).
+   В объём Захода 0 не входил. Follow-up: перевести conftest на
+   `bench.corpora.loader` отдельным коммитом до закрытия Захода 1, иначе
+   правило §2.5 («без /tmp») не выполняется для всего bench/.
+
 ---
 
 ## 7. Журнал исполнения заходов
@@ -412,6 +429,13 @@
 | дата | заход | контур | что сделано / измерено | команда | результат | commit |
 |---|---|---|---|---|---|---|
 | 2026-12-05 | — | А | Утверждена спецификация в `docs/specs/` и мастер-план `Заход 0 → 6` с двухконтурными воротами | `UV_CACHE_DIR="$PWD/.uv-cache" uv run pytest tests/ -q` | спека + roadmap готовы; база 1318 passed | — |
+| 2026-12-05 | 0 | А | Старт захода: проверены факты (SCHEMA_VERSION=7, 1318 collected, HEAD 68f4017) | `uv run pytest tests -q --collect-only` | 1318 collected | 68f4017 |
+| 2026-12-05 | 0 | А | Архив 52 отчётов, INDEX, TEMPLATE, notes/, loader корпусов, генератор SCORECARD, accept_v8 без uuid4 | `git mv` + `uv run python -m bench.corpora.loader --check all` | 52 файла; 3 корпуса exit 0; 0 сетевых вызовов | этот коммит |
+| 2026-12-05 | 0 | А | golden_8 пересобран офлайн | `loader --check all --cache .bench-cache/gate` | 8 статей, 35/35 цитат | этот коммит |
+| 2026-12-05 | 0 | А | conflict_v1 пересобран офлайн | `loader ...` + `bench/conflict/check.py` | 49 статей / 805 claim-ов / 603 mentions; recall 9/32; 354 synthetic offsets | этот коммит |
+| 2026-12-05 | 0 | А | human_sr_v1 пересобран офлайн | `loader ...` | 12 строк истины, 7 CC BY первичных текстов (цель 10–15, см. §6.5) | этот коммит |
+| 2026-12-05 | 0 | А | SCORECARD генерируется из квитанций | `uv run python bench/build_scorecard.py --check` | ok, 18 строк | этот коммит |
+| 2026-12-05 | 0 | А | Контур А после захода | `ruff check`, `ruff format --check`, `mypy src`, `pytest tests/ -q` | 1326 passed in 11.64s; ruff/mypy чисто | этот коммит |
 
 ---
 

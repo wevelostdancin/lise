@@ -16,50 +16,38 @@
 | **M5** Adversarial Falsifier (WS6) | 3/3 на трёх гипотезах | ограничение/контрпример в ≥60 % гипотез | критерий выполнен на выборке 3 (100 %); записи попыток теперь сохраняются (P1, `falsify --record`), но все контрпримеры — claim'ы, уже лежавшие в evidence |
 | **M6** Production v1 (WS6) | **4 из 4 формально** | 4/4 механизма на 50+ статьях, 0 зависимостей, RSS <100 МБ | корпус **50 статей / 816 claim'ов** (было 22/365); извлечение, матрица, novelty и фальсификатор прогнаны; 0 runtime-зависимостей; **RSS 47.6 MiB**, 2.6 с, citecheck ok (`bench/results-m6-rss-2026-11-29.json`); вторая тема — **16 статей / 160 claim'ов**, 5 ключей пересекают статьи, но без курированных сущностей 0 кластеров (пилот, не 20–30) |
 
-## Базовые числа (не меняются без перештамповки набора)
+## Числа (генерируются из JSON-квитанций)
 
-| Метрика | Значение | Источник |
-|---|---|---|
-| тесты | 1291 passed (29.11) | `pytest tests/ -q` |
-| внешний аудит | 30/30 кейсов | `pytest bench/audit -q` |
-| golden set | 35/35 цитат, 8 статей | `bench/golden/real/verify.py` |
-| S3-маршрут против efetch | 3/3 одинаковых digest'а | `hyd2.db` vs `real2.db` |
-| L5, живой перезамер 29.11 | 62 claim'а, matched 25/35, micro-F1 0.3636, лишних 37 | `lise eval arena` |
-| F1 фасетов 29.11 | study_type 0.75, direction 0.78, intervention 0.09, outcome 0.07, sample_size 0.42, system 0.12 | там же |
-| кросс-модель 29.11 (тот же промпт) | matched 25/22/22 у deepseek/mimo/hy4, micro-F1 0.3636/0.2961/0.3322; 32/35 находок находит хотя бы одна модель, 3 — никто | `bench/results-cross-model-2026-11-29.json` |
-| учёт 29.11 (без вызовов LLM) | `overlap` даёт matched 27/23/24 и лишних −2/−1/−2; `shared` 0/1/3; `token_all_f1` свободных 0.56/0.55/0.49 | `bench/results-accounting-2026-11-29.json` |
-| повторный `ingest-pmc` (3 статьи) | 0 запросов, 0.14 с | живой бакет |
-| офлайн-инжест из копии кэша | те же digest'ы, 2/2 | живой бакет + блокированная сеть |
-| evidence tier реальных корпусов | 8/8 и 30/30 статей — `full_text` | `real2.db`, `hyd30.db` |
-| строгий `lise check` | 7/8 гипотез exit 0 | `claims.db` |
-| промпт-свип 29.11 | `budget` 27/23, v5 24, v6 20, v7 25/18 (`overlap`); ни один вариант не лучше `budget` | `bench/results-prompt-2026-11-29.json` |
-| разброс одного промпта | `budget` 27 → 23, `v7` 25 → 18: ±4–7 claim'ов на n = 35 | там же |
-| покрытие кросс-моделью 29.11 | 3 модели, 35 эталонных: union **32/35**, согласны все **12/35**, не нашёл никто **3/35** (deepseek 25, mimo 22, hy4 22) | `bench/results-coverage-models-2026-11-29.json` |
-| verify-claims 29.11 | 8 чистых пар: **8/8 follows**; 8 пар с подменённой цитатой: **8/8 отклонены**; ложных тревог 0 (одна статья, одна модель) | `bench/results-claimcheck-corrupt-2026-11-29.json` |
-| M6-корпус 29.11 | **50 статей, 816 claim'ов**; 363 с кластером, **22 ключа пересекают статьи** (было 4), **281 claim с более ранним prior**; цитаты 451/451 | `bench/results-m6-clusters-2026-11-29.json` |
-| verify на M6 29.11 | 6 claim'ов новой статьи: 3 follows, 3 overstates (отклонено 3); причины конкретные (популяция, «в крови») | `bench/results-m6-verify-2026-11-29.json` |
-| новизна на M6-корпусе 29.11 | 8 claim'ов с prior art, hy4 + mimo: novel 5, known 2 (prior подтверждён), unstable 1, agreement 0.938 | `bench/results-novelty-m6-2026-11-29.json` |
-| новизна кросс-моделью 29.11 | 10 claim'ов, hy4 + mimo: согласие **0.85**; novel 5, known 1 (prior подтверждён двумя), **unstable 4**, contested 0 | `bench/results-novelty-models-2026-11-29.json` |
-| токены за matched 29.11 | `budget` **4 940.5**, `v7` **4 756.8**, `v7b` **6 839.9** токена на matched; всего 123 513 / 118 919 / 123 118; цена не считается | `bench/results-tokens-2026-11-29.json` |
-| полное чтение 29.11 | matched **31 и 29** (`overlap`), 133/129 claim'ов, 0 дублей спанов; лишних 102/100 (53 Results, 0 Methods) | `bench/results-coverage-2026-11-29.json` |
-| селектор «до 8» 29.11 | 26/35 при 36 лишних: сжатие пула без вопроса стоит −5 matched | там же |
-| селектор под вопрос 29.11 | query-recall **31/35** по цитате, **35/35** по смыслу (4 промаха — тот же факт другим предложением), 3.3 claim'а на вопрос | `bench/results-select-2026-11-29.json` |
-| лексический индекс 29.11 | recall@10 **35/35** по разметке и **31/35** по цитате, MRR 0.854, precision@10 0.189 при потолке 0.197, статья top-1 **35/35**, 0 вызовов модели | `bench/results-relevance-2026-11-29.json` |
-| онтологическая привязка 29.11 | 44 имени → 15 терминов; 22 узла → **12 CURIE**, 2 `ambiguous`, 8 `unmatched`; слияние по CURIE на живом корпусе | `bench/ontology/terms.json` |
-| лексикон сокращений 29.11 | hit@10 **8/8** против 3/8 на запросах длинной формой; MRR@10 0.882 (было 0.854), recall 31/35 и 35/35 не изменились; trigram 3/8 = без него | `bench/results-abbrev-2026-11-29.json` |
-| матрица 29.11 (каноническая) | 22 сущности, 3 гипотезы; **2 contradiction** (HDL), 8 `scope_difference` (кетодиета) | `bench/results-m3-2026-11-29.json` |
-| кросс-статейный шаг 29.11 | 10 статей, **163 claim'а**, **102 mentions**, 19 refutes; кетодиета 50 claim'ов → **0 contradiction, 63 `scope_difference`**; третье расхождение упирается в полноту фасетов | `bench/results-m3-cross-paper-2026-11-29.json` |
-| класс-осознанная матрица 29.11 | кето 145 claim'ов / 10 440 пар: **3 contradiction** (было 0), 1 385 `scope_difference`, 12 `insufficient_scope`; 6 786 пар сравнены по классу; HDL 2 и пробиотик 0 без изменений | `bench/results-m6-contradictions-class-2026-11-29.json` |
-| overstatement prevalence 29.11 | 5 статей × 7 claim'ов: hy4 max **11/35 overstates (31.4 %)**, 24 follows, 0 unsupported/summary; mimo подтвердил **1/11**; все 11 — контекст (популяция, ткань, дизайн, источник), ни одного разворота | `bench/results-verify-prevalence-2026-11-29.json` |
-| батч-верификатор 29.11 | 35 claim'ов: поштучно 11 overstates (31.4 %), батч-7 **17 (48.6 %)**, согласие **27/35 (77 %)**; батч-20 на 3 статьях 5/59 (8.5 %), согласие 17/21; 5 вызовов вместо 35, 40 463 completion против 59 022 | `bench/results-verify-batch-2026-11-29.json` |
-| RSS investigate 29.11 | **47.6 MiB** (порог 100), 2.6 с, 145 evidence, citecheck ok | `bench/results-m6-rss-2026-11-29.json` |
-| M4 novelty пилот 29.11 | 24 claim'а с prior, hy4+mimo (**max**): known 7, contested 2, novel 10, unstable 2, ошибки 3, согласие **0.952**; false-novel **10/10** (все — новые комбинации/конечные точки при известном KD-эффекте); low-прогон — 9/9, 0.935; stability не измерена (`variants=1`) | `bench/results-m4-novelty-24-2026-11-29.json` |
-| вторая тема 29.11 | omega-3/депрессия: **16 статей, 160 claim'ов**, 0 отказов; 9 сущностей → 54 claim'а с кластером, **5 ключей пересекают статьи**, 32 с prior; novelty 12: novel 4, known 2, contested 3, unstable 2, ошибка 1, **false-novel 3/4** | `bench/results-second-clusters-2026-11-29.json`, `bench/results-m4-novelty-second-2026-11-29.json` |
-| ключ v2, проверка 29.11 | 24 claim'а: текущий ключ 43/22/24/**10**; +co 205/10/**4**/1; +endpoint 65/35/20/9; +оба 226/13/**0**/0 (ключи / кросс-статейные / с prior / false-novel) | `bench/results-novelty-key-variants-2026-11-29.json` |
-| иерархический prior art 29.11 | 3 уровня exact/arm_endpoint/broad; 5 тестов; на 24 claim'ах exact-false-novel **10 → 0**, broader-novel **10/10** | `docs/reports/2026-11-29-lise-ranked-priors.md` |
-| A/B ranked 29.11 | 6 claim'ов, hy4 max: **1 novel → known**, 3 novel с broader prior, exact-false 0; 2 таймаута; отдельно ranked 12 (low): known 5 / novel 3 / unstable 2, exact-false 0 | `bench/results-novelty-ab-2026-11-29.json`, `bench/results-m4-novelty-ranked-2026-11-29.json` |
-| stability pilot 29.11 | 4 открытых claim'а × 3 варианта, hy4 max: **1.0**, 0 ниже 1.0, ошибок 0; known 1 / novel 2 / contested 1 | `bench/results-m4-stability-2026-11-29.json` |
-| LOC `src/` | 21 990, 0 runtime-зависимостей | `wc -l` |
+Этот блок собирается скриптом: каждая строка называет файл-квитанцию и путь
+внутри него. Руками не редактируется — правка идёт в
+`bench/scorecard_rows.json`, затем `uv run python bench/build_scorecard.py --write`.
+Согласованность проверяет `--check` (входит в ворота захода).
+
+Числа с малой выборкой несут оговорку в последней колонке; публиковать
+«лучший из N прогонов» вместо распределения запрещено (PLATFORM_ROADMAP §0.4).
+
+<!-- GENERATED:scorecard -->
+| метрика | значение | источник | оговорка |
+|---|---|---|---|
+| Recall конфликтного скана | 25/32 | results-i8-matcher-2026-11-30.json | конфликтная фикстура со словарём I7; gold выведен правилом, не экспертом |
+| Время corpus_conflicts (805 claim'ов) | 0.570 с | results-i8-matcher-2026-11-30.json | один прогон на ноутбуке; не median |
+| Ускорение матчера NameIndex | x1818 | results-i8-matcher-2026-11-30.json | микробенчмарк 600 имён / 2000 значений |
+| Overstatement prevalence (строгий судья) | 31.4% | results-verify-prevalence-2026-11-29.json | n=35 claim'ов, 5 статей; second judge dissents |
+| Согласие второго судьи (mimo) | 9.1% | results-verify-prevalence-2026-11-29.json | 1 из 11 отклонений подтверждено |
+| Батч-верификатор: согласие с поштучным | 77.1% | results-verify-batch-2026-11-29.json | n=35, батч по 7; вердикт зависит от состава батча |
+| Лексический recall@10 (по разметке) | 100.0% | results-relevance-2026-11-29.json | 35 вопросов, 0 вызовов модели |
+| Лексический recall@10 (по цитате) | 88.6% | results-relevance-2026-11-29.json | тот же матчер, 4 промаха другим предложением |
+| MRR@10 лексического индекса | 0.882 | results-relevance-2026-11-29.json | 35 вопросов |
+| Кросс-модельное покрытие golden (union) | 32/35 | results-coverage-models-2026-11-29.json | 3 модели, 35 эталонных claim'ов; union — верхняя граница |
+| RSS investigate | 47.6 MiB | results-m6-rss-2026-11-29.json | порог 100 MiB; 145 evidence, citecheck ok |
+| Корпус M6 (статьи / claim'ы) | 50 статей / 816 claim'ов | results-m6-clusters-2026-11-29.json | живой корпус 29.11 |
+| Prior-art ключи, пересекающие статьи | 22 | results-m6-clusters-2026-11-29.json | 43 ключа всего; сравнение фасетов строками |
+| False-novel на 24 claim'ах (broad) | 100.0% | results-m4-novelty-24-2026-11-29.json | n=10 со знаменателем; exact-метрика даёт 0 |
+| Stability открытых вердиктов | 1.0 | results-m4-stability-2026-11-29.json | n=4 claim'а, 3 варианта; критерий M4 не закрыт |
+| Токены на matched claim | 4940.5 | results-tokens-2026-11-29.json | 123513 токенов всего; цена в деньгах не считается |
+| Аббревиатуры: hit@10 с раскрытием / без | 8/8 vs 3/8 | results-abbrev-2026-11-29.json | 8 запросов длинной формой; MRR 0.854 → 0.882 |
+| Claimcheck: подменённые цитаты | 8/8 | results-claimcheck-corrupt-2026-11-29.json | 8 пар, 0 ошибок |
+<!-- /GENERATED -->
 
 ## Лог решений (ADR, 3 строки на решение)
 

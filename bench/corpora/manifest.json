@@ -1,0 +1,262 @@
+{
+  "format_version": 1,
+  "updated": "2026-12-05",
+  "note": "Corpora are compact, licence-checked inputs for offline replay. No network, no /tmp, no hand-placed files.",
+  "corpora": {
+    "golden_8": {
+      "kind": "jats_bundle",
+      "description": "Eight real PMC JATS articles of the golden set (35 claims) rebuilt into real2.db offline.",
+      "license": "CC BY 4.0 (every article; see bench/corpora/golden_8/papers.json)",
+      "build": {
+        "type": "golden_db",
+        "db_name": "real2.db"
+      },
+      "texts": [
+        {
+          "case": "pmc13656753",
+          "pmcid": "PMC13656753",
+          "title": "Efficacy and safety of probiotic supplementation in PsA-a randomized controlled trial.",
+          "license": "cc by",
+          "allowed_use": "open",
+          "artifact_sha256": "77cae2026a2dd8758fda66c73917060ef9833e2a35caae5e6d13423daa81bcf5",
+          "text_file": "texts/PMC13656753.xml.gz",
+          "gzip_sha256": "e2424fc2d38fc1f2fc66c893548872852ec8259ebf5a023497ec96443c968329",
+          "raw_sha256": "d700681ea14e778ca76854c0b894e60a48f8709d6679a0e92f9956f46c147a3f",
+          "raw_bytes": 122574
+        },
+        {
+          "case": "pmc13774026",
+          "pmcid": "PMC13774026",
+          "title": "A systematic review and meta-analysis on neuropsychological measures in tauopathies.",
+          "license": "cc by",
+          "allowed_use": "open",
+          "artifact_sha256": "77cebbbf1a9c94a7e61ace6b70070fb24f15351c6d17944a0785d7da839e5847",
+          "text_file": "texts/PMC13774026.xml.gz",
+          "gzip_sha256": "0d8d8049b1447464e27a19dd50d05ea4b167643c9f656e02f0cc57ef43bad35c",
+          "raw_sha256": "03982baafa310e6610888789f816e33ea0679f084ffd72087112f03c2e3151a2",
+          "raw_bytes": 80235
+        },
+        {
+          "case": "pmc11547919",
+          "pmcid": "PMC11547919",
+          "title": "Efficacy of Myricetin Supplementation on Glucose and Lipid Metabolism: A Systematic Review and Meta-Analysis of In Vivo Mice Studies.",
+          "license": "cc by",
+          "allowed_use": "open",
+          "artifact_sha256": "f960ef43fce46eb04d4cd12583dfccbe794700e975159f8b1a159da5344b5905",
+          "text_file": "texts/PMC11547919.xml.gz",
+          "gzip_sha256": "3e74bff68a6d61e148edf97140428e45110033b014a7c1656518b858906cb9ea",
+          "raw_sha256": "136a16f04ab42957d8917110e6c6c4ce257beebb17db1d4df6a215e6338dbda6",
+          "raw_bytes": 153897
+        },
+        {
+          "case": "pmc13773271",
+          "pmcid": "PMC13773271",
+          "title": "Tumor cells incapable of using ketone bodies can still grow in vivo if highly glycolytic.",
+          "license": "cc by",
+          "allowed_use": "open",
+          "artifact_sha256": "240d3b97af6d8c2f2089ab7be1a76a7ed204b0fa2adf3f3437b83546ea0d292e",
+          "text_file": "texts/PMC13773271.xml.gz",
+          "gzip_sha256": "7cc6f742f99aede4b993e3207107ceb42973a608e9ca4c5fe526585411160c68",
+          "raw_sha256": "f99df8faa68f56da5c8c14090a7e0d9c61c3aef6f32f4f6b0f0716d9491f2fad",
+          "raw_bytes": 77575
+        },
+        {
+          "case": "pmc13661952",
+          "pmcid": "PMC13661952",
+          "title": "Association of residential greenspace with incident depression: a prospective cohort study.",
+          "license": "cc by",
+          "allowed_use": "open",
+          "artifact_sha256": "8f063c4b35fceb37826e512a8cf6e43f1bf19d4c809527b86b039cae25de9f81",
+          "text_file": "texts/PMC13661952.xml.gz",
+          "gzip_sha256": "72a09e6589e2f2cc8d561abf5e1773a806bf8165fa2c3b489efecaf72b36ec82",
+          "raw_sha256": "65a4792e83979b462e7016affa3ea8c608454ee73f8a9d6004ce064c14cd3f61",
+          "raw_bytes": 108487
+        },
+        {
+          "case": "pmc13724396",
+          "pmcid": "PMC13724396",
+          "title": "Case Report: Primary splenic angiosarcoma: a case report and literature review.",
+          "license": "cc by",
+          "allowed_use": "open",
+          "artifact_sha256": "fc278842880e66528c02c893a7b07c95dcc2e36ccc555ec197b2683aaeaca3d9",
+          "text_file": "texts/PMC13724396.xml.gz",
+          "gzip_sha256": "1a4e5b343afe38ef0164f18e5a00275d88b2f68d7a09b68a06b1a472e7648eb3",
+          "raw_sha256": "626bb5c629cb8edfe658f01f93a5bccea3b85c2f1297193b65988103ff7cb8e7",
+          "raw_bytes": 119250
+        },
+        {
+          "case": "pmc13716009",
+          "pmcid": "PMC13716009",
+          "title": "Development and evaluation of X-ray lithophanes as test objects for interventional procedure simulation.",
+          "license": "cc by",
+          "allowed_use": "open",
+          "artifact_sha256": "60702293bf8821585816f8f291454b84df2546611ef5c34e4ef9941cd20e40f1",
+          "text_file": "texts/PMC13716009.xml.gz",
+          "gzip_sha256": "5dd2cd0077ba28de250414cfa7ce3f176a732b222d868c2cd38c00315a0d2ba0",
+          "raw_sha256": "1b16a7f55ff409e5ea3cd0c7cc927c60cf3b8bfbdc72f157dfe746d588717c79",
+          "raw_bytes": 127656
+        },
+        {
+          "case": "pmc13791180",
+          "pmcid": "PMC13791180",
+          "title": "Dysregulated coagulation in normothermic machine perfusion of gene-edited pig liver &lt;i&gt;ex vivo&lt;/i&gt;: molecular mechanisms, genetic engineering strategies and implications for clinical translation.",
+          "license": "cc by",
+          "allowed_use": "open",
+          "artifact_sha256": "182a7433365bd1572bad9dc682357fb4035d58a5f1a3950f2eb4c59111cb87a5",
+          "text_file": "texts/PMC13791180.xml.gz",
+          "gzip_sha256": "a3bd4800d31d019ac71ebbbcdaff2592c0c497330f430c414396bb78ff64dcac",
+          "raw_sha256": "4483dd4be1beefeb51aea623bc11d358d5ad7e5a27d1927fcce645df178e229a",
+          "raw_bytes": 125285
+        }
+      ],
+      "expect": {
+        "papers": 8,
+        "verified_quotes": 35
+      }
+    },
+    "conflict_v1": {
+      "kind": "derived_sqlite",
+      "description": "49 papers / 805 claims of the ketogenic conflict cluster, rebuilt from checked-in extraction artifacts (no model calls).",
+      "license": "claims derived from PMC articles admitted by the licence gate; bench fixture, not a redistribution of full texts",
+      "build": {
+        "type": "conflict_db",
+        "db_name": "conflict.db"
+      },
+      "inputs": [
+        {
+          "path": "bench/m6/live-new",
+          "kind": "dir"
+        },
+        {
+          "path": "bench/m6/expand",
+          "kind": "dir"
+        },
+        {
+          "path": "bench/m6/expand2",
+          "kind": "dir"
+        },
+        {
+          "path": "bench/m7/outcomes",
+          "kind": "dir"
+        },
+        {
+          "path": "bench/m3/entities.json",
+          "kind": "file"
+        },
+        {
+          "path": "bench/m3/entities-keto.json",
+          "kind": "file"
+        },
+        {
+          "path": "bench/m3/entities-probio.json",
+          "kind": "file"
+        }
+      ],
+      "inputs_digest": "528ba5e036192cf8c92fc7ffbb1dd9ad78f7aed67c8271f5b88a45e5cadfe0cc",
+      "inputs_files": 116,
+      "expect": {
+        "papers": 49,
+        "claims": 805,
+        "mentions": 603,
+        "recall": 0.281,
+        "gold_pairs": 32,
+        "reported_paper_pairs": 86,
+        "extra": 77,
+        "missing": 23,
+        "synthetic_offsets": 354
+      },
+      "note": "Baseline recall is 9/32 on the rebuilt artifact corpus. The published 25/32 required the I7 condition vocabulary applied to a /tmp database; that database is gone and the vocabulary step is not part of this rebuild (see docs/reports archive, 2026-11-30-lise-i7-condition-vocabulary.md). 354 of 805 claims carry synthetic [0, len(quote)] offsets recorded in synthetic_offsets.json: the expansion and M7 dumps recorded no spans."
+    },
+    "human_sr_v1": {
+      "kind": "human_review_bundle",
+      "description": "Human ground truth from one CC BY systematic review (PMC4861343, PLOS ONE 2016, ketogenic diets and tumour growth in mice): 12 study rows with survival effect estimates taken from the review tables themselves.",
+      "license": "CC BY 4.0 for the review and 7 primary texts; the other 5 rows are numbers only",
+      "build": {
+        "type": "human_sr",
+        "db_name": "human_sr_v1"
+      },
+      "texts": [
+        {
+          "role": "primary",
+          "pmcid": "PMC1819381",
+          "license": "cc by",
+          "text_file": "texts/PMC1819381.xml.gz",
+          "gzip_sha256": "bb57a447300605e601e1bcf2216c4f7eecae299711045fac84ff511fbf574674",
+          "raw_sha256": "639b247ebcd61a4d095a03ec9d77c3cb8b843c0699548d54923223deb19e3dfe",
+          "raw_bytes": 122366
+        },
+        {
+          "role": "primary",
+          "pmcid": "PMC2408928",
+          "license": "cc by",
+          "text_file": "texts/PMC2408928.xml.gz",
+          "gzip_sha256": "c3bf250078b538c5d90d3c00c5d8f1e1915e7026230eb9ac431925f49672d9e6",
+          "raw_sha256": "2b7f6c75c8305a2e1779f6ce5dc7337ef26188b1b9bb4742a99ee19fae74441a",
+          "raw_bytes": 113769
+        },
+        {
+          "role": "primary",
+          "pmcid": "PMC2949862",
+          "license": "cc by",
+          "text_file": "texts/PMC2949862.xml.gz",
+          "gzip_sha256": "cc8b8179922b0e2bc74b093e30c5a9964a173dbd3759ff38785b134189525d96",
+          "raw_sha256": "07d76cf3b3935cf2a9eb82b738845d663b4c4a66ecc6417319453338363193a5",
+          "raw_bytes": 114981
+        },
+        {
+          "role": "primary",
+          "pmcid": "PMC3199865",
+          "license": "cc by",
+          "text_file": "texts/PMC3199865.xml.gz",
+          "gzip_sha256": "573ae8baafb3d3dadcd3faa87798d2222a0c3bf580ae6169ccb81eb831cba94e",
+          "raw_sha256": "c658f8a73b571d197f772cb60140537fa995e91a571c2cf175a4218b60208e10",
+          "raw_bytes": 152863
+        },
+        {
+          "role": "primary",
+          "pmcid": "PMC3341352",
+          "license": "cc by",
+          "text_file": "texts/PMC3341352.xml.gz",
+          "gzip_sha256": "5802d8f9d994912bb056e8615cdf0dbddedee00330301933f7629067726aa72b",
+          "raw_sha256": "7bf279018315f96534cd4dc1cf173886aef146423a26982586871eeede2983eb",
+          "raw_bytes": 84424
+        },
+        {
+          "role": "primary",
+          "pmcid": "PMC3673985",
+          "license": "cc by",
+          "text_file": "texts/PMC3673985.xml.gz",
+          "gzip_sha256": "dce0771cff5fb64c7b737e2d6f029045ac882ab6a0c40c4c33a1e6b754e85ac1",
+          "raw_sha256": "a6e835a214a5e56917c7f36ea751d293bf7e021f2fd641adb19198b6e5f3d1ae",
+          "raw_bytes": 135818
+        },
+        {
+          "role": "primary",
+          "pmcid": "PMC4507880",
+          "license": "cc by",
+          "text_file": "texts/PMC4507880.xml.gz",
+          "gzip_sha256": "319f1c41af57fbaf2202b7e4ca18c8826f213e39a92adc1d6780f9faf7534bc2",
+          "raw_sha256": "36e78aa61cd495f6ef8e61de4b042a6032a038865e62be5fc7470eb7e46dde20",
+          "raw_bytes": 86465
+        },
+        {
+          "role": "review",
+          "pmcid": "PMC4861343",
+          "license": "cc by",
+          "text_file": "texts/PMC4861343.xml.gz",
+          "gzip_sha256": "e9adbae567298c2fb201910759ea1eb7a2b38d6a03bed00e7c20a86ecb6f330a",
+          "raw_sha256": "eb737b6f22697c14480db911fa6d5abd5ae8de3852ed9856f354700bb20b6d4a",
+          "raw_bytes": 144064
+        }
+      ],
+      "ground_truth": "human_ground_truth.json",
+      "target_primaries": "10-15",
+      "note": "The roadmap target is 10-15 CC BY primaries. Measured public evidence: this review has 12 included studies, 8 in PMC, 7 CC BY (Rieger 2014 is CC BY-NC, so its text is excluded); checked alternatives PMC7400909 (6/14), PMC7705738 (7/12), PMC5464580 (1/15). The corpus keeps every ground-truth row and redistributes only the CC BY texts.",
+      "expect": {
+        "rows": 12,
+        "primaries": 7,
+        "texts": 8
+      }
+    }
+  }
+}

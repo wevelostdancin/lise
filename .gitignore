@@ -9,6 +9,9 @@ build/
 *.egg-info/
 .uv-cache/
 
+# reproducible bench corpora are materialised here, never committed
+.bench-cache/
+
 # local-only material, not part of the public repository
 examples/
 typography/

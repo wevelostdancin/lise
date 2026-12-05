@@ -1,0 +1,174 @@
+{
+  "format_version": 1,
+  "note": "Rows are generated into bench/SCORECARD.md from checked-in JSON receipts. Edit this file, not the scorecard table.",
+  "rows": [
+    {
+      "label": "Recall конфликтного скана",
+      "source": "bench/results-i8-matcher-2026-11-30.json",
+      "fields": {
+        "a": "conflict_check_after.recall",
+        "b": "conflict_check_after.gold"
+      },
+      "format": "ratio",
+      "note": "конфликтная фикстура со словарём I7; gold выведен правилом, не экспертом"
+    },
+    {
+      "label": "Время corpus_conflicts (805 claim'ов)",
+      "source": "bench/results-i8-matcher-2026-11-30.json",
+      "fields": {
+        "v": "corpus_conflicts.after.seconds"
+      },
+      "format": "seconds",
+      "note": "один прогон на ноутбуке; не median"
+    },
+    {
+      "label": "Ускорение матчера NameIndex",
+      "source": "bench/results-i8-matcher-2026-11-30.json",
+      "fields": {
+        "v": "benchmark.speedup"
+      },
+      "format": "x",
+      "note": "микробенчмарк 600 имён / 2000 значений"
+    },
+    {
+      "label": "Overstatement prevalence (строгий судья)",
+      "source": "bench/results-verify-prevalence-2026-11-29.json",
+      "fields": {
+        "v": "summary.rejected_share"
+      },
+      "format": "percent",
+      "note": "n=35 claim'ов, 5 статей; second judge dissents"
+    },
+    {
+      "label": "Согласие второго судьи (mimo)",
+      "source": "bench/results-verify-prevalence-2026-11-29.json",
+      "fields": {
+        "v": "summary.adjudicator_agree_share"
+      },
+      "format": "percent",
+      "note": "1 из 11 отклонений подтверждено"
+    },
+    {
+      "label": "Батч-верификатор: согласие с поштучным",
+      "source": "bench/results-verify-batch-2026-11-29.json",
+      "fields": {
+        "v": "summary.exact_agree_share"
+      },
+      "format": "percent",
+      "note": "n=35, батч по 7; вердикт зависит от состава батча"
+    },
+    {
+      "label": "Лексический recall@10 (по разметке)",
+      "source": "bench/results-relevance-2026-11-29.json",
+      "fields": {
+        "v": "labelled_recall"
+      },
+      "format": "percent",
+      "note": "35 вопросов, 0 вызовов модели"
+    },
+    {
+      "label": "Лексический recall@10 (по цитате)",
+      "source": "bench/results-relevance-2026-11-29.json",
+      "fields": {
+        "v": "exact_recall"
+      },
+      "format": "percent",
+      "note": "тот же матчер, 4 промаха другим предложением"
+    },
+    {
+      "label": "MRR@10 лексического индекса",
+      "source": "bench/results-relevance-2026-11-29.json",
+      "fields": {
+        "v": "mrr_at_10"
+      },
+      "format": "number",
+      "note": "35 вопросов"
+    },
+    {
+      "label": "Кросс-модельное покрытие golden (union)",
+      "source": "bench/results-coverage-models-2026-11-29.json",
+      "fields": {
+        "a": "totals.found_by_at_least_one",
+        "b": "totals.golden"
+      },
+      "format": "ratio",
+      "note": "3 модели, 35 эталонных claim'ов; union — верхняя граница"
+    },
+    {
+      "label": "RSS investigate",
+      "source": "bench/results-m6-rss-2026-11-29.json",
+      "fields": {
+        "v": "max_rss_mib"
+      },
+      "format": "mib",
+      "note": "порог 100 MiB; 145 evidence, citecheck ok"
+    },
+    {
+      "label": "Корпус M6 (статьи / claim'ы)",
+      "source": "bench/results-m6-clusters-2026-11-29.json",
+      "fields": {
+        "papers": "papers",
+        "claims": "claims"
+      },
+      "format": "pairs",
+      "note": "живой корпус 29.11"
+    },
+    {
+      "label": "Prior-art ключи, пересекающие статьи",
+      "source": "bench/results-m6-clusters-2026-11-29.json",
+      "fields": {
+        "v": "keys_crossing_papers"
+      },
+      "format": "int",
+      "note": "43 ключа всего; сравнение фасетов строками"
+    },
+    {
+      "label": "False-novel на 24 claim'ах (broad)",
+      "source": "bench/results-m4-novelty-24-2026-11-29.json",
+      "fields": {
+        "v": "summary.false_novel_rate"
+      },
+      "format": "percent",
+      "note": "n=10 со знаменателем; exact-метрика даёт 0"
+    },
+    {
+      "label": "Stability открытых вердиктов",
+      "source": "bench/results-m4-stability-2026-11-29.json",
+      "fields": {
+        "v": "summary.mean_stability"
+      },
+      "format": "number",
+      "note": "n=4 claim'а, 3 варианта; критерий M4 не закрыт"
+    },
+    {
+      "label": "Токены на matched claim",
+      "source": "bench/results-tokens-2026-11-29.json",
+      "fields": {
+        "v": "configs.budget.tokens_per_matched"
+      },
+      "format": "number",
+      "note": "123513 токенов всего; цена в деньгах не считается"
+    },
+    {
+      "label": "Аббревиатуры: hit@10 с раскрытием / без",
+      "source": "bench/results-abbrev-2026-11-29.json",
+      "fields": {
+        "a": "with_expansion",
+        "b": "without_expansion",
+        "q": "queries"
+      },
+      "format": "ratio3",
+      "note": "8 запросов длинной формой; MRR 0.854 → 0.882"
+    },
+    {
+      "label": "Claimcheck: подменённые цитаты",
+      "source": "bench/results-claimcheck-corrupt-2026-11-29.json",
+      "fields": {
+        "a": "corrupt.rejected",
+        "b": "corrupt.total"
+      },
+      "format": "ratio",
+      "note": "8 пар, 0 ошибок"
+    }
+  ]
+}

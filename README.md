@@ -37,7 +37,9 @@ Most literature tools cite a DOI.  Lise checks a quote against the text:
 
 ## Status
 
-Version 0.18.0, database schema v7, **1293 tests**.  The mature part is the
+Version 0.18.0, database schema v7.  The measured baseline (tests, corpora,
+benchmarks) is generated into [bench/SCORECARD.md](bench/SCORECARD.md);
+`uv run pytest tests/ -q` prints the current test count.  The mature part is the
 bottom of the stack: deterministic ingestion (L0) and the provenance store (L1).
 The claim graph, contradiction matrix and offline evaluation are implemented;
 the agent swarm, sandboxed tools and API/UI are not built and are not implied.
@@ -166,7 +168,7 @@ and scope differences are not findings and are not reported.
 
 ```
 src/lise/            the package (ingest/, resolve.py, novelty.py, cli.py, ...)
-tests/               1293 tests, no network
+tests/               offline unit suite, no network
 bench/               measurements, golden sets, audit and the conflict corpus
 docs/                plans and reports written with each increment
 examples/            the historical specification
