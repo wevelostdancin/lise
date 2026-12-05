@@ -148,3 +148,26 @@ def test_rejected_claims_reach_the_run_metrics(kernel, artifacts) -> None:
     assert report.claims == 1
     assert report.rejected == 1
     assert summary.rejected_claims == 1
+
+def test_zoom_in_respects_the_token_budget(kernel, artifacts) -> None:
+    from lise_swarm.committer import SpendLedger
+
+    paper = make_paper(kernel, artifacts, doi="10.1/zoom-budget")
+    from helpers import TEXT
+
+    body = "exact dose was 0.42 mg per kg"
+    start = TEXT.index(body) if body in TEXT else 0
+    kernel.corpus().index_paper_blocks(paper, [("Table 4", "table", start, start + len(body), body)])
+    extractor = FakeExtractor()
+
+    async def scenario():
+        async with SingleWriterCommitter(kernel) as committer:
+            zoom = Tier3ZoomInExtractor(
+                kernel, artifacts, extractor, committer, session_id="s1", budget=0
+            )
+            return await zoom.extract(paper, "Table 4", ledger=SpendLedger())
+
+    report = asyncio.run(scenario())
+    assert report.claims == 0
+    assert extractor.calls == []
+
