@@ -1,0 +1,419 @@
+"""The swarm engine: plan, three waves, delta, manifest, replay.
+
+One run writes typed rows to one corpus through one committer and leaves a
+manifest behind. Replay reads that manifest and rebuilds the result without a
+single extractor call, which is what makes a run auditable after the fact.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any
+
+from lise.artifacts import ArtifactStore
+from lise.extractor import ExtractorClient
+from lise.falsify import FalsifierClient, falsify
+from lise.kernel import LiseStore
+from lise.models import ValidationError
+from lise.resolve import corpus_conflicts
+from lise.service import create_hypothesis, paper_text
+from lise_lake.retriever import LakeRetriever
+from lise_ontology.grounder import OntologyGrounder
+from lise_swarm.committer import SingleWriterCommitter, SpendLedger
+from lise_swarm.harvester_abstract import ABSTRACT_MAX_CHARS, Tier1AbstractHarvester
+from lise_swarm.harvester_fulltext import Tier2FullTextHarvester
+from lise_swarm.models import (
+    ResearchPlan,
+    ResearchQuery,
+    ResearchResult,
+    SpendSummary,
+    SwarmEvent,
+    VerdictProof,
+    plan_from_dict,
+    plan_to_dict,
+)
+from lise_swarm.planner import QueryPlanner, Tier0Selector
+from lise_swarm.prisma_log import (
+    SelectionEntry,
+    ensure_prisma_table,
+    prisma_summary,
+    record_selection,
+)
+from lise_swarm.verdict_proof import build_verdict_proofs
+from lise_swarm.zoom_in import Tier3ZoomInExtractor
+
+__all__ = ["MANIFEST_FORMAT", "ResearchSwarm"]
+
+MANIFEST_FORMAT = "lise.swarm/1"
+
+
+def _canonical(value: Mapping[str, Any]) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _sha256(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+class ResearchSwarm:
+    """Run one research question over the local corpus, wave by wave."""
+
+    def __init__(
+        self,
+        store: LiseStore,
+        artifacts: ArtifactStore,
+        *,
+        extractor: ExtractorClient | None = None,
+        retriever: LakeRetriever | None = None,
+        grounder: OntologyGrounder | None = None,
+        falsifier: FalsifierClient | None = None,
+        session_id: str = "swarm",
+        topic_id: str | None = None,
+    ) -> None:
+        self._store = store
+        self._artifacts = artifacts
+        self._extractor = extractor
+        self._retriever = retriever
+        self._grounder = grounder
+        self._falsifier = falsifier
+        self._session_id = session_id
+        self._topic_id = topic_id
+
+    # -- run ---------------------------------------------------------------
+
+    def run_id_for(self, query: ResearchQuery) -> str:
+        """A run id is a digest of the plan inputs, stable across replays."""
+        material = _canonical(
+            {
+                "question": " ".join(query.question.split()),
+                "domain": query.domain,
+                "year_from": query.year_from,
+                "year_to": query.year_to,
+                "max_abstracts": query.max_abstracts,
+                "max_fulltexts": query.max_fulltexts,
+                "token_budget": query.token_budget,
+            }
+        )
+        return "swarm-" + _sha256(material)[:16]
+
+    async def run(
+        self,
+        query: ResearchQuery,
+        *,
+        on_event: Callable[[SwarmEvent], None] | None = None,
+        paper_ids: Sequence[str] | None = None,
+    ) -> ResearchResult:
+        """Run the three waves and write one manifest for the run."""
+        run_id = self.run_id_for(query)
+        plan = QueryPlanner().build(query, grounder=self._grounder)
+        pool, lake_retracted = await asyncio.to_thread(self._resolve_pool, query, paper_ids)
+        self._emit(
+            on_event, SwarmEvent("wave_0_pool", "pool resolved", run_id, {"pool": len(pool)})
+        )
+        split = await asyncio.to_thread(
+            self._split,
+            pool,
+            plan,
+            query,
+        )
+        ledger = SpendLedger()
+        ledger.record_resume(len(split.covered) + len(split.abstract_only))
+        abstract_ids, deep_ids, no_artifact = await asyncio.to_thread(
+            self._divide_fresh, split.fresh, query
+        )
+        decisions = list(split.decisions) + [
+            SelectionEntry(paper_id, "excluded_no_artifact", reason="no artifact")
+            for paper_id in no_artifact
+        ]
+        decisions.extend(lake_retracted)
+        abstract_report = None
+        fulltext_report = None
+        zoom_report = None
+        async with SingleWriterCommitter(self._store) as committer:
+            await committer.submit(ensure_prisma_table, self._store)
+            await committer.submit(record_selection, self._store, run_id, decisions)
+            if self._extractor is not None and abstract_ids:
+                abstract_report = await Tier1AbstractHarvester(
+                    self._store,
+                    self._artifacts,
+                    self._extractor,
+                    committer,
+                    session_id=self._session_id,
+                    topic_id=self._topic_id,
+                    run_id=run_id,
+                    domain=plan.domain,
+                ).harvest(abstract_ids, ledger=ledger)
+                await committer.submit(
+                    record_selection,
+                    self._store,
+                    run_id,
+                    [
+                        SelectionEntry(paper_id, "abstract_triage", reason="abstract map")
+                        for paper_id in abstract_ids
+                    ],
+                )
+            self._emit(
+                on_event,
+                SwarmEvent(
+                    "wave_1_abstract_map",
+                    "abstract map complete",
+                    run_id,
+                    {
+                        "papers": 0 if abstract_report is None else abstract_report.papers,
+                        "claims": 0 if abstract_report is None else abstract_report.claims,
+                    },
+                ),
+            )
+            if self._extractor is not None and deep_ids:
+                fulltext_report = await Tier2FullTextHarvester(
+                    self._store,
+                    self._artifacts,
+                    self._extractor,
+                    committer,
+                    session_id=self._session_id,
+                    topic_id=self._topic_id,
+                    run_id=run_id,
+                    domain=plan.domain,
+                ).harvest(deep_ids, ledger=ledger)
+                await committer.submit(
+                    record_selection,
+                    self._store,
+                    run_id,
+                    [
+                        SelectionEntry(paper_id, "deep_read", reason="canonical full text")
+                        for paper_id in deep_ids
+                    ],
+                )
+            if self._extractor is not None and split.zoom_candidates:
+                zoom = Tier3ZoomInExtractor(
+                    self._store,
+                    self._artifacts,
+                    self._extractor,
+                    committer,
+                    session_id=self._session_id,
+                    topic_id=self._topic_id,
+                    run_id=run_id,
+                    domain=plan.domain,
+                )
+                zoom_report = None
+                for paper_id, locator in split.zoom_candidates[: query.max_fulltexts]:
+                    report = await zoom.extract(paper_id, locator, ledger=ledger)
+                    zoom_report = report if zoom_report is None else zoom_report.merged(report)
+                    await committer.submit(
+                        record_selection,
+                        self._store,
+                        run_id,
+                        [SelectionEntry(paper_id, "section_zoom", reason=f"block {locator}")],
+                    )
+        self._emit(
+            on_event,
+            SwarmEvent(
+                "wave_2_deep_delta",
+                "deep read and zoom-in complete",
+                run_id,
+                {
+                    "papers": 0 if fulltext_report is None else fulltext_report.papers,
+                    "claims": 0 if fulltext_report is None else fulltext_report.claims,
+                    "contexts": 0 if fulltext_report is None else fulltext_report.contexts,
+                    "zoom_claims": 0 if zoom_report is None else zoom_report.claims,
+                },
+            ),
+        )
+        delta, claims, proofs, prisma, contexts = await asyncio.to_thread(
+            self._analyse, run_id, plan, ledger
+        )
+        falsification: Mapping[str, Any] | None = None
+        if self._falsifier is not None:
+            falsification = await asyncio.to_thread(self._falsify, plan, run_id)
+        spend = ledger.summary()
+        body: dict[str, Any] = {
+            "format": MANIFEST_FORMAT,
+            "run_id": run_id,
+            "plan": plan_to_dict(plan),
+            "prisma": prisma,
+            "delta_summary": dict(delta.get("summary") or {}),
+            "proofs": [proof.as_dict() for proof in proofs],
+            "study_contexts": list(contexts),
+            "spend": spend.as_dict(),
+            "falsification": None if falsification is None else dict(falsification),
+        }
+        manifest_sha256 = _sha256(_canonical(body))
+        body["manifest_sha256"] = manifest_sha256
+        manifest_json = _canonical(body)
+        await asyncio.to_thread(self._artifacts.put, manifest_json)
+        await asyncio.to_thread(
+            self._store.add_run,
+            run_id,
+            model="swarm",
+            payload=body,
+        )
+        self._emit(
+            on_event,
+            SwarmEvent("completed", "run complete", run_id, {"claims": len(claims)}),
+        )
+        return ResearchResult(
+            run_id=run_id,
+            plan=plan,
+            prisma_summary=prisma,
+            delta_matrix={"summary": dict(delta.get("summary") or {})},
+            verdict_proofs=proofs,
+            study_contexts=contexts,
+            falsification=falsification,
+            spend_summary=spend,
+            manifest_sha256=manifest_sha256,
+        )
+
+    # -- replay ------------------------------------------------------------
+
+    def replay(self, run_id: str) -> ResearchResult:
+        """Rebuild one run's result from its manifest; no extractor is called."""
+        run = self._store.get_run(run_id)
+        if run is None:
+            raise ValidationError(f"unknown run {run_id!r}")
+        payload = dict(run["payload"])
+        if payload.get("format") != MANIFEST_FORMAT:
+            raise ValidationError(f"run {run_id} has an unknown manifest format")
+        body = {key: value for key, value in payload.items() if key != "manifest_sha256"}
+        if _sha256(_canonical(body)) != payload.get("manifest_sha256"):
+            raise ValidationError(f"run {run_id} manifest digest does not match")
+        proofs = tuple(
+            VerdictProof(
+                a_citation=str(item["a_citation"]),
+                b_citation=str(item["b_citation"]),
+                verdict=str(item["verdict"]),
+                axes=dict(item.get("axes") or {}),
+                chain=tuple(
+                    (str(step[0]), str(step[1]), str(step[2])) for step in item.get("chain") or ()
+                ),
+                evidence_tiers=tuple(str(tier) for tier in item.get("evidence_tiers") or ()),
+            )
+            for item in payload.get("proofs") or ()
+        )
+        spend = payload.get("spend") or {}
+        return ResearchResult(
+            run_id=run_id,
+            plan=plan_from_dict(payload["plan"]),
+            prisma_summary=dict(payload.get("prisma") or {}),
+            delta_matrix={"summary": dict(payload.get("delta_summary") or {})},
+            verdict_proofs=proofs,
+            study_contexts=tuple(str(item) for item in payload.get("study_contexts") or ()),
+            falsification=payload.get("falsification"),
+            spend_summary=SpendSummary(
+                prompt_tokens=int(spend.get("prompt_tokens") or 0),
+                completion_tokens=int(spend.get("completion_tokens") or 0),
+                extractor_calls=int(spend.get("extractor_calls") or 0),
+                resumed_papers=int(spend.get("resumed_papers") or 0),
+                rejected_claims=int(spend.get("rejected_claims") or 0),
+            ),
+            manifest_sha256=str(payload["manifest_sha256"]),
+        )
+
+    # -- helpers (blocking, always called through to_thread) ----------------
+
+    def _resolve_pool(
+        self, query: ResearchQuery, paper_ids: Sequence[str] | None
+    ) -> tuple[list[str], list[SelectionEntry]]:
+        if paper_ids is not None:
+            return list(dict.fromkeys(str(paper_id) for paper_id in paper_ids)), []
+        if self._retriever is None:
+            raise ValidationError("a run needs a retriever or an explicit paper pool")
+        result = self._retriever.search(
+            query.question,
+            limit=2_000,
+            year_from=query.year_from,
+            year_to=query.year_to,
+        )
+        corpus = self._store.corpus()
+        pool: list[str] = []
+        entries: list[SelectionEntry] = []
+        for candidate in result.candidates:
+            paper_id = corpus.resolve_paper(candidate.identifiers)
+            if paper_id is not None and paper_id not in pool:
+                pool.append(paper_id)
+        for candidate in result.excluded_retracted:
+            paper_id = corpus.resolve_paper(candidate.identifiers)
+            if paper_id is not None:
+                entries.append(SelectionEntry(paper_id, "excluded_retracted", reason="retracted"))
+        return pool, entries
+
+    def _split(self, pool: Sequence[str], plan: ResearchPlan, query: ResearchQuery) -> Any:
+        return Tier0Selector(self._store.corpus()).split(
+            pool,
+            domain=plan.domain,
+            year_from=query.year_from,
+            year_to=query.year_to,
+            zoom_terms=plan.terms,
+        )
+
+    def _divide_fresh(
+        self, fresh: Sequence[str], query: ResearchQuery
+    ) -> tuple[list[str], list[str], list[str]]:
+        corpus = self._store.corpus()
+        abstract: list[str] = []
+        deep: list[str] = []
+        missing: list[str] = []
+        for paper_id in fresh:
+            paper = corpus.get(paper_id)
+            if paper is None:
+                continue
+            text = paper_text(self._store, paper, artifact_store=self._artifacts)
+            if text is None:
+                missing.append(paper_id)
+            elif len(text) <= ABSTRACT_MAX_CHARS:
+                abstract.append(paper_id)
+            else:
+                deep.append(paper_id)
+        return (
+            abstract[: query.max_abstracts],
+            deep[: query.max_fulltexts],
+            missing,
+        )
+
+    def _analyse(
+        self,
+        run_id: str,
+        plan: ResearchPlan,
+        ledger: SpendLedger,
+    ) -> tuple[
+        dict[str, Any],
+        dict[str, dict[str, Any]],
+        tuple[VerdictProof, ...],
+        dict[str, int],
+        tuple[str, ...],
+    ]:
+        del ledger
+        delta = corpus_conflicts(self._store, domain=plan.domain)
+        corpora = self._store.corpus()
+        ids = [str(pair.get(side)) for pair in delta.get("pairs") or () for side in ("a", "b")]
+        claims = {
+            entity_id: entity.payload
+            for entity_id, entity in corpora.get_many(list(dict.fromkeys(ids))).items()
+            if entity.kind == "claim"
+        }
+        proofs = build_verdict_proofs(delta, claims, self._grounder)
+        contexts = tuple(
+            entity.id
+            for entity in corpora.page(kind="context", limit=10_000)
+            if (entity.payload.get("lineage") or {}).get("run_id") == run_id
+        )
+        return delta, claims, proofs, prisma_summary(self._store, run_id), contexts
+
+    def _falsify(self, plan: ResearchPlan, run_id: str) -> Mapping[str, Any] | None:
+        if self._falsifier is None:
+            return None
+        hypothesis = create_hypothesis(
+            self._store,
+            plan.question,
+            session_id=self._session_id,
+            topic_id=self._topic_id,
+            run_id=run_id,
+        )
+        return dict(falsify(self._store, hypothesis, self._falsifier))
+
+    @staticmethod
+    def _emit(on_event: Callable[[SwarmEvent], None] | None, event: SwarmEvent) -> None:
+        if on_event is not None:
+            on_event(event)

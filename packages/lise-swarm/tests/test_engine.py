@@ -1,0 +1,183 @@
+"""Engine: three waves, memory that never re-reads, replay from the manifest."""
+
+from __future__ import annotations
+
+import asyncio
+from pathlib import Path
+
+import pytest
+from helpers import FACETS, TEXT, FakeExtractor, make_paper
+
+from lise.artifacts import InMemoryArtifactStore
+from lise.kernel import SqliteKernel
+from lise.models import Claim, ValidationError
+from lise.resolve import corpus_conflicts
+from lise.service import attach_claim
+from lise_lake.retriever import LakeRetriever
+from lise_lake.store import LakeStore
+from lise_swarm.engine import ResearchSwarm
+from lise_swarm.models import ResearchQuery
+from lise_swarm.verdict_proof import build_verdict_proofs
+
+LONG_TEXT = TEXT + ("Background context sentence. " * 300)
+
+
+def _lake(tmp_path: Path, rows: list[tuple[str, str, str]]) -> LakeStore:
+    store = LakeStore(tmp_path / "lake.db")
+    store.upsert_works(
+        [
+            {
+                "work_id": work_id,
+                "doi": doi,
+                "title": title,
+                "abstract": title,
+                "year": 2020,
+                "is_oa": True,
+                "license": "cc-by",
+            }
+            for work_id, doi, title in rows
+        ]
+    )
+    return store
+
+
+def test_run_writes_waves_claims_and_manifest(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore, tmp_path: Path
+) -> None:
+    make_paper(kernel, artifacts, doi="10.1000/long", text=LONG_TEXT)
+    make_paper(kernel, artifacts, doi="10.1000/short", text=TEXT)
+    lake = _lake(
+        tmp_path,
+        [
+            ("W1", "10.1000/long", "ketogenic diet tumour long study"),
+            ("W2", "10.1000/short", "ketogenic diet tumour abstract"),
+        ],
+    )
+    extractor = FakeExtractor(with_context=True)
+    engine = ResearchSwarm(
+        kernel,
+        artifacts,
+        extractor=extractor,
+        retriever=LakeRetriever(lake),
+        session_id="s1",
+    )
+    events = []
+    result = asyncio.run(
+        engine.run(
+            ResearchQuery("ketogenic diet tumour", max_abstracts=10, max_fulltexts=10),
+            on_event=events.append,
+        )
+    )
+    assert [event.stage for event in events] == [
+        "wave_0_pool",
+        "wave_1_abstract_map",
+        "wave_2_deep_delta",
+        "completed",
+    ]
+    assert {event.run_id for event in events} == {result.run_id}
+    assert len(extractor.calls) == 2
+    assert result.spend_summary.extractor_calls == 2
+    assert result.prisma_summary["pool"] == 2
+    assert result.prisma_summary["abstract_triage"] == 1
+    assert result.prisma_summary["deep_read"] == 1
+    assert kernel.corpus().count(kind="claim") == 2
+    assert result.plan.question == "ketogenic diet tumour"
+    assert len(result.manifest_sha256) == 64
+    assert kernel.get_run(result.run_id) is not None
+    lake.close()
+
+
+def test_second_run_never_calls_the_extractor_again(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore, tmp_path: Path
+) -> None:
+    make_paper(kernel, artifacts, doi="10.1000/long", text=LONG_TEXT)
+    make_paper(kernel, artifacts, doi="10.1000/short", text=TEXT)
+    lake = _lake(
+        tmp_path,
+        [
+            ("W1", "10.1000/long", "ketogenic diet tumour long study"),
+            ("W2", "10.1000/short", "ketogenic diet tumour abstract"),
+        ],
+    )
+    extractor = FakeExtractor(with_context=True)
+    engine = ResearchSwarm(
+        kernel,
+        artifacts,
+        extractor=extractor,
+        retriever=LakeRetriever(lake),
+        session_id="s1",
+    )
+    first = asyncio.run(
+        engine.run(ResearchQuery("ketogenic diet tumour", max_abstracts=10, max_fulltexts=10))
+    )
+    calls_after_first = len(extractor.calls)
+    related = ResearchQuery("ketogenic diet tumour growth", max_abstracts=10, max_fulltexts=10)
+    second = asyncio.run(engine.run(related))
+    assert len(extractor.calls) == calls_after_first
+    assert second.spend_summary.extractor_calls == 0
+    assert second.spend_summary.resumed_papers == 2
+    assert second.prisma_summary["abstract_triage"] == 0
+    assert second.prisma_summary["deep_read"] == 0
+    assert engine.replay(second.run_id).as_dict() == second.as_dict()
+    assert first.run_id != second.run_id
+    lake.close()
+
+
+def test_replay_rebuilds_the_result_without_an_extractor(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore, tmp_path: Path
+) -> None:
+    make_paper(kernel, artifacts, doi="10.1000/long", text=LONG_TEXT)
+    lake = _lake(tmp_path, [("W1", "10.1000/long", "ketogenic diet tumour long study")])
+    engine = ResearchSwarm(
+        kernel,
+        artifacts,
+        extractor=FakeExtractor(with_context=True),
+        retriever=LakeRetriever(lake),
+        session_id="s1",
+    )
+    result = asyncio.run(engine.run(ResearchQuery("ketogenic diet tumour")))
+    replayed = engine.replay(result.run_id)
+    assert replayed.as_dict() == result.as_dict()
+    with pytest.raises(ValidationError, match="unknown run"):
+        engine.replay("swarm-missing")
+    lake.close()
+
+
+def test_verdict_proofs_explain_a_contradiction(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    paper_a = make_paper(kernel, artifacts, doi="10.1/a")
+    paper_b = make_paper(kernel, artifacts, doi="10.1/b")
+    quote = "Results: ketogenic diet reduced tumour volume to 140 mm3."
+    start, end = TEXT.index("Results:"), TEXT.index("Results:") + len(quote)
+
+    def claim(paper_id: str, direction: str) -> str:
+        return attach_claim(
+            kernel,
+            Claim(
+                text="The diet changed tumour volume.",
+                paper_id=paper_id,
+                locator="Results",
+                quote=quote,
+                quote_offsets=(start, end),
+                facets={**FACETS, "direction": direction},
+            ),
+            session_id="s1",
+            artifact_store=artifacts,
+        )
+
+    claim(paper_a, "decrease")
+    claim(paper_b, "increase")
+    delta = corpus_conflicts(kernel, domain="biomed")
+    assert delta["summary"]["contradiction"] == 1
+    claims = {
+        entity.id: entity.payload
+        for entity in kernel.corpus()
+        .get_many([pair["a"] for pair in delta["pairs"]] + [pair["b"] for pair in delta["pairs"]])
+        .values()
+    }
+    proofs = build_verdict_proofs(delta, claims)
+    assert len(proofs) == 1
+    assert proofs[0].verdict == "contradiction"
+    assert proofs[0].a_citation and proofs[0].b_citation
+    assert proofs[0].evidence_tiers == ("full_text",)
