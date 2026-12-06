@@ -69,7 +69,7 @@
 | **3** | Озеро литературы `packages/lise-lake`: гибридный поиск, граф цитирований `< 200 мс`, нормализаторы таблиц и LaTeX | done | 2026-12-06 | cd481f7 | 100k lake benchmark `< 200 мс`; таблицы/LaTeX через валидный `OffsetMap`; co-citation предок находится |
 | **4** | Стигмергический рой `packages/lise-swarm`: двухслойная память, 3-секундный триаж абстрактов, Zoom-In, PRISMA-лог, внешний слепой тест | done | 2026-12-06 | 01428f7 | 1495 passed; 0 повторных вызовов экстрактора; PRISMA+VerdictProof+replay; human_sr_v1 recall 7/7 по текстам; два ревью закрыты |
 | **5** | Шина научных БД `packages/lise-bio` (`UniProt`, `PDB/AlphaFold`, `Orthologs`, `ChEMBL`) и `PreWetLabAuditor` | done | 2026-12-06 | 712596c | 122 passed, 0 сетевых вызовов; mouse→human сценарий: high off-target MDM4 + medium domain divergence; licence/digest гейты; Hy4+Mimo PASS |
-| **6** | Веб-платформа исследователя `packages/lise-web`: FastAPI SSE + Split-View UI + `Provenance Drawer` | done | 2026-12-06 | этот коммит | 76 backend-тестов; workspace 1697 passed; реальный и mock Playwright E2E зелёные; живой стенд 8 статей/5 пар/6 DbFact/2 флага; два ревью PASS; UI/UX принят vision-ревью |
+| **6** | Веб-платформа исследователя `packages/lise-web`: FastAPI SSE + Split-View UI + `Provenance Drawer` | done | 2026-12-06 | 000df22 | 76 backend-тестов; workspace 1697 passed; реальный и mock Playwright E2E зелёные; живой стенд 8 статей/5 пар/6 DbFact/2 флага; два ревью PASS; UI/UX принят vision-ревью |
 
 Допустимые статусы: `pending` → `in_progress` → `done` | `blocked` (только при объективном внешнем блокере с записью в §6; «сложно» или «долго» блокером не является).
 

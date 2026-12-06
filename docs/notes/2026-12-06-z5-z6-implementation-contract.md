@@ -282,7 +282,9 @@ All errors are JSON `{"detail": ...}`; `404` for unknown run/paper/topic,
   where the stored payload is exactly `lise.falsify.report_falsification`:
   `hypothesis_id,hypothesis,model,prompt_version,claims_seen,
   counterexamples:[{claim_id,citation_token,relation,text,justification}],
-  limitation:str|null,test:str`; `available:false` carries no invented fields.
+  limitation:str|null,test:str`; `available:false` carries no invented fields,
+  but a `reason` string is allowed when the server honestly explains an empty
+  state (for example, no claims match the hypothesis).
 - `GET /api/runs/{run_id}/prisma` → `{"summary":{stage:count},"rows":[
   {paper_id,title,year,stage,reason,score}]}`.
 - `GET /api/runs/{run_id}/bio` → `{"enabled":bool,"target_organism":str,
