@@ -200,7 +200,9 @@ def test_ortholog_missing_is_info_when_no_record_exists(tmp_path: Path) -> None:
     assert flags[0].severity == "info"
 
 
-def chembl_fact(values: tuple[float, ...], *, accession: str = "O15151") -> DbFact:
+def chembl_fact(
+    values: tuple[float, ...], *, accession: str = "O15151", relation: str = "="
+) -> DbFact:
     return fake_fact(
         subject_curie="ChEMBL:CHEMBL191334",
         source_db="chembl",
@@ -214,7 +216,12 @@ def chembl_fact(values: tuple[float, ...], *, accession: str = "O15151") -> DbFa
                     "organism": "Homo sapiens",
                     "uniprot_accession": accession,
                     "measurements": [
-                        {"type": "IC50", "value_nM": value, "relation": "=", "activity_id": i}
+                        {
+                            "type": "IC50",
+                            "value_nM": value,
+                            "relation": relation,
+                            "activity_id": i,
+                        }
                         for i, value in enumerate(values)
                     ],
                 }
@@ -350,6 +357,64 @@ def test_scope_without_topic_id_is_supported(tmp_path: Path) -> None:
     assert [f.kind for f in flags] == ["ortholog_domain_divergence"]
 
 
+def test_bound_relation_is_not_an_off_target(tmp_path: Path) -> None:
+    store, _, _ = seed_corpus(tmp_path, system="Homo sapiens")
+    fact = chembl_fact((20_000.0,), relation=">")
+    flags = PreWetLabAuditor().audit(store, topic_id="topic-1", db_facts=[fact])
+    assert not [f for f in flags if f.kind == "off_target_activity"]
+
+
+def test_supporting_claims_are_relevant_only(tmp_path: Path) -> None:
+    store, artifacts, claim_id = seed_corpus(tmp_path)
+    unrelated_id = attach_claim(
+        store,
+        Claim(
+            text="Aspirin reduces inflammation in rats.",
+            paper_id=store.corpus().by_topic("topic-1", kind="paper")[0].id,
+            locator="Results",
+            quote=CLAIM_QUOTE,
+            quote_offsets=(0, len(CLAIM_QUOTE)),
+        ),
+        session_id="sess-1",
+        topic_id="topic-1",
+        artifact_store=artifacts,
+    )
+    flags = PreWetLabAuditor().audit(
+        store,
+        topic_id="topic-1",
+        db_facts=[ortholog_fact(domain_mismatches=({"source_pos": 45},))],
+    )
+    assert len(flags) == 1
+    assert claim_id in flags[0].supporting_claims
+    assert unrelated_id not in flags[0].supporting_claims
+
+
+def test_target_taxon_in_multi_taxon_corpus_suppresses_transfer_check(tmp_path: Path) -> None:
+    store, artifacts, _ = seed_corpus(tmp_path)
+    attach_context(
+        store,
+        StudyContext(
+            paper_id=store.corpus().by_topic("topic-1", kind="paper")[0].id,
+            name="human_arm",
+            system="Homo sapiens",
+            study_type="in_vitro",
+            intervention="Nutlin-3 10 uM",
+            locator="Methods",
+            quote=CONTEXT_QUOTE,
+            quote_offsets=(ARTICLE.index(CONTEXT_QUOTE), len(ARTICLE)),
+        ),
+        session_id="sess-1",
+        topic_id="topic-1",
+        artifact_store=artifacts,
+    )
+    flags = PreWetLabAuditor().audit(
+        store,
+        topic_id="topic-1",
+        db_facts=[ortholog_fact(domain_mismatches=({"source_pos": 45},))],
+    )
+    assert not [f for f in flags if f.kind.startswith("ortholog_")]
+
+
 def test_gate_scenario_mouse_to_human(tmp_path: Path) -> None:
     store, artifacts, claim_id = seed_corpus(tmp_path)
     facts = BioDbBus(artifact_store=artifacts).enrich_entities(
@@ -372,7 +437,13 @@ def test_gate_scenario_mouse_to_human(tmp_path: Path) -> None:
     assert "off_target_activity" in kinds
     assert any(f.kind == "off_target_activity" and f.severity == "high" for f in flags)
     assert "ortholog_site_mismatch" not in kinds
-    assert all(claim_id in f.supporting_claims for f in flags if f.kind.startswith("ortholog_"))
+    off = next(f for f in flags if f.kind == "off_target_activity")
+    assert "Mdm4" in off.summary and "4300" in off.summary
+    div = next(f for f in flags if f.kind == "ortholog_domain_divergence")
+    assert "7 divergent residues" in div.summary
+    for flag in flags:
+        assert flag.supporting_claims == (claim_id,)
+        assert len(flag.supporting_db_facts) == 1
     assert flags == PreWetLabAuditor().audit(
         store, topic_id="topic-1", target_organism="NCBITaxon:9606", db_facts=facts
     )

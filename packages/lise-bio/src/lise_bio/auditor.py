@@ -22,6 +22,10 @@ _CONCENTRATION = re.compile(
     r"(?<![\w.])(?P<value>\d+(?:\.\d+)?)\s*(?P<unit>nM|µM|μM|uM|mM)\b", re.IGNORECASE
 )
 _MASS_DOSE = re.compile(r"\b\d+(?:\.\d+)?\s*(?:mg|g|µg|ug)/kg\b", re.IGNORECASE)
+_TOKEN = re.compile(r"[a-z0-9]+")
+_STOPWORDS = frozenset(
+    {"protein", "human", "cells", "cell", "with", "from", "into", "nm", "um", "mg", "kg"}
+)
 _INTRACELLULAR = (
     "nucleus",
     "nucleoplasm",
@@ -32,7 +36,7 @@ _INTRACELLULAR = (
     "endoplasmic",
     "organelle",
 )
-_MODALITY = ("antibody", "peptide", "immunoglobulin", "fab fragment")
+_MODALITY = ("antibody", "peptide", "immunoglobulin", "fab")
 
 
 def working_concentration_nM(text: str) -> tuple[float | None, bool]:
@@ -50,15 +54,24 @@ def working_concentration_nM(text: str) -> tuple[float | None, bool]:
 def _taxon_id(system: str) -> int | None:
     """Infer the model-organism taxon from a StudyContext.system string."""
     body = (system or "").casefold()
-    if "mus musculus" in body or "mouse" in body or "c57bl" in body:
+    if re.search(r"\b(?:mus musculus|mouse|c57bl)\b", body):
         return 10090
-    if "rattus norvegicus" in body or "rat" in body:
+    if re.search(r"\b(?:rattus norvegicus|rat|sprague)\b", body):
         return 10116
-    if "danio rerio" in body or "zebrafish" in body:
+    if re.search(r"\b(?:danio rerio|zebrafish)\b", body):
         return 7955
-    if "homo sapiens" in body or "human" in body:
+    if re.search(r"\b(?:homo sapiens|human)\b", body):
         return 9606
     return None
+
+
+def _tokens(text: str) -> frozenset[str]:
+    """Stable word tokens for a modest, name-level relevance check."""
+    return frozenset(
+        token
+        for token in _TOKEN.findall((text or "").casefold())
+        if len(token) >= 3 and token not in _STOPWORDS
+    )
 
 
 def _read_corpus(store: LiseStore, topic_id: str | None) -> list[CorpusEntity]:
@@ -89,14 +102,23 @@ class PreWetLabAuditor:
     ) -> tuple[WetLabRiskFlag, ...]:
         entities = _read_corpus(store, topic_id)
         contexts = [entity for entity in entities if entity.kind == "context"]
-        claim_ids = tuple(sorted(entity.id for entity in entities if entity.kind == "claim"))
+        context_index = {entity.id: entity for entity in contexts}
+        claims = [entity for entity in entities if entity.kind == "claim"]
+        labels = {
+            str(entity.payload.get("curie", "")).casefold(): str(entity.payload.get("label", ""))
+            for entity in entities
+            if entity.kind == "entity"
+        }
+
         taxons = {
             taxon
             for context in contexts
             if (taxon := _taxon_id(str(context.payload.get("system", "")))) is not None
         }
-        source_taxon = next(iter(taxons)) if len(taxons) == 1 else None
-        cross_species = source_taxon is not None and target_organism != f"NCBITaxon:{source_taxon}"
+        target_id = target_organism.split(":", 1)[-1]
+        cross_species = bool(taxons) and target_id not in {str(taxon) for taxon in taxons}
+        source_taxons = sorted(taxon for taxon in taxons if str(taxon) != target_id)
+
         regimes = sorted(str(context.payload.get("dosage_regime", "")) for context in contexts)
         working: float | None = None
         mass_only = False
@@ -107,9 +129,6 @@ class PreWetLabAuditor:
             mass_only = mass_only or (is_mass and value is None)
         interventions = " ".join(
             str(context.payload.get("intervention", "")) for context in contexts
-        ).casefold()
-        claim_text = " ".join(
-            str(entity.payload.get("text", "")) for entity in entities if entity.kind == "claim"
         ).casefold()
 
         facts = tuple(db_facts)
@@ -122,6 +141,35 @@ class PreWetLabAuditor:
         ]
         experiments = [f for f in structures if "resolution_A" in f.structured_data]
 
+        def relevant_claims(tokens: frozenset[str], taxon: int | None = None) -> tuple[str, ...]:
+            """Cite only claims about the named entities or the relevant source taxon."""
+            ids: list[str] = []
+            for claim in claims:
+                facets = claim.payload.get("facets") or {}
+                text = " ".join(
+                    [str(claim.payload.get("text", "")), *(str(value) for value in facets.values())]
+                )
+                context = context_index.get(str(claim.payload.get("context_id", "")))
+                from_taxon = taxon is not None and (
+                    (
+                        context is not None
+                        and _taxon_id(str(context.payload.get("system", ""))) == taxon
+                    )
+                    or _taxon_id(str(facets.get("system", ""))) == taxon
+                )
+                if from_taxon or (tokens and _tokens(text) & tokens):
+                    ids.append(claim.id)
+            return tuple(sorted(set(ids)))
+
+        def target_tokens(fact: DbFact) -> frozenset[str]:
+            curies = [
+                str(fact.structured_data.get("target_curie", fact.subject_curie)),
+                fact.subject_curie,
+            ]
+            accessions = [curie.split(":", 1)[-1] for curie in curies if ":" in curie]
+            names = [labels.get(curie.casefold(), "") for curie in curies]
+            return _tokens(" ".join([*accessions, *names]))
+
         flags: list[WetLabRiskFlag] = []
 
         def add(
@@ -129,34 +177,51 @@ class PreWetLabAuditor:
             kind: str,
             summary: str,
             support: Sequence[DbFact] = (),
+            claim_ids: tuple[str, ...] = (),
         ) -> None:
             keys = tuple(sorted(fact.fact_key for fact in support))
             flags.append(WetLabRiskFlag(severity, kind, summary, claim_ids, keys))
 
         if cross_species:
             for fact in orthologs:
-                data = fact.structured_data
-                if tuple(data.get("site_mismatches", ())):
+                origin = fact.structured_data.get("source_taxon_id")
+                if origin is not None and int(origin) not in source_taxons:
+                    continue
+                citations = relevant_claims(
+                    target_tokens(fact), source_taxons[0] if source_taxons else None
+                )
+                if tuple(fact.structured_data.get("site_mismatches", ())):
                     add(
                         "high",
                         "ortholog_site_mismatch",
                         f"{fact.subject_curie} differs from the target at an annotated"
                         " active/binding site",
                         [fact],
+                        citations,
                     )
-                if tuple(data.get("domain_mismatches", ())):
+                if tuple(fact.structured_data.get("domain_mismatches", ())):
                     add(
                         "medium",
                         "ortholog_domain_divergence",
-                        f"{fact.subject_curie} carries {len(data['domain_mismatches'])}"
+                        f"{fact.subject_curie} carries {len(fact.structured_data['domain_mismatches'])}"
                         " divergent residues in the target-bearing domain",
                         [fact],
+                        citations,
                     )
-            if not any(f.structured_data.get("source_taxon_id") == source_taxon for f in orthologs):
+            if not any(
+                f.structured_data.get("source_taxon_id") in source_taxons for f in orthologs
+            ):
+                citations = tuple(
+                    set().union(*(relevant_claims(frozenset(), taxon) for taxon in source_taxons))
+                    if source_taxons
+                    else set()
+                )
                 add(
                     "info",
                     "ortholog_missing",
-                    f"no ortholog record for taxon NCBITaxon:{source_taxon} to {target_organism}",
+                    f"no ortholog record for taxa {source_taxons} to {target_organism}",
+                    (),
+                    citations,
                 )
 
         audited = {
@@ -166,6 +231,7 @@ class PreWetLabAuditor:
         }
         if working is not None:
             for fact in chembl:
+                molecule = _tokens(str(fact.structured_data.get("pref_name", "")))
                 targets = fact.structured_data.get("targets", {})
                 for target_id, target in sorted(targets.items()):
                     if target.get("uniprot_accession") in audited:
@@ -173,15 +239,14 @@ class PreWetLabAuditor:
                     measurements = [
                         m
                         for m in target.get("measurements", [])
-                        if isinstance(m.get("value_nM"), (int, float))
+                        # A '>'/'<' row is a bound, not a measured potency.
+                        if m.get("relation") == "="
+                        and isinstance(m.get("value_nM"), (int, float))
                         and m.get("type") in ("Kd", "Ki", "IC50", "EC50")
                     ]
                     if not measurements:
                         continue
-                    best = min(
-                        measurements,
-                        key=lambda m: (m.get("relation") != "=", float(m["value_nM"])),
-                    )
+                    best = min(measurements, key=lambda m: float(m["value_nM"]))
                     potency = float(best["value_nM"])
                     if potency > 10 * working:
                         continue
@@ -190,6 +255,12 @@ class PreWetLabAuditor:
                     extra = ""
                     if ic50 is not None and ic50 is not best:
                         extra = f"; IC50 {float(ic50['value_nM']):g} nM"
+                    citations = relevant_claims(
+                        molecule
+                        | _tokens(str(target.get("pref_name", "")))
+                        | _tokens(str(target.get("uniprot_accession", "")))
+                        | _tokens(target_id)
+                    )
                     add(
                         severity,
                         "off_target_activity",
@@ -197,6 +268,7 @@ class PreWetLabAuditor:
                         f"{best['type']} {potency:g} nM at a {working:g} nM working dose "
                         f"({working / potency:.1f}x margin){extra}",
                         [fact],
+                        citations,
                     )
         elif mass_only:
             add(
@@ -213,7 +285,7 @@ class PreWetLabAuditor:
             intracellular = bool(locations) and all(
                 any(key in loc for key in _INTRACELLULAR) for loc in locations
             )
-            modality = any(key in interventions or key in claim_text for key in _MODALITY)
+            modality = any(key in interventions for key in _MODALITY)
             if intracellular and modality:
                 add(
                     "medium",
@@ -221,6 +293,7 @@ class PreWetLabAuditor:
                     f"{fact.subject_curie} is strictly intracellular; an antibody or peptide"
                     " modality cannot reach it in intact cells",
                     [fact],
+                    relevant_claims(target_tokens(fact)),
                 )
 
         for fact in models:
@@ -232,6 +305,7 @@ class PreWetLabAuditor:
                     f"{fact.structured_data.get('entry_id', fact.subject_curie)} has pLDDT"
                     f" {confidence:g} in the target-site window",
                     [fact],
+                    relevant_claims(target_tokens(fact)),
                 )
         if models and not experiments:
             add(
@@ -239,6 +313,7 @@ class PreWetLabAuditor:
                 "no_experimental_structure",
                 "only a predicted AlphaFold model is available for the target site",
                 models,
+                tuple(set().union(*(relevant_claims(target_tokens(f)) for f in models))),
             )
 
         flags.sort(key=lambda flag: (_SEVERITY_ORDER[flag.severity], flag.kind, flag.summary))
