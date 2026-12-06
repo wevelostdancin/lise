@@ -149,8 +149,16 @@ def claims_from_response(
     """
     data = _response_object(raw)
     allowed = {"claims", "contexts"} if prompt.include_contexts else {"claims"}
-    dropped = tuple(sorted(set(data) & _DROPPABLE_RESPONSE_KEYS))
-    unknown = set(data) - allowed - _DROPPABLE_RESPONSE_KEYS
+    # A prompt that did not ask for arms can still get them in the answer: that
+    # is a wasted key, not a reason to erase the paper's verified claims. The
+    # key is named and dropped, and the harvester audits it.
+    droppable = (
+        _DROPPABLE_RESPONSE_KEYS
+        if prompt.include_contexts
+        else _DROPPABLE_RESPONSE_KEYS | {"contexts"}
+    )
+    dropped = tuple(sorted(set(data) & droppable))
+    unknown = set(data) - allowed - droppable
     if unknown:
         raise ValidationError(f"unknown response key(s) {', '.join(sorted(unknown))}")
     claims_only = json.dumps({"claims": data.get("claims", [])})

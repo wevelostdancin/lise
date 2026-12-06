@@ -38,6 +38,40 @@ def test_abstract_wave_writes_abstract_claims_and_coverage(kernel, artifacts) ->
     assert claim.payload["evidence_tier"] == "abstract"
 
 
+def test_unrequested_contexts_are_dropped_not_refused(kernel, artifacts) -> None:
+    import json
+
+    from helpers import FACETS
+
+    from lise.extractor import RawExtraction, build_extraction_prompt
+    from lise_swarm.harvesting import claims_from_response
+
+    paper = make_paper(kernel, artifacts, doi="10.1/drop-contexts")
+    prompt = build_extraction_prompt(kernel, paper, artifact_store=artifacts)
+    assert not prompt.include_contexts
+    line = next(line.strip() for line in prompt.text.splitlines() if line.strip())
+    raw = RawExtraction(
+        raw_json=json.dumps(
+            {
+                "claims": [
+                    {"text": "a finding", "quote": line, "locator": "Results", "facets": dict(FACETS)}
+                ],
+                "contexts": [{"name": "arm_1", "quote": line}],
+                "entities": [{"label": "MDM2"}],
+            }
+        ),
+        model="fake",
+    )
+
+    claims, rejected, dropped = claims_from_response(
+        prompt, raw, evidence_tier="abstract", session_id="s1"
+    )
+
+    assert len(claims) == 1, "an unrequested key must not erase a verified claim"
+    assert rejected == 0
+    assert dropped == ("contexts", "entities")
+
+
 def test_fulltext_wave_writes_claims_and_a_context(kernel, artifacts) -> None:
     extractor = FakeExtractor(with_context=True)
     paper = make_paper(kernel, artifacts, doi="10.1/full")
