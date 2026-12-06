@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
 dependencies = [
-  "lise",
+  "lise-core",
   "lise-ontology",
   "lise-lake",
   "lise-swarm",
@@ -20,7 +20,7 @@ dependencies = [
 lise-web = "lise_web.cli:main"
 
 [tool.uv.sources]
-lise = { workspace = true }
+lise-core = { workspace = true }
 lise-ontology = { workspace = true }
 lise-lake = { workspace = true }
 lise-swarm = { workspace = true }

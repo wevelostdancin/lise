@@ -5,10 +5,10 @@ description = "Stigmergic research swarm: two-layer memory, PRISMA log, verdict 
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
-dependencies = ["lise", "lise-ontology", "lise-lake"]
+dependencies = ["lise-core", "lise-ontology", "lise-lake"]
 
 [tool.uv.sources]
-lise = { workspace = true }
+lise-core = { workspace = true }
 lise-ontology = { workspace = true }
 lise-lake = { workspace = true }
 

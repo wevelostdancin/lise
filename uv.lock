@@ -8,8 +8,8 @@ resolution-markers = [
 
 [manifest]
 members = [
-    "lise",
     "lise-bio",
+    "lise-core",
     "lise-lake",
     "lise-ontology",
     "lise-swarm",
@@ -705,7 +705,18 @@ wheels = [
 ]
 
 [[package]]
-name = "lise"
+name = "lise-bio"
+version = "0.1.0"
+source = { editable = "packages/lise-bio" }
+dependencies = [
+    { name = "lise-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "lise-core", editable = "." }]
+
+[[package]]
+name = "lise-core"
 version = "0.18.0"
 source = { editable = "." }
 
@@ -745,28 +756,17 @@ requires-dist = [
 provides-extras = ["dev"]
 
 [[package]]
-name = "lise-bio"
-version = "0.1.0"
-source = { editable = "packages/lise-bio" }
-dependencies = [
-    { name = "lise" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "lise", editable = "." }]
-
-[[package]]
 name = "lise-lake"
 version = "0.1.0"
 source = { editable = "packages/lise-lake" }
 dependencies = [
-    { name = "lise" },
+    { name = "lise-core" },
     { name = "lise-ontology" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "lise", editable = "." },
+    { name = "lise-core", editable = "." },
     { name = "lise-ontology", editable = "packages/lise-ontology" },
 ]
 
@@ -775,25 +775,25 @@ name = "lise-ontology"
 version = "0.1.0"
 source = { editable = "packages/lise-ontology" }
 dependencies = [
-    { name = "lise" },
+    { name = "lise-core" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "lise", editable = "." }]
+requires-dist = [{ name = "lise-core", editable = "." }]
 
 [[package]]
 name = "lise-swarm"
 version = "0.1.0"
 source = { editable = "packages/lise-swarm" }
 dependencies = [
-    { name = "lise" },
+    { name = "lise-core" },
     { name = "lise-lake" },
     { name = "lise-ontology" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "lise", editable = "." },
+    { name = "lise-core", editable = "." },
     { name = "lise-lake", editable = "packages/lise-lake" },
     { name = "lise-ontology", editable = "packages/lise-ontology" },
 ]
@@ -805,8 +805,8 @@ source = { editable = "packages/lise-web" }
 dependencies = [
     { name = "fastapi" },
     { name = "httpx" },
-    { name = "lise" },
     { name = "lise-bio" },
+    { name = "lise-core" },
     { name = "lise-lake" },
     { name = "lise-ontology" },
     { name = "lise-swarm" },
@@ -817,8 +817,8 @@ dependencies = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115,<1" },
     { name = "httpx", specifier = ">=0.28,<1" },
-    { name = "lise", editable = "." },
     { name = "lise-bio", editable = "packages/lise-bio" },
+    { name = "lise-core", editable = "." },
     { name = "lise-lake", editable = "packages/lise-lake" },
     { name = "lise-ontology", editable = "packages/lise-ontology" },
     { name = "lise-swarm", editable = "packages/lise-swarm" },

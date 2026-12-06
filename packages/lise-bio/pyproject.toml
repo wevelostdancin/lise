@@ -5,10 +5,10 @@ description = "Open biological database bus and pre-wet-lab audit for lise"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
-dependencies = ["lise"]
+dependencies = ["lise-core"]
 
 [tool.uv.sources]
-lise = { workspace = true }
+lise-core = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]
