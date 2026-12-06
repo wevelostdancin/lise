@@ -1409,10 +1409,10 @@ class OpenAiCompatibleClient:
 - Редиректы не принимаются: urllib-хендлер не возвращает redirect request,
   поэтому 30x никогда не посылает `Authorization` на другой хост и считается
   ошибкой.
-- Ретраи — только на 429 и 5xx (500/502/503/504), пока
-  `attempt < max_attempts`; `Retry-After` соблюдается, иначе используется
-  ограниченный экспоненциальный backoff. Остальные 4xx и сетевые сбои — отказ
-  сразу с `TransportError` (url, attempts, reason).
+- Ретраи — на 429, 5xx (500/502/503/504) и сетевые таймауты (`OSError`,
+  включая read timeout), пока `attempt < max_attempts`; `Retry-After`
+  соблюдается, иначе используется ограниченный экспоненциальный backoff.
+  Остальные 4xx — отказ сразу с `TransportError` (url, attempts, reason).
 - Ключ кэша — sha256 канонического JSON (сортированные ключи, без пробелов) из
   `base_url`, `model`, `prompt_version`, `schema_sha256`, sha256 от
   `prompt.text`, `seed`, `temperature` и `reasoning_effort`: ответ,

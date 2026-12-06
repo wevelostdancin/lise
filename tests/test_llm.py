@@ -229,6 +229,47 @@ def test_500_at_max_attempts_raises_after_three_tries() -> None:
     assert sleeps == [2.0, 4.0]
 
 
+class _TimeoutThenOk:
+    """A transport that times out once, then answers like a healthy provider."""
+
+    def __init__(self, response: Response) -> None:
+        self._response = response
+        self.calls = 0
+
+    def post(
+        self, url: str, *, headers: Mapping[str, str], body: bytes, timeout: float
+    ) -> Response:
+        self.calls += 1
+        if self.calls == 1:
+            raise TimeoutError("read timed out")
+        return self._response
+
+
+def test_a_network_timeout_is_retried_before_losing_the_paper() -> None:
+    transport = _TimeoutThenOk(_ok())
+    sleeps: list[float] = []
+
+    raw = _client(transport, sleeps=sleeps).complete(_prompt())  # type: ignore[arg-type]
+
+    assert transport.calls == 2, "a slow provider must not erase the paper"
+    assert raw.raw_json == CONTENT
+    assert sleeps == [2.0]
+
+
+def test_a_permanent_timeout_reports_the_attempts() -> None:
+    class _AlwaysTimeout:
+        def post(
+            self, url: str, *, headers: Mapping[str, str], body: bytes, timeout: float
+        ) -> Response:
+            raise TimeoutError("read timed out")
+
+    with pytest.raises(TransportError) as caught:
+        _client(_AlwaysTimeout(), config=replace(CONFIG, max_attempts=3)).complete(_prompt())  # type: ignore[arg-type]
+
+    assert caught.value.attempts == 3
+    assert "network failure" in str(caught.value)
+
+
 def test_401_fails_without_retry_and_never_reports_key_or_headers() -> None:
     transport = FakeTransport([(401, {"WWW-Authenticate": "Bearer"}, b"bad key: secret-key")])
     sleeps: list[float] = []

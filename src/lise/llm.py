@@ -339,6 +339,11 @@ class OpenAiCompatibleClient:
                     url, headers=headers, body=body, timeout=self._config.timeout
                 )
             except OSError as exc:
+                # A read timeout is the provider being slow, not a bad request:
+                # the attempt is retried like a 5xx before the run loses a paper.
+                if attempt < self._config.max_attempts:
+                    self._sleep(float(min(2**attempt, 8)))
+                    continue
                 raise self._error(f"network failure: {exc}", url, attempt) from exc
 
             if status == 200:
