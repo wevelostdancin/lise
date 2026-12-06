@@ -68,7 +68,7 @@ def test_unrequested_contexts_are_dropped_not_refused(kernel, artifacts) -> None
         model="fake",
     )
 
-    claims, rejected, dropped, normalized = claims_from_response(
+    claims, rejected, dropped, _reasons, normalized = claims_from_response(
         prompt, raw, evidence_tier="abstract", session_id="s1"
     )
 
@@ -107,7 +107,7 @@ def test_flat_shape_counts_a_refused_flat_claim(kernel, artifacts) -> None:
     )
 
     assert normalized_facet_claims(raw) == 1, "the flat shape is observed even when refused"
-    _claims, rejected, _dropped, normalized = claims_from_response(
+    _claims, rejected, _dropped, _reasons, normalized = claims_from_response(
         prompt, raw, evidence_tier="abstract", session_id="s1"
     )
     assert rejected == 1
@@ -142,7 +142,7 @@ def test_an_unknown_response_key_is_dropped_not_fatal(kernel, artifacts) -> None
         model="fake",
     )
 
-    claims, rejected, dropped, _normalized = claims_from_response(
+    claims, rejected, dropped, _reasons, _normalized = claims_from_response(
         prompt, raw, evidence_tier="abstract", session_id="s1"
     )
 

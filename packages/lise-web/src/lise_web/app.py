@@ -21,6 +21,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 
 from lise.config import Config, default_config_path
+from lise.decisions import list_decisions
 from lise.ingest.bibtex import import_bibtex
 from lise.ingest.pdf import MAX_PDF_BYTES, PdfImportItem, import_pdf
 from lise.models import FEEDBACK_VERDICTS, MAX_FEEDBACK_NOTE_CHARS, ValidationError
@@ -599,6 +600,17 @@ def create_app(services: WebServices, settings: SettingsStore | None = None) -> 
         record = _content_run(registry, run_id)
         funnel = registry.summary(record)["prisma"]
         return views.prisma_view(svc, record.swarm_run_id or record.run_id, funnel=funnel)
+
+    @app.get("/api/runs/{run_id}/decisions")
+    def run_decisions(
+        run_id: str,
+        stage: str | None = None,
+        svc: WebServices = _SVC,
+    ) -> list[dict[str, Any]]:
+        """One run's audit journal; an unknown run is a 404, never an empty list."""
+        if svc.store.get_run(run_id) is None:
+            raise HTTPException(status_code=404, detail=f"unknown run {run_id!r}")
+        return list_decisions(svc.store, run_id, stage=stage)
 
     @app.get("/api/runs/{run_id}/bio")
     def run_bio(

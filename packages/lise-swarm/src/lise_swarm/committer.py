@@ -135,6 +135,8 @@ class SpendLedger:
         self.resumed_papers = 0
         self.rejected_claims = 0
         self.refused_arms = 0
+        #: Decision rows owed to the journal; flushed after the run is registered.
+        self.decisions: list[dict[str, Any]] = []
         #: Called on the event loop after every recorded call with that call's
         #: increments; the web layer turns it into a live usage frame.
         self._on_call = on_call
@@ -156,6 +158,11 @@ class SpendLedger:
 
     def record_refused_arms(self, count: int) -> None:
         self.refused_arms += max(0, int(count))
+
+    @property
+    def spend_usd(self) -> float:
+        """Cost is zero until a price table exists; zero is not a guessed price."""
+        return 0.0
 
     @property
     def spent_tokens(self) -> int:

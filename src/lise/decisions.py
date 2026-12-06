@@ -23,6 +23,7 @@ __all__ = [
     "DECISION_SUBJECT_KINDS",
     "REASON_CODES",
     "RETRIEVAL_REASONS",
+    "decision_digest",
     "decision_trace",
     "list_decisions",
     "record_decision",
@@ -196,3 +197,10 @@ def decision_trace(store: LiseStore, token: str) -> list[dict[str, Any]]:
             (token,),
         ).fetchall()
     return [_decode(row) for row in rows]
+
+
+def decision_digest(store: LiseStore, run_id: str) -> tuple[int, str]:
+    """Count and sha256 of one run's decisions, canonicalised in seq order."""
+    rows = list_decisions(store, run_id, limit=10**9)
+    canonical = json.dumps(rows, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return len(rows), hashlib.sha256(canonical.encode("utf-8")).hexdigest()

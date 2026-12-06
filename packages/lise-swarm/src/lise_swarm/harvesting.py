@@ -18,9 +18,11 @@ from lise.extractor import (
     resolve_quote_offsets,
 )
 from lise.kernel import LiseStore
+from lise.llm import LlmConfig, call_digest
 from lise.models import FACET_KEYS, Claim, StudyContext, ValidationError
 from lise.service import attach_claim
 from lise.store import CoverageRecord
+from lise_swarm.committer import SpendLedger
 
 __all__ = [
     "HarvestReport",
@@ -29,6 +31,7 @@ __all__ = [
     "compile_contexts_salvaging",
     "complete",
     "record_coverage",
+    "record_extraction",
     "refused_arm_claim_refs",
     "write_claims",
 ]
@@ -152,7 +155,7 @@ def claims_from_response(
     topic_id: str | None = None,
     run_id: str | None = None,
     context_ids: Mapping[str, str] | None = None,
-) -> tuple[list[dict[str, Any]], int, tuple[str, ...], int]:
+) -> tuple[list[dict[str, Any]], int, tuple[str, ...], tuple[str, ...], int]:
     """Compile the claims of one response and stamp their evidence layer.
 
     Only the keys the prompt asked for are valid; entities/mentions are named
@@ -184,7 +187,71 @@ def claims_from_response(
         context_ids=context_ids,
     )
     stamped = [{**payload, "evidence_tier": evidence_tier} for payload in batch.claims]
-    return stamped, len(batch.rejected), dropped, batch.normalized_facets
+    reasons = tuple(item.reason for item in batch.rejected)
+    return stamped, len(reasons), dropped, reasons, batch.normalized_facets
+
+
+def _reason_code(message: str) -> str:
+    """Map a compiler refusal onto the closed reason code of the journal."""
+    text = message.lower()
+    if "offset" in text or "span" in text:
+        return "bad_offsets"
+    if "quote" in text:
+        return "no_quote"
+    if "identifier" in text or "paper" in text:
+        return "no_identifier"
+    if "license" in text:
+        return "license"
+    if "retract" in text:
+        return "retracted"
+    return "below_threshold"
+
+
+def record_extraction(
+    ledger: SpendLedger | None,
+    *,
+    paper_id: str,
+    prompt: ExtractionPrompt,
+    raw: RawExtraction,
+    config: LlmConfig | None,
+    reasons: Sequence[str],
+    evidence_tier: str,
+) -> None:
+    """Buffer one audit row per model call, plus one per refused claim.
+
+    The run row is registered only after the waves, so the ledger holds these
+    rows until the engine can write them with a valid foreign key.
+    """
+    if ledger is None:
+        return
+    ledger.decisions.append(
+        {
+            "stage": "extract",
+            "subject_kind": "paper",
+            "subject_id": paper_id,
+            "action": "selected",
+            "reason": f"extractor answered from {evidence_tier}",
+            "call_digest": call_digest(config, prompt) if config is not None else "",
+            "response_digest": raw.response_sha256,
+            "model": raw.model,
+            "system_fingerprint": raw.system_fingerprint,
+            "cached": raw.cached,
+            "prompt_tokens": raw.prompt_tokens,
+            "completion_tokens": raw.completion_tokens,
+            "payload": {"evidence_tier": evidence_tier},
+        }
+    )
+    for index, message in enumerate(reasons):
+        ledger.decisions.append(
+            {
+                "stage": "extract",
+                "subject_kind": "claim",
+                "subject_id": str(index),
+                "action": "rejected",
+                "reason": message,
+                "reason_code": _reason_code(message),
+            }
+        )
 
 
 def write_claims(

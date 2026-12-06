@@ -16,6 +16,7 @@ from lise_swarm.harvesting import (
     complete,
     normalized_facet_claims,
     record_coverage,
+    record_extraction,
     refused_arm_claim_refs,
     write_claims,
 )
@@ -45,6 +46,7 @@ class Tier2FullTextHarvester:
         self._store = store
         self._artifacts = artifacts
         self._extractor = extractor
+        self._config = getattr(extractor, "config", None)
         self._committer = committer
         self._session_id = session_id
         self._topic_id = topic_id
@@ -106,7 +108,7 @@ class Tier2FullTextHarvester:
                 artifact_store=self._artifacts,
                 run_id=self._run_id,
             )
-        claims, rejected, dropped, normalized = claims_from_response(
+        claims, rejected, dropped, reasons, normalized = claims_from_response(
             prompt,
             raw,
             evidence_tier="full_text",
@@ -119,6 +121,15 @@ class Tier2FullTextHarvester:
         if ledger is not None:
             ledger.record_rejections(rejected)
             ledger.record_refused_arms(len(refused_arms))
+        record_extraction(
+            ledger,
+            paper_id=paper_id,
+            prompt=prompt,
+            raw=raw,
+            config=self._config,
+            reasons=reasons,
+            evidence_tier="full_text",
+        )
         if dropped:
             await self._committer.submit(
                 self._store.add_audit,

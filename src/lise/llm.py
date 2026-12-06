@@ -37,6 +37,7 @@ __all__ = [
     "LlmConfig",
     "OpenAiCompatibleClient",
     "UrllibTransport",
+    "call_digest",
     "cheap_model_check",
 ]
 
@@ -70,8 +71,12 @@ def _canonical(value: Mapping[str, Any]) -> bytes:
     return json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
 
-def _cache_key(config: LlmConfig, prompt: ExtractionPrompt) -> str:
-    """Digest the exact input and settings that determine a model answer."""
+def call_digest(config: LlmConfig, prompt: ExtractionPrompt) -> str:
+    """Digest the exact input and settings that determine a model answer.
+
+    This is the cache key material; audit rows record it so a replay can point
+    at the same call without asking the provider again.
+    """
     return hashlib.sha256(
         _canonical(
             {
@@ -329,6 +334,11 @@ def _excerpt(body: bytes) -> str:
 class OpenAiCompatibleClient:
     """Complete an extraction prompt through an OpenAI-compatible chat endpoint."""
 
+    @property
+    def config(self) -> LlmConfig:
+        """The exact settings that produced this client's answers."""
+        return self._config
+
     def __init__(
         self,
         config: LlmConfig,
@@ -345,7 +355,7 @@ class OpenAiCompatibleClient:
         self._offline = offline
 
     def complete(self, prompt: ExtractionPrompt) -> RawExtraction:
-        key = _cache_key(self._config, prompt)
+        key = call_digest(self._config, prompt)
         if self._cache is not None:
             row = self._cache.get(key)
             if row is not None:

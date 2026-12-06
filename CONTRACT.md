@@ -1,6 +1,6 @@
 # CONTRACT.md — публичный контракт Lise
 
-Версия контракта: **0.21.0** (совпадает с `lise.__version__`).
+Версия контракта: **0.22.0** (совпадает с `lise.__version__`).
 Версия схемы БД: **11** (`lise.kernel.SCHEMA_VERSION`).
 
 Lise — независимый open-source пакет: типизированная память исследовательского
@@ -1378,6 +1378,8 @@ class LlmCacheRow:
     completion_tokens: int
     response_sha256: str
 
+def call_digest(config: LlmConfig, prompt: ExtractionPrompt) -> str: ...
+
 class LlmCache:  # потокобезопасен: lock вокруг get/put/close
     def __init__(self, path: Path) -> None: ...
     def get(self, key: str) -> LlmCacheRow | None: ...
@@ -1389,6 +1391,8 @@ class OpenAiCompatibleClient:
                  cache: LlmCache | None = None,
                  sleep: Callable[[float], None] = time.sleep,
                  offline: bool = False) -> None: ...
+    @property
+    def config(self) -> LlmConfig: ...
     def complete(self, prompt: ExtractionPrompt) -> RawExtraction: ...
 ```
 
@@ -3189,13 +3193,41 @@ Tier0Selector(corpus).split(paper_ids, *, domain="biomed", year_from=None,
 ### Движок и CLI
 ```python
 ResearchSwarm(store, artifacts, *, extractor=None, retriever=None,
-              grounder=None, falsifier=None, session_id="swarm", topic_id=None)
+              grounder=None, falsifier=None, session_id="swarm", topic_id=None,
+              llm_config: LlmConfig | None = None)
 .run(query, *, on_event=None, paper_ids=None) -> Awaitable[ResearchResult]
+.verify_run(run_id) -> dict[str, Any]
 .replay(run_id) -> ResearchResult
 ```
 `run` без экстрактора выполняет оффлайн-часть (план, пул, PRISMA, манифест) —
-это Контур А. Манифест (`lise.swarm/1`) хранится в `corpus_runs` и в
-`ArtifactStore`; `replay` пересчитывает дайджест и падает при расхождении.
+это Контур А. Манифест (`lise.swarm/2`) хранится в `corpus_runs` и в
+`ArtifactStore`. `verify_manifest(payload, run_id, store=None)` сверяет подпись
+и, для /2, `decisions_sha256` с журналом;legacy `lise.swarm/1` читается и
+помечается `pinned=False`.
+
+### Replay semantics
+- **audit replay** — проверка, что записанный вывод следует из записанных
+  решений и сохранённых ответов модели. Это то, что Lise гарантирует: модель
+  не вызывается, сверяются `decisions_sha256`, `call_digest` и подпись манифеста.
+- **re-execution** — повторный вызов модели. Lise его НЕ обещает и не проверяет:
+  провайдеры меняют модель под тем же именем, сэмплирование недетерминировано.
+Формулировка «replay воспроизводит прогон» не используется.
+
+### Манифест /2 и честные метаданные (13.B)
+- `call_context = {model, provider, prompt_version, seed, temperature,
+  system_fingerprint, decisions_count, decisions_sha256}`. Значения берутся из
+  `LlmConfig` клиента и промпта; неизвестное остаётся пустым, а не выдуманным.
+  `spend_usd` из `SpendLedger` равен 0, пока нет таблицы цен.
+- `decisions_sha256` — sha256 канонической JSON-строки всех решений прогона в
+  порядке `seq`; подмена любой строки ломает `verify_manifest` и audit replay.
+- Запись решений в рое: одна строка `stage="extract"` на успешный вызов с
+  `call_digest` из `lise.llm.call_digest`, `response_digest`, моделью,
+  `system_fingerprint`, `cached` и токенами; по строке на отвергнутый claim с
+  `action="rejected"` и кодом из `RejectedClaim.reason`. PRISMA-стадии не
+  дублируются.
+- `GET /api/runs/{run_id}/decisions?stage=...` — журнал одного рана; неизвестный
+  `run_id` даёт 404.
+- `ResearchResult.pinned` отражает тип манифеста: `False` для /1, `True` для /2.
 
 ```text
 lise-swarm plan --question Q [--domain D] [--year-from Y] [--year-to Y]
