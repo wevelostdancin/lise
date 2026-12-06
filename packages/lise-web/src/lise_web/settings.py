@@ -1,13 +1,14 @@
 """Settings API state: validate, persist and test a local configuration.
 
-The API key is write-only here. A key supplied through PUT lives only in
-memory for the next connection test; it is never saved in config.toml, logged,
-or included in any response. GET reports only whether a key is present.
+The API key is write-only here. A key supplied through PUT lives only until
+the next connection test, then discarded: it is never saved in config.toml,
+logged or included in any response. The key used by real runs always comes
+from the environment (keyring is a later step). GET reports only whether the
+environment variable holds a value.
 """
 
 from __future__ import annotations
 
-import json
 import os
 import time
 from collections.abc import Callable, Mapping
@@ -17,9 +18,9 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from lise import __version__
-from lise.config import Config, default_config_path, save_config
+from lise.config import Config, default_config_path, resolve_config, save_config
 from lise.kernel import LiseStore
-from lise.llm import UrllibTransport
+from lise.llm import cheap_model_check
 from lise.models import ValidationError
 from lise.packs import import_pack
 from lise.store import SqliteCorpusStore
@@ -28,7 +29,6 @@ __all__ = ["SettingsStore", "cheap_model_check", "import_pack_path", "setup_stat
 
 _LANGUAGES = ("ru", "en")
 _ALLOWED_FIELDS = frozenset({"model", "base_url", "lang", "data_dir", "api_key"})
-_CHECK_TIMEOUT = 10.0
 Checker = Callable[[str, str, str], tuple[bool, str | None]]
 
 
@@ -37,31 +37,6 @@ def _redact(message: str, *secrets: str) -> str:
         if secret:
             message = message.replace(secret, "[redacted]")
     return message
-
-
-def cheap_model_check(model: str, base_url: str, api_key: str = "") -> tuple[bool, str | None]:
-    """Send one max_tokens=1 chat completion; return (ok, error-without-key)."""
-    headers = {"Content-Type": "application/json"}
-    if api_key:
-        headers["Authorization"] = "Bearer " + api_key
-    payload = {
-        "model": model,
-        "messages": [{"role": "user", "content": "ping"}],
-        "max_tokens": 1,
-    }
-    url = base_url.rstrip("/") + "/chat/completions"
-    try:
-        status, _, _ = UrllibTransport().post(
-            url,
-            headers=headers,
-            body=json.dumps(payload).encode("utf-8"),
-            timeout=_CHECK_TIMEOUT,
-        )
-    except Exception as exc:  # a provider error must never become a 500
-        return False, _redact(str(exc), api_key)
-    if status != 200:
-        return False, f"HTTP {status}"
-    return True, None
 
 
 @dataclass
@@ -76,10 +51,9 @@ class SettingsStore:
 
     @classmethod
     def from_disk(cls, path: Path | None = None) -> SettingsStore:
-        from lise.config import load_config
-
+        """Load the file+environment layers, exactly as serve sees them."""
         target = Path(path) if path is not None else default_config_path()
-        return cls(config=load_config(target), path=target)
+        return cls(config=resolve_config(None, target), path=target)
 
     def snapshot(self) -> dict[str, Any]:
         """Return the public settings; a key value is never a field here."""
@@ -99,8 +73,9 @@ class SettingsStore:
         """Validate a PUT body and separate config fields from the write-only key.
 
         The api_key field is accepted solely as a parameter of the connection
-        check: it is kept in memory for POST /api/settings/test and is never
-        persisted, logged or returned.
+        check: it is kept in memory for one POST /api/settings/test and is then
+        discarded. It is never persisted, logged or returned. Real runs use the
+        key from the environment variable named by api_key_env.
         """
         if not isinstance(raw, Mapping):
             raise ValidationError("body must be a JSON object")
@@ -138,7 +113,7 @@ class SettingsStore:
         return self.config
 
     def test_connection(self) -> dict[str, Any]:
-        """One cheap call; no key value enters the report."""
+        """One cheap call; the transient PUT key is consumed and never reported."""
         cfg = self.config
         model = cfg.model
         if not model.strip():
@@ -151,6 +126,9 @@ class SettingsStore:
             ok, error = self.checker(model, cfg.base_url, key)
         except Exception as exc:  # a broken injected checker must not leak a key
             ok, error = False, str(exc)
+        finally:
+            # A write-only key must not survive the one test that uses it.
+            self._runtime_key = ""
         latency_ms = int((time.monotonic() - started) * 1000)
         if error:
             error = _redact(error, key, os.environ.get(cfg.api_key_env, ""))
@@ -163,7 +141,9 @@ def setup_status(store: LiseStore, settings: SettingsStore) -> dict[str, Any]:
     papers = SqliteCorpusStore(store).count(kind="paper")
     snapshot = settings.snapshot()
     return {
-        "needs_setup": not settings.path.is_file() or not cfg.model.strip() or papers == 0,
+        # A config file is not required (Docker can configure through env),
+        # and an empty corpus is an optional next step, not a failed setup.
+        "needs_setup": not bool(cfg.model.strip()),
         "data_dir": str(cfg.data_dir),
         "config_path": str(settings.path),
         "papers": papers,

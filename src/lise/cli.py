@@ -47,7 +47,7 @@ from lise.llm import (
     LlmCache,
     LlmConfig,
     OpenAiCompatibleClient,
-    UrllibTransport,
+    cheap_model_check,
 )
 from lise.models import Lineage, ValidationError
 from lise.novelty import judge_novelty
@@ -77,31 +77,6 @@ def _cmd_init(args: argparse.Namespace) -> int:
     with SqliteKernel(args.db) as kernel:
         print(f"lise {__version__}: {args.db} (schema v{kernel.schema_version})")
     return 0
-
-
-def _check_model_connection(base_url: str, model: str, api_key: str) -> None:
-    """Make one max_tokens=1 chat call; raise without ever printing the key."""
-    headers = {"Content-Type": "application/json"}
-    if api_key:
-        headers["Authorization"] = "Bearer " + api_key
-    payload = {
-        "model": model,
-        "messages": [{"role": "user", "content": "ping"}],
-        "max_tokens": 1,
-    }
-    url = base_url.rstrip("/") + "/chat/completions"
-    try:
-        status, _, _ = UrllibTransport().post(
-            url,
-            headers=headers,
-            body=json.dumps(payload).encode("utf-8"),
-            timeout=10.0,
-        )
-    except Exception as exc:
-        message = str(exc)
-        raise RuntimeError(message.replace(api_key, "[redacted]") if api_key else message) from exc
-    if status != 200:
-        raise RuntimeError(f"model check returned HTTP {status}")
 
 
 def _cmd_setup(args: argparse.Namespace) -> int:
@@ -139,7 +114,9 @@ def _cmd_setup(args: argparse.Namespace) -> int:
                 raise ValidationError("model not configured")
             if not key:
                 raise ValidationError(f"API key is not set in {cfg.api_key_env}")
-            _check_model_connection(cfg.base_url, cfg.model, key)
+            ok, error = cheap_model_check(cfg.model, cfg.base_url, key)
+            if not ok:
+                raise RuntimeError(error or "model check failed")
             model_check = "ok"
         imported: dict[str, int] = {}
         if args.pack is not None:

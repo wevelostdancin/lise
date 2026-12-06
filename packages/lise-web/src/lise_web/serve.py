@@ -13,7 +13,7 @@ import contextlib
 import os
 import sys
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -66,12 +66,16 @@ class ServePaths:
         return rows
 
 
-def _resolve_paths(args: argparse.Namespace, data_dir: Path) -> ServePaths:
-    """Explicit flags win; derived optional files appear only when present."""
+def _resolve_paths(
+    args: argparse.Namespace, data_dir: Path, *, derive_optional: bool
+) -> ServePaths:
+    """Explicit flags always win; derived extras exist only with --data-dir."""
 
     def optional(name: str, explicit: Path | None) -> Path | None:
         if explicit is not None:
             return explicit
+        if not derive_optional:
+            return None
         candidate = data_dir / name
         return candidate if candidate.exists() else None
 
@@ -91,12 +95,12 @@ class ServeApp:
         self,
         services: WebServices,
         closers: Sequence[Callable[[], Any]],
-        settings: SettingsStore | None = None,
+        settings: SettingsStore,
         paths: ServePaths | None = None,
     ) -> None:
         self.services = services
         self._closers = list(closers)
-        self.settings = settings or SettingsStore.from_disk()
+        self.settings = settings
         self.paths = paths
 
     def close(self) -> None:
@@ -106,7 +110,7 @@ class ServeApp:
                 closer()
 
 
-def build_services(args: argparse.Namespace) -> ServeApp:
+def build_services(args: argparse.Namespace, settings: SettingsStore | None = None) -> ServeApp:
     """Open the databases named on the command line and wire one app to them."""
     cfg = resolve_config(
         {
@@ -116,7 +120,15 @@ def build_services(args: argparse.Namespace) -> ServeApp:
             "api_key_env": args.api_key_env,
         }
     )
-    paths = _resolve_paths(args, cfg.data_dir)
+    if (
+        args.data_dir is None
+        and args.db is None
+        and args.artifacts is None
+        and not default_config_path().is_file()
+        and not os.environ.get("LISE_DATA_DIR")
+    ):
+        raise ValidationError("serve needs --data-dir, --db/--artifacts, or a configured data dir")
+    paths = _resolve_paths(args, cfg.data_dir, derive_optional=args.data_dir is not None)
     paths.db.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     paths.artifacts.mkdir(mode=0o700, parents=True, exist_ok=True)
     frontend_dist = args.frontend_dist
@@ -205,7 +217,10 @@ def build_services(args: argparse.Namespace) -> ServeApp:
         model_configured=client is not None,
         lake_available=retriever is not None,
     )
-    settings = SettingsStore(config=cfg, path=default_config_path())
+    if settings is None:
+        settings = SettingsStore(config=cfg, path=default_config_path())
+    else:
+        settings = replace(settings, config=cfg)
     return ServeApp(services, closers, settings=settings, paths=paths)
 
 
@@ -234,8 +249,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Console entry point for serve: parse, open the databases, run uvicorn."""
     args = build_parser().parse_args(argv)
     try:
-        app = build_services(args)
-    except ValidationError as exc:
+        settings = SettingsStore.from_disk()
+        app = build_services(args, settings=settings)
+    except (ValidationError, OSError) as exc:
         print(f"lise-web serve: {exc}", file=sys.stderr)
         return 2
     if app.paths is not None:

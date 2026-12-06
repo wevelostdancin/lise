@@ -37,6 +37,7 @@ __all__ = [
     "LlmConfig",
     "OpenAiCompatibleClient",
     "UrllibTransport",
+    "cheap_model_check",
 ]
 
 DEFAULT_BASE_URL = "https://api.openai.com/v1"
@@ -165,6 +166,37 @@ class UrllibTransport:
                 return int(response.status), dict(response.headers.items()), response.read()
         except urllib.error.HTTPError as exc:
             return int(exc.code), dict(exc.headers.items()), exc.read()
+
+
+def cheap_model_check(
+    model: str, base_url: str, api_key: str = "", *, timeout: float = 10.0
+) -> tuple[bool, str | None]:
+    """One max_tokens=1 connectivity probe; return (ok, error-without-key).
+
+    Shared by lise setup and the settings API so both send the same cheap
+    request and neither can leak the key through an error message.
+    """
+    if timeout <= 0:
+        raise ValueError("timeout must be positive")
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = "Bearer " + api_key
+    payload = {
+        "model": model,
+        "messages": [{"role": "user", "content": "ping"}],
+        "max_tokens": 1,
+    }
+    url = base_url.rstrip("/") + "/chat/completions"
+    try:
+        status, _, _ = UrllibTransport().post(
+            url, headers=headers, body=_canonical(payload), timeout=timeout
+        )
+    except Exception as exc:
+        message = str(exc)
+        return False, message.replace(api_key, "[redacted]") if api_key else message
+    if status != 200:
+        return False, f"HTTP {status}"
+    return True, None
 
 
 @dataclass(frozen=True)

@@ -17,7 +17,16 @@ from lise_web.app import create_app
 from lise_web.serve import _resolve_paths, build_parser, build_services
 
 _FAKE_KEY = "FAKE-KEY-DO-NOT-USE"
-_ENV_KEYS = ("LISE_MODEL", "LISE_BASE_URL", "LISE_API_KEY_ENV", "LISE_DATA_DIR", "LISE_LANG")
+_ENV_KEYS = (
+    "LISE_LLM_MODEL",
+    "LISE_MODEL",
+    "LISE_LLM_BASE_URL",
+    "LISE_BASE_URL",
+    "LISE_LLM_API_KEY_ENV",
+    "LISE_API_KEY_ENV",
+    "LISE_DATA_DIR",
+    "LISE_LANG",
+)
 
 
 @pytest.fixture(autouse=True)
@@ -130,38 +139,6 @@ def test_test_connection_uses_runtime_key_and_redacts_errors(
     assert "[redacted]" in report["error"]
 
 
-def test_cheap_model_check_uses_one_low_budget_call(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    seen: dict[str, Any] = {}
-
-    def fake_post(
-        self: Any, url: str, *, headers: dict[str, str], body: bytes, timeout: float
-    ) -> tuple[int, Any, bytes]:
-        seen.update(url=url, headers=dict(headers), body=json.loads(body), timeout=timeout)
-        return 200, {}, b"{}"
-
-    monkeypatch.setattr(settings_api.UrllibTransport, "post", fake_post)
-    assert settings_api.cheap_model_check("m", "https://example.test/v1/", _FAKE_KEY) == (
-        True,
-        None,
-    )
-    assert seen["url"] == "https://example.test/v1/chat/completions"
-    assert seen["body"]["max_tokens"] == 1
-    assert seen["headers"]["Authorization"] == "Bearer " + _FAKE_KEY
-
-
-def test_cheap_model_check_reports_failure_without_the_key(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    def failing_post(*_args: Any, **_kwargs: Any) -> tuple[int, Any, bytes]:
-        return 401, {}, b"{}"
-
-    monkeypatch.setattr(settings_api.UrllibTransport, "post", failing_post)
-    ok, error = settings_api.cheap_model_check("m", "https://example.test/v1", _FAKE_KEY)
-    assert ok is False and error == "HTTP 401"
-
-
 def test_serve_parser_derives_paths_from_data_dir(tmp_path: Path) -> None:
     data = tmp_path / "root"
     data.mkdir()
@@ -172,7 +149,7 @@ def test_serve_parser_derives_paths_from_data_dir(tmp_path: Path) -> None:
         ["--data-dir", str(data), "--host", "127.0.0.1", "--port", "8765"]
     )
     assert args.data_dir == data
-    paths = _resolve_paths(args, data)
+    paths = _resolve_paths(args, data, derive_optional=True)
     assert paths.db == data / "corpus.db"
     assert paths.artifacts == data / "artifacts"
     assert paths.lake == data / "lake.db"
@@ -180,12 +157,15 @@ def test_serve_parser_derives_paths_from_data_dir(tmp_path: Path) -> None:
     assert paths.llm_cache is None
 
     (data / "llm-cache.db").write_bytes(b"")
-    assert _resolve_paths(args, data).llm_cache == data / "llm-cache.db"
+    assert _resolve_paths(args, data, derive_optional=True).llm_cache == data / "llm-cache.db"
 
     explicit = build_parser().parse_args(
         ["--data-dir", str(data), "--db", str(tmp_path / "other.db")]
     )
-    assert _resolve_paths(explicit, explicit.data_dir).db == tmp_path / "other.db"
+    assert (
+        _resolve_paths(explicit, explicit.data_dir, derive_optional=True).db
+        == tmp_path / "other.db"
+    )
 
 
 def test_serve_data_dir_creates_corpus_and_serves_health(
@@ -210,3 +190,42 @@ def test_serve_data_dir_creates_corpus_and_serves_health(
             assert settings["data_dir"] == str(data)
     finally:
         app.close()
+
+
+def test_serve_legacy_db_artifacts_do_not_attach_derived_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
+    data = tmp_path / "legacy"
+    data.mkdir()
+    for name in ("lake.db", "ontology.db", "llm-cache.db"):
+        (data / name).write_bytes(b"")
+
+    args = build_parser().parse_args(
+        ["--db", str(data / "corpus.db"), "--artifacts", str(data / "artifacts")]
+    )
+    app = build_services(args)
+    try:
+        assert app.paths is not None
+        assert app.paths.lake is None
+        assert app.paths.ontology is None
+        assert app.paths.llm_cache is None
+        assert app.services.lake_available is False
+        assert app.services.grounder is None
+    finally:
+        app.close()
+
+
+def test_serve_without_a_data_source_exits_two_with_a_clear_message(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "empty-cfg"))
+    monkeypatch.delenv("XDG_DATA_HOME", raising=False)
+    args = build_parser().parse_args([])
+    with pytest.raises(ValidationError, match="needs --data-dir"):
+        build_services(args)
+
+    from lise_web import serve
+
+    assert serve.main([]) == 2
+    assert "needs --data-dir" in capsys.readouterr().err

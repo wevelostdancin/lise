@@ -6,6 +6,7 @@ runs, and returns the strict read models from `views.py`.
 
 from __future__ import annotations
 
+import ipaddress
 import logging
 import re
 from collections.abc import AsyncIterator
@@ -16,6 +17,7 @@ from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query, Reques
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 
+from lise.config import Config, default_config_path
 from lise.models import ValidationError
 from lise_swarm.models import ResearchQuery, plan_to_dict
 from lise_swarm.planner import QueryPlanner
@@ -115,12 +117,28 @@ def _settings(request: Request) -> SettingsStore:
     return request.app.state.settings
 
 
+def _loopback_denied() -> HTTPException:
+    return HTTPException(status_code=403, detail="settings are available on loopback only")
+
+
 def _require_loopback(request: Request) -> None:
-    """Settings and first-run import are local-only, even behind a reverse proxy."""
+    """Settings and first-run import are local-only, even behind a proxy.
+
+    Fail-closed: a missing client is refused, IPv4-mapped IPv6 loopback is
+    accepted, and X-Forwarded-For is ignored. TestClient defaults to the host
+    "testclient", so tests must pass client=("127.0.0.1", port) explicitly.
+    """
     client = request.client
-    if client is None or client.host in ("127.0.0.1", "::1"):
-        return
-    raise HTTPException(status_code=403, detail="settings are available on loopback only")
+    if client is None:
+        raise _loopback_denied()
+    try:
+        address = ipaddress.ip_address(client.host)
+    except ValueError:
+        raise _loopback_denied() from None
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        address = address.ipv4_mapped
+    if str(address) not in ("127.0.0.1", "::1"):
+        raise _loopback_denied()
 
 
 # Module-level singletons keep FastAPI's dependency injection while avoiding
@@ -205,7 +223,14 @@ def _event_id(header: str | None, query: str | None) -> int:
 def create_app(services: WebServices, settings: SettingsStore | None = None) -> FastAPI:
     """Build one app for a set of injected services."""
     registry = RunRegistry(services)
-    settings_store = settings if settings is not None else SettingsStore.from_disk()
+    # No settings argument means hermetic defaults: the demo stand and the
+    # existing tests must never depend on a local config.toml. Only serve
+    # loads the disk layers and passes them explicitly.
+    settings_store = (
+        settings
+        if settings is not None
+        else SettingsStore(config=Config(), path=default_config_path())
+    )
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -534,7 +559,7 @@ def create_app(services: WebServices, settings: SettingsStore | None = None) -> 
         store: SettingsStore = _SETTINGS,
         _local: None = _LOCAL,
     ) -> dict[str, Any]:
-        """One max_tokens=1 model call; the report contains no key material."""
+        """One max_tokens=1 call; the transient PUT key is consumed and no key is reported."""
         return store.test_connection()
 
     @app.get("/api/setup/status")

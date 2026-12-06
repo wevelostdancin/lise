@@ -2231,14 +2231,14 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 
 ## lise.cli
 
-Команда `lise` (entry point `lise.cli:main`): `init`, `topics`, `list`,
+Команда `lise` (entry point `lise.cli:main`): `init`, `setup`, `topics`, `list`,
 `show`, `bibtex`, `audit`, `check`, `contradictions`, `falsify`,
 `investigate`, `novelty`, `attempts`, `find`, `seed-conditions`, `ground`,
 `score-facets`, `eval`, `extract`, `extract-claims`, `select-evidence`,
 `verify-claims`, `mentions`,
 `ingest`, `ingest-pmc`, `hydrate`, `fetch-supplements`, `refresh`, `cache`,
 `sources`.
-У всех, кроме `sources`, `score-facets` и `eval arena`, обязателен `--db`; у `cache`
+У всех, кроме `setup`, `sources`, `score-facets` и `eval arena`, обязателен `--db`; у `cache`
 допустим `--cache` вместо `--db`. Читают БД `topics`, `list`, `show`, `bibtex`, `audit`,
 `check`, `contradictions`, `falsify` (без `--record`), `investigate`,
 `novelty`, `attempts`, `eval corpus`, `find`;
@@ -3484,9 +3484,10 @@ class DynamicBioProvider:
 Единый CLI: `lise-web = "lise_web.cli:main"`.
 ```text
 lise-web demo  [--host H] [--port P] [--workdir DIR] [--no-browser] [--reset] [--pace-ms MS]
-lise-web serve --db DB --artifacts DIR [--lake LAKE] [--ontology ONTOLOGY]
+lise-web serve --data-dir DIR | --db DB --artifacts DIR
+               [--lake LAKE] [--ontology ONTOLOGY] [--llm-cache PATH]
                [--bio-cache DIR] [--model MODEL] [--base-url URL]
-               [--api-key-env ENV] [--llm-cache PATH] [--timeout S]
+               [--api-key-env ENV] [--timeout S]
                [--fulltext-root DIR] [--frontend-dist DIR]
                [--target-organism TAXON] [--host H] [--port P]
 ```
@@ -3498,6 +3499,68 @@ lise-web serve --db DB --artifacts DIR [--lake LAKE] [--ontology ONTOLOGY]
   `tests/test_architecture_boundaries.py` разрешает импорт `lise_ontology` и
   `lise_lake`, а `packages/lise-web/pyproject.toml` объявляет их
   workspace-зависимостями.
+
+
+### Локальный конфиг, `lise setup` и Settings API (Заход 11.C/C2)
+
+Модуль `lise.config` публикует `Config`, `load_config(path=None)`,
+`save_config(cfg, path)` и `resolve_config(cli_overrides, path=None)`.
+Файл — `$XDG_CONFIG_HOME/lise/config.toml` (иначе `~/.config/lise/config.toml`):
+каталог 0700, файл 0600, запись атомарная (временный файл в том же каталоге,
+`fchmod` 0600, `os.replace`). Чтение — `tomllib`; неизвестный ключ или секция —
+`ValidationError`, а не тихий дефолт. Секции: `[model] model/base_url/api_key_env`,
+`[data] dir`, `[ui] lang`. Значения по умолчанию: `lang="ru"`,
+`data_dir=$XDG_DATA_HOME/lise` (иначе `~/.local/share/lise`); имя env-переменной
+ключа по умолчанию — `LISE_LLM_API_KEY`.
+Приоритет каждого поля: CLI-флаг > env > файл > default. Канонические env-имена —
+`LISE_LLM_MODEL`, `LISE_LLM_BASE_URL`, `LISE_LLM_API_KEY_ENV`, `LISE_DATA_DIR`,
+`LISE_LANG`; `LISE_MODEL`/`LISE_BASE_URL`/`LISE_API_KEY_ENV` — алиасы, которые
+применяются, только если каноническое имя не задано. `LISE_LLM_API_KEY` — это
+**само значение ключа** для рабочих прогонов: оно не входит в конфиг и не
+переопределяет имя env-переменной.
+
+`lise setup` — неинтерактивная идемпотентная подготовка: флаги
+`--data-dir`, `--model`, `--base-url`, `--api-key-env`, `--lang`,
+`--pack PATH`, `--check-model/--no-check-model`, `--json`. Команда создаёт
+data-dir (0700) и `artifacts/`, инициализирует пустую схему `corpus.db` через
+`SqliteKernel`, пишет конфиг 0600, по флагу делает один дешёвый вызов модели
+(`max_tokens=1`, отказ — код 2) и/или импортирует пак, печатает
+`http://127.0.0.1:8765` и следующий шаг. Ключ не печатается и не пишется в файл.
+
+`serve --data-dir DIR` выводит `db=DIR/corpus.db` и `artifacts=DIR/artifacts`,
+а также `lake.db`, `ontology.db`, `llm-cache.db`, **только если эти файлы
+существуют**; явные `--db/--artifacts/--lake/--ontology/--llm-cache` всегда
+побеждают производные пути. Производные дополнительные БД подключаются только
+при явном `--data-dir`: старый вызов `--db/--artifacts` их не подцепляет. Голый
+`serve` без флагов, конфига и env заканчивается понятной ошибкой с кодом 2.
+Модель, base_url и имя env-переменной ключа берутся из конфига (env входит в
+слой конфига), CLI перекрывает их. `--frontend-dist` по умолчанию берётся из
+`LISE_FRONTEND_DIST`.
+
+Settings API доступен только с loopback: при отсутствии `request.client` или
+чужом host — 403; IPv4-mapped `::ffff:127.0.0.1` нормализуется в loopback,
+`X-Forwarded-For` игнорируется. `TestClient` по умолчанию использует
+`client=("testclient", 50000)` и получает 403 — тесты обязаны передавать
+loopback-адрес явно.
+
+- `GET /api/settings` → `{model, base_url, api_key_env, key_configured, lang,
+  data_dir, config_path, version}`. Поле `configured` из плана захода
+  реализовано как `key_configured`: оно точнее и не смешивается с
+  `model_configured`. Значения ключа в ответе нет никогда.
+- `PUT /api/settings` принимает `model`, `base_url`, `lang`, `data_dir` и
+  write-only `api_key`; проверяет `lang ∈ {ru,en}`, http(s)-`base_url` и
+  абсолютный `data_dir`, сохраняет конфиг 0600 и возвращает ответ как GET.
+  `api_key` живёт только до следующего `POST /api/settings/test` и затем
+  выбрасывается; рабочий ключ берётся из env (keyring — следующий шаг).
+- `POST /api/settings/test` → `{ok, model, latency_ms, error|null}`: один
+  вызов с `max_tokens=1`; без модели — `error="model not configured"`.
+- `GET /api/setup/status` → `{needs_setup, data_dir, config_path, papers,
+  model_configured, key_configured, lang, version}`. `needs_setup` равен
+  `true` только когда модель не сконфигурирована (файл ∪ env); отсутствие
+  файла конфига и пустой корпус сами по себе визард не включают — импорт пака
+  необязателен.
+- `POST /api/setup/import {path}` импортирует пак через `import_pack`; путь
+  обязан быть абсолютным путём до существующего файла, отказ — 422 с причинами.
 
 ---
 ## Шина биологических БД lise-bio (Заход 5)

@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import stat
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from lise.config import Config
+from lise.config import Config, default_config_path, save_config
+from lise.kernel import SqliteKernel
 from lise_web.app import create_app
 from lise_web.services import WebServices
-from lise_web.settings import SettingsStore
+from lise_web.settings import SettingsStore, setup_status
 
 _ENV_KEY = "LISE_TEST_KEY_ENV"
 _KEY = "FAKE-KEY-DO-NOT-USE"
@@ -106,8 +109,10 @@ def test_settings_test_reports_missing_model_and_key(
     assert second["ok"] is False
 
 
-def test_settings_test_uses_write_only_key_and_sanitizes_errors(
-    configured: tuple[TestClient, SettingsStore], monkeypatch: pytest.MonkeyPatch
+def test_settings_test_uses_write_only_key_once_and_sanitizes_errors(
+    configured: tuple[TestClient, SettingsStore],
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     client, store = configured
     seen: list[str] = []
@@ -127,7 +132,9 @@ def test_settings_test_uses_write_only_key_and_sanitizes_errors(
     assert body["model"] == "provider/model"
     assert isinstance(body["latency_ms"], int)
     assert _RUNTIME_KEY not in json.dumps(body)
+    assert _RUNTIME_KEY not in caplog.text
     assert seen == [_RUNTIME_KEY]
+    assert store._runtime_key == ""
 
 
 def test_setup_status_tracks_file_model_and_papers(
@@ -182,3 +189,66 @@ def test_every_settings_endpoint_refuses_non_loopback_clients(
             ).status_code
             == 403
         )
+
+
+def test_demo_style_create_app_ignores_a_broken_local_config(
+    services: WebServices, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
+    path = default_config_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("[model]\nnot_a_key = 1\n", encoding="utf-8")
+    with TestClient(create_app(services), client=("127.0.0.1", 1234)) as client:
+        response = client.get("/api/settings")
+        assert response.status_code == 200, response.text
+        assert response.json()["model"] == ""
+
+
+def test_setup_status_accepts_env_only_config_with_an_empty_corpus(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
+    monkeypatch.setenv("LISE_LLM_MODEL", "env/model")
+    store = SettingsStore.from_disk()
+    assert not store.path.is_file()
+    assert store.config.model == "env/model"
+    kernel = SqliteKernel(tmp_path / "empty.db")
+    try:
+        status = setup_status(kernel, store)
+        assert status["papers"] == 0
+        assert status["needs_setup"] is False
+    finally:
+        kernel.close()
+
+
+def test_setup_status_does_not_require_papers_when_config_exists(tmp_path: Path) -> None:
+    store = SettingsStore(
+        config=Config(model="provider/model", data_dir=tmp_path / "data"),
+        path=tmp_path / "cfg/lise/config.toml",
+    )
+    save_config(store.config, store.path)
+    kernel = SqliteKernel(tmp_path / "empty.db")
+    try:
+        status = setup_status(kernel, store)
+        assert status["papers"] == 0
+        assert status["needs_setup"] is False
+    finally:
+        kernel.close()
+
+
+def test_ipv4_mapped_loopback_client_is_allowed(services: WebServices) -> None:
+    with TestClient(create_app(services), client=("::ffff:127.0.0.1", 1234)) as client:
+        assert client.get("/api/settings").status_code == 200
+
+
+def test_missing_client_and_default_testclient_are_refused(services: WebServices) -> None:
+    app = create_app(services)
+
+    async def without_client() -> int:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app, client=None)) as client:
+            response = await client.get("http://testserver/api/settings")
+            return response.status_code
+
+    assert asyncio.run(without_client()) == 403
+    with TestClient(create_app(services)) as client:
+        assert client.get("/api/settings").status_code == 403

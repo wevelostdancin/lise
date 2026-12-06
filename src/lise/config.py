@@ -47,11 +47,11 @@ _FIELDS = {
     "lang": "lang",
 }
 _ENV_NAMES = {
-    "model": "LISE_MODEL",
-    "base_url": "LISE_BASE_URL",
-    "api_key_env": "LISE_API_KEY_ENV",  # pragma: allowlist secret
-    "data_dir": "LISE_DATA_DIR",
-    "lang": "LISE_LANG",
+    "model": ("LISE_LLM_MODEL", "LISE_MODEL"),
+    "base_url": ("LISE_LLM_BASE_URL", "LISE_BASE_URL"),
+    "api_key_env": ("LISE_LLM_API_KEY_ENV", "LISE_API_KEY_ENV"),  # pragma: allowlist secret
+    "data_dir": ("LISE_DATA_DIR",),
+    "lang": ("LISE_LANG",),
 }
 _FIELD_NAMES = ("model", "base_url", "api_key_env", "data_dir", "lang")
 
@@ -165,8 +165,10 @@ def save_config(cfg: Config, path: Path | str) -> Path:
     _validated(cfg)
     target = Path(path)
     directory = target.parent
+    created = not directory.exists()
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    directory.chmod(0o700)
+    if created:
+        directory.chmod(0o700)
     descriptor, temporary = tempfile.mkstemp(prefix=".config-", suffix=".tmp", dir=directory)
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
@@ -188,10 +190,13 @@ def resolve_config(
     """Layer environment and CLI values on top of the file config."""
     cfg = load_config(path)
     values: dict[str, Any] = {}
-    for name, env_name in _ENV_NAMES.items():
-        raw = os.environ.get(env_name)
-        if raw:
-            values[name] = Path(raw) if name == "data_dir" else raw
+    for name, env_names in _ENV_NAMES.items():
+        # The first name is canonical; the rest are compatibility aliases.
+        for env_name in env_names:
+            raw = os.environ.get(env_name)
+            if raw:
+                values[name] = Path(raw) if name == "data_dir" else raw
+                break
     for name in _FIELD_NAMES:
         if cli_overrides is None or name not in cli_overrides:
             continue

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import stat
 from pathlib import Path
@@ -10,10 +11,20 @@ from typing import Any
 import pytest
 
 from lise import config
+from lise import llm as llm_module
 from lise.llm import DEFAULT_BASE_URL
 from lise.models import ValidationError
 
-_ENV_KEYS = ("LISE_MODEL", "LISE_BASE_URL", "LISE_API_KEY_ENV", "LISE_DATA_DIR", "LISE_LANG")
+_ENV_KEYS = (
+    "LISE_LLM_MODEL",
+    "LISE_MODEL",
+    "LISE_LLM_BASE_URL",
+    "LISE_BASE_URL",
+    "LISE_LLM_API_KEY_ENV",
+    "LISE_API_KEY_ENV",
+    "LISE_DATA_DIR",
+    "LISE_LANG",
+)
 
 
 @pytest.fixture(autouse=True)
@@ -133,7 +144,7 @@ def test_file_is_the_lowest_nondefault_layer(tmp_path: Path) -> None:
 
 def test_environment_overrides_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     path = _write(tmp_path / "config.toml", '[model]\nmodel = "file/model"\n[ui]\nlang = "en"\n')
-    monkeypatch.setenv("LISE_MODEL", "env/model")
+    monkeypatch.setenv("LISE_LLM_MODEL", "env/model")
     monkeypatch.setenv("LISE_LANG", "ru")
     monkeypatch.setenv("LISE_DATA_DIR", str(tmp_path / "env-data"))
     cfg = config.resolve_config({}, path)
@@ -147,9 +158,9 @@ def test_environment_overrides_each_named_variable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     for key, value in (
-        ("LISE_MODEL", "env/model"),
-        ("LISE_BASE_URL", "https://env.test/v1"),
-        ("LISE_API_KEY_ENV", "ENV_KEY"),
+        ("LISE_LLM_MODEL", "env/model"),
+        ("LISE_LLM_BASE_URL", "https://env.test/v1"),
+        ("LISE_LLM_API_KEY_ENV", "ENV_KEY"),
         ("LISE_DATA_DIR", str(tmp_path / "env")),
         ("LISE_LANG", "en"),
     ):
@@ -166,8 +177,8 @@ def test_cli_overrides_environment_and_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     path = _write(tmp_path / "config.toml", '[model]\nmodel = "file/model"\n[ui]\nlang = "en"\n')
-    monkeypatch.setenv("LISE_MODEL", "env/model")
-    monkeypatch.setenv("LISE_BASE_URL", "https://env.test/v1")
+    monkeypatch.setenv("LISE_LLM_MODEL", "env/model")
+    monkeypatch.setenv("LISE_LLM_BASE_URL", "https://env.test/v1")
     monkeypatch.setenv("LISE_LANG", "ru")
     cfg = config.resolve_config(
         {
@@ -192,3 +203,61 @@ def test_empty_cli_flags_do_not_clear_the_file(tmp_path: Path) -> None:
     cfg = config.resolve_config({"model": None, "lang": None}, path)
     assert cfg.model == "file/model"
     assert cfg.lang == "ru"
+
+
+def test_legacy_env_aliases_apply_only_when_canonical_names_are_absent(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("LISE_MODEL", "alias/model")
+    monkeypatch.setenv("LISE_BASE_URL", "https://alias.test/v1")
+    cfg = config.resolve_config(None, tmp_path / "missing.toml")
+    assert cfg.model == "alias/model"
+    assert cfg.base_url == "https://alias.test/v1"
+
+    monkeypatch.setenv("LISE_LLM_MODEL", "canonical/model")
+    monkeypatch.setenv("LISE_LLM_BASE_URL", "https://canonical.test/v1")
+    cfg = config.resolve_config(None, tmp_path / "missing.toml")
+    assert cfg.model == "canonical/model"
+    assert cfg.base_url == "https://canonical.test/v1"
+
+
+def test_resaving_an_insecure_config_restores_mode_0600(tmp_path: Path) -> None:
+    target = tmp_path / "lise" / "config.toml"
+    config.save_config(config.Config(model="first"), target)
+    target.chmod(0o666)
+    config.save_config(config.Config(model="second"), target)
+    assert stat.S_IMODE(target.stat().st_mode) == 0o600
+
+
+def test_cheap_model_check_is_one_low_budget_call_with_a_ten_second_timeout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: dict[str, Any] = {}
+
+    def fake_post(
+        self: Any, url: str, *, headers: dict[str, str], body: bytes, timeout: float
+    ) -> tuple[int, Any, bytes]:
+        seen.update(url=url, headers=headers, body=json.loads(body), timeout=timeout)
+        return 200, {}, b"{}"
+
+    monkeypatch.setattr(llm_module.UrllibTransport, "post", fake_post)
+    assert llm_module.cheap_model_check("m", "https://example.test/v1/", "FAKE-KEY-DO-NOT-USE") == (
+        True,
+        None,
+    )
+    assert seen["url"] == "https://example.test/v1/chat/completions"
+    assert seen["body"]["max_tokens"] == 1
+    assert seen["timeout"] == 10.0
+
+
+def test_cheap_model_check_redacts_a_key_from_transport_errors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def failing_post(*_args: Any, **_kwargs: Any) -> None:
+        raise OSError("FAKE-KEY-DO-NOT-USE was rejected")
+
+    monkeypatch.setattr(llm_module.UrllibTransport, "post", failing_post)
+    ok, error = llm_module.cheap_model_check("m", "https://example.test/v1", "FAKE-KEY-DO-NOT-USE")
+    assert ok is False
+    assert "FAKE-KEY-DO-NOT-USE" not in str(error)
+    assert "[redacted]" in str(error)
