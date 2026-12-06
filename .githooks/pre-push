@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Полный гейт перед push: тот же, что в CI.
+set -euo pipefail
+exec ./scripts/check.sh check

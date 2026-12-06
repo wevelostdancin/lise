@@ -1562,7 +1562,8 @@ def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
                     f"recorded {counts['recorded']}; to request {counts['todo']}{retries}"
                 )
             return 0
-        assert queue is not None  # a writing run always has a bookmark
+        if queue is None:  # a writing run always has a bookmark
+            raise ValidationError("a writing ingest run needs its bookmark queue")
         queue.create_run(run_id, kind=KIND_PMC, session_id=session, source=source, options=options)
         # The printed command must work as printed, including a custom bookmark.
         queue_flag = f" --queue {args.queue}" if args.queue is not None else ""

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Быстрый цикл перед коммитом: линт, типы, тесты, секреты.
+set -euo pipefail
+exec ./scripts/check.sh fast

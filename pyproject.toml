@@ -25,6 +25,9 @@ dev = [
   "pytest-cov>=7.1.0,<8",
   "ruff>=0.17.6,<1",
   "mypy>=2.4.1,<3",
+  "bandit>=1.8,<2",
+  "pip-audit>=2.9,<3",
+  "detect-secrets>=1.5,<2",
   "lise-ontology",
   "lise-lake",
   "lise-swarm",
@@ -88,3 +91,22 @@ disallow_untyped_defs = true
 check_untyped_defs = true
 warn_unused_ignores = true
 no_implicit_optional = true
+
+[tool.coverage.run]
+source = ["src"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 90
+
+# Bandit scans the library code; tests and benchmarks assert on purpose.
+# B608: every flagged statement interpolates internal table/column names and
+#       binds values with placeholders (see SECURITY.md, "SQL construction").
+# B105: false positives on empty strings and section labels.
+# B405/B314: the stdlib-only core parses open-access XML; parse_xml screens
+#       DTD/entity declarations and caps the input at MAX_XML_BYTES.
+[tool.bandit]
+exclude_dirs = ["tests", "bench", ".venv", "packages"]
+skips = ["B608", "B105", "B314", "B405"]

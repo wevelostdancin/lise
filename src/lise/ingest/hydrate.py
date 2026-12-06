@@ -23,7 +23,7 @@ from lise.artifacts import ArtifactStore
 from lise.ingest.bookmark import KIND_HYDRATION, BookmarkItem, BookmarkQueue
 from lise.ingest.pipeline import Ingestor, IngestPolicy, IngestReport
 from lise.ingest.pmc_s3 import PmcImportItem, article_version
-from lise.models import normalize_identifier
+from lise.models import ValidationError, normalize_identifier
 from lise.pool import Pool
 from lise.store import CorpusStore
 
@@ -426,7 +426,8 @@ def hydrate(
                 run = report.run_id
         versions = _by_version(bucket)
         for batch in _chunks(list(versions), max(1, chunk)):
-            assert pmc is not None  # the route exists only with its door
+            if pmc is None:  # the route exists only with its door
+                raise ValidationError("the PMC route requires its door")
             batch_rows, texts = _pmc_batch(
                 batch,
                 versions,
@@ -471,7 +472,8 @@ def hydrate(
         full_texts += report.full_texts
     versions = _by_version(bucket)
     for batch in _chunks(list(versions), max(1, chunk)):
-        assert pmc is not None  # the route exists only with its door
+        if pmc is None:  # the route exists only with its door
+            raise ValidationError("the PMC route requires its door")
         batch_rows, texts = _pmc_batch(
             batch,
             versions,
@@ -673,7 +675,8 @@ def resume_hydration(
         full_texts += report.full_texts
     versions = _by_version(bucket)
     for batch in _chunks(list(versions), max(1, chunk)):
-        assert pmc is not None  # the route exists only with its door
+        if pmc is None:  # the route exists only with its door
+            raise ValidationError("the PMC route requires its door")
         batch_rows, texts = _pmc_batch(
             batch,
             versions,
