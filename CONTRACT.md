@@ -2637,7 +2637,18 @@ CLI:
 lise pack export --db DB --out PATH [--topic T] [--session S] [--artifacts DIR]
 lise pack verify PACK [--artifacts DIR] [--require-artifacts]
 lise pack import --db DB PACK [--artifacts DIR] [--no-verify-quotes]
+lise pack build --domain NAME --lake DB --query TEXT --limit N --out PATH
+                [--ontology DB] [--artifacts DIR] [--license-allow LIST] [--json]
+lise pack fetch NAME [--out DIR] [--base-url URL] [--checksums URL] [--sha256 HEX]
 ~~~
+pack build по умолчанию разрешает только cc0,cc-by,cc-by-sa; --license-allow
+задаёт список через запятую; --json печатает отчёт selected, written_papers,
+written_artifacts, skipped, sha256, out. --artifacts — каталог
+<slug(work_id)>.txt; --ontology добавляет синонимы по curie.
+pack fetch по умолчанию берёт --base-url
+https://github.com/wevelostdancin/lise/releases/latest/download, --out —
+текущий каталог, --checksums — <base-url>/SHA256SUMS; --sha256 заменяет
+проверку по файлу сумм. Обе команды работают с file:// офлайн.
 `pack verify` возвращает 0 для целого пака, 1 — для повреждённого (проблемы в
 stderr); структурно нечитаемый архив и невалидный манифест — `ValidationError`.
 

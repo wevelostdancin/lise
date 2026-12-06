@@ -265,3 +265,16 @@ def test_fetch_refuses_an_unsupported_scheme(tmp_path: Path) -> None:
             base_url="ftp://example.invalid/",
             sha256=_digest(PAYLOAD),
         )
+
+
+def test_fetch_reports_a_symlinked_destination_separately(tmp_path: Path) -> None:
+    host = _host(tmp_path)
+    out = tmp_path / "downloads"
+    out.mkdir()
+    outside = tmp_path / "outside.txt"
+    outside.write_bytes(b"untouched")
+    (out / "alpha.pack").symlink_to(outside)
+
+    with pytest.raises(ValidationError, match="unsafe pack destination"):
+        fetch_pack("alpha", out_dir=out, base_url=host.resolve().as_uri(), sha256=_digest(PAYLOAD))
+    assert outside.read_bytes() == b"untouched"

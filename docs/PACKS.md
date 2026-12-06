@@ -44,7 +44,8 @@ UV_CACHE_DIR="$PWD/.uv-cache" uv run lise pack build \
   лицензии в список не принимаются.
 - --json печатает отчёт: selected (кандидаты по запросу), written_papers,
   written_artifacts, skipped (not_open_access, license_not_allowed,
-  no_identifier, bad_year, invalid_payload), sha256, out. Всегда выполняется
+  no_identifier, bad_year, invalid_payload, invalid_artifact,
+  duplicate_identity), sha256, out. Всегда выполняется
   selected == written_papers + sum(skipped.values()); отказы не проглатываются
   молча — одна мусорная строка не валит всю сборку.
 
@@ -120,9 +121,11 @@ tempfile.mkstemp с уникальным именем, затем атомарн
 По умолчанию пропускаются только работы с is_oa = 1 и лицензией семейства
 CC0, CC-BY или CC-BY-SA (распознаются только явные маркеры: cc-by-4.0,
 CC BY-SA 4.0, CC0-1.0, URL creativecommons.org/licenses/... и фраза
-public domain целиком). Голое слово by в прозе — например, «All rights
-reserved by the authors» — лицензией не считается и в пак не попадает.
-Всё остальное попадает в skipped с причиной, а не исчезает молча.
+public domain целиком). Голое слово by в прозе и любое отрицание — «All rights
+reserved by the authors», «NOT licensed under CC BY 4.0», «CC BY does not
+apply», «not cc0» — лицензией не считается и в пак не попадает: veto проверяется
+до поиска маркеров. Всё остальное попадает в skipped с причиной, а не исчезает
+молча.
 
 Закрытые тексты (и CC-BY-NC/CC-BY-ND) в пак не кладутся намеренно: репликация
 архива была бы нарушением прав, а цитата без лежащего рядом текста не может быть

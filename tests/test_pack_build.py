@@ -240,6 +240,14 @@ def test_build_cli_prints_the_report_as_json(
         ("https://creativecommons.org/licenses/by/4.0/", "cc-by"),
         ("https://creativecommons.org/licenses/by-sa/4.0/", "cc-by-sa"),
         ("public domain", "cc0"),
+        ("NOT licensed under CC BY 4.0; all rights reserved", "unknown"),
+        ("no license under cc by, all rights reserved", "unknown"),
+        ("All rights reserved. CC BY does not apply.", "unknown"),
+        ("This work is not cc0; proprietary", "unknown"),
+        ("Unlicensed material that mentions CC BY", "unknown"),
+        ("CC BY-SA license does not apply to this work", "unknown"),
+        ("not licensed under CC BY-SA 4.0", "unknown"),
+        ("proprietary; CC BY 4.0", "unknown"),
     ],
 )
 def test_license_family_names_real_statements(text: str, family: str) -> None:
@@ -467,15 +475,16 @@ def test_artifact_byte_budgets_are_enforced(
     artifacts.mkdir()
     (artifacts / "W1.txt").write_text("0123456789abcdefghij", encoding="utf-8")
     monkeypatch.setattr(module, "_MAX_MEMBER_BYTES", 8)
-    with pytest.raises(ValidationError, match="exceeds 8 bytes"):
-        build_pack(
-            domain="crispr",
-            lake=lake,
-            query=QUERY,
-            limit=10,
-            out=tmp_path / "x.pack",
-            artifacts_dir=artifacts,
-        )
+    oversized = build_pack(
+        domain="crispr",
+        lake=lake,
+        query=QUERY,
+        limit=10,
+        out=tmp_path / "x.pack",
+        artifacts_dir=artifacts,
+    )
+    assert oversized.skipped == {"invalid_artifact": 1}
+    assert oversized.written_papers == 0
     monkeypatch.setattr(module, "_MAX_MEMBER_BYTES", 64)
     monkeypatch.setattr(module, "_MAX_TOTAL_BYTES", 8)
     with pytest.raises(ValidationError, match="artifacts exceed"):
@@ -498,3 +507,72 @@ def test_old_lake_schema_is_refused_with_a_reason(tmp_path: Path) -> None:
         )
     with pytest.raises(ValidationError, match="missing column"):
         build_pack(domain="crispr", lake=path, query=QUERY, limit=1, out=tmp_path / "x.pack")
+
+
+@pytest.mark.parametrize(
+    "license_text",
+    [
+        "NOT licensed under CC BY 4.0; all rights reserved",
+        "no license under cc by, all rights reserved",
+        "All rights reserved. CC BY does not apply.",
+        "This work is not cc0; proprietary",
+    ],
+)
+def test_negated_license_never_ships_the_text(tmp_path: Path, license_text: str) -> None:
+    lake = _lake(tmp_path, [_oa("W1", doi="10.1000/w1", license=license_text)])
+    artifacts = tmp_path / "artifacts"
+    artifacts.mkdir()
+    (artifacts / "W1.txt").write_text("Closed text.\n", encoding="utf-8")
+    out = tmp_path / "x.pack"
+
+    report = build_pack(
+        domain="crispr", lake=lake, query=QUERY, limit=10, out=out, artifacts_dir=artifacts
+    )
+
+    assert report.skipped == {"license_not_allowed": 1}
+    with tarfile.open(out) as archive:
+        assert not [name for name in archive.getnames() if name.startswith("artifacts/")]
+
+
+def test_duplicate_identity_is_skipped_and_the_pack_stays_valid(tmp_path: Path) -> None:
+    lake = _lake(
+        tmp_path,
+        [
+            _oa("W1", doi="10.1000/same"),
+            _oa("W2", doi="10.1000/same", title="CRISPR resistance duplicate"),
+        ],
+    )
+    out = tmp_path / "x.pack"
+
+    report = build_pack(domain="crispr", lake=lake, query=QUERY, limit=10, out=out)
+
+    assert report.selected == 2
+    assert report.written_papers == 1
+    assert report.skipped == {"duplicate_identity": 1}
+    assert report.selected == report.written_papers + sum(report.skipped.values())
+    assert verify_pack(out).valid is True
+
+
+def test_a_broken_artifact_is_skipped_without_aborting_the_build(tmp_path: Path) -> None:
+    lake = _lake(
+        tmp_path,
+        [
+            _oa("W1", doi="10.1000/w1"),
+            _oa("W2", doi="10.1000/w2"),
+        ],
+    )
+    artifacts = tmp_path / "artifacts"
+    artifacts.mkdir()
+    (artifacts / "W1.txt").write_bytes(b"\xff\xfe\x00not utf-8")
+    (artifacts / "W2.txt").write_text("A valid open text.\n", encoding="utf-8")
+    out = tmp_path / "x.pack"
+
+    report = build_pack(
+        domain="crispr", lake=lake, query=QUERY, limit=10, out=out, artifacts_dir=artifacts
+    )
+
+    assert report.written_papers == 1
+    assert report.written_artifacts == 1
+    assert report.skipped == {"invalid_artifact": 1}
+    assert report.selected == report.written_papers + sum(report.skipped.values())
+    assert verify_pack(out).valid is True

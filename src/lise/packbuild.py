@@ -75,6 +75,11 @@ _ALLOWED_SCHEMES = frozenset({"https", "file"})
 _LICENSE_TOKEN = re.compile(r"[a-z0-9]+(?:[-_][a-z0-9]+)*")
 _CC_URL = re.compile(r"creativecommons\.org/license(?:s)?/([a-z0-9-]+)")
 _PUBLIC_DOMAIN = re.compile(r"(?<![a-z0-9])public[ \t_-]+domain(?![a-z0-9])")
+#: A denial anywhere in the statement wins over any CC marker it also mentions.
+_VETO = re.compile(
+    r"\b(?:all rights reserved|proprietary|unlicensed|no license|not licensed|"
+    r"does not apply)\b|\bnot\s+(?:a\s+)?(?:cc0|cc[-_ ]?by(?:[-_ ]?(?:sa|nc|nd))?)\b"
+)
 _TOKEN_PREFIXES: tuple[tuple[str, str], ...] = (
     ("cc-by-nc", "cc-by-nc"),
     ("cc-by-nd", "cc-by-nd"),
@@ -149,6 +154,8 @@ def license_family(text: str | None) -> str:
     """
     value = " ".join((text or "").lower().split())
     if not value:
+        return "unknown"
+    if _VETO.search(value) is not None:
         return "unknown"
     found: set[str] = set()
     url = _CC_URL.search(value)
@@ -435,7 +442,8 @@ def build_pack(
     )
     candidates = [candidate for _score, candidate in ranked[:limit]]
     skipped: dict[str, int] = {}
-    admitted: list[tuple[_Candidate, dict[str, Any], str | None]] = []
+    admitted: list[tuple[_Candidate, str, dict[str, Any], str | None]] = []
+    seen_ids: set[str] = set()
     artifact_slugs: dict[str, str] = {}
     total_artifact_bytes = 0
     for candidate in candidates:
@@ -449,7 +457,11 @@ def build_pack(
         if reason:
             skipped[reason] = skipped.get(reason, 0) + 1
             continue
-        text = _artifact_text(artifacts_dir, candidate.work_id)
+        try:
+            text = _artifact_text(artifacts_dir, candidate.work_id)
+        except ValidationError:
+            skipped["invalid_artifact"] = skipped.get("invalid_artifact", 0) + 1
+            continue
         try:
             payload = _paper_payload(candidate, text, family=family)
         except _Refuse as exc:
@@ -459,6 +471,13 @@ def build_pack(
         except ValidationError:
             skipped["invalid_payload"] = skipped.get("invalid_payload", 0) + 1
             continue
+        key = identity_key("paper", payload)
+        if key is None:
+            raise ValidationError(f"paper {candidate.work_id} has no identity")
+        if key in seen_ids:
+            skipped["duplicate_identity"] = skipped.get("duplicate_identity", 0) + 1
+            continue
+        seen_ids.add(key)
         if text is not None:
             slug = _slug(candidate.work_id)
             prior = artifact_slugs.get(slug)
@@ -472,16 +491,13 @@ def build_pack(
             if total_artifact_bytes + size > _MAX_TOTAL_BYTES:
                 raise ValidationError(f"artifacts exceed {_MAX_TOTAL_BYTES} bytes")
             total_artifact_bytes += size
-        admitted.append((candidate, payload, text))
+        admitted.append((candidate, key, payload, text))
 
     topic_id = "pack-" + hashlib.sha256(f"{domain}|{query}".encode()).hexdigest()[:16]
     rows: list[dict[str, Any]] = []
     texts: dict[str, bytes] = {}
     licenses: dict[str, int] = {}
-    for candidate, payload, text in admitted:
-        key = identity_key("paper", payload)
-        if key is None:
-            raise ValidationError(f"paper {candidate.work_id} has no identity")
+    for _candidate, key, payload, text in admitted:
         rows.append(
             {
                 "id": key,
@@ -633,7 +649,7 @@ def fetch_pack(
     directory.mkdir(parents=True, exist_ok=True)
     destination = directory / filename
     if destination.resolve().parent != directory.resolve():
-        raise ValidationError(f"unsafe pack name {name!r}")
+        raise ValidationError(f"unsafe pack destination: {destination}")
     descriptor, temporary_name = tempfile.mkstemp(
         prefix=filename + ".", suffix=".partial", dir=directory
     )
