@@ -30,6 +30,9 @@ from typing import Any, Literal
 __all__ = [
     "ALLOWED_USE",
     "ANALYSIS_SCOPES",
+    "CERTAINTY_LEVELS",
+    "CERTAINTY_REASONS",
+    "DIRECTIONAL_EVIDENCE_RELATIONS",
     "EFFECT_DIRECTIONS",
     "ENTITY_MODELS",
     "ENTITY_TYPES",
@@ -287,8 +290,23 @@ ALLOWED_USE = frozenset({"open", "non_commercial", "unknown"})
 #: verdict: it waits with a reason instead of concluding.
 HYPOTHESIS_STATUSES = frozenset({"open", "supported", "refuted", "blocked"})
 
-#: How a piece of evidence bears on a hypothesis.
-EVIDENCE_RELATIONS = frozenset({"supports", "refutes", "neutral"})
+#: How a piece of evidence bears on a hypothesis. refines and context are
+#: real roles, but they do not take a side: verdicts must ignore them.
+DIRECTIONAL_EVIDENCE_RELATIONS = frozenset({"supports", "refutes", "neutral"})
+EVIDENCE_RELATIONS = DIRECTIONAL_EVIDENCE_RELATIONS | frozenset({"refines", "context"})
+
+#: GRADE-lite: certainty can only be downgraded from high, and every
+#: downgrade names at least one closed-vocabulary reason.
+CERTAINTY_LEVELS = ("high", "moderate", "low", "very_low")
+CERTAINTY_REASONS = frozenset(
+    {
+        "risk_of_bias",
+        "inconsistency",
+        "indirectness",
+        "imprecision",
+        "publication_bias",
+    }
+)
 
 #: The closed vocabulary of named entity kinds.
 ENTITY_TYPES: frozenset[str] = frozenset(

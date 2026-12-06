@@ -15,7 +15,7 @@ from typing import Any
 from lise.artifacts import ArtifactStore
 from lise.kernel import LiseStore
 from lise.models import (
-    EVIDENCE_RELATIONS,
+    DIRECTIONAL_EVIDENCE_RELATIONS,
     PROMPT_FACET_KEYS,
     CorpusEntity,
     ValidationError,
@@ -172,7 +172,11 @@ def retraction_free_rate(
     exposed_answers: list[dict[str, Any]] = []
     no_evidence = 0
     for hypothesis in hypotheses:
-        links = [link for link in corpus.links_of(hypothesis.id) if link.rel in EVIDENCE_RELATIONS]
+        links = [
+            link
+            for link in corpus.links_of(hypothesis.id)
+            if link.rel in DIRECTIONAL_EVIDENCE_RELATIONS
+        ]
         if not links:
             no_evidence += 1
             continue

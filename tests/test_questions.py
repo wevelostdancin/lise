@@ -75,7 +75,7 @@ def _answer(kernel: SqliteKernel, question_id: str, **kwargs: Any) -> int:
 
 
 def test_schema_v12_creates_question_tables_indexes_and_triggers(kernel: SqliteKernel) -> None:
-    assert SCHEMA_VERSION == 12
+    assert SCHEMA_VERSION >= 12
     with kernel.locked() as conn:
         question_columns = {
             row["name"] for row in conn.execute("PRAGMA table_info(research_questions)")

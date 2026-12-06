@@ -1,7 +1,7 @@
 # CONTRACT.md — публичный контракт Lise
 
 Версия контракта: **0.20.1** (совпадает с `lise.__version__`).
-Версия схемы БД: **12** (`lise.kernel.SCHEMA_VERSION`).
+Версия схемы БД: **13** (`lise.kernel.SCHEMA_VERSION`).
 
 Lise — независимый open-source пакет: типизированная память исследовательского
 корпуса по научной литературе. Корпус хранит статьи, прочитанные из них
@@ -450,7 +450,7 @@ class FileArtifactStore:
 ## lise.kernel
 
 ```python
-SCHEMA_VERSION = 12
+SCHEMA_VERSION = 13
 
 class SchemaError(RuntimeError): ...
 
@@ -2777,6 +2777,43 @@ def question_diff(store: LiseStore, question_id: str, from_version: int,
   `GET /api/questions/{id}/diff?from=&to=`. Неизвестный id — 404, неверный
   диапазон версий — 400.
 
+## Schema v13: роли доказательств и уверенность (14.B)
+
+Версия схемы `SCHEMA_VERSION = 13`. Миграция `v12 → v13` добавляет две
+колонки в `corpus_links` без пересборки таблицы и без потери старых рёбер:
+`certainty TEXT NOT NULL DEFAULT 'high' CHECK (certainty IN
+('high','moderate','low','very_low'))}` и
+`certainty_reasons TEXT NOT NULL DEFAULT '[]'` (JSON-массив).
+
+```python
+EVIDENCE_RELATIONS = frozenset({"supports", "refutes", "neutral", "refines", "context"})
+DIRECTIONAL_EVIDENCE_RELATIONS = frozenset({"supports", "refutes", "neutral"})
+CERTAINTY_LEVELS = ("high", "moderate", "low", "very_low")
+CERTAINTY_REASONS = frozenset({"risk_of_bias", "inconsistency", "indirectness",
+                              "imprecision", "publication_bias"})
+
+def add_evidence(store: LiseStore, hypothesis_id: str, claim_id: str, *,
+                 relation: str = "supports", confidence: float = 1.0,
+                 certainty: str = "high", certainty_reasons: Iterable[str] = (),
+                 reviewer: str = "agent", justification: str, session_id: str,
+                 audit: str = "", run_id: str | None = None) -> dict[str, Any]: ...
+```
+
+- `refines` и `context` — полноценные роли ребра, но **не направленное**
+  доказательство: `contradiction_matrix`, `falsify` и eval-сэмплер читают
+  только `DIRECTIONAL_EVIDENCE_RELATIONS`. Добавление рёбер с этими ролями не
+  меняет список вердиктов и пары матрицы. Неизвестная роль по-прежнему
+  `ValidationError`.
+- Certainty — closed vocabulary. `certainty != 'high'` требует непустого
+  списка причин из `CERTAINTY_REASONS`; `high` с причинами, неизвестный
+  уровень или неизвестная причина — `ValidationError`, а не предупреждение.
+  Причины дедуплицируются и сортируются; CHECK в БД отвергает неизвестный
+  уровень даже при записи в обход сервиса.
+- `report.investigate` возвращает `evidence_certainty` со счётчиками уровней
+  и отсортированным списком причин; `render_markdown` печатает уровень и
+  причины рядом с evidence-строками. Вердикты матрицы и статус гипотезы от
+  уверенности **не зависят**.
+
 ## Пакеты знаний и локальная онтология (Заход 2)
 
 Заход 2 не меняет схему корпуса (`SCHEMA_VERSION = 8`) и не добавляет
@@ -4959,7 +4996,7 @@ def resume_hydration(queue: BookmarkQueue, run_id: str, *, ingestor: Ingestor,
 
 ## Миграция схемы
 
-- `SCHEMA_VERSION = 12`; версия хранится в `schema_meta`.
+- `SCHEMA_VERSION = 13`; версия хранится в `schema_meta`.
 - База версии 1 открывается и мигрирует на месте: добавляются `dedupe_key`,
   `run_id`, `paper_identifiers`, `corpus_artifacts`, `corpus_runs` и колонки
   `run_id` в `audit` и `corpus_hypothesis_versions`.
@@ -4982,6 +5019,9 @@ def resume_hydration(queue: BookmarkQueue, run_id: str, *, ingestor: Ingestor,
 - версия 10 мигрирует в 11 одним проходом: создаётся append-only таблица
   `agent_decisions` с FK к `corpus_runs`, уникальным `seq`, индексами и
   триггерами обязательного объяснения; UPDATE/DELETE отвергаются;
+- версия 12 мигрирует в 13 одним проходом: `corpus_links` получает колонки
+  `certainty` с CHECK закрытого словаря и `certainty_reasons` с JSON-массивом;
+  старые рёбра остаются `high` без причин, пересборки таблицы нет.
 - версия 11 мигрирует в 12 одним проходом: создаются append-only таблицы
   `research_questions` и `question_versions` с FK к `corpus_runs`, индексами
   `(question_id, version)` и `(run_id)`, триггерами запрета UPDATE/DELETE/REPLACE,

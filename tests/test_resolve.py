@@ -105,6 +105,8 @@ def test_matrix_shape_is_sorted_and_summary_counts_every_verdict(kernel: SqliteK
             "paper_id",
             "relation",
             "confidence",
+            "certainty",
+            "certainty_reasons",
             "valid_from",
             "valid_to",
             "facets",

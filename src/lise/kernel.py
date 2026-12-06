@@ -26,7 +26,7 @@ __all__ = [
     "SqliteKernel",
 ]
 
-SCHEMA_VERSION = 12
+SCHEMA_VERSION = 13
 
 #: One step of a migration: a statement, or Python work the SQL cannot express.
 MigrationStep = str | Callable[[sqlite3.Connection], None]
@@ -840,6 +840,30 @@ BEGIN
 END""",
 )
 
+
+# Schema v13 adds a GRADE-lite axis to evidence edges. The database enforces
+# the closed level vocabulary; the service enforces that a downgrade always
+# carries at least one named reason, so certainty is never an unexplained flag.
+def _migrate_certainty(conn: sqlite3.Connection) -> None:
+    """Add the certainty axis, even if a legacy test rewound schema_meta.
+
+    A database whose version was rolled back keeps its columns: re-running
+    the migration must not fail on a duplicate name.
+    """
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(corpus_links)")}
+    if "certainty" not in columns:
+        conn.execute(
+            "ALTER TABLE corpus_links ADD COLUMN certainty TEXT NOT NULL DEFAULT 'high'"
+            " CHECK (certainty IN ('high','moderate','low','very_low'))"
+        )
+    if "certainty_reasons" not in columns:
+        conn.execute(
+            "ALTER TABLE corpus_links ADD COLUMN certainty_reasons TEXT NOT NULL DEFAULT '[]'"
+        )
+
+
+V13_STATEMENTS: tuple[MigrationStep, ...] = (_migrate_certainty,)
+
 MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {
     1: V1_STATEMENTS,
     2: V2_STATEMENTS,
@@ -853,6 +877,7 @@ MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {
     10: V10_STATEMENTS,
     11: V11_STATEMENTS,
     12: V12_STATEMENTS,
+    13: V13_STATEMENTS,
 }
 
 

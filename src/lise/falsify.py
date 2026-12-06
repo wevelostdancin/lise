@@ -24,7 +24,7 @@ from typing import Any, Protocol
 from lise.artifacts import ArtifactStore
 from lise.extractor import RESPONSE_FORMAT, SCHEMA_SHA256, ExtractionPrompt, RawExtraction
 from lise.kernel import LiseStore
-from lise.models import EVIDENCE_RELATIONS, ValidationError
+from lise.models import DIRECTIONAL_EVIDENCE_RELATIONS, ValidationError
 
 __all__ = [
     "FALSIFICATION_PROMPT_VERSION",
@@ -260,7 +260,11 @@ def prepare_falsification(
     if not question:
         raise ValidationError(f"falsify: hypothesis {hypothesis_id!r} has no text")
 
-    links = [link for link in corpus.links_of(hypothesis_id) if link.rel in EVIDENCE_RELATIONS]
+    links = [
+        link
+        for link in corpus.links_of(hypothesis_id)
+        if link.rel in DIRECTIONAL_EVIDENCE_RELATIONS
+    ]
     by_claim = {link.dst_id: link.rel for link in links}
     evidence = corpus.get_many([link.dst_id for link in links])
     pool: dict[str, Any] = {

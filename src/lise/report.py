@@ -30,6 +30,8 @@ def _claim_ref(store: LiseStore, claim_id: str, fallback: Mapping[str, Any]) -> 
         "citation_token": str(payload.get("citation_token") or ""),
         "text": str(payload.get("text") or fallback.get("text") or ""),
         "relation": str(fallback.get("relation") or ""),
+        "certainty": str(fallback.get("certainty") or "high"),
+        "certainty_reasons": list(fallback.get("certainty_reasons") or ()),
         "paper_id": payload.get("paper_id"),
     }
 
@@ -171,6 +173,10 @@ def investigate(
     )
     cited = {str(item["claim_id"]) for item in check.evidence}
     status = str(hypothesis.payload.get("status") or "")
+    certainty = Counter(str(claim.get("certainty") or "high") for claim in matrix["claims"])
+    reasons = sorted(
+        {reason for claim in matrix["claims"] for reason in claim.get("certainty_reasons", ())}
+    )
     return {
         "hypothesis_id": hypothesis_id,
         "hypothesis": str(hypothesis.payload.get("text") or ""),
@@ -184,6 +190,10 @@ def investigate(
             "relations": dict(sorted(relations.items())),
         },
         "matrix": dict(matrix["summary"]),
+        "evidence_certainty": {
+            "levels": dict(sorted(certainty.items())),
+            "reasons": reasons,
+        },
         "contradictions": contradictions,
         "conditional_divergences": divergences,
         "scope_differences": {
@@ -217,6 +227,13 @@ def _live_note(report: Mapping[str, Any]) -> str:
     return note
 
 
+def _certainty_note(claim: Mapping[str, Any]) -> str:
+    """How sure is this evidence row, and why was it downgraded?"""
+    level = str(claim.get("certainty") or "high")
+    reasons = list(claim.get("certainty_reasons") or ())
+    return f"{level} ({', '.join(reasons)})" if reasons else level
+
+
 def render_markdown(report: Mapping[str, Any]) -> str:
     """Render one report as Markdown: plain text a researcher can read."""
     evidence = report["evidence"]
@@ -229,6 +246,15 @@ def render_markdown(report: Mapping[str, Any]) -> str:
         f" from {evidence['papers']} paper{'s' if evidence['papers'] != 1 else ''}"
         f" ({relations or 'none'})",
         "",
+    ]
+    certainty = report.get("evidence_certainty") or {}
+    levels = ", ".join(
+        f"{name}={count}" for name, count in sorted((certainty.get("levels") or {}).items())
+    )
+    reasons = ", ".join(certainty.get("reasons") or ())
+    lines.append(f"Evidence certainty: {levels or 'none'}" + (f" ({reasons})" if reasons else ""))
+    lines += [
+        "",
         f"## Contradictions ({len(report['contradictions'])})",
         "",
     ]
@@ -238,8 +264,9 @@ def render_markdown(report: Mapping[str, Any]) -> str:
     for index, pair in enumerate(report["contradictions"], start=1):
         a, b = pair["a"], pair["b"]
         lines += [
-            f"{index}. {a['relation']} `{a['citation_token']}` — {a['text']}",
-            f"   {b['relation']} `{b['citation_token']}` — {b['text']}",
+            f"{index}. {a['relation']} [{_certainty_note(a)}]"
+            f" `{a['citation_token']}` — {a['text']}",
+            f"   {b['relation']} [{_certainty_note(b)}] `{b['citation_token']}` — {b['text']}",
             f"   {pair['reason']}",
             "",
         ]
@@ -252,8 +279,9 @@ def render_markdown(report: Mapping[str, Any]) -> str:
         axes = ", ".join(pair["axes"]) or "none"
         a, b = pair["a"], pair["b"]
         lines += [
-            f"{index}. {a['relation']} `{a['citation_token']}` — {a['text']}",
-            f"   {b['relation']} `{b['citation_token']}` — {b['text']}",
+            f"{index}. {a['relation']} [{_certainty_note(a)}]"
+            f" `{a['citation_token']}` — {a['text']}",
+            f"   {b['relation']} [{_certainty_note(b)}] `{b['citation_token']}` — {b['text']}",
             f"   Explained by: {axes}. {pair['reason']}",
             "",
         ]
