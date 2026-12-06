@@ -15,6 +15,7 @@ from lise.extractor import (
     ExtractorClient,
     RawExtraction,
     compile_extract_batch,
+    normalize_flat_facets,
     resolve_quote_offsets,
 )
 from lise.kernel import LiseStore
@@ -29,6 +30,7 @@ __all__ = [
     "compile_contexts_salvaging",
     "complete",
     "record_coverage",
+    "refused_arm_claim_refs",
     "write_claims",
 ]
 
@@ -41,10 +43,19 @@ class HarvestReport:
     paper_ids: tuple[str, ...] = ()
     claims: int = 0
     contexts: int = 0
-    rejected: int = 0
+    claims_rejected: int = 0
+    arms_refused: int = 0
+    normalized_facets: int = 0
+    dropped_response_keys: tuple[str, ...] = ()
+    refused_arm_claim_refs: int = 0
     calls: int = 0
     prompt_tokens: int = 0
     completion_tokens: int = 0
+
+    @property
+    def rejected(self) -> int:
+        """The legacy sum; the two parts are stored and reported separately."""
+        return self.claims_rejected + self.arms_refused
 
     def merged(self, other: HarvestReport) -> HarvestReport:
         return HarvestReport(
@@ -52,7 +63,11 @@ class HarvestReport:
             paper_ids=self.paper_ids + other.paper_ids,
             claims=self.claims + other.claims,
             contexts=self.contexts + other.contexts,
-            rejected=self.rejected + other.rejected,
+            claims_rejected=self.claims_rejected + other.claims_rejected,
+            arms_refused=self.arms_refused + other.arms_refused,
+            normalized_facets=self.normalized_facets + other.normalized_facets,
+            dropped_response_keys=self.dropped_response_keys + other.dropped_response_keys,
+            refused_arm_claim_refs=(self.refused_arm_claim_refs + other.refused_arm_claim_refs),
             calls=self.calls + other.calls,
             prompt_tokens=self.prompt_tokens + other.prompt_tokens,
             completion_tokens=self.completion_tokens + other.completion_tokens,
@@ -74,6 +89,47 @@ def _response_object(raw: RawExtraction) -> Mapping[str, Any]:
     return data
 
 
+#: Response keys the extractor never accepts. They are not silently cut: the
+#: key names travel to the harvester, which writes an audit row for each one.
+_DROPPABLE_RESPONSE_KEYS = frozenset({"entities", "mentions"})
+
+
+def normalized_facet_claims(raw: RawExtraction) -> int:
+    """How many claims arrive with flat facets the compiler has to serialize."""
+    data = _response_object(raw)
+    claims = data.get("claims") or ()
+    if not isinstance(claims, (list, tuple)):
+        return 0
+    return sum(1 for item in claims if normalize_flat_facets(item)[1])
+
+
+def refused_arm_claim_refs(
+    raw: RawExtraction, refused_names: Sequence[str]
+) -> tuple[int, tuple[str, ...]]:
+    """Claims that cite an arm the arm compiler refused.
+
+    Such a claim is already refused by the compiler (the arm is absent from
+    context_ids); this counts them explicitly so the loss stays observable.
+    """
+    refused = set(refused_names)
+    if not refused:
+        return 0, ()
+    data = _response_object(raw)
+    claims = data.get("claims") or ()
+    if not isinstance(claims, (list, tuple)):
+        return 0, ()
+    names: set[str] = set()
+    count = 0
+    for item in claims:
+        if not isinstance(item, Mapping):
+            continue
+        arm = item.get("context")
+        if isinstance(arm, str) and arm.strip() in refused:
+            count += 1
+            names.add(arm.strip())
+    return count, tuple(sorted(names))
+
+
 def claims_from_response(
     prompt: ExtractionPrompt,
     raw: RawExtraction,
@@ -83,14 +139,28 @@ def claims_from_response(
     topic_id: str | None = None,
     run_id: str | None = None,
     context_ids: Mapping[str, str] | None = None,
-) -> tuple[list[dict[str, Any]], int]:
+) -> tuple[list[dict[str, Any]], int, tuple[str, ...]]:
     """Compile the claims of one response and stamp their evidence layer.
 
-    `context_ids` is the arm mapping the caller already wrote: a claim that
-    names an arm outside it is a rejected claim, never a claim with a null
-    context that would be compared against the wrong conditions.
+    Only the keys the prompt asked for are valid; entities/mentions are named
+    and dropped for the caller to audit. `context_ids` is the arm mapping the
+    caller already wrote: a claim that names an arm outside it is a rejected
+    claim, never a claim with a null context compared against wrong conditions.
     """
     data = _response_object(raw)
+    allowed = {"claims", "contexts"} if prompt.include_contexts else {"claims"}
+    # A prompt that did not ask for arms can still get them in the answer: that
+    # is a wasted key, not a reason to erase the paper's verified claims. The
+    # key is named and dropped, and the harvester audits it.
+    droppable = (
+        _DROPPABLE_RESPONSE_KEYS
+        if prompt.include_contexts
+        else _DROPPABLE_RESPONSE_KEYS | {"contexts"}
+    )
+    dropped = tuple(sorted(set(data) & droppable))
+    unknown = set(data) - allowed - droppable
+    if unknown:
+        raise ValidationError(f"unknown response key(s) {', '.join(sorted(unknown))}")
     claims_only = json.dumps({"claims": data.get("claims", [])})
     batch = compile_extract_batch(
         prompt,
@@ -108,7 +178,7 @@ def claims_from_response(
         context_ids=context_ids,
     )
     stamped = [{**payload, "evidence_tier": evidence_tier} for payload in batch.claims]
-    return stamped, len(batch.rejected)
+    return stamped, len(batch.rejected), dropped
 
 
 def write_claims(
@@ -203,14 +273,14 @@ def _context_from_item(
 
 def compile_contexts_salvaging(
     prompt: ExtractionPrompt, raw: RawExtraction
-) -> tuple[list[StudyContext], tuple[str, ...]]:
+) -> tuple[list[StudyContext], tuple[str, ...], tuple[str, ...]]:
     """Validate every arm on its own; a bad arm costs the arm, not the paper.
 
     A context quote the model paraphrased is a refused arm: it is named in the
-    returned reasons and its claims are refused later by the arm compiler, so
-    nothing is attached to conditions nobody verified. One bad arm must not
-    erase the paper's claims, because the claims that name no arm are still
-    valid evidence.
+    returned reasons and in the third element (the refused arm names), and its
+    claims are refused later by the arm compiler, so nothing is attached to
+    conditions nobody verified. One bad arm must not erase the paper's claims,
+    because the claims that name no arm are still valid evidence.
     """
     data = _response_object(raw)
     items = data.get("contexts") or []
@@ -218,6 +288,7 @@ def compile_contexts_salvaging(
         raise ValidationError("contexts must be a list")
     contexts: list[StudyContext] = []
     rejected: list[str] = []
+    refused_names: list[str] = []
     names: set[str] = set()
     for index, item in enumerate(items):
         if not isinstance(item, Mapping):
@@ -227,10 +298,13 @@ def compile_contexts_salvaging(
             context = _context_from_item(prompt, item, index, names)
         except ValidationError as exc:
             rejected.append(f"contexts[{index}]: {exc}")
+            raw_name = item.get("name")
+            if isinstance(raw_name, str) and raw_name.strip():
+                refused_names.append(raw_name.strip())
             continue
         names.add(context.name)
         contexts.append(context)
-    return contexts, tuple(rejected)
+    return contexts, tuple(rejected), tuple(refused_names)
 
 
 def compile_contexts(prompt: ExtractionPrompt, raw: RawExtraction) -> list[StudyContext]:
@@ -241,7 +315,7 @@ def compile_contexts(prompt: ExtractionPrompt, raw: RawExtraction) -> list[Study
     attach a claim to the wrong conditions. This is the all-or-nothing form; the
     harvester uses the salvaging one so one bad arm cannot erase a paper.
     """
-    contexts, rejected = compile_contexts_salvaging(prompt, raw)
+    contexts, rejected, _refused = compile_contexts_salvaging(prompt, raw)
     if rejected:
         raise ValidationError(rejected[0])
     return contexts

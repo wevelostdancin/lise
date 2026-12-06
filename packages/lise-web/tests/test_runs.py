@@ -151,6 +151,7 @@ def test_run_summary_shape(demo_client: TestClient, demo_services: WebServices) 
         "extractor_calls",
         "resumed_papers",
         "rejected_claims",
+        "refused_arms",
     }
     funnel = body["prisma"]
     assert {"identified", "screened", "eligible", "included", "stages", "summary"} <= set(funnel)

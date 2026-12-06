@@ -305,6 +305,9 @@ class ExtractBatch:
     #: Only a salvage run fills this; a strict run either keeps every claim or
     #: raises, so an empty tuple is the honest default.
     rejected: tuple[RejectedClaim, ...] = ()
+    #: Flat facet keys moved into ``facets`` before compilation. A salvaged
+    #: serialization shape is not evidence, so every move is counted.
+    normalized_facets: int = 0
 
     def as_dict(self) -> dict[str, Any]:
         """The version-1 wire shape, accepted unchanged by parse_extract_batch."""

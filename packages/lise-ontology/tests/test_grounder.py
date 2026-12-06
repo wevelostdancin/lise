@@ -113,6 +113,84 @@ def test_ground_corpus_writes_only_resolved_curies(grounder: OntologyGrounder) -
         assert report.resolved == {resolved: "HGNC:5961"}
 
 
+def test_matched_result_carries_the_ontology_type(grounder: OntologyGrounder) -> None:
+    result = grounder.ground("IL-6", entity_type="gene")
+
+    assert result.status == "matched"
+    assert result.entity_type == "gene"
+    assert grounder.ground("unknown xyz").entity_type == ""
+
+
+def test_ground_corpus_with_a_run_id_uses_only_that_runs_facets(
+    grounder: OntologyGrounder,
+) -> None:
+    with SqliteKernel(":memory:") as kernel:
+        corpus = kernel.corpus()
+        paper = corpus.add_entity(
+            "paper",
+            canonical_payload(
+                "paper",
+                {
+                    "title": "Test paper",
+                    "authors": ["A"],
+                    "year": 2020,
+                    "doi": "10.1/run-scope",
+                    "artifact_sha256": "a" * 64,
+                },
+            ),
+            session_id="s1",
+        )
+        il6 = corpus.add_entity(
+            "entity",
+            canonical_payload("entity", {"type": "gene", "label": "IL-6", "source": "manual"}),
+            session_id="s1",
+        )
+        hepg2 = corpus.add_entity(
+            "entity",
+            canonical_payload(
+                "entity", {"type": "cell_type", "label": "HepG2", "source": "manual"}
+            ),
+            session_id="s1",
+        )
+        claim = corpus.add_entity(
+            "claim",
+            canonical_payload(
+                "claim",
+                {
+                    "text": "IL-6 rose",
+                    "paper_id": paper,
+                    "locator": "Results",
+                    "quote": "IL-6 rose",
+                    "quote_offsets": [0, 9],
+                    "facets": {
+                        "system": "IL-6",
+                        "intervention": "none",
+                        "outcome": "level",
+                        "direction": "increase",
+                        "study_type": "in_vitro",
+                        "outcome_class": "immune_response",
+                    },
+                },
+            ),
+            session_id="s1",
+        )
+        corpus.link(
+            claim,
+            paper,
+            "claim_of",
+            justification="test",
+            source="test",
+            run_id="run-1",
+        )
+
+        report = grounder.ground_corpus(kernel, run_id="run-1")
+
+    assert report.checked == 1
+    assert report.matched == 1
+    assert report.resolved == {il6: "HGNC:5961"}
+    assert report.resolved.get(hepg2) is None
+
+
 def test_grounding_speed(grounder: OntologyGrounder) -> None:
     names = [
         "IL-6",
