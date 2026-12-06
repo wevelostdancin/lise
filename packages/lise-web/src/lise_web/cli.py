@@ -1,4 +1,4 @@
-"""Console entry point: `lise-web demo` and `lise-web serve`.
+"""Console entry point: demo, serve and the background start/stop/status.
 
 The demo stand keeps its exact behaviour; serve answers the same API over the
 databases a researcher passes. One entry point means one installed command and
@@ -12,7 +12,7 @@ from collections.abc import Sequence
 
 __all__ = ["main"]
 
-_USAGE = "usage: lise-web {demo,serve} [options]"
+_USAGE = "usage: lise-web {demo,serve,start,stop,status} [options]"
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -29,5 +29,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         from lise_web.serve import main as serve_main
 
         return serve_main(rest)
+    if command == "start":
+        from lise_web.launch import start_command
+
+        return start_command(rest)
+    if command == "stop":
+        from lise_web.launch import stop_command
+
+        return stop_command(rest)
+    if command == "status":
+        from lise_web.launch import status_command
+
+        return status_command(rest)
     print(f"lise-web: unknown command {command!r}\n{_USAGE}", file=sys.stderr)
     return 2
