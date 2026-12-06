@@ -63,6 +63,10 @@ See [tests/test_quickstart.py](tests/test_quickstart.py) for the full tour
 (stdlib plus `lise` only). It runs inside the normal suite, so it cannot go
 stale.
 
+## Docker
+
+After the first release, run the web workspace without a local Python or Node install: `docker run --rm -p 127.0.0.1:8765:8765 -v lise-data:/data ghcr.io/wevelostdancin/lise:latest`. Pass the model key at run time with `-e LISE_LLM_API_KEY=...`, never into the image. See [docs/DOCKER.md](docs/DOCKER.md) for Compose, healthchecks, volumes and troubleshooting.
+
 ## What is implemented today
 
 Version 0.18.0, database schema v8. The measured baseline (tests, corpora,

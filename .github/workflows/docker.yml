@@ -1,0 +1,124 @@
+name: Docker
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docker:
+    name: image build + smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: build the image
+        run: docker build --tag lise:ci .
+
+      - name: assert the image is under 500 MB
+        run: |
+          bytes=$(docker image inspect lise:ci --format '{{.Size}}')
+          echo "image size: $bytes bytes"
+          test "$bytes" -lt 524288000
+
+      - name: start the container with a throwaway volume
+        run: |
+          docker volume create lise-ci-data
+          docker run --detach --name lise-ci \
+            --publish 127.0.0.1:8765:8765 \
+            --volume lise-ci-data:/data \
+            lise:ci
+
+      - name: health and real UI smoke
+        run: |
+          for i in $(seq 1 60); do
+            if curl --fail --silent --show-error http://127.0.0.1:8765/api/health >/dev/null; then break; fi
+            if [ "$i" -eq 60 ]; then
+              echo "container did not become healthy in 60s" >&2
+              docker logs lise-ci >&2 || true
+              exit 1
+            fi
+            sleep 1
+          done
+          curl --fail --silent --show-error --output /dev/null --write-out 'health=%{http_code}\n' \
+            http://127.0.0.1:8765/api/health
+          curl --fail --silent --show-error --dump-header "$RUNNER_TEMP/ui.headers" \
+            --output "$RUNNER_TEMP/ui.html" http://127.0.0.1:8765/
+          grep -qi '^content-type: text/html' "$RUNNER_TEMP/ui.headers"
+          grep -q 'id="root"' "$RUNNER_TEMP/ui.html"
+          echo "ui=200 text/html with the SPA root element"
+
+      - name: write real data, restart and verify /data survived
+        run: |
+          docker exec lise-ci python -c 'from pathlib import Path; assert Path("/data/corpus.db").is_file(), "corpus.db missing"'
+          docker exec lise-ci python -c 'import sqlite3; c=sqlite3.connect("/data/corpus.db", timeout=5); c.execute("CREATE TABLE IF NOT EXISTS ci_smoke (id INTEGER PRIMARY KEY, value TEXT)"); c.execute("INSERT INTO ci_smoke(value) VALUES (?)", ("persisted-across-restart",)); c.commit(); c.close()'
+          docker restart lise-ci
+          # A writable layer survives a restart by itself; the row proves the
+          # data really survived and the app reopened it.
+          docker exec lise-ci python -c 'import sqlite3; c=sqlite3.connect("/data/corpus.db", timeout=5); n=c.execute("SELECT count(*) FROM ci_smoke WHERE value=?", ("persisted-across-restart",)).fetchone()[0]; c.close(); assert n == 1, f"smoke row lost: {n}"'
+          for i in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8765/api/health >/dev/null; then break; fi
+            if [ "$i" -eq 60 ]; then
+              echo "no health after restart" >&2
+              docker logs lise-ci >&2 || true
+              exit 1
+            fi
+            sleep 1
+          done
+          curl --fail --silent --show-error --output /dev/null --write-out 'health=%{http_code}\n' \
+            http://127.0.0.1:8765/api/health
+          curl --fail --silent --show-error --dump-header "$RUNNER_TEMP/ui2.headers" \
+            --output "$RUNNER_TEMP/ui2.html" http://127.0.0.1:8765/
+          grep -qi '^content-type: text/html' "$RUNNER_TEMP/ui2.headers"
+          grep -q 'id="root"' "$RUNNER_TEMP/ui2.html"
+          echo "post-restart data, health and UI ok"
+
+      - name: clean up
+        if: always()
+        run: |
+          docker rm --force lise-ci >/dev/null 2>&1 || true
+          docker volume rm lise-ci-data >/dev/null 2>&1 || true
+
+  package-smoke:
+    name: uvx wheel smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: install pinned uv
+        run: |
+          python3 -m venv .tools-venv
+          .tools-venv/bin/python -m pip install --quiet 'uv==0.9.7'
+          echo "$PWD/.tools-venv/bin" >> "$GITHUB_PATH"
+      - name: build all packages into a local wheelhouse
+        run: uv build --all-packages --out-dir dist
+      - name: run the demo from the local wheel via uvx
+        run: |
+          set -euo pipefail
+          wheel=$(ls dist/lise_web-*.whl)
+          # --find-links makes the unpublished workspace siblings resolvable
+          # from the local wheelhouse; the demo itself needs no network.
+          uvx --find-links dist --from "$wheel" lise-web demo --port 8800 --no-browser >"$RUNNER_TEMP/lise-uvx.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8800/api/health >/dev/null; then break; fi
+            if [ "$i" -eq 60 ]; then cat "$RUNNER_TEMP/lise-uvx.log" >&2; exit 1; fi
+            sleep 1
+          done
+          curl --fail --silent --show-error --output /dev/null --write-out 'uvx health=%{http_code}\n' \
+            http://127.0.0.1:8800/api/health
