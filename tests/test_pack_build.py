@@ -228,12 +228,18 @@ def test_build_cli_prints_the_report_as_json(
     ("text", "family"),
     [
         ("", "unknown"),
-        ("all rights reserved", "unknown"),
+        ("All rights reserved by the authors", "unknown"),
+        ("proprietary; rights retained by the publisher", "unknown"),
+        ("no license by request", "unknown"),
+        ("nonpublic domain stuff", "unknown"),
+        ("CC BY-NC 4.0", "cc-by-nc"),
         ("cc-by-nc-4.0", "cc-by-nc"),
         ("CC BY-ND 4.0", "cc-by-nd"),
-        ("CC0-1.0", "cc0"),
-        ("CC BY-SA 4.0", "cc-by-sa"),
+        ("CC0 1.0", "cc0"),
+        ("CC BY 4.0", "cc-by"),
         ("https://creativecommons.org/licenses/by/4.0/", "cc-by"),
+        ("https://creativecommons.org/licenses/by-sa/4.0/", "cc-by-sa"),
+        ("public domain", "cc0"),
     ],
 )
 def test_license_family_names_real_statements(text: str, family: str) -> None:
@@ -301,7 +307,7 @@ def test_build_rejects_a_zero_limit(tmp_path: Path) -> None:
         build_pack(domain="crispr", lake=lake, query=QUERY, limit=0, out=tmp_path / "x.pack")
 
 
-def test_build_skips_works_without_an_identifier_or_year(tmp_path: Path) -> None:
+def test_build_separates_no_identifier_from_bad_year(tmp_path: Path) -> None:
     lake = _lake(
         tmp_path,
         [
@@ -311,7 +317,7 @@ def test_build_skips_works_without_an_identifier_or_year(tmp_path: Path) -> None
     )
     report = build_pack(domain="crispr", lake=lake, query=QUERY, limit=10, out=tmp_path / "x.pack")
     assert report.written_papers == 0
-    assert report.skipped == {"no_identifier_or_year": 2}
+    assert report.skipped == {"bad_year": 1, "no_identifier": 1}
 
 
 def test_build_uses_the_work_id_scheme_when_identifier_columns_are_empty(tmp_path: Path) -> None:
@@ -341,3 +347,154 @@ def test_build_uses_a_local_identity_when_only_an_artifact_exists(tmp_path: Path
             json.loads(line) for line in archive.extractfile("entities.jsonl").read().splitlines()
         ]
     assert rows[0]["id"].startswith("paper:local:")
+
+
+def test_closed_prose_license_never_ships_its_text(tmp_path: Path) -> None:
+    lake = _lake(
+        tmp_path,
+        [_oa("W1", doi="10.1000/w1", license="All rights reserved by the authors")],
+    )
+    artifacts = tmp_path / "artifacts"
+    artifacts.mkdir()
+    text = "This text must not travel.\n"
+    (artifacts / "W1.txt").write_text(text, encoding="utf-8")
+    out = tmp_path / "x.pack"
+
+    report = build_pack(
+        domain="crispr", lake=lake, query=QUERY, limit=10, out=out, artifacts_dir=artifacts
+    )
+
+    assert report.skipped == {"license_not_allowed": 1}
+    assert report.written_papers == 0
+    with tarfile.open(out) as archive:
+        assert not [name for name in archive.getnames() if name.startswith("artifacts/")]
+
+
+@pytest.mark.parametrize("license_text", ["public domain", "CC0 1.0"])
+def test_explicit_open_phrases_are_admitted(tmp_path: Path, license_text: str) -> None:
+    lake = _lake(tmp_path, [_oa("W1", doi="10.1000/w1", license=license_text)])
+    report = build_pack(domain="crispr", lake=lake, query=QUERY, limit=10, out=tmp_path / "x.pack")
+    assert report.written_papers == 1
+    assert report.skipped == {}
+
+
+def test_dirty_lake_row_is_skipped_without_aborting_the_build(tmp_path: Path) -> None:
+    lake = _lake(
+        tmp_path,
+        [
+            _oa("W1", doi="10.1000/w1", title="CRISPR resistance good"),
+            _oa("W2", doi="10.1000/w2", title="CRISPR resistance " + "x" * 9000),
+        ],
+    )
+    out = tmp_path / "x.pack"
+
+    report = build_pack(domain="crispr", lake=lake, query=QUERY, limit=10, out=out)
+
+    assert report.written_papers == 1
+    assert report.skipped == {"invalid_payload": 1}
+    assert report.selected == report.written_papers + sum(report.skipped.values())
+    with SqliteKernel(tmp_path / "target.db") as target:
+        import_pack(target, out)
+        assert target.corpus().count() == 1
+
+
+def test_entities_are_sorted_by_row_id_not_work_id(tmp_path: Path) -> None:
+    lake = _lake(
+        tmp_path,
+        [
+            _oa("A-work", doi="10.1000/z", title="CRISPR resistance z"),
+            _oa("Z-work", doi="10.1000/a", title="CRISPR resistance a"),
+        ],
+    )
+    out = tmp_path / "x.pack"
+    build_pack(domain="crispr", lake=lake, query=QUERY, limit=10, out=out)
+    with tarfile.open(out) as archive:
+        rows = [
+            json.loads(line) for line in archive.extractfile("entities.jsonl").read().splitlines()
+        ]
+    ids = [str(row["id"]) for row in rows]
+    assert ids == ["paper:doi:10.1000/a", "paper:doi:10.1000/z"]
+
+
+def test_symlinked_artifact_is_not_shipped(tmp_path: Path) -> None:
+    lake = _lake(tmp_path, [_oa("W1", doi="10.1000/w1")])
+    artifacts = tmp_path / "artifacts"
+    artifacts.mkdir()
+    victim = tmp_path / "victim.txt"
+    victim.write_text("A text that must not travel.\n", encoding="utf-8")
+    (artifacts / "W1.txt").symlink_to(victim)
+    out = tmp_path / "x.pack"
+
+    report = build_pack(
+        domain="crispr", lake=lake, query=QUERY, limit=10, out=out, artifacts_dir=artifacts
+    )
+
+    assert report.written_artifacts == 0
+    with tarfile.open(out) as archive:
+        assert not [name for name in archive.getnames() if name.startswith("artifacts/")]
+
+
+def test_artifact_slug_collision_is_refused(tmp_path: Path) -> None:
+    lake = _lake(
+        tmp_path,
+        [
+            _oa("a:b", doi="10.1000/w1"),
+            _oa("a_b", doi="10.1000/w2"),
+        ],
+    )
+    artifacts = tmp_path / "artifacts"
+    artifacts.mkdir()
+    (artifacts / "a_b.txt").write_text("One text.\n", encoding="utf-8")
+
+    with pytest.raises(ValidationError, match="slug collision"):
+        build_pack(
+            domain="crispr",
+            lake=lake,
+            query=QUERY,
+            limit=10,
+            out=tmp_path / "x.pack",
+            artifacts_dir=artifacts,
+        )
+
+
+def test_artifact_byte_budgets_are_enforced(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import lise.packbuild as module
+
+    lake = _lake(tmp_path, [_oa("W1", doi="10.1000/w1")])
+    artifacts = tmp_path / "artifacts"
+    artifacts.mkdir()
+    (artifacts / "W1.txt").write_text("0123456789abcdefghij", encoding="utf-8")
+    monkeypatch.setattr(module, "_MAX_MEMBER_BYTES", 8)
+    with pytest.raises(ValidationError, match="exceeds 8 bytes"):
+        build_pack(
+            domain="crispr",
+            lake=lake,
+            query=QUERY,
+            limit=10,
+            out=tmp_path / "x.pack",
+            artifacts_dir=artifacts,
+        )
+    monkeypatch.setattr(module, "_MAX_MEMBER_BYTES", 64)
+    monkeypatch.setattr(module, "_MAX_TOTAL_BYTES", 8)
+    with pytest.raises(ValidationError, match="artifacts exceed"):
+        build_pack(
+            domain="crispr",
+            lake=lake,
+            query=QUERY,
+            limit=10,
+            out=tmp_path / "y.pack",
+            artifacts_dir=artifacts,
+        )
+
+
+def test_old_lake_schema_is_refused_with_a_reason(tmp_path: Path) -> None:
+    path = tmp_path / "old.db"
+    with sqlite3.connect(path) as conn:
+        conn.execute(
+            "CREATE TABLE works (work_id TEXT, title TEXT, abstract TEXT, year INTEGER,"
+            " published_day TEXT, doi TEXT, pmid TEXT, pmcid TEXT, arxiv_id TEXT, is_oa INTEGER)"
+        )
+    with pytest.raises(ValidationError, match="missing column"):
+        build_pack(domain="crispr", lake=path, query=QUERY, limit=1, out=tmp_path / "x.pack")

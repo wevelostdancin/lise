@@ -192,3 +192,76 @@ def test_fetch_accepts_a_separate_checksums_url(tmp_path: Path) -> None:
         checksums_url=(other / "SHA256SUMS").resolve().as_uri(),
     )
     assert report.sha256 == _digest(PAYLOAD)
+
+
+def test_installed_bytes_equal_the_verified_digest(tmp_path: Path) -> None:
+    host = _host(tmp_path)
+    digest = _digest(PAYLOAD)
+    out = tmp_path / "downloads"
+
+    report = fetch_pack("alpha", out_dir=out, base_url=host.resolve().as_uri(), sha256=digest)
+
+    assert hashlib.sha256(report.path.read_bytes()).hexdigest() == report.sha256 == digest
+
+
+def test_a_preplanted_partial_symlink_is_not_used(tmp_path: Path) -> None:
+    host = _host(tmp_path)
+    out = tmp_path / "downloads"
+    out.mkdir()
+    victim = out / "victim.txt"
+    victim.write_bytes(b"untouched")
+    (out / "alpha.pack.partial").symlink_to(victim)
+
+    report = fetch_pack(
+        "alpha", out_dir=out, base_url=host.resolve().as_uri(), sha256=_digest(PAYLOAD)
+    )
+
+    assert victim.read_bytes() == b"untouched"
+    assert report.path.read_bytes() == PAYLOAD
+    assert (out / "alpha.pack.partial").is_symlink()
+
+
+def test_checksums_with_a_duplicate_name_is_refused(tmp_path: Path) -> None:
+    host = _host(tmp_path)
+    digest = _digest(PAYLOAD)
+    (host / "SHA256SUMS").write_text(
+        f"{digest}  alpha.pack\n{digest}  alpha.pack\n", encoding="utf-8"
+    )
+    with pytest.raises(ValidationError, match="more than once"):
+        fetch_pack("alpha", out_dir=tmp_path / "downloads", base_url=host.resolve().as_uri())
+
+
+def test_checksums_with_extra_fields_is_refused(tmp_path: Path) -> None:
+    host = _host(tmp_path)
+    digest = _digest(PAYLOAD)
+    (host / "SHA256SUMS").write_text(f"{digest} evil.pack alpha.pack\n", encoding="utf-8")
+    with pytest.raises(ValidationError, match="exactly two fields"):
+        fetch_pack("alpha", out_dir=tmp_path / "downloads", base_url=host.resolve().as_uri())
+
+
+def test_checksums_with_a_traversal_name_is_refused(tmp_path: Path) -> None:
+    host = _host(tmp_path)
+    digest = _digest(PAYLOAD)
+    (host / "SHA256SUMS").write_text(f"{digest}  ../alpha.pack\n", encoding="utf-8")
+    with pytest.raises(ValidationError, match="unsafe filename"):
+        fetch_pack("alpha", out_dir=tmp_path / "downloads", base_url=host.resolve().as_uri())
+
+
+def test_checksums_file_has_a_size_limit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import lise.packbuild as module
+
+    host = _host(tmp_path)
+    _sums(host, "alpha", _digest(PAYLOAD))
+    monkeypatch.setattr(module, "_MAX_SUMS_BYTES", 4)
+    with pytest.raises(ValidationError, match="exceeds 4 bytes"):
+        fetch_pack("alpha", out_dir=tmp_path / "downloads", base_url=host.resolve().as_uri())
+
+
+def test_fetch_refuses_an_unsupported_scheme(tmp_path: Path) -> None:
+    with pytest.raises(ValidationError, match="scheme"):
+        fetch_pack(
+            "alpha",
+            out_dir=tmp_path / "downloads",
+            base_url="ftp://example.invalid/",
+            sha256=_digest(PAYLOAD),
+        )

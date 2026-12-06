@@ -2237,7 +2237,7 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 `score-facets`, `eval`, `extract`, `extract-claims`, `select-evidence`,
 `verify-claims`, `mentions`,
 `ingest`, `ingest-pmc`, `hydrate`, `fetch-supplements`, `refresh`, `cache`,
-`sources`.
+`sources`, `pack`.
 У всех, кроме `sources`, `score-facets` и `eval arena`, обязателен `--db`; у `cache`
 допустим `--cache` вместо `--db`. Читают БД `topics`, `list`, `show`, `bibtex`, `audit`,
 `check`, `contradictions`, `falsify` (без `--record`), `investigate`,
@@ -2249,8 +2249,10 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 `mentions`
 (детерминированные рёбра `mentions`), `ingest`, `ingest-pmc`, `hydrate`,
 `fetch-supplements` (сеть + артефакты), `refresh`
-(сеть + корпус), `cache` (своя база кэша). Ни одна команда не придумывает
-цитаты.
+(сеть + корпус), `cache` (своя база кэша). `pack build` читает локальное
+озеро и пишет детерминированный corpus pack; `pack fetch` скачивает релизный
+ассет с проверкой sha256; `pack verify`/`pack import` работают офлайн. Ни одна
+команда не придумывает цитаты.
 
 `list` принимает `--topic`, `--session`, `--kind`, `--limit`, `--published-before`
 и один из `--offset`/`--before-id`: вторым флагом листают по курсору, не
@@ -2638,6 +2640,50 @@ lise pack import --db DB PACK [--artifacts DIR] [--no-verify-quotes]
 ~~~
 `pack verify` возвращает 0 для целого пака, 1 — для повреждённого (проблемы в
 stderr); структурно нечитаемый архив и невалидный манифест — `ValidationError`.
+
+### lise.packbuild
+
+~~~python
+DEFAULT_BASE_URL = "https://github.com/wevelostdancin/lise/releases/latest/download"
+DEFAULT_LICENSE_ALLOW: tuple[str, ...] = ("cc0", "cc-by", "cc-by-sa")
+
+@dataclass(frozen=True)
+class BuildReport:
+    selected: int; written_papers: int; written_artifacts: int
+    skipped: Mapping[str, int]; sha256: str; out: str
+    def as_dict(self) -> dict[str, Any]: ...
+
+@dataclass(frozen=True)
+class FetchReport:
+    name: str; path: Path; sha256: str; bytes: int
+    def as_dict(self) -> dict[str, Any]: ...
+
+def license_family(text: str | None) -> str: ...
+def build_pack(*, domain: str, lake: Path, query: str, limit: int, out: Path,
+               ontology: Path | None = None, artifacts_dir: Path | None = None,
+               license_allow: Any = DEFAULT_LICENSE_ALLOW) -> BuildReport: ...
+def fetch_pack(name: str, *, out_dir: Path | None = None,
+               base_url: str = DEFAULT_BASE_URL, checksums_url: str | None = None,
+               sha256: str | None = None) -> FetchReport: ...
+~~~
+- `license_family` распознаёт только явные маркеры: токены cc0/cc-by/cc-by-sa
+  (и их версии) по границам слов, URL creativecommons.org/licenses/... и фразу
+  `public domain` целиком. Голое `by`/`nc`/`nd` в прозе — не лицензия;
+  всё неопознанное даёт `unknown` и не проходит allowlist.
+  `allowed_use="open"` выставляется только после строгой классификации.
+- `build_pack` читает lake в `mode=ro`, отбирает кандидатов по всем терминам
+  запроса (+ синонимы онтологии по curie), считает отказы с причинами
+  `not_open_access`, `license_not_allowed`, `no_identifier`, `bad_year`,
+  `invalid_payload`. Инвариант:
+  `selected == written_papers + sum(skipped.values())`. Claim'ы не создаются.
+  `entities.jsonl` сортируется по `id`; архив байт-в-байт воспроизводим.
+  Артефакты — `<slug(work_id)>.txt`, лимиты в байтах заимствованы у
+  `lise.packs` (64 МиБ на член, 512 МиБ суммарно).
+- `fetch_pack` допускает только схемы `https`/`file`, сверяет sha256 через
+  `hmac.compare_digest` и ставит проверенные байты атомарно через `mkstemp` +
+  `os.replace`; предсказуемый `.partial` не используется. SHA256SUMS: ровно
+  два поля, точное имя; дубликат имени и `..` — отказ. `--sha256` заменяет
+  файл сумм.
 
 ### packages/lise-ontology
 ~~~python
