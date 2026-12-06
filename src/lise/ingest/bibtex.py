@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from lise.artifacts import ArtifactStore
+from lise.ingest.license import LicensePolicy
 from lise.ingest.pdf import FullTextParser, import_pdf
 from lise.kernel import LiseStore
 from lise.models import Lineage, Paper, ValidationError
@@ -212,6 +213,8 @@ def _attach_metadata(
     run_id: str | None,
     moment: datetime,
     doi: str | None,
+    license: str,
+    allowed_use: str,
 ) -> str:
     paper = Paper(
         title=entry.title,
@@ -220,7 +223,8 @@ def _attach_metadata(
         doi=doi,
         source="local_file",
         retrieved_at=moment.isoformat(),
-        allowed_use="unknown",
+        license=license,
+        allowed_use=allowed_use,
     )
     return attach_paper(
         store,
@@ -273,6 +277,12 @@ def import_bibtex(
             )
             continue
         if pdf is None:
+            # A metadata-only paper enters the corpus without the PDF door, so
+            # it must pass the same licence gate before attach_paper is called.
+            allowed_use, rejection = LicensePolicy().decide(license)
+            if rejection is not None:
+                results.append(BibImportItem(ok=False, key=entry.key, problem=rejection))
+                continue
             try:
                 paper_id = _attach_metadata(
                     store,
@@ -282,6 +292,8 @@ def import_bibtex(
                     run_id=run_id,
                     moment=moment,
                     doi=doi,
+                    license=license,
+                    allowed_use=allowed_use,
                 )
             except (ValidationError, ValueError, OSError) as exc:
                 results.append(

@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from typing import Any
 from xml.sax.saxutils import escape
 
+from lise.artifacts import normalize_text
 from lise.ingest.offsets import NORMALIZERS, SCHEMA, Block, OffsetMap, Run
 from lise.ingest.pipeline import ParsedFullText
 
@@ -123,7 +124,11 @@ class SpanBuilder:
         return None
 
     def emit(self, piece: str, *, source: str | None = None) -> tuple[int, int]:
-        """Append one line; return its text span."""
+        """Append one normalized line; return its text span."""
+        # The corpus stores NFC text. Normalizing here (rather than after the
+        # map is built) keeps every run and block offset aligned with the text
+        # the reader will actually see.
+        piece = normalize_text(piece)
         if self.parts:
             self.parts.append("\n")
             self.length += 1
@@ -135,18 +140,27 @@ class SpanBuilder:
         return start, self.length
 
     def value_run(self, line_start: int, value: str) -> None:
-        """Record a run for one verbatim value inside the emitted line."""
+        """Record a run for one value inside the emitted line."""
         if not value or not self.parts:
             return
-        offset = self.parts[-1].find(value)
+        canonical = normalize_text(value)
+        offset = self.parts[-1].find(canonical)
         if offset < 0:
             return
+        # Locate the original spelling in the raw source: an NFD value may
+        # still be verbatim there even though the stored text is NFC.
         span = self._locate(value)
         if span is None:
             return
         raw_start, raw_end, exact = span
         self.runs.append(
-            (raw_start, raw_end, line_start + offset, line_start + offset + len(value), exact)
+            (
+                raw_start,
+                raw_end,
+                line_start + offset,
+                line_start + offset + len(canonical),
+                exact and canonical == value,
+            )
         )
 
     def block(self, locator: str, kind: str, start: int, end: int) -> None:

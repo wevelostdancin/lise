@@ -4,16 +4,21 @@ from __future__ import annotations
 
 import base64
 import json
+import socket
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from lise.artifacts import InMemoryArtifactStore
+from lise.artifacts import InMemoryArtifactStore, check_quote, normalize_text, sha256_of
 from lise.cli import main
-from lise.ingest.pdf import MAX_PDF_BYTES, PdfRequest, import_pdf, parse_pdf
-from lise.service import paper_text
-from lise_lake.parsers import PdfExternalAdapter
+from lise.ingest.offsets import OffsetMap
+from lise.ingest.pdf import PdfRequest, _endpoint_url, import_pdf, parse_pdf
+from lise.models import Claim
+from lise.service import attach_claim, paper_text
+from lise_lake.parsers import PdfExternalAdapter, verify_offset_map
 
 TEI = (
     b"<TEI><text><body><div>"
@@ -35,7 +40,22 @@ DOCLING = json.dumps(
     }
 ).encode()
 PDF = b"%PDF-1.7\n1 0 obj<</Type/Catalog>>endobj\n%%EOF\n"
-ENDPOINT = "http://127.0.0.1:8070"
+# A routable literal: validation never needs DNS and the transport is injected.
+ENDPOINT = "http://93.184.216.34:8070"
+
+_REAL_CONNECT = socket.socket.connect
+_REAL_CONNECT_EX = socket.socket.connect_ex
+_REAL_CREATE_CONNECTION = socket.create_connection
+
+
+class _RedirectToOtherHost(BaseHTTPRequestHandler):
+    def do_POST(self) -> None:
+        self.send_response(302)
+        self.send_header("Location", "http://other.example.test/evil")
+        self.end_headers()
+
+    def log_message(self, *_args: Any) -> None:
+        pass
 
 
 def _transport(body: bytes = TEI) -> tuple[Any, list[PdfRequest]]:
@@ -186,14 +206,218 @@ def test_urllib_transport_reports_status_without_echoing_the_url(
     def fail(_request: Any, **_kwargs: Any) -> Any:
         raise urllib.error.HTTPError("http://parser.invalid/x", 503, "nope", {}, None)
 
-    monkeypatch.setattr(pdf_module.urllib.request, "urlopen", fail)
+    class FailingOpener:
+        def open(self, *_args: Any, **_kwargs: Any) -> Any:
+            return fail(None)
+
+    monkeypatch.setattr(
+        pdf_module.urllib.request, "build_opener", lambda *_a, **_kw: FailingOpener()
+    )
     with pytest.raises(ValueError, match="HTTP 503") as excinfo:
         pdf_module.urllib_transport(PdfRequest(ENDPOINT, b"data", {}))
     assert "parser.invalid" not in str(excinfo.value)
 
 
-def test_pdf_size_limit_is_fifty_mib() -> None:
-    assert MAX_PDF_BYTES == 50 * 1024 * 1024
+def test_pdf_over_the_patched_limit_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    import lise.ingest.pdf as pdf_module
+
+    monkeypatch.setattr(pdf_module, "MAX_PDF_BYTES", 64)
+    with pytest.raises(ValueError, match="limit"):
+        parse_pdf(
+            b"x" * 128,
+            parser="grobid",
+            endpoint=ENDPOINT,
+            transport=_transport(TEI)[0],
+            parser_fn=PdfExternalAdapter().from_grobid_tei,
+        )
+
+
+def test_parser_response_over_the_patched_limit_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import lise.ingest.pdf as pdf_module
+
+    class BigResponse:
+        def __enter__(self) -> BigResponse:
+            return self
+
+        def __exit__(self, *_args: Any) -> None:
+            return None
+
+        def read(self, _limit: int) -> bytes:
+            return b"x" * 128
+
+    monkeypatch.setattr(pdf_module, "MAX_PDF_BYTES", 64)
+    monkeypatch.setattr(
+        pdf_module.urllib.request,
+        "build_opener",
+        lambda *_a, **_kw: type("Opener", (), {"open": lambda *_x, **_y: BigResponse()})(),
+    )
+    with pytest.raises(ValueError, match="limit"):
+        pdf_module.urllib_transport(PdfRequest(ENDPOINT, b"data", {}))
+
+
+NFD_QUOTE = "cafe\u0301"
+NFC_QUOTE = "café"
+
+
+def _nfd_tei() -> bytes:
+    return (
+        f"<TEI><text><body><div>"
+        f"<p>{NFD_QUOTE} was measured in the treated group.</p>"
+        f"</div></body></text></TEI>"
+    ).encode()
+
+
+def test_nfd_text_is_normalized_before_the_offset_map_is_built() -> None:
+    tei = _nfd_tei()
+    parsed = parse_pdf(
+        PDF,
+        parser="grobid",
+        endpoint=ENDPOINT,
+        transport=_transport(tei)[0],
+        parser_fn=PdfExternalAdapter().from_grobid_tei,
+    )
+
+    stored = normalize_text(parsed.text)
+    quote = NFC_QUOTE
+    start = stored.index(quote)
+    assert quote in stored and NFD_QUOTE not in stored
+    assert check_quote(stored, (start, start + len(quote)), quote) is None
+    offset_map = OffsetMap.from_json(json.dumps(parsed.offset_map))
+    assert offset_map.chars == len(stored)
+    assert offset_map.text_sha256 == sha256_of(stored)
+    block = offset_map.block_at(start, start + len(quote))
+    assert block is not None and block.locator == "p1"
+    assert block.start == 0 and block.end == len(stored)
+    assert block.start <= start and start + len(quote) <= block.end
+    verify_offset_map(tei, parsed)
+
+
+def test_nfd_quote_offsets_survive_pdf_import(tmp_path: Path) -> None:
+    from lise.kernel import SqliteKernel
+    from lise.store import SqliteCorpusStore
+
+    artifacts = InMemoryArtifactStore()
+    tei = _nfd_tei()
+    with SqliteKernel(tmp_path / "corpus.db") as store:
+        item = import_pdf(
+            store,
+            artifacts,
+            pdf=PDF,
+            filename="paper.pdf",
+            session_id="s1",
+            license="CC BY 4.0",
+            parser="grobid",
+            endpoint=ENDPOINT,
+            parser_fn=PdfExternalAdapter().from_grobid_tei,
+            transport=_transport(tei)[0],
+            title="Own Paper",
+            authors=("Doe J",),
+            year=2024,
+        )
+        paper = SqliteCorpusStore(store).by_session("s1")[0]
+        text = paper_text(store, paper, artifact_store=artifacts)
+        assert item.ok is True and text is not None
+        start = text.index(NFC_QUOTE)
+        claim_id = attach_claim(
+            store,
+            Claim(
+                text="A café effect was measured",
+                paper_id=item.paper_id or "",
+                locator="p1",
+                quote=NFC_QUOTE,
+                quote_offsets=(start, start + len(NFC_QUOTE)),
+            ),
+            session_id="s1",
+            artifact_store=artifacts,
+        )
+        assert claim_id
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "http://169.254.169.254/latest/meta-data",
+        "http://127.0.0.1:8070",
+        "http://10.0.0.5",
+        "http://0x7f000001",
+        "http://2130706433",
+        "http://[::1]",
+        "ftp://parser.example.org",
+        "http://user:secret@parser.example.org",  # pragma: allowlist secret
+    ],
+)
+def test_endpoint_url_refuses_unsafe_addresses(endpoint: str) -> None:
+    with pytest.raises(ValueError, match="endpoint"):
+        _endpoint_url(endpoint, "grobid")
+
+
+@pytest.mark.parametrize(
+    "address",
+    ["127.0.0.1", "169.254.169.254", "10.1.2.3", "0.0.0.0", "224.0.0.1", "::1", "fd00::1"],
+)
+def test_endpoint_refuses_a_hostname_resolving_to_a_private_address(
+    monkeypatch: pytest.MonkeyPatch, address: str
+) -> None:
+    import lise.ingest.pdf as pdf_module
+
+    monkeypatch.setattr(pdf_module, "_resolve_ips", lambda _host, _port: (address,), raising=False)
+    with pytest.raises(ValueError, match="endpoint"):
+        _endpoint_url("http://parser.example.org", "grobid")
+
+
+def test_urllib_transport_refuses_a_cross_host_redirect(monkeypatch: pytest.MonkeyPatch) -> None:
+    import lise.ingest.pdf as pdf_module
+
+    # The socket guard normally forbids real connections; this one test needs a
+    # loopback redirect server, restored for its own lifetime only.
+    monkeypatch.setattr(socket.socket, "connect", _REAL_CONNECT)
+    monkeypatch.setattr(socket.socket, "connect_ex", _REAL_CONNECT_EX)
+    monkeypatch.setattr(socket, "create_connection", _REAL_CREATE_CONNECTION)
+    monkeypatch.setattr(
+        pdf_module, "_resolve_ips", lambda _host, _port: ("93.184.216.34",), raising=False
+    )
+
+    def local_only(host: str, port: int, *_args: Any, **_kwargs: Any) -> Any:
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port))]
+
+    monkeypatch.setattr(socket, "getaddrinfo", local_only)
+    server = HTTPServer(("127.0.0.1", 0), _RedirectToOtherHost)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        port = server.server_address[1]
+        request = PdfRequest(f"http://93.184.216.34:{port}/upload", b"data", {})
+        with pytest.raises(ValueError, match="redirect"):
+            pdf_module.urllib_transport(request, timeout=5.0)
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5.0)
+
+
+def test_urllib_transport_error_never_echoes_the_endpoint_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import lise.ingest.pdf as pdf_module
+
+    def fail(_request: Any, **_kwargs: Any) -> Any:
+        raise ValueError("unknown url type: http://parser.invalid/x?api_key=TOPSECRET")
+
+    class FailingOpener:
+        def open(self, *_args: Any, **_kwargs: Any) -> Any:
+            return fail(None)
+
+    monkeypatch.setattr(
+        pdf_module.urllib.request, "build_opener", lambda *_a, **_kw: FailingOpener()
+    )
+    with pytest.raises(ValueError) as excinfo:
+        pdf_module.urllib_transport(
+            PdfRequest("http://93.184.216.34/x?api_key=TOPSECRET", b"data", {})
+        )
+    assert "parser.invalid" not in str(excinfo.value)
+    assert "TOPSECRET" not in str(excinfo.value)
 
 
 def test_cli_ingest_pdf_writes_a_paper_and_prints_json(
