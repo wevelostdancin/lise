@@ -319,6 +319,7 @@ class CorpusStore(Protocol):
         kind: str | None = None,
         topic_id: str | None = None,
         session_id: str | None = None,
+        run_id: str | None = None,
         limit: int = 50,
         offset: int = 0,
         before_id: str | None = None,
@@ -784,6 +785,7 @@ class SqliteCorpusStore:
         topic_id: str | None,
         session_id: str | None,
         published_before: str | None = None,
+        run_id: str | None = None,
     ) -> tuple[str, list[Any]]:
         """Build the WHERE clause shared by page and count."""
         _check_published_before(published_before)
@@ -798,6 +800,11 @@ class SqliteCorpusStore:
         if session_id is not None:
             filters += " AND e.session_id = ?"
             params.append(session_id)
+        if run_id is not None:
+            # The run a row belongs to is its lineage, not its session: one web
+            # session serves every run of the deployment.
+            filters += " AND json_extract(e.payload, '$.lineage.run_id') = ?"
+            params.append(run_id)
         if published_before is not None:
             filters += " AND e.published_at IS NOT NULL AND e.published_at < ?"
             params.append(published_before)
@@ -809,6 +816,7 @@ class SqliteCorpusStore:
         kind: str | None = None,
         topic_id: str | None = None,
         session_id: str | None = None,
+        run_id: str | None = None,
         limit: int = 50,
         offset: int = 0,
         before_id: str | None = None,
@@ -824,10 +832,19 @@ class SqliteCorpusStore:
         if limit <= 0:
             return []
         filters, params = self._scope(
-            kind=kind, topic_id=topic_id, session_id=session_id, published_before=published_before
+            kind=kind,
+            topic_id=topic_id,
+            session_id=session_id,
+            run_id=run_id,
+            published_before=published_before,
         )
         table = "corpus_entities AS e"
-        if published_before is not None and topic_id is None and session_id is None:
+        if (
+            published_before is not None
+            and topic_id is None
+            and session_id is None
+            and run_id is None
+        ):
             # The date index makes the planner sort every matching row before it
             # can answer ORDER BY rowid DESC LIMIT; scanning in rowid order stops
             # as soon as the page is full (0.7 ms against 24 ms at 50k papers).

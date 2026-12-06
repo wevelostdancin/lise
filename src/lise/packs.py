@@ -190,14 +190,22 @@ def _read_archive(path: Path) -> dict[str, bytes]:
 
 
 def _entities_in_scope(
-    corpus: CorpusStore, *, topic_id: str | None, session_id: str | None
+    corpus: CorpusStore,
+    *,
+    topic_id: str | None,
+    session_id: str | None,
+    run_id: str | None = None,
 ) -> list[CorpusEntity]:
     """Page through the scope newest-first; the pack sorts by id afterwards."""
     entities: list[CorpusEntity] = []
     cursor: str | None = None
     while True:
         batch = corpus.page(
-            topic_id=topic_id, session_id=session_id, limit=_PAGE_SIZE, before_id=cursor
+            topic_id=topic_id,
+            session_id=session_id,
+            run_id=run_id,
+            limit=_PAGE_SIZE,
+            before_id=cursor,
         )
         entities.extend(batch)
         if len(batch) < _PAGE_SIZE:
@@ -206,13 +214,18 @@ def _entities_in_scope(
 
 
 def _with_referenced_papers(
-    corpus: CorpusStore, entities: Sequence[CorpusEntity]
+    corpus: CorpusStore,
+    entities: Sequence[CorpusEntity],
+    *,
+    paper_ids: Sequence[str] = (),
 ) -> list[CorpusEntity]:
     """Add the papers the exported claims quote, even when they are out of scope.
 
-    A session-scoped export can hold a claim and not its paper; dropping the
-    paper would import the claim without published_day and without a quote to
-    verify against.
+    A session- or run-scoped export can hold a claim and not its paper; dropping
+    the paper would import the claim without published_day and without a quote
+    to verify against. The paper_ids argument names papers that belong to the
+    scope even when none of their claims survived: the run read them, so the
+    pack carries their bibliography.
     """
     known = {entity.id for entity in entities}
     missing: set[str] = set()
@@ -222,6 +235,7 @@ def _with_referenced_papers(
         paper_id = entity.payload.get("paper_id")
         if isinstance(paper_id, str) and paper_id and paper_id not in known:
             missing.add(paper_id)
+    missing.update(str(paper_id) for paper_id in paper_ids if str(paper_id) not in known)
     joined = list(entities)
     if missing:
         joined.extend(corpus.get_many(sorted(missing)).values())
@@ -347,6 +361,8 @@ def export_pack(
     *,
     topic_id: str | None = None,
     session_id: str | None = None,
+    run_id: str | None = None,
+    paper_ids: Sequence[str] = (),
     artifact_store: ArtifactStore | None = None,
 ) -> PackManifest:
     """Write one archive of the corpus in scope; return its manifest.
@@ -356,6 +372,8 @@ def export_pack(
         out_path: Where the pack lands; its parent directory is created.
         topic_id: Package only this topic (and the sessions bound to it).
         session_id: Package only the entities one session attached.
+        run_id: Package only the entities one run attached, plus its papers.
+        paper_ids: Papers the run read even where no claim survived.
         artifact_store: Source of open-licence texts; closed ones never ship.
 
     Raises:
@@ -364,7 +382,9 @@ def export_pack(
     """
     corpus = store.corpus()
     entities = _with_referenced_papers(
-        corpus, _entities_in_scope(corpus, topic_id=topic_id, session_id=session_id)
+        corpus,
+        _entities_in_scope(corpus, topic_id=topic_id, session_id=session_id, run_id=run_id),
+        paper_ids=paper_ids,
     )
     ids = {entity.id for entity in entities}
     link_rows: list[dict[str, Any]] = []

@@ -128,6 +128,9 @@ def build_services(args: argparse.Namespace) -> ServeApp:
         frontend_dist=args.frontend_dist,
         bio=bio,
         grounder=grounder,
+        model_name=args.model,
+        model_configured=client is not None,
+        lake_available=retriever is not None,
     )
     return ServeApp(services, closers)
 

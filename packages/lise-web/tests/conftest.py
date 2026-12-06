@@ -44,7 +44,7 @@ def services(demo_services: WebServices) -> WebServices:
     Tests must not pass or fail because a developer happened to run
     `npm run build` in this checkout; the SPA fallback has its own fixture.
     """
-    return replace(demo_services, demo=False, frontend_dist=None)
+    return replace(demo_services, demo=False, frontend_dist=None, model_name="")
 
 
 @pytest.fixture

@@ -90,6 +90,11 @@ class WebServices:
     demo_bio_curies: tuple[str, ...] = ()
     target_organism: str = "NCBITaxon:9606"
     frontend_dist: Path | None = None
+    #: What the deployment was started with; deep health reports it so a
+    #: missing key is visible before the first run, not as a failed run.
+    model_name: str = ""
+    model_configured: bool = False
+    lake_available: bool = False
     bio: BioProvider = field(default_factory=lambda: FakeBioProvider(enabled=False))
     #: The deployment's ontology grounder, if it has one. The matrix passes it to
     #: `build_verdict_proofs` so the provenance drawer can show the CURIE a facet

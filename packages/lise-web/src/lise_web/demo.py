@@ -269,6 +269,7 @@ def seed_demo_data(
             target_organism=target_organism,
             topic_id=topic_id,
         ),
+        model_name="demo",
     )
 
 

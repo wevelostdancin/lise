@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi.testclient import TestClient
-from web_helpers import complete_run
+from web_helpers import complete_run, sse_frames, sse_text
 
 from lise_swarm.models import ResearchQuery
 from lise_web.app import create_app
@@ -17,27 +17,8 @@ from lise_web.demo import seed_demo_data
 from lise_web.runs import RunRegistry
 from lise_web.services import WebServices
 
-
-def _sse_text(response: Any) -> str:
-    return b"".join(response.iter_bytes()).decode("utf-8")
-
-
-def _frames(text: str) -> list[tuple[str, str, str]]:
-    frames: list[tuple[str, str, str]] = []
-    for block in text.split("\n\n"):
-        if not block.strip() or block.startswith(":"):
-            continue
-        ident = event = data = ""
-        for line in block.splitlines():
-            if line.startswith("id: "):
-                ident = line[4:]
-            elif line.startswith("event: "):
-                event = line[7:]
-            elif line.startswith("data: "):
-                data = line[6:]
-        if event:
-            frames.append((ident, event, data))
-    return frames
+_frames = sse_frames
+_sse_text = sse_text
 
 
 def test_post_validation_rejects_blank_question(demo_client: TestClient) -> None:
@@ -182,10 +163,15 @@ def test_sse_frames_and_replay(demo_client: TestClient, demo_services: WebServic
         assert response.headers["cache-control"] == "no-cache"
         assert response.headers["x-accel-buffering"] == "no"
         frames = _frames(_sse_text(response))
-    assert [frame[1] for frame in frames] == ["wave", "wave", "wave", "done"]
-    assert [frame[0] for frame in frames] == ["1", "2", "3", "4"]
-    assert "stage" in frames[0][2] and "counters" in frames[0][2]
-    assert '"status":"completed"' in frames[-1][2]
+    # Usage frames interleave with the waves; the skeleton of the stream is
+    # still three waves followed by exactly one terminal frame.
+    waves = [frame for frame in frames if frame[1] != "usage"]
+    assert [frame[1] for frame in waves] == ["wave", "wave", "wave", "done"]
+    ids = [int(frame[0]) for frame in frames]
+    assert ids == sorted(ids) and len(set(ids)) == len(ids)
+    assert any(frame[1] == "usage" for frame in frames)
+    assert "stage" in waves[0][2] and "counters" in waves[0][2]
+    assert '"status":"completed"' in waves[-1][2]
 
     with demo_client.stream("GET", f"/api/runs/{run_id}/events") as replay:
         replayed = _frames(_sse_text(replay))
@@ -198,30 +184,32 @@ def test_sse_last_event_id_header(demo_client: TestClient, demo_services: WebSer
         "GET", f"/api/runs/{run_id}/events", headers={"Last-Event-ID": "2"}
     ) as response:
         frames = _frames(_sse_text(response))
-    assert [frame[0] for frame in frames] == ["3", "4"]
-    assert frames[0][1] == "wave"
-    assert frames[1][1] == "done"
+    assert all(int(frame[0]) > 2 for frame in frames)
+    assert frames[-1][1] == "done"
 
 
 def test_sse_query_last_event_id(demo_client: TestClient, demo_services: WebServices) -> None:
     run_id, _ = complete_run(demo_client, demo_services)
     with demo_client.stream("GET", f"/api/runs/{run_id}/events?last_event_id=3") as response:
         frames = _frames(_sse_text(response))
-    assert [frame[0] for frame in frames] == ["4"]
-    assert frames[0][1] == "done"
+    assert frames and all(int(frame[0]) > 3 for frame in frames)
+    assert frames[-1][1] == "done"
 
 
 def test_sse_header_wins_over_query(demo_client: TestClient, demo_services: WebServices) -> None:
     run_id, _ = complete_run(demo_client, demo_services)
+    with demo_client.stream("GET", f"/api/runs/{run_id}/events") as response:
+        full = _frames(_sse_text(response))
+    last_id = full[-1][0]
     with demo_client.stream(
         "GET",
         f"/api/runs/{run_id}/events?last_event_id=0",
-        headers={"Last-Event-ID": "4"},
+        headers={"Last-Event-ID": last_id},
     ) as response:
         frames = _frames(_sse_text(response))
     # The header suppresses the query; reconnecting exactly at the terminal
     # frame still has to learn that the run ended (idempotent done frame).
-    assert [(frame[0], frame[1]) for frame in frames] == [("4", "done")]
+    assert [(frame[0], frame[1]) for frame in frames] == [(last_id, "done")]
 
 
 def test_sse_reconnect_past_terminal_reports_done(
@@ -232,7 +220,7 @@ def test_sse_reconnect_past_terminal_reports_done(
         "GET", f"/api/runs/{run_id}/events", headers={"Last-Event-ID": "999"}
     ) as response:
         frames = _frames(_sse_text(response))
-    assert [(frame[0], frame[1]) for frame in frames] == [("4", "done")]
+    assert [frame[1] for frame in frames] == ["done"]
     assert '"status":"completed"' in frames[0][2]
 
 
@@ -242,7 +230,12 @@ def test_sse_invalid_last_event_id_is_ignored(
     run_id, _ = complete_run(demo_client, demo_services)
     with demo_client.stream("GET", f"/api/runs/{run_id}/events?last_event_id=abc") as response:
         frames = _frames(_sse_text(response))
-    assert len(frames) == 4
+    assert [frame[1] for frame in frames if frame[1] != "usage"] == [
+        "wave",
+        "wave",
+        "wave",
+        "done",
+    ]
 
 
 def test_shutdown_cancels_an_in_flight_run_without_hanging(tmp_path: Path) -> None:

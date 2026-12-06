@@ -57,6 +57,24 @@ def _amount(value: float) -> float:
     return amount
 
 
+#: The one projection every run reader decodes, so list and get cannot drift.
+_RUN_COLUMNS = "id, created_at, model, prompt_version, knowledge_cutoff, seed, spend_usd, payload"
+
+
+def _run_row(row: sqlite3.Row) -> dict[str, Any]:
+    """Decode one corpus_runs row into the run record both readers return."""
+    return {
+        "id": row["id"],
+        "created_at": row["created_at"],
+        "model": row["model"],
+        "prompt_version": row["prompt_version"],
+        "knowledge_cutoff": row["knowledge_cutoff"],
+        "seed": row["seed"],
+        "spend_usd": float(row["spend_usd"]),
+        "payload": json.loads(row["payload"]),
+    }
+
+
 # Every statement is idempotent, so opening a database twice is a no-op. The
 # corpus tables and the FTS5 index/triggers follow the external-content layout:
 # FTS5 keys on an integer rowid, while entity ids are TEXT uuids.
@@ -631,6 +649,8 @@ class LiseStore(Protocol):
 
     def get_run(self, run_id: str) -> dict[str, Any] | None: ...
 
+    def list_runs(self, *, limit: int = 200) -> list[dict[str, Any]]: ...
+
 
 class SqliteKernel:
     """One SQLite connection guarded by one reentrant lock.
@@ -887,22 +907,27 @@ class SqliteKernel:
         """Return one run manifest with its decoded payload, or None."""
         with self.locked() as conn:
             row = conn.execute(
-                "SELECT id, created_at, model, prompt_version, knowledge_cutoff, seed,"
-                " spend_usd, payload FROM corpus_runs WHERE id = ?",
+                f"SELECT {_RUN_COLUMNS} FROM corpus_runs WHERE id = ?",
                 (run_id,),
             ).fetchone()
-        if row is None:
-            return None
-        return {
-            "id": row["id"],
-            "created_at": row["created_at"],
-            "model": row["model"],
-            "prompt_version": row["prompt_version"],
-            "knowledge_cutoff": row["knowledge_cutoff"],
-            "seed": row["seed"],
-            "spend_usd": float(row["spend_usd"]),
-            "payload": json.loads(row["payload"]),
-        }
+        return None if row is None else _run_row(row)
+
+    def list_runs(self, *, limit: int = 200) -> list[dict[str, Any]]:
+        """Return the newest run manifests first; the restart history reads this.
+
+        Created_at has second resolution, so rowid breaks ties: two runs
+        finished in the same second must still come back in reverse insertion
+        order, or the history would reorder itself across a restart.
+        """
+        if limit <= 0:
+            return []
+        with self.locked() as conn:
+            rows = conn.execute(
+                f"SELECT {_RUN_COLUMNS} FROM corpus_runs"
+                " ORDER BY created_at DESC, rowid DESC LIMIT ?",
+                (int(limit),),
+            ).fetchall()
+        return [_run_row(row) for row in rows]
 
     def close(self) -> None:
         """Close the shared connection."""

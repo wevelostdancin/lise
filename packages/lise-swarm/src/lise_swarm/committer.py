@@ -128,18 +128,25 @@ class SingleWriterCommitter:
 class SpendLedger:
     """Token and call accounting for one run, fed from the extractor responses."""
 
-    def __init__(self) -> None:
+    def __init__(self, on_call: Callable[[int, int], None] | None = None) -> None:
         self.prompt_tokens = 0
         self.completion_tokens = 0
         self.extractor_calls = 0
         self.resumed_papers = 0
         self.rejected_claims = 0
         self.refused_arms = 0
+        #: Called on the event loop after every recorded call with that call's
+        #: increments; the web layer turns it into a live usage frame.
+        self._on_call = on_call
 
     def record_call(self, *, prompt_tokens: int, completion_tokens: int) -> None:
+        prompt = max(0, int(prompt_tokens))
+        completion = max(0, int(completion_tokens))
         self.extractor_calls += 1
-        self.prompt_tokens += max(0, int(prompt_tokens))
-        self.completion_tokens += max(0, int(completion_tokens))
+        self.prompt_tokens += prompt
+        self.completion_tokens += completion
+        if self._on_call is not None:
+            self._on_call(prompt, completion)
 
     def record_resume(self, papers: int = 1) -> None:
         self.resumed_papers += max(0, int(papers))

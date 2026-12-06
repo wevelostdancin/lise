@@ -14,7 +14,7 @@ from lise_web.services import WebServices
 def test_health_is_ok(client: TestClient) -> None:
     response = client.get("/api/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "version": "0.1.0", "demo": False}
+    assert response.json() == {"status": "ok", "version": "0.1.0", "demo": False, "model": ""}
 
 
 def test_health_reports_demo_mode(demo_client: TestClient) -> None:

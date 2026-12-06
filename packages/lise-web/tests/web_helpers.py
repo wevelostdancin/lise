@@ -15,6 +15,30 @@ from fastapi.testclient import TestClient
 from lise_web.services import WebServices
 
 
+def sse_text(response: Any) -> str:
+    """Read one streaming response body to the end."""
+    return b"".join(response.iter_bytes()).decode("utf-8")
+
+
+def sse_frames(text: str) -> list[tuple[str, str, str]]:
+    """Parse SSE frames into (id, event, data), comments left out."""
+    frames: list[tuple[str, str, str]] = []
+    for block in text.split("\n\n"):
+        if not block.strip() or block.startswith(":"):
+            continue
+        ident = event = data = ""
+        for line in block.splitlines():
+            if line.startswith("id: "):
+                ident = line[4:]
+            elif line.startswith("event: "):
+                event = line[7:]
+            elif line.startswith("data: "):
+                data = line[6:]
+        if event:
+            frames.append((ident, event, data))
+    return frames
+
+
 def complete_run(
     client: TestClient,
     services: WebServices,

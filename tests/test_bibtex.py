@@ -116,7 +116,7 @@ def test_export_by_session_filters_out_other_kinds(kernel: SqliteKernel) -> None
 
 
 def test_export_without_scope_raises(kernel: SqliteKernel) -> None:
-    with pytest.raises(ValueError, match="needs a topic_id or a session_id"):
+    with pytest.raises(ValueError, match="needs a topic_id, a session_id or a paper pool"):
         export_bibtex(SqliteCorpusStore(kernel))
 
 

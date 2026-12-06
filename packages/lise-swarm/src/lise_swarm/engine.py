@@ -51,9 +51,17 @@ from lise_swarm.prisma_log import (
 from lise_swarm.verdict_proof import build_verdict_proofs
 from lise_swarm.zoom_in import Tier3ZoomInExtractor
 
-__all__ = ["MANIFEST_FORMAT", "ResearchSwarm"]
+__all__ = ["MANIFEST_FORMAT", "EmptyPoolError", "ResearchSwarm"]
 
 MANIFEST_FORMAT = "lise.swarm/1"
+
+
+class EmptyPoolError(ValidationError):
+    """No paper matched the question; there is nothing to read or cite.
+
+    A run that found nothing is an honest outcome with a code, not a completed
+    run with an empty matrix that a user could mistake for evidence.
+    """
 
 
 def _canonical(value: Mapping[str, Any]) -> str:
@@ -203,13 +211,15 @@ class ResearchSwarm:
             self._emit(
                 on_event, SwarmEvent("wave_0_pool", "pool resolved", run_id, {"pool": len(pool)})
             )
+            if not pool:
+                raise EmptyPoolError(f"no paper matched the question {query.question!r}")
             split = await asyncio.to_thread(
                 self._split,
                 pool,
                 plan,
                 query,
             )
-            ledger = SpendLedger()
+            ledger = SpendLedger(on_call=self._usage_reporter(on_event, run_id))
             ledger.record_resume(len(split.covered) + len(split.abstract_only))
             abstract_all, deep_all, no_artifact = await asyncio.to_thread(
                 self._plan_harvest, split, query
@@ -474,6 +484,7 @@ class ResearchSwarm:
         *,
         max_blocks: int = 10,
         paper_ids: Sequence[str] | None = None,
+        on_event: Callable[[SwarmEvent], None] | None = None,
     ) -> ZoomReport:
         """Read the unread blocks of a finished run that answer a narrow query.
 
@@ -517,6 +528,7 @@ class ResearchSwarm:
         domain = self.domain_of(run_id)
         claims = 0
         rejected = 0
+        ledger = SpendLedger(on_call=self._usage_reporter(on_event, run_id))
         async with SingleWriterCommitter(self._store) as committer:
             zoom = Tier3ZoomInExtractor(
                 self._store,
@@ -529,7 +541,7 @@ class ResearchSwarm:
                 domain=domain,
             )
             for paper_id, locator in candidates:
-                report = await zoom.extract(paper_id, locator)
+                report = await zoom.extract(paper_id, locator, ledger=ledger)
                 claims += report.claims
                 rejected += report.rejected
                 await committer.submit(
@@ -713,3 +725,32 @@ class ResearchSwarm:
     def _emit(on_event: Callable[[SwarmEvent], None] | None, event: SwarmEvent) -> None:
         if on_event is not None:
             on_event(event)
+
+    @staticmethod
+    def _usage_reporter(
+        on_event: Callable[[SwarmEvent], None] | None, run_id: str
+    ) -> Callable[[int, int], None] | None:
+        """Turn one recorded call into one incremental usage frame.
+
+        The frame carries the increments of that call, not a running total: the
+        reader accumulates them, so a follow-up zoom with its own ledger adds to
+        the same counter without needing to know what the run already spent.
+        """
+        if on_event is None:
+            return None
+
+        def report(prompt_tokens: int, completion_tokens: int) -> None:
+            on_event(
+                SwarmEvent(
+                    "usage",
+                    "tokens spent",
+                    run_id,
+                    {
+                        "prompt_tokens": prompt_tokens,
+                        "completion_tokens": completion_tokens,
+                        "extractor_calls": 1,
+                    },
+                )
+            )
+
+        return report

@@ -69,12 +69,21 @@ def test_run_writes_waves_claims_and_manifest(
             on_event=events.append,
         )
     )
-    assert [event.stage for event in events] == [
+    # Usage frames interleave with the waves; the wave skeleton is unchanged.
+    assert [event.stage for event in events if event.stage != "usage"] == [
         "wave_0_pool",
         "wave_1_abstract_map",
         "wave_2_deep_delta",
         "completed",
     ]
+    usage = [event for event in events if event.stage == "usage"]
+    assert usage and all(event.counters["extractor_calls"] == 1 for event in usage)
+    assert sum(event.counters["prompt_tokens"] for event in usage) == (
+        result.spend_summary.prompt_tokens
+    )
+    assert sum(event.counters["completion_tokens"] for event in usage) == (
+        result.spend_summary.completion_tokens
+    )
     assert {event.run_id for event in events} == {result.run_id}
     assert len(extractor.calls) == 2
     assert result.spend_summary.extractor_calls == 2

@@ -11,7 +11,7 @@ import json
 import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from lise.bibtex import export_bibtex
 from lise.kernel import LiseStore
@@ -21,6 +21,9 @@ from lise.service import paper_text
 from lise.topics import get_topic
 from lise_swarm.prisma_log import ensure_prisma_table, prisma_summary
 from lise_web.services import WebServices
+
+if TYPE_CHECKING:  # the registry imports the read models, not the other way round
+    from lise_web.runs import RunRecord
 
 __all__ = [
     "BadRequestError",
@@ -34,6 +37,8 @@ __all__ = [
     "matrix_view",
     "pack_bytes",
     "prisma_view",
+    "run_bibtex_bytes",
+    "run_pack_bytes",
 ]
 
 
@@ -402,6 +407,33 @@ def pack_bytes(services: WebServices, topic_id: str) -> bytes:
             services.store,
             out,
             topic_id=topic_id,
+            artifact_store=services.artifacts,
+        )
+        return out.read_bytes()
+
+
+def run_bibtex_bytes(services: WebServices, record: RunRecord) -> bytes:
+    """BibTeX for one run's pool; no topic has to exist for a run to export."""
+    try:
+        return export_bibtex(services.store.corpus(), paper_ids=record.paper_ids).encode("utf-8")
+    except ValueError as exc:
+        raise NotFoundError(str(exc)) from exc
+
+
+def run_pack_bytes(services: WebServices, record: RunRecord) -> bytes:
+    """A verifiable .lise-pack.tar.gz of everything one run wrote.
+
+    The scope is the run's lineage plus the papers it was given: a run that
+    read a paper and rejected every claim still ships its bibliography, and no
+    claim of a neighbouring run of the same web session can leak in.
+    """
+    with tempfile.TemporaryDirectory(prefix="lise-web-run-pack-") as tmp:
+        out = Path(tmp) / f"{record.run_id}.lise-pack.tar.gz"
+        export_pack(
+            services.store,
+            out,
+            run_id=record.swarm_run_id or record.run_id,
+            paper_ids=record.paper_ids,
             artifact_store=services.artifacts,
         )
         return out.read_bytes()

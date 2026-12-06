@@ -124,6 +124,33 @@ def _run_or_404(registry: RunRegistry, run_id: str) -> RunRecord:
     return record
 
 
+def _deep_checks(svc: WebServices) -> dict[str, str]:
+    """Probe every dependency the first run needs; a probe never raises."""
+    checks: dict[str, str] = {}
+    try:
+        svc.store.get_run("__health__")
+    except Exception:
+        _LOG.exception("deep health: the database is not readable")
+        checks["database"] = "error"
+    else:
+        checks["database"] = "ok"
+    try:
+        svc.artifacts.has("0" * 64)
+    except Exception:
+        _LOG.exception("deep health: the artifact store is not readable")
+        checks["artifacts"] = "error"
+    else:
+        checks["artifacts"] = "ok"
+    dist = svc.frontend_dist
+    checks["frontend"] = "ok" if dist is not None and (dist / "index.html").is_file() else "missing"
+    if svc.demo:
+        checks["model_key"] = "demo"
+    else:
+        checks["model_key"] = "ok" if svc.model_configured else "missing"
+    checks["lake"] = "ok" if svc.lake_available else "missing"
+    return checks
+
+
 def _event_id(header: str | None, query: str | None) -> int:
     """Header wins; an unparsable value is ignored, never a 500."""
     for candidate in (header, query):
@@ -142,6 +169,9 @@ def create_app(services: WebServices) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        # History is read from the database before the first request; a run's
+        # results stay lazy until a client opens them.
+        await registry.hydrate()
         try:
             yield
         finally:
@@ -154,7 +184,7 @@ def create_app(services: WebServices) -> FastAPI:
         CORSMiddleware,
         allow_origins=list(_ALLOWED_ORIGINS),
         allow_credentials=False,
-        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
         allow_headers=["*"],
     )
 
@@ -169,8 +199,26 @@ def create_app(services: WebServices) -> FastAPI:
         return JSONResponse(status_code=500, content={"detail": "internal_error"})
 
     @app.get("/api/health")
-    def health(svc: WebServices = _SVC) -> dict[str, Any]:
-        return {"status": "ok", "version": "0.1.0", "demo": svc.demo}
+    def health(svc: WebServices = _SVC, deep: int = 0) -> dict[str, Any]:
+        """Liveness, plus the dependency checks a first run needs.
+
+        Deep checks never fail closed: a broken database is reported as a
+        status, not as a 500, so the UI can explain what to fix.
+        """
+        body: dict[str, Any] = {
+            "status": "ok",
+            "version": "0.1.0",
+            "demo": svc.demo,
+            "model": svc.model_name,
+        }
+        if deep:
+            checks = _deep_checks(svc)
+            body["checks"] = checks
+            blocking = ("database", "artifacts", "model_key")
+            body["status"] = (
+                "degraded" if any(checks[key] in ("error", "missing") for key in blocking) else "ok"
+            )
+        return body
 
     @app.get("/api/demo")
     def demo(svc: WebServices = _SVC) -> dict[str, Any]:
@@ -276,6 +324,23 @@ def create_app(services: WebServices) -> FastAPI:
             swarm_run_id=record.swarm_run_id,
         )
 
+    @app.delete("/api/runs/{run_id}")
+    async def cancel_run(
+        run_id: str,
+        registry: RunRegistry = _REG,
+    ) -> Response:
+        """Stop a running run (202) or acknowledge a finished one (204)."""
+        record = registry.cancel_target(run_id)
+        if record is None:
+            raise HTTPException(status_code=404, detail=f"unknown run {run_id!r}")
+        outcome = await registry.cancel(record)
+        if outcome == "finished":
+            return Response(status_code=204)
+        return JSONResponse(
+            status_code=202,
+            content={"run_id": record.run_id, "status": record.status},
+        )
+
     @app.post("/api/runs/{run_id}/zoom", status_code=202)
     async def run_zoom(
         run_id: str,
@@ -362,6 +427,42 @@ def create_app(services: WebServices) -> FastAPI:
             headers={
                 "Content-Disposition": (
                     f'attachment; filename="{_safe_filename(topic_id)}.lise-pack.tar.gz"'
+                )
+            },
+        )
+
+    @app.get("/api/runs/{run_id}/bibtex")
+    def run_bibtex(
+        run_id: str,
+        registry: RunRegistry = _REG,
+        svc: WebServices = _SVC,
+    ) -> Response:
+        record = _run_or_404(registry, run_id)
+        if record.status == "running":
+            raise HTTPException(status_code=409, detail="a run exports after it finishes")
+        return Response(
+            content=views.run_bibtex_bytes(svc, record),
+            media_type="text/plain; charset=utf-8",
+            headers={
+                "Content-Disposition": f'attachment; filename="{_safe_filename(record.run_id)}.bib"'
+            },
+        )
+
+    @app.get("/api/runs/{run_id}/pack")
+    def run_pack(
+        run_id: str,
+        registry: RunRegistry = _REG,
+        svc: WebServices = _SVC,
+    ) -> Response:
+        record = _run_or_404(registry, run_id)
+        if record.status == "running":
+            raise HTTPException(status_code=409, detail="a run exports after it finishes")
+        return Response(
+            content=views.run_pack_bytes(svc, record),
+            media_type="application/gzip",
+            headers={
+                "Content-Disposition": (
+                    f'attachment; filename="{_safe_filename(record.run_id)}.lise-pack.tar.gz"'
                 )
             },
         )
