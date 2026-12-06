@@ -1,0 +1,241 @@
+{
+  "question": "Does MDM2 inhibition in mouse models translate to human cells at the same dose?",
+  "topic": {
+    "id": "demo-mdm2-transfer",
+    "title": "MDM2 mouse-to-human transfer"
+  },
+  "target_organism": "NCBITaxon:9606",
+  "year_from": 2010,
+  "year_to": 2026,
+  "bio_curies": [
+    "UniProt:P23804",
+    "UniProt:Q00987",
+    "Ensembl:ENSMUSG00000020184",
+    "ChEMBL:CHEMBL1255126"
+  ],
+  "papers": [
+    {
+      "local_id": "demo-mdm2-human-a",
+      "title": "Nutlin-3a suppresses viability in human MDM2 wild-type cells",
+      "authors": [
+        "Demo Author",
+        "Demo Coauthor"
+      ],
+      "year": 2023,
+      "license": "CC-BY-4.0",
+      "allowed_use": "open",
+      "is_retracted": false,
+      "artifact": "Abstract\nWe tested the MDM2 inhibitor Nutlin-3a in human MDM2 wild-type cells.\n\nMethods\nHuman MDM2 wild-type cells were treated with Nutlin-3a at 10 micromolar for 24 hours; viability was measured by cell counting.\n\nResults\nNutlin-3a reduced cell viability in human MDM2 wild-type cells.\n\nDiscussion\nThe result supports target engagement in human cells.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\n",
+      "claims": [
+        {
+          "text": "Nutlin-3a reduced cell viability in human MDM2 wild-type cells.",
+          "quote": "Nutlin-3a reduced cell viability in human MDM2 wild-type cells.",
+          "locator": "Results",
+          "facets": {
+            "system": "human MDM2 wild-type cells",
+            "intervention": "Nutlin-3a",
+            "outcome": "cell viability",
+            "outcome_class": "cell_growth",
+            "study_type": "in_vitro",
+            "dosage": "10 micromolar",
+            "direction": "decrease"
+          }
+        }
+      ],
+      "contexts": []
+    },
+    {
+      "local_id": "demo-mdm2-human-b",
+      "title": "A divergent viability response to Nutlin-3a in human MDM2 cells",
+      "authors": [
+        "Demo Author",
+        "Demo Coauthor"
+      ],
+      "year": 2024,
+      "license": "CC-BY-4.0",
+      "allowed_use": "open",
+      "is_retracted": false,
+      "artifact": "Abstract\nA second human MDM2 cell panel was exposed to Nutlin-3a.\n\nMethods\nHuman MDM2 wild-type cells were treated with Nutlin-3a at 10 micromolar for 24 hours; viability was measured by cell counting.\n\nResults\nNutlin-3a increased cell viability in human MDM2 wild-type cells.\n\nDiscussion\nThe result warns against a single human-cell response.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\n",
+      "claims": [
+        {
+          "text": "Nutlin-3a increased cell viability in human MDM2 wild-type cells.",
+          "quote": "Nutlin-3a increased cell viability in human MDM2 wild-type cells.",
+          "locator": "Results",
+          "facets": {
+            "system": "human MDM2 wild-type cells",
+            "intervention": "Nutlin-3a",
+            "outcome": "cell viability",
+            "outcome_class": "cell_growth",
+            "study_type": "in_vitro",
+            "dosage": "10 micromolar",
+            "direction": "increase"
+          }
+        }
+      ],
+      "contexts": []
+    },
+    {
+      "local_id": "demo-mdm2-abstract-a",
+      "title": "Brief report: Nutlin-3a lowers viability in human MDM2 cells",
+      "authors": [
+        "Demo Author"
+      ],
+      "year": 2022,
+      "license": "CC-BY-4.0",
+      "allowed_use": "open",
+      "is_retracted": false,
+      "artifact": "Nutlin-3a reduced cell viability in human MDM2 wild-type cells at 24 hours.",
+      "claims": [
+        {
+          "text": "Nutlin-3a reduced cell viability in human MDM2 wild-type cells at 24 hours.",
+          "quote": "Nutlin-3a reduced cell viability in human MDM2 wild-type cells at 24 hours.",
+          "locator": "Abstract",
+          "facets": {
+            "system": "human MDM2 wild-type cells",
+            "intervention": "Nutlin-3a",
+            "outcome": "cell viability",
+            "outcome_class": "cell_growth",
+            "study_type": "in_vitro",
+            "dosage": "10 micromolar",
+            "direction": "decrease"
+          }
+        }
+      ],
+      "contexts": []
+    },
+    {
+      "local_id": "demo-mdm2-abstract-b",
+      "title": "Brief report: Nutlin-3a raises viability in human MDM2 cells",
+      "authors": [
+        "Demo Author"
+      ],
+      "year": 2022,
+      "license": "CC-BY-4.0",
+      "allowed_use": "open",
+      "is_retracted": false,
+      "artifact": "Nutlin-3a increased cell viability in human MDM2 wild-type cells at 24 hours.",
+      "claims": [
+        {
+          "text": "Nutlin-3a increased cell viability in human MDM2 wild-type cells at 24 hours.",
+          "quote": "Nutlin-3a increased cell viability in human MDM2 wild-type cells at 24 hours.",
+          "locator": "Abstract",
+          "facets": {
+            "system": "human MDM2 wild-type cells",
+            "intervention": "Nutlin-3a",
+            "outcome": "cell viability",
+            "outcome_class": "cell_growth",
+            "study_type": "in_vitro",
+            "dosage": "10 micromolar",
+            "direction": "increase"
+          }
+        }
+      ],
+      "contexts": []
+    },
+    {
+      "local_id": "demo-mdm2-mouse",
+      "title": "Nutlin-3a reduces tumour volume in a mouse MDM2 xenograft model",
+      "authors": [
+        "Demo Author",
+        "Demo Coauthor"
+      ],
+      "year": 2025,
+      "license": "CC-BY-4.0",
+      "allowed_use": "open",
+      "is_retracted": false,
+      "artifact": "Abstract\nWe asked whether Nutlin-3a controls tumour growth in a mouse MDM2 model.\n\nMethods\nMus musculus bearing MDM2-driven xenografts received Nutlin-3a at 10 mg/kg twice daily; tumour volume was measured by caliper.\n\nResults\nNutlin-3a reduced tumour volume in mouse MDM2 xenografts.\n\nDiscussion\nDose and species may limit transfer to human cells.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\n",
+      "claims": [
+        {
+          "text": "Nutlin-3a reduced tumour volume in mouse MDM2 xenografts.",
+          "quote": "Nutlin-3a reduced tumour volume in mouse MDM2 xenografts.",
+          "locator": "Results",
+          "facets": {
+            "system": "Mus musculus MDM2 xenografts",
+            "intervention": "Nutlin-3a",
+            "outcome": "tumour volume",
+            "outcome_class": "tumor_burden",
+            "study_type": "in_vivo",
+            "dosage": "10 mg/kg",
+            "direction": "decrease"
+          }
+        }
+      ],
+      "contexts": [
+        {
+          "name": "mouse_nutlin_arm",
+          "system": "Mus musculus",
+          "study_type": "in_vivo",
+          "intervention": "Nutlin-3a",
+          "comparator": "vehicle",
+          "dosage_regime": "10 mg/kg twice daily",
+          "assay_method": "caliper measurement",
+          "sample_size": "n=10 mice/group",
+          "pitfalls": [
+            "caliper readings were not blinded"
+          ],
+          "locator": "Methods",
+          "quote": "Mus musculus bearing MDM2-driven xenografts received Nutlin-3a at 10 mg/kg twice daily; tumour volume was measured by caliper."
+        }
+      ]
+    },
+    {
+      "local_id": "demo-mdm2-mouse-lowdose",
+      "title": "A lower Nutlin-3a dose reverses tumour response in mouse MDM2 xenografts",
+      "authors": [
+        "Demo Author",
+        "Demo Coauthor"
+      ],
+      "year": 2025,
+      "license": "CC-BY-4.0",
+      "allowed_use": "open",
+      "is_retracted": false,
+      "artifact": "Abstract\nWe tested a lower dose of Nutlin-3a in the same mouse MDM2 model.\n\nMethods\nMus musculus bearing MDM2-driven xenografts received Nutlin-3a at 1 mg/kg twice daily; tumour volume was measured by caliper.\n\nResults\nNutlin-3a increased tumour volume in mouse MDM2 xenografts at the lower dose.\n\nDiscussion\nThe dose window matters for cross-species transfer.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\nAdditional methods and background are documented in the supplementary material. The authors report no competing interests. Funding was provided by an institutional grant. Data are available on request.\n\n",
+      "claims": [
+        {
+          "text": "Nutlin-3a increased tumour volume in mouse MDM2 xenografts at the lower dose.",
+          "quote": "Nutlin-3a increased tumour volume in mouse MDM2 xenografts at the lower dose.",
+          "locator": "Results",
+          "facets": {
+            "system": "Mus musculus MDM2 xenografts",
+            "intervention": "Nutlin-3a",
+            "outcome": "tumour volume",
+            "outcome_class": "tumor_burden",
+            "study_type": "in_vivo",
+            "dosage": "1 mg/kg",
+            "direction": "increase"
+          }
+        }
+      ],
+      "contexts": []
+    },
+    {
+      "local_id": "demo-mdm2-retracted",
+      "title": "RETRACTED: An early claim about Nutlin-3a and MDM2",
+      "authors": [
+        "Demo Author"
+      ],
+      "year": 2024,
+      "license": "CC-BY-4.0",
+      "allowed_use": "open",
+      "is_retracted": true,
+      "retraction_checked_at": "2026-12-06T00:00:00Z",
+      "artifact": "This article has been retracted by the publisher and is excluded from evidence.",
+      "claims": [],
+      "contexts": []
+    },
+    {
+      "local_id": "demo-mdm2-old",
+      "title": "An early MDM2 study outside the demo year window",
+      "authors": [
+        "Demo Author"
+      ],
+      "year": 1998,
+      "license": "CC-BY-4.0",
+      "allowed_use": "open",
+      "is_retracted": false,
+      "artifact": "Nutlin-3a had not been described when this study was published.",
+      "claims": [],
+      "contexts": []
+    }
+  ]
+}

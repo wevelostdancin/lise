@@ -1,0 +1,308 @@
+"""FastAPI read model over the lise corpus: REST, SSE and a built-SPA fallback.
+
+The HTTP layer contains no provenance arithmetic. It validates inputs, starts
+runs, and returns the strict read models from `views.py`.
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import Any, Literal
+
+from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+
+from lise.models import ValidationError
+from lise_swarm.models import ResearchQuery, plan_to_dict
+from lise_swarm.planner import QueryPlanner
+from lise_web import views
+from lise_web.runs import RunRecord, RunRegistry
+from lise_web.services import WebServices
+
+__all__ = ["create_app"]
+
+_LOG = logging.getLogger("lise_web.app")
+_ALLOWED_ORIGINS = ("http://localhost:5173", "http://127.0.0.1:5173")
+
+
+def _bounded_int(raw: dict[str, Any], key: str, default: int, low: int, high: int) -> int:
+    value = raw.get(key, default)
+    if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
+        raise HTTPException(status_code=422, detail=f"{key} must be an integer in {low}..{high}")
+    return value
+
+
+def _validate_run_body(raw: Any) -> dict[str, Any]:
+    """Validate POST /api/runs strictly without adding a declared dependency."""
+    if not isinstance(raw, dict):
+        raise HTTPException(status_code=422, detail="body must be a JSON object")
+    question = raw.get("question")
+    if not isinstance(question, str) or not 1 <= len(question) <= 2000:
+        raise HTTPException(status_code=422, detail="question must be 1..2000 characters")
+    domain = raw.get("domain", "biomed")
+    if not isinstance(domain, str) or not domain.strip():
+        raise HTTPException(status_code=422, detail="domain must be a non-empty string")
+    years: dict[str, int | None] = {}
+    for key in ("year_from", "year_to"):
+        value = raw.get(key)
+        if value is not None and (isinstance(value, bool) or not isinstance(value, int)):
+            raise HTTPException(status_code=422, detail=f"{key} must be an integer or null")
+        years[key] = value
+    paper_ids = raw.get("paper_ids")
+    if paper_ids is not None and (
+        not isinstance(paper_ids, list) or any(not isinstance(item, str) for item in paper_ids)
+    ):
+        raise HTTPException(status_code=422, detail="paper_ids must be a list of strings")
+    return {
+        "question": question,
+        "domain": domain,
+        "year_from": years["year_from"],
+        "year_to": years["year_to"],
+        "max_abstracts": _bounded_int(raw, "max_abstracts", 300, 1, 300),
+        "max_fulltexts": _bounded_int(raw, "max_fulltexts", 40, 1, 40),
+        "token_budget": _bounded_int(raw, "token_budget", 500_000, 1_000, 500_000),
+        "paper_ids": paper_ids,
+    }
+
+
+def _services(request: Request) -> WebServices:
+    return request.app.state.services
+
+
+def _registry(request: Request) -> RunRegistry:
+    return request.app.state.registry
+
+
+# Module-level singletons keep FastAPI's dependency injection while avoiding
+# a call in an argument default (ruff B008).
+_SVC = Depends(_services)
+_REG = Depends(_registry)
+_BODY = Body(...)
+
+
+def _run_or_404(registry: RunRegistry, run_id: str) -> RunRecord:
+    # Kept synchronous: the registry read is a dict lookup guarded by its lock.
+    record = registry.peek(run_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail=f"unknown run {run_id!r}")
+    return record
+
+
+def _event_id(header: str | None, query: str | None) -> int:
+    """Header wins; an unparsable value is ignored, never a 500."""
+    for candidate in (header, query):
+        if candidate is None:
+            continue
+        try:
+            return int(candidate)
+        except (TypeError, ValueError):
+            continue
+    return -1
+
+
+def create_app(services: WebServices) -> FastAPI:
+    """Build one app for a set of injected services."""
+    app = FastAPI(title="lise-web", version="0.1.0")
+    app.state.services = services
+    app.state.registry = RunRegistry(services)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(_ALLOWED_ORIGINS),
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["*"],
+    )
+
+    @app.exception_handler(views.ViewError)
+    async def _view_error(_request: Request, exc: views.ViewError) -> JSONResponse:
+        return JSONResponse(status_code=exc.status, content={"detail": exc.detail})
+
+    @app.exception_handler(Exception)
+    async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
+        _LOG.exception("unhandled error on %s", request.url.path)
+        del exc
+        return JSONResponse(status_code=500, content={"detail": "internal_error"})
+
+    @app.get("/api/health")
+    def health(svc: WebServices = _SVC) -> dict[str, Any]:
+        return {"status": "ok", "version": "0.1.0", "demo": svc.demo}
+
+    @app.get("/api/demo")
+    def demo(svc: WebServices = _SVC) -> dict[str, Any]:
+        if not svc.demo:
+            raise HTTPException(status_code=404, detail="demo stand is not enabled")
+        return {
+            "question": svc.demo_question,
+            "topic_id": svc.demo_topic_id,
+            "paper_ids": list(svc.demo_paper_ids),
+            "bio_curies": list(svc.demo_bio_curies),
+            "target_organism": svc.target_organism,
+        }
+
+    @app.post("/api/runs", status_code=201)
+    async def create_run(
+        body: Any = _BODY,
+        svc: WebServices = _SVC,
+        registry: RunRegistry = _REG,
+    ) -> dict[str, Any]:
+        data = _validate_run_body(body)
+        question = " ".join(str(data["question"]).split())
+        if not question:
+            raise HTTPException(status_code=422, detail="question must not be blank")
+        query = ResearchQuery(
+            question=question,
+            domain=str(data["domain"]),
+            year_from=data["year_from"],
+            year_to=data["year_to"],
+            max_abstracts=data["max_abstracts"],
+            max_fulltexts=data["max_fulltexts"],
+            token_budget=data["token_budget"],
+        )
+        try:
+            plan = QueryPlanner().build(query)
+        except ValidationError as exc:
+            raise HTTPException(status_code=422, detail="invalid research plan") from exc
+        plan_data = plan_to_dict(plan)
+        record = await registry.create(
+            query,
+            plan_data,
+            topic_id=svc.demo_topic_id or None,
+        )
+        raw_ids = data["paper_ids"]
+        registry.start(record, query, tuple(raw_ids) if raw_ids else None)
+        return {"run_id": record.run_id, "status": "running", "plan": plan_data}
+
+    @app.get("/api/runs")
+    async def list_runs(registry: RunRegistry = _REG) -> dict[str, Any]:
+        runs = await registry.list_runs()
+        return {"runs": [record.list_item() for record in runs]}
+
+    @app.get("/api/runs/{run_id}")
+    def run_summary(
+        run_id: str,
+        registry: RunRegistry = _REG,
+    ) -> dict[str, Any]:
+        return registry.summary(_run_or_404(registry, run_id))
+
+    @app.get("/api/runs/{run_id}/events")
+    async def run_events(
+        run_id: str,
+        registry: RunRegistry = _REG,
+        last_event_id_header: str | None = Header(default=None, alias="Last-Event-ID"),
+        last_event_id: str | None = Query(default=None),
+    ) -> StreamingResponse:
+        record = _run_or_404(registry, run_id)
+        after = _event_id(last_event_id_header, last_event_id)
+        return StreamingResponse(
+            registry.frames(record, after_seq=after),
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "X-Accel-Buffering": "no",
+                "Connection": "keep-alive",
+            },
+        )
+
+    @app.get("/api/runs/{run_id}/matrix")
+    def run_matrix(
+        run_id: str,
+        registry: RunRegistry = _REG,
+        svc: WebServices = _SVC,
+        evidence: Literal["all", "full_text"] = "all",
+    ) -> dict[str, Any]:
+        record = _run_or_404(registry, run_id)
+        return views.matrix_view(svc, record.run_id, evidence, record.plan)
+
+    @app.get("/api/runs/{run_id}/contexts")
+    def run_contexts(
+        run_id: str,
+        registry: RunRegistry = _REG,
+        svc: WebServices = _SVC,
+    ) -> dict[str, Any]:
+        record = _run_or_404(registry, run_id)
+        return views.contexts_view(svc, record.swarm_run_id or record.run_id)
+
+    @app.get("/api/runs/{run_id}/falsification")
+    def run_falsification(
+        run_id: str,
+        registry: RunRegistry = _REG,
+        svc: WebServices = _SVC,
+    ) -> dict[str, Any]:
+        record = _run_or_404(registry, run_id)
+        return views.falsification_view(svc, record.result)
+
+    @app.get("/api/runs/{run_id}/prisma")
+    def run_prisma(
+        run_id: str,
+        registry: RunRegistry = _REG,
+        svc: WebServices = _SVC,
+    ) -> dict[str, Any]:
+        record = _run_or_404(registry, run_id)
+        return views.prisma_view(svc, record.swarm_run_id or record.run_id)
+
+    @app.get("/api/runs/{run_id}/bio")
+    def run_bio(
+        run_id: str,
+        registry: RunRegistry = _REG,
+        svc: WebServices = _SVC,
+    ) -> dict[str, Any]:
+        _run_or_404(registry, run_id)
+        return svc.bio.snapshot().as_dict(target_organism=svc.target_organism)
+
+    @app.get("/api/papers/{paper_id}/excerpt")
+    def paper_excerpt(
+        paper_id: str,
+        start: int,
+        end: int,
+        svc: WebServices = _SVC,
+        pad: int = 160,
+    ) -> dict[str, Any]:
+        return views.excerpt_view(svc, paper_id, start, end, pad)
+
+    @app.get("/api/topics/{topic_id}/bibtex")
+    def topic_bibtex(
+        topic_id: str,
+        svc: WebServices = _SVC,
+    ) -> Response:
+        return Response(
+            content=views.bibtex_bytes(svc, topic_id),
+            media_type="text/plain; charset=utf-8",
+        )
+
+    @app.get("/api/topics/{topic_id}/pack")
+    def topic_pack(
+        topic_id: str,
+        svc: WebServices = _SVC,
+    ) -> Response:
+        return Response(
+            content=views.pack_bytes(svc, topic_id),
+            media_type="application/gzip",
+            headers={"Content-Disposition": f'attachment; filename="{topic_id}.lise-pack.tar.gz"'},
+        )
+
+    @app.get("/{full_path:path}")
+    def spa_fallback(full_path: str, svc: WebServices = _SVC) -> Response:
+        """Serve the built SPA, or an honest hint when no build is present."""
+        if full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail=f"unknown path /{full_path}")
+        dist = svc.frontend_dist
+        if dist is None or not (dist / "index.html").is_file():
+            if not full_path:
+                return JSONResponse(
+                    {
+                        "status": "ok",
+                        "hint": "the frontend build is not present; run npm run build",
+                    }
+                )
+            raise HTTPException(status_code=404, detail=f"unknown path /{full_path}")
+        index = dist / "index.html"
+        if not full_path:
+            return FileResponse(index)
+        candidate = (dist / full_path).resolve()
+        root = dist.resolve()
+        if candidate.is_file() and candidate.is_relative_to(root):
+            return FileResponse(candidate)
+        return FileResponse(index)
+
+    return app

@@ -1,0 +1,210 @@
+"""Run lifecycle, POST validation and Server-Sent Events replay."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import Any
+
+from conftest import complete_run
+from fastapi.testclient import TestClient
+
+from lise_web.app import create_app
+from lise_web.services import WebServices
+
+
+def _sse_text(response: Any) -> str:
+    return b"".join(response.iter_bytes()).decode("utf-8")
+
+
+def _frames(text: str) -> list[tuple[str, str, str]]:
+    frames: list[tuple[str, str, str]] = []
+    for block in text.split("\n\n"):
+        if not block.strip() or block.startswith(":"):
+            continue
+        ident = event = data = ""
+        for line in block.splitlines():
+            if line.startswith("id: "):
+                ident = line[4:]
+            elif line.startswith("event: "):
+                event = line[7:]
+            elif line.startswith("data: "):
+                data = line[6:]
+        if event:
+            frames.append((ident, event, data))
+    return frames
+
+
+def test_post_validation_rejects_blank_question(demo_client: TestClient) -> None:
+    response = demo_client.post("/api/runs", json={"question": "   "})
+    assert response.status_code == 422
+
+
+def test_post_validation_rejects_out_of_bounds(demo_client: TestClient) -> None:
+    for payload in (
+        {"question": "q", "max_abstracts": 0},
+        {"question": "q", "max_fulltexts": 41},
+        {"question": "q", "token_budget": 999},
+        {"question": "q", "year_from": "2010"},
+        {"question": "q", "paper_ids": "not-a-list"},
+    ):
+        assert demo_client.post("/api/runs", json=payload).status_code == 422
+
+
+def test_post_validation_rejects_overlong_question(demo_client: TestClient) -> None:
+    assert demo_client.post("/api/runs", json={"question": "x" * 2001}).status_code == 422
+
+
+def test_post_returns_201_with_running_plan(
+    demo_client: TestClient, demo_services: WebServices
+) -> None:
+    response = demo_client.post(
+        "/api/runs",
+        json={
+            "question": demo_services.demo_question,
+            "paper_ids": list(demo_services.demo_paper_ids),
+        },
+    )
+    assert response.status_code == 201
+    body = response.json()
+    assert body["status"] == "running"
+    assert body["run_id"].startswith("web-")
+    assert body["plan"]["domain"] == "biomed"
+    assert "terms" in body["plan"]
+
+
+def test_list_runs_is_newest_first(demo_client: TestClient, demo_services: WebServices) -> None:
+    for question in ("first question", "second question"):
+        demo_client.post("/api/runs", json={"question": question, "paper_ids": []})
+    runs = demo_client.get("/api/runs").json()["runs"]
+    assert len(runs) == 2
+    assert runs[0]["question"] == "second question"
+    assert set(runs[0]) == {"run_id", "question", "status", "created_at"}
+
+
+def test_identical_questions_get_distinct_run_ids(demo_client: TestClient) -> None:
+    payload = {"question": "same question", "paper_ids": []}
+    first = demo_client.post("/api/runs", json=payload).json()["run_id"]
+    second = demo_client.post("/api/runs", json=payload).json()["run_id"]
+    assert first != second
+
+
+def test_run_summary_shape(demo_client: TestClient, demo_services: WebServices) -> None:
+    run_id, body = complete_run(demo_client, demo_services)
+    assert body["status"] == "completed"
+    assert body["run_id"] == run_id
+    assert body["finished_at"]
+    assert body["manifest_sha256"]
+    assert body["error"] is None
+    assert set(body["spend"]) == {
+        "prompt_tokens",
+        "completion_tokens",
+        "extractor_calls",
+        "resumed_papers",
+        "rejected_claims",
+    }
+    funnel = body["prisma"]
+    assert {"identified", "screened", "eligible", "included", "stages", "summary"} <= set(funnel)
+    assert funnel["summary"] == funnel["stages"]
+    assert funnel["identified"] == 8
+    assert funnel["screened"] == 6
+    assert funnel["included"] >= 1
+
+
+def test_unknown_run_endpoints_are_404(demo_client: TestClient) -> None:
+    for path in (
+        "/api/runs/nope",
+        "/api/runs/nope/matrix",
+        "/api/runs/nope/contexts",
+        "/api/runs/nope/falsification",
+        "/api/runs/nope/prisma",
+        "/api/runs/nope/bio",
+        "/api/runs/nope/events",
+    ):
+        assert demo_client.get(path).status_code == 404, path
+
+
+def test_sse_frames_and_replay(demo_client: TestClient, demo_services: WebServices) -> None:
+    run_id, _ = complete_run(demo_client, demo_services)
+    with demo_client.stream("GET", f"/api/runs/{run_id}/events") as response:
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/event-stream")
+        assert response.headers["cache-control"] == "no-cache"
+        assert response.headers["x-accel-buffering"] == "no"
+        frames = _frames(_sse_text(response))
+    assert [frame[1] for frame in frames] == ["wave", "wave", "wave", "done"]
+    assert [frame[0] for frame in frames] == ["1", "2", "3", "4"]
+    assert "stage" in frames[0][2] and "counters" in frames[0][2]
+    assert '"status":"completed"' in frames[-1][2]
+
+    with demo_client.stream("GET", f"/api/runs/{run_id}/events") as replay:
+        replayed = _frames(_sse_text(replay))
+    assert replayed == frames
+
+
+def test_sse_last_event_id_header(demo_client: TestClient, demo_services: WebServices) -> None:
+    run_id, _ = complete_run(demo_client, demo_services)
+    with demo_client.stream(
+        "GET", f"/api/runs/{run_id}/events", headers={"Last-Event-ID": "2"}
+    ) as response:
+        frames = _frames(_sse_text(response))
+    assert [frame[0] for frame in frames] == ["3", "4"]
+    assert frames[0][1] == "wave"
+    assert frames[1][1] == "done"
+
+
+def test_sse_query_last_event_id(demo_client: TestClient, demo_services: WebServices) -> None:
+    run_id, _ = complete_run(demo_client, demo_services)
+    with demo_client.stream("GET", f"/api/runs/{run_id}/events?last_event_id=3") as response:
+        frames = _frames(_sse_text(response))
+    assert [frame[0] for frame in frames] == ["4"]
+    assert frames[0][1] == "done"
+
+
+def test_sse_header_wins_over_query(demo_client: TestClient, demo_services: WebServices) -> None:
+    run_id, _ = complete_run(demo_client, demo_services)
+    with demo_client.stream(
+        "GET",
+        f"/api/runs/{run_id}/events?last_event_id=0",
+        headers={"Last-Event-ID": "4"},
+    ) as response:
+        assert _frames(_sse_text(response)) == []
+
+
+def test_sse_invalid_last_event_id_is_ignored(
+    demo_client: TestClient, demo_services: WebServices
+) -> None:
+    run_id, _ = complete_run(demo_client, demo_services)
+    with demo_client.stream("GET", f"/api/runs/{run_id}/events?last_event_id=abc") as response:
+        frames = _frames(_sse_text(response))
+    assert len(frames) == 4
+
+
+def test_only_one_completion_frame(demo_client: TestClient, demo_services: WebServices) -> None:
+    run_id, _ = complete_run(demo_client, demo_services)
+    with demo_client.stream("GET", f"/api/runs/{run_id}/events") as response:
+        frames = _frames(_sse_text(response))
+    assert sum(1 for frame in frames if frame[1] == "done") == 1
+
+
+class _BrokenSwarm:
+    def run(self, *_args: Any, **_kwargs: Any) -> Any:
+        raise RuntimeError("SECRET upstream traceback /private/keys")
+
+
+def test_error_frame_is_short_and_logged(demo_services: WebServices) -> None:
+    broken = replace(demo_services, swarm_factory=_BrokenSwarm)
+    with TestClient(create_app(broken)) as client:
+        response = client.post("/api/runs", json={"question": "break it", "paper_ids": []})
+        assert response.status_code == 201
+        run_id = response.json()["run_id"]
+        for _ in range(200):
+            summary = client.get(f"/api/runs/{run_id}").json()
+            if summary["status"] != "running":
+                break
+        assert summary["status"] == "failed"
+        with client.stream("GET", f"/api/runs/{run_id}/events") as stream:
+            text = _sse_text(stream)
+    assert "SECRET" not in text
+    assert "/private/keys" not in text
+    assert '"code":"internal_error"' in text
+    assert summary["error"] == "internal_error"
