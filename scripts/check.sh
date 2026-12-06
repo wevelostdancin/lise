@@ -80,7 +80,6 @@ python_gate() {
   run_step "ruff format --check" uv run ruff format --check src tests packages
   run_step "mypy" uv run mypy "${MYPY_TARGETS[@]}"
   run_step "pytest --cov" uv run pytest "${PYTEST_TARGETS[@]}" -q --cov=src --cov-report=term-missing
-  run_step "quickstart example" uv run python examples/quickstart.py
   run_step "bench/audit" uv run pytest bench/audit -q
   run_step "offline extract gate" uv run python -m bench.platform.live_extract_v2 --offline-verify
   run_step "receipts replay gate" uv run python -m bench.platform.live_extract_v2 --replay-receipts --assert-baseline

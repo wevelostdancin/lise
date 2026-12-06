@@ -20,7 +20,6 @@ htmlcov/
 .bench-cache/
 
 # local-only material, not part of the public repository
-examples/repos/
 docs/superpowers/
 .superpowers/
 

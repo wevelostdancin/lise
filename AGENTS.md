@@ -17,7 +17,7 @@
 **Один гейт — тот же, что в CI.**
 
 ```bash
-make check    # полный локальный CI: линт, типы, тесты+coverage, quickstart,
+make check    # полный локальный CI: линт, типы, тесты+coverage,
               # bench/audit, офлайн/replay-гейты, bandit, pip-audit,
               # detect-secrets, tsc/build/contrast, E2E mock и real (~2 мин)
 make fast     # цикл перед коммитом: ruff, format, mypy, pytest, секреты
@@ -40,7 +40,6 @@ uv run mypy src packages/lise-ontology/src packages/lise-lake/src \
 uv run pytest tests/ packages/lise-ontology/tests packages/lise-lake/tests \
   packages/lise-swarm/tests packages/lise-bio/tests packages/lise-web/tests \
   -q --cov=src --cov-report=term-missing
-uv run python examples/quickstart.py
 uv run pytest bench/audit -q
 uv run python -m bench.platform.live_extract_v2 --offline-verify
 uv run python -m bench.platform.live_extract_v2 --replay-receipts --assert-baseline
@@ -95,10 +94,9 @@ uv run detect-secrets-hook --baseline .secrets.baseline $(git ls-files -co --exc
   разрешён только `lise`.
 - **Bulk data — в артефакты.** Payload ≤ 4 KiB, проверяется в
   `canonical_payload`.
-- **Репозиторий — только про lise.** Локальные клоны чужих репозиториев,
-  датасеты, дизайн-черновики и собранные артефакты живут вне git (`data/`,
-  `examples/repos/`, `dist/` — в `.gitignore`); в коммит попадает код, тесты,
-  документация и lock-файлы.
+- **Репозиторий — только про lise.** Данные пилота, кэши и собранные
+  артефакты живут вне git (`data/`, `dist/`, `.uv-cache/` — в `.gitignore`); в коммит
+  попадает код, тесты, документация и lock-файлы.
 - **Коммиты** — conventional commits, английский язык: `feat(service): …`.
 - **Обход хуков** `--no-verify` без причины запрещён: это снимает единственную
   локальную гарантию перед push.

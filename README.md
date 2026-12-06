@@ -52,14 +52,16 @@ The command prints the loopback URL, seeds a small provenance-complete corpus
 and serves the split-view workspace: waves, the delta matrix, the PRISMA log,
 the wet-lab flags and the provenance drawer.
 
-The core in ten lines — every quote is checked, the forged one is refused:
+The core as a runnable tour — every quote is checked, the forged one is
+refused:
 
 ```bash
-UV_CACHE_DIR="$PWD/.uv-cache" uv run python examples/quickstart.py
+UV_CACHE_DIR="$PWD/.uv-cache" uv run pytest tests/test_quickstart.py -q
 ```
 
-See [examples/quickstart.py](examples/quickstart.py) for the full runnable
-script (stdlib plus `lise` only).
+See [tests/test_quickstart.py](tests/test_quickstart.py) for the full tour
+(stdlib plus `lise` only). It runs inside the normal suite, so it cannot go
+stale.
 
 ## What is implemented today
 
@@ -126,13 +128,13 @@ make fix      # explicit ruff/format autofix
 
 1. `uv lock --check`, ruff check and format check;
 2. mypy over the core and all five packages;
-3. the whole pytest workspace with coverage (`fail_under = 90`, branch coverage);
-4. the runnable `examples/quickstart.py`;
-5. `bench/audit` and the two offline extraction gates
+3. the whole pytest workspace with coverage (`fail_under = 90`, branch coverage),
+   including the executable tour in `tests/test_quickstart.py`;
+4. `bench/audit` and the two offline extraction gates
    (`--offline-verify`, `--replay-receipts --assert-baseline`);
-6. `bandit` (SAST), `pip-audit` (dependency vulnerabilities), `detect-secrets`
+5. `bandit` (SAST), `pip-audit` (dependency vulnerabilities), `detect-secrets`
    against the committed baseline, `git diff --check`;
-7. the frontend: `tsc`, production build, WCAG contrast check, Playwright E2E in
+6. the frontend: `tsc`, production build, WCAG contrast check, Playwright E2E in
    mock and real modes.
 
 Git hooks use the same script: `.githooks/pre-commit` runs `make fast`,
@@ -213,7 +215,6 @@ packages/            workspace packages (ontology, lake, swarm, bio, web)
 tests/               offline unit suite for the core, no network
 bench/               measurements, golden sets, audit, corpora and receipts
 docs/                plans, reports and the archived historical spec
-examples/            runnable quickstart, checked by make check
 scripts/             check.sh — the one gate used locally and in CI
 .githooks/           pre-commit (fast) and pre-push (full) hooks
 ```

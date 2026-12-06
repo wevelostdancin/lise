@@ -75,7 +75,8 @@ All notable changes to this project are documented here.  The format follows
 - one local gate (`make check`, `scripts/check.sh`) that CI calls directly,
   with `bandit`, `pip-audit` and `detect-secrets` in the gate, CodeQL,
   dependency review, OpenSSF Scorecard, Dependabot and SHA-pinned Actions;
-- `examples/quickstart.py`: a runnable, CI-checked tour of the provenance core.
+- `tests/test_quickstart.py`: the runnable tour of the provenance core, linked
+  from the README and executed by the suite, so it cannot go stale.
 
 ### Changed
 
