@@ -1,6 +1,6 @@
 # CONTRACT.md — публичный контракт Lise
 
-Версия контракта: **0.18.0** (совпадает с `lise.__version__`).
+Версия контракта: **0.20.0** (совпадает с `lise.__version__`).
 Версия схемы БД: **9** (`lise.kernel.SCHEMA_VERSION`).
 
 Lise — независимый open-source пакет: типизированная память исследовательского
@@ -2417,7 +2417,7 @@ prompt_tokens, completion_tokens, cached, claims_shown, selected, relations,
 linked}` и регистрирует `add_run` с payload вида `selection`.
 `ValidationError`/`TransportError` — `select-evidence: ...` и код 1.
 
-Версия пакета: `lise.__version__ == "0.18.0"`. Runtime-зависимостей нет.
+Версия пакета: `lise.__version__ == "0.20.0"`. Runtime-зависимостей нет.
 
 ## Schema v8: субстрат платформы (0.19)
 

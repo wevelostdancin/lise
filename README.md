@@ -86,7 +86,7 @@ variable, not the value.
 
 ## What is implemented today
 
-Version 0.18.0, database schema v9. The measured baseline (tests, corpora,
+Version 0.20.0, database schema v9. The measured baseline (tests, corpora,
 benchmarks) is generated into [bench/SCORECARD.md](bench/SCORECARD.md).
 
 - deterministic ingestion from PubMed, Europe PMC, OpenAlex, Crossref, arXiv and

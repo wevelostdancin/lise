@@ -50,9 +50,9 @@ jobs:
           persist-credentials: false
       - name: install pinned uv
         run: |
-          python3 -m venv .tools-venv
-          .tools-venv/bin/python -m pip install --quiet 'uv==0.9.7'
-          echo "$PWD/.tools-venv/bin" >> "$GITHUB_PATH"
+          python3 -m venv "$RUNNER_TEMP/uv-venv"
+          "$RUNNER_TEMP/uv-venv/bin/python" -m pip install --quiet 'uv==0.9.7'
+          echo "$RUNNER_TEMP/uv-venv/bin" >> "$GITHUB_PATH"
       - name: build all packages
         run: uv build --all-packages --out-dir dist
       - name: attach wheels and sdists to the GitHub release
@@ -64,6 +64,16 @@ jobs:
             --title "lise $version" \
             --generate-notes \
             --verify-tag
+      - name: mirror the starter packs into this release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p packs
+          gh release download packs-v1 --pattern '*.pack' --pattern 'SHA256SUMS' --dir packs \
+            || echo "::warning::packs-v1 release not found; this release has no starter packs"
+          if [ -n "$(ls -A packs)" ]; then
+            gh release upload "$GITHUB_REF_NAME" packs/* --clobber
+          fi
       - name: build and push the image to GHCR
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
