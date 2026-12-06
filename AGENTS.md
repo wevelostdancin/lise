@@ -6,7 +6,7 @@
 
 ## Окружение
 
-- Зависимости: `uv sync --extra dev`; runtime-зависимостей нет.
+- Зависимости: `uv sync --extra dev`; ядро и субстратные пакеты без runtime-зависимостей, у `lise-web` свои FastAPI/uvicorn/httpx.
 - Глобальный `pip install` запрещён; `.venv` не коммитится.
 - В песочнице: `UV_CACHE_DIR="$PWD/.uv-cache" uv sync --extra dev`.
 
@@ -27,11 +27,16 @@ uv run pytest tests/ packages/lise-ontology/tests packages/lise-lake/tests packa
 Фронтенд Захода 6 проверяется отдельно из `packages/lise-web/frontend/`:
 
 ```bash
-npm ci
+npm_config_cache=/tmp/lise-npm-cache npm ci
 npx tsc --noEmit
 npm run build
-npx playwright test
+node scripts/contrast-check.mjs
+npm run test:e2e                 # real demo stand on :8791, no LLM key
+LISE_E2E_MOCKS=1 npm run test:e2e
 ```
+
+Живой стенд вручную: `UV_CACHE_DIR="$PWD/.uv-cache" uv run lise-web demo --port 8799`
+(loopback only; `--pace-ms` замедляет только demo-извлекатель).
 
 Перед первым прогоном в свежем клоне: `UV_CACHE_DIR="$PWD/.uv-cache" uv sync --extra dev`
 (ставит и ядро, и пакеты workspace).
@@ -50,9 +55,10 @@ npx playwright test
   — новая версия схемы; несовместимые БД отвергаются `SchemaError`.
 - **Границы пакетов — в AST-тесте.** `src/lise` не импортирует `packages/*`;
   зависимости пакетов объявлены таблицей в тесте (слой DAG:
-  `lise_ontology → lise_lake → lise_swarm`, каждый пакет — только на
-  перечисленные ниже слои). Новый пакет живёт в `packages/` и подключается
-  через workspace; до объявления в таблице ему разрешён только `lise`.
+  `lise_ontology → lise_lake → lise_swarm`, `lise_bio` — субстрат, `lise_web` —
+  вершина; каждый пакет — только на перечисленные слои). Новый пакет живёт в
+  `packages/` и подключается через workspace; до объявления в таблице ему
+  разрешён только `lise`.
 - **Bulk data — в артефакты.** Payload ≤ 4 KiB, проверяется в
   `canonical_payload`.
 - **Коммиты** — conventional commits, английский язык: `feat(service): …`.

@@ -47,7 +47,19 @@ All notable changes to this project are documented here.  The format follows
 - `lise.matching.match_form`: plural-aware matching of names and facet values,
   separate from their exact identity;
 - `lise.matching.NameIndex`: one trie per corpus, shared by mention extraction,
-  the contradiction resolver and the novelty keys.
+  the contradiction resolver and the novelty keys;
+- `packages/lise-bio`: a licence-gated, digest-verified bus over frozen
+  UniProt/PDB-AlphaFold/Ensembl/ChEMBL records (`DbFact`, four adapters,
+  `MappingTransport`), plus the deterministic `PreWetLabAuditor` for
+  cross-species site/domain divergence, off-target activity at the working
+  dose, localization reachability and structure confidence;
+- `packages/lise-web`: FastAPI REST/SSE read model over the corpus, swarm and
+  bio bus, with strict artifact excerpts, a run registry with replayable
+  events, an offline deterministic demo stand and a React+TS split-view
+  workbench whose provenance drawer highlights the exact server-provided span;
+- an offline one-command demo stand (`lise-web demo`) with a deterministic
+  corpus, in-process extractor/falsifier and real bio fixtures, requiring no
+  model key and no network.
 
 ### Changed
 
@@ -70,7 +82,12 @@ All notable changes to this project are documented here.  The format follows
 - a claim without an intervention no longer joins a phantom novelty cluster;
 - `split_condition` keeps Unicode indices (`Weiß vs chow`);
 - a nested name is not glued into a longer token (`il-6` does not match inside
-  `il-6b`), and the boundary rule is covered by tests.
+  `il-6b`), and the boundary rule is covered by tests;
+- the split-manifest digest excludes gitignored regenerable `*.prompt.md`
+  files, so the conflict corpus rebuilds from a clean clone;
+- an SSE client that reconnects after the terminal frame still receives
+  `done`, and the provenance drawer closes on Escape even if focus left the
+  dialog.
 
 ## [0.18.0] - 2026-11-29
 

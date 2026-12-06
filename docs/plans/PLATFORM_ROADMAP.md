@@ -65,11 +65,11 @@
 | — | Спецификация платформы + мастер-план | done | 2026-12-05 | — | `docs/specs/` + `PLATFORM_ROADMAP.md` |
 | **0** | Эпистемическая гигиена: архивация 52 отчётов, `bench/corpora/` без `/tmp` и `uuid4`, автогенерация `SCORECARD.md` | done | 2026-12-05 | a04d785 + правки по ревью | корпуса golden_8 / conflict_v1 / human_sr_v1 пересобираются офлайн; SCORECARD генерируется из 18 квитанций; 1326 passed |
 | **1** | Ядро `lise` (v8): `DomainPack`, `StudyContext`, `claim_index`, `paper_coverage`, `paper_blocks_fts`, Шварц–Хёрст, `claimcheck` split | done | 2026-12-06 | этот коммит | 1358 passed; кластер 11.0 мс [10.2..11.4] на 50k; recall conflict_v1 9/32 без деградации |
-| **2** | Обмен знаниями `lise.packs` (`stdlib`) + `uv workspace` + AST-тест границ + оффлайн-онтология `packages/lise-ontology` | pending | — | — | — |
-| **3** | Озеро литературы `packages/lise-lake`: гибридный поиск, граф цитирований `< 200 мс`, нормализаторы таблиц и LaTeX | pending | — | — | — |
-| **4** | Стигмергический рой `packages/lise-swarm`: двухслойная память, 3-секундный триаж абстрактов, Zoom-In, PRISMA-лог, внешний слепой тест | pending | — | — | — |
-| **5** | Шина научных БД `packages/lise-bio` (`UniProt`, `PDB/AlphaFold`, `Orthologs`, `ChEMBL`) и `PreWetLabAuditor` | pending | — | — | — |
-| **6** | Веб-платформа исследователя `packages/lise-web`: FastAPI SSE + Split-View UI + `Provenance Drawer` | pending | — | — | — |
+| **2** | Обмен знаниями `lise.packs` (`stdlib`) + `uv workspace` + AST-тест границ + оффлайн-онтология `packages/lise-ontology` | done | 2026-12-06 | b3ab51a | pack round-trip с проверкой цитат и merkle; локальный ontology grounder; AST-границы в CI; пакеты workspace |
+| **3** | Озеро литературы `packages/lise-lake`: гибридный поиск, граф цитирований `< 200 мс`, нормализаторы таблиц и LaTeX | done | 2026-12-06 | cd481f7 | 100k lake benchmark `< 200 мс`; таблицы/LaTeX через валидный `OffsetMap`; co-citation предок находится |
+| **4** | Стигмергический рой `packages/lise-swarm`: двухслойная память, 3-секундный триаж абстрактов, Zoom-In, PRISMA-лог, внешний слепой тест | done | 2026-12-06 | 01428f7 | 1495 passed; 0 повторных вызовов экстрактора; PRISMA+VerdictProof+replay; human_sr_v1 recall 7/7 по текстам; два ревью закрыты |
+| **5** | Шина научных БД `packages/lise-bio` (`UniProt`, `PDB/AlphaFold`, `Orthologs`, `ChEMBL`) и `PreWetLabAuditor` | done | 2026-12-06 | 712596c | 122 passed, 0 сетевых вызовов; mouse→human сценарий: high off-target MDM4 + medium domain divergence; licence/digest гейты; Hy4+Mimo PASS |
+| **6** | Веб-платформа исследователя `packages/lise-web`: FastAPI SSE + Split-View UI + `Provenance Drawer` | done | 2026-12-06 | этот коммит | 68 backend-тестов; workspace 1688 passed; реальный и mock Playwright E2E зелёные; живой стенд 8 статей/5 пар/6 DbFact/2 флага; UI/UX принят vision-ревью |
 
 Допустимые статусы: `pending` → `in_progress` → `done` | `blocked` (только при объективном внешнем блокере с записью в §6; «сложно» или «долго» блокером не является).
 
@@ -453,6 +453,43 @@
    `test_domains`, `test_lexicon_abbrev`): покрытие то же, имена файлов из
    плана не совпадают; разносить по файлам ради названий не стали.
 
+### 6.7. Зафиксированные решения Заходов 5–6 (2026-12-06)
+
+1. **Статусборд синхронизирован.** Заходы 2–4 были закрыты раньше (отчёты и
+   коммиты в §1/§7), но таблица §1 оставалась `pending`; при закрытии
+   Заходов 5–6 статусы приведены к факту без переписывания истории.
+2. **Фикстуры `lise-bio` лежат в пакете, а не в `tests/fixtures/`**
+   (`src/lise_bio/data/fixtures/` + `SOURCES.json`). Так их использует и
+   демо-стенд Захода 6; каждая запись — замороженный реальный ответ открытого
+   API с upstream URL, релизом, sha256 и лицензией. `DbFact.record_uri`
+   остаётся upstream-URI, артефакт адресуется `record_sha256`.
+3. **Лицензии:** ChEMBL — CC-BY-SA-3.0; Ensembl нормализован в
+   `Ensembl-No-Restriction` (это disclaimer, не SPDX). CHEMBL4096 — TP53, а
+   не MDM4; функциональный 1390 нМ в панель селективности не включён.
+4. **Детерминированные правила аудитора:** при нескольких концентрациях
+   берётся максимум (worst-case); relation `>`/`<` не считается измеренной
+   активностью; при отсутствии UniProt-фактов мишени off-target-правило
+   пропускается; таргет-таксон сравнивается как int. Отчёт Захода 5 —
+   `n=1` детерминированный сценарий, не оценка чувствительности.
+5. **Раскладка `lise-web`:** бэкенд в `src/lise_web/` (не `backend/`, как в
+   эскизе плана), фронтенд в `frontend/`, E2E в `frontend/e2e/`. HTTP/SSE
+   контракт зафиксирован в
+   [docs/notes/2026-12-06-z5-z6-implementation-contract.md](../notes/2026-12-06-z5-z6-implementation-contract.md).
+6. **SSE-переподключение:** браузерный `EventSource` не умеет задавать
+   `Last-Event-ID` на новом соединении, поэтому сервер принимает и
+   `?last_event_id=`; терминальный `done` повторяется клиенту, который
+   переподключился уже после него.
+7. **Демо-стенд:** `--pace-ms` замедляет только demo-извлекатель, чтобы волны
+   были наблюдаемы; reset удаляет только resolved workdir под cwd;
+   mock- и real-E2E пишут скриншоты в разные каталоги.
+8. **Split-manifest `conflict_v1`:** из `inputs_digest` исключены
+   gitignored `*.prompt.md` (промпты перегенерируются из корпуса). Это
+   исправило воспроизводимость Контура А из чистого клона: 76 входов,
+   digest `9ca7e3fb…`; коммит `a886211`.
+9. **Живой Контур Б не запускался:** промпты экстрактора/селектора в Заходах
+   5–6 не менялись; Заход 6 проверяется детерминированным E2E на реальном
+   демо-стенде, а не LLM-судьёй.
+
 ---
 
 ## 7. Журнал исполнения заходов
@@ -474,6 +511,13 @@
 | 2026-12-06 | 1 | А | Перф кластера на 50 000 claim-ов | `bench/platform/conflict_scale.py --claims 50000 --runs 5` | median 11.0 мс [10.2..11.4], порог 200 мс | этот коммит |
 | 2026-12-06 | 1 | А | Качество на conflict_v1 и прирост аббревиатур | `bench/conflict/check.py`, `bench/platform/abbrev_gain.py` | recall 9/32 (без деградации); 8 статей / 116 определений / 10 раскрытых | этот коммит |
 | 2026-12-06 | 1 | А | Контур А | `ruff`, `format`, `mypy`, `pytest` | 1358 passed in 17.50s | этот коммит |
+| 2026-12-06 | 2 | А | Закрытие Захода 2: packs + ontology + AST-границы; ворота перепроверены при синхронизации статусборда | `pytest packages/lise-ontology/tests -q`; `pytest tests/test_architecture_boundaries.py -q` | 20 passed; AST-границы зелёные; pack round-trip с проверкой цитат (см. CONTRACT §Заход 2) | b3ab51a |
+| 2026-12-06 | 3 | А | Закрытие Захода 3: lake store/retriever/parsers | `pytest packages/lise-lake/tests -q`; `python bench/platform/lake_bench.py --works 100000` | 46 passed; гейт `< 200 мс` на 100k (отчёт Захода 3) | cd481f7 |
+| 2026-12-06 | 4 | А | Закрытие Захода 4: swarm, PRISMA, replay, human_sr | `pytest packages/lise-swarm/tests -q`; `pytest tests -q` | 29 package-тестов; 1495 passed на закрытии; human_sr_v1 recall 7/7 по текстам | 01428f7 |
+| 2026-12-06 | 5 | А | Старт: scaffold workspace + contract note; реализация bus/adapters/auditor; ревью Hy4+Mimo, fix pass | `pytest packages/lise-bio/tests -q`; combined workspace gate | 122 passed; сценарий 6 DbFact / 2 флага (high off-target MDM4 + medium domain divergence); 0 сетевых вызовов | 712596c |
+| 2026-12-06 | 5 | А | Контур А после ревью (combined) | `pytest tests packages/lise-ontology/tests packages/lise-lake/tests packages/lise-swarm/tests packages/lise-bio/tests packages/lise-web/tests -q` | 1687 passed; arch 10 passed | b0e72d0 |
+| 2026-12-06 | 6 | А | Бэкенд FastAPI REST/SSE + read models + демо-стенд; фронтенд React+TS; real/mock E2E | `pytest packages/lise-web/tests -q`; `npm run test:e2e`; `LISE_E2E_MOCKS=1 npm run test:e2e` | 68 backend-тестов; real E2E 1 passed/2 skipped; mock 3 passed; console/5xx пусты | этот коммит |
+| 2026-12-06 | 6 | А | Живой демо-стенд и краевые случаи | `uv run lise-web demo --port 8799`; curl/Playwright | 8 статей → 5 пар (4 contradiction + 1 conditional), 6 DbFact, 2 флага, PRISMA 8/2/6/6/6; 400/404/409 на битых входах; SSE replay done; CORS/loopback; vision accept | этот коммит |
 
 ---
 

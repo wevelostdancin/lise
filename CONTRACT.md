@@ -1,7 +1,7 @@
 # CONTRACT.md — публичный контракт Lise
 
 Версия контракта: **0.18.0** (совпадает с `lise.__version__`).
-Версия схемы БД: **7** (`lise.kernel.SCHEMA_VERSION`).
+Версия схемы БД: **8** (`lise.kernel.SCHEMA_VERSION`).
 
 Lise — независимый open-source пакет: типизированная память исследовательского
 корпуса по научной литературе. Корпус хранит статьи, прочитанные из них
@@ -2924,6 +2924,76 @@ lise-swarm replay --db DB --run-id RUN
 - Оффлайн human_sr_v1: pool recall 7/7 для статей с текстом (8 кандидатов),
   7/12 по всем строкам; `replay_matches=true`, отчёт —
   docs/reports/2026-12-06-z4-swarm-human-sr.md.
+
+## Шина биологических БД lise-bio (Заход 5)
+
+Пакет `packages/lise-bio` соединяет литературное доказательство с открытыми
+структурированными БД строго через `EntityNode.curie`. Запись БД никогда не
+выдаётся за литературный `Claim`: она входит как `DbFact` со своим релизом,
+URI записи, sha256 сырых байтов и лицензией. Runtime-зависимостей нет,
+сеть в тестах запрещена.
+
+- `lise_bio.models`: `DbFact(subject_curie, source_db, source_release,
+  record_uri, record_sha256, license, facet_kind, summary, structured_data)`,
+  `fact_key`, `WetLabRiskFlag(severity, kind, summary, supporting_claims,
+  supporting_db_facts)`, `LICENSE_ALLOWLIST`, `SOURCE_DBS`, `FACET_KINDS`,
+  `LicenseError`, `RecordIntegrityError` (оба — `ValidationError`).
+- `lise_bio.transport`: `BioTransport`, `DirectoryTransport`, `MappingTransport`,
+  `fixture_root()`. Каждый envelope несёт `source_release`, `license`,
+  `record_uri`, `fetched_at`, `upstream_sha256`; payload обязан
+  идентифицировать запрошенный CURIE, иначе `RecordIntegrityError`.
+- `lise_bio.adapters`: `UniProtAdapter`, `StructureAdapter`,
+  `OrthologAdapter`, `ChEMBLAdapter`; `RawRecord`; детерминированный
+  глобальный alignment для консервативности остатков.
+- `lise_bio.bus.BioDbBus.enrich_entities(curies) -> tuple[DbFact, ...]`:
+  дедупликация с сохранением порядка, лицензионный гейт, кэш с повторной
+  проверкой обоих дайджестов, сырые байты в `ArtifactStore` под
+  `record_sha256`, `record_uri` остаётся upstream.
+- `lise_bio.auditor.PreWetLabAuditor.audit(store, *, topic_id=None,
+  target_organism="NCBITaxon:9606", db_facts) -> tuple[WetLabRiskFlag, ...]`:
+  детерминированные правила `ortholog_site_mismatch` (high),
+  `ortholog_domain_divergence` (medium), `off_target_activity`
+  (high/medium по рабочей концентрации, только relation `=`),
+  `unreachable_localization`, `low_structure_confidence`,
+  `no_experimental_structure`, `ortholog_missing`,
+  `dosage_not_comparable`; при нескольких концентрациях берётся максимум.
+
+Лицензии фикстур: UniProt CC-BY-4.0, AlphaFold CC-BY-4.0, PDB CC0-1.0,
+ChEMBL CC-BY-SA-3.0, Ensembl — `Ensembl-No-Restriction` (disclaimer, не SPDX).
+Закрытые/неизвестные/NC лицензии отвергаются. Пакет импортирует только
+`lise`; `lise` не импортирует пакет.
+
+## Веб-платформа исследователя lise-web (Заход 6)
+
+Пакет `packages/lise-web` — тонкий сервер FastAPI (REST + SSE) и
+клиент React+TS+Vite. Клиент не вычисляет вердикты, уровни доказательств и
+смещения: он рендерит серверные read-модели. Запуск:
+`UV_CACHE_DIR="$PWD/.uv-cache" uv run lise-web demo` (офлайн-стенд без ключа).
+
+- `POST /api/runs` → 201 `{run_id,status,plan}`; `GET /api/runs`,
+  `GET /api/runs/{id}` (план, PRISMA-воронка, spend, counters, manifest).
+- `GET /api/runs/{id}/events` → `text/event-stream`: `id/event: wave|done|error`
+  кадры, heartbeat, реплей с `Last-Event-ID` (или `?last_event_id=`);
+  терминальный кадр повторяется при переподключении за ним.
+- `GET /api/runs/{id}/matrix?evidence=all|full_text` → пары
+  (`contradiction`, `conditional_divergence`) с `ClaimRef.quote_offsets`,
+  `ProofRef` и серверным `summary`; фильтр уровня — на сервере.
+- `GET /api/runs/{id}/contexts`, `/falsification`, `/prisma`, `/bio`.
+- `GET /api/papers/{id}/excerpt?start&end&pad` → проверенный срез артефакта:
+  `quote == text[start:end]`, байты хэшируются к `artifact_sha256`;
+  иначе 400/404/409. `context_start/context_end` — серверные.
+- `GET /api/topics/{id}/bibtex` и `/pack` (gzip `.lise-pack.tar.gz`).
+- Безопасность: demo-стенд слушает только loopback, CORS — два dev-origin,
+  SPA-fallback не выходит за `frontend/dist`, в SSE не попадает сырой traceback.
+- Демо-корпус детерминирован (8 статей, ретракция, год, абстракт, полный
+  текст, mouse→human `StudyContext` с 10 µM и 10 mg/kg), `--pace-ms`
+  замедляет только demo-извлекатель для наблюдаемости волн. Фронтенд —
+  React+TS+plain CSS, без UI-фреймворка и клиентского provenance-кода;
+  mock-корпус не попадает в production bundle; E2E Playwright гоняет
+  реальный стенд и проверяет, что подсвеченный текст дословно равен
+  `Claim.quote`, консоль/5xx чисты.
+- Пакет импортирует `lise`, `lise-swarm`, `lise-bio`; обратные импорты
+  запрещены AST-тестом.
 
 ## lise.ingest — детерминированный ввод (L0)
 

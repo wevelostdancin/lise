@@ -37,12 +37,13 @@ Most literature tools cite a DOI.  Lise checks a quote against the text:
 
 ## Status
 
-Version 0.18.0, database schema v7.  The measured baseline (tests, corpora,
+Version 0.18.0, database schema v8.  The measured baseline (tests, corpora,
 benchmarks) is generated into [bench/SCORECARD.md](bench/SCORECARD.md);
 `uv run pytest tests/ -q` prints the current test count.  The mature part is the
 bottom of the stack: deterministic ingestion (L0) and the provenance store (L1).
-The claim graph, contradiction matrix and offline evaluation are implemented;
-the agent swarm, sandboxed tools and API/UI are not built and are not implied.
+The claim graph, contradiction matrix, offline evaluation and the platform
+packages are implemented; the external live model gate (Contour B) is not run
+in CI and is not implied by the offline evidence.
 
 What is implemented today:
 
@@ -66,6 +67,22 @@ What is implemented today:
 - offline evaluation: citation fidelity, retraction-free rate, temporal leakage,
   facet scoring and an A/B arena.
 
+## Platform packages
+
+The research workbench is a small workspace around the core:
+
+- [`packages/lise-ontology`](packages/lise-ontology) — local offline CURIE grounding;
+- [`packages/lise-lake`](packages/lise-lake) — hybrid literature lake, citation graph and table/LaTeX normalizers;
+- [`packages/lise-swarm`](packages/lise-swarm) — stigmergic waves, two-layer memory, PRISMA log, verdict proofs and replay;
+- [`packages/lise-bio`](packages/lise-bio) — licence-gated UniProt/PDB-AlphaFold/Ensembl/ChEMBL bus and `PreWetLabAuditor`;
+- [`packages/lise-web`](packages/lise-web) — FastAPI SSE server, split-view React workspace and provenance drawer.
+
+One command runs the deterministic offline stand (no model key, no network):
+
+```bash
+UV_CACHE_DIR="$PWD/.uv-cache" uv run lise-web demo
+```
+
 ## Install
 
 ```bash
@@ -75,7 +92,9 @@ uv sync --extra dev
 uv run pytest tests/ -q
 ```
 
-There are no runtime dependencies.
+The core has no runtime dependencies.  The optional web package declares its
+FastAPI/uvicorn/httpx dependencies in its own `pyproject.toml`; the core still
+imports nothing outside the standard library.
 
 ## Quick start
 
