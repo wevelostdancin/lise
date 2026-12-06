@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="lise — рабочее место исследователя: доказательная дельта, телеметрия прогона и дословная провенанс-проверка." />
+    <title>lise · research workbench</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('lise-app-theme');
+          document.documentElement.dataset.theme = saved === 'void' ? 'void' : 'paper';
+        } catch (e) { document.documentElement.dataset.theme = 'paper'; }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

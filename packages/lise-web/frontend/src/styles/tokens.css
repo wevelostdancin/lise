@@ -1,0 +1,61 @@
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../assets/fonts/InstrumentSans-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../assets/fonts/InstrumentSans-Medium.woff2") format("woff2");
+  font-weight: 500 600;
+  font-display: swap;
+}
+
+:root {
+  --font-display: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  /* Switzer is used when locally installed; redistribution terms are not bundled. */
+  --font-ui: "Switzer", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --rail-w: 340px;
+  --top-h: 56px;
+  --space: 16px;
+  --focus: 2px;
+}
+
+html[data-theme="paper"] {
+  color-scheme: light;
+  --bg: #F4F1E8;
+  --surface: #FBF8F0;
+  --surface-2: #EDE7D8;
+  --ink: #141310;
+  --muted: #5B564C;
+  --faint: #6B655A;
+  --line: #D8D1C2;
+  --accent: #E8490F;
+  --accent-ink: #B33A00;
+  --accent-soft: #FFE0CC;
+  --support: #1E6B4F;
+  --refute: #A93A2A;
+  --neutral: #6B655A;
+  --highlight: #FFD9A8;
+  --on-accent: #141310;
+}
+
+html[data-theme="void"] {
+  color-scheme: dark;
+  --bg: #0A0C10;
+  --surface: #11151B;
+  --surface-2: #181E26;
+  --ink: #F2EFE6;
+  --muted: #A7AEB8;
+  --faint: #8B939E;
+  --line: #232A33;
+  --accent: #7DB7FF;
+  --accent-ink: #A9D0FF;
+  --accent-soft: #16283D;
+  --support: #8FD6B0;
+  --refute: #FF8A6B;
+  --neutral: #A7AEB8;
+  --highlight: #29405D;
+  --on-accent: #0A0C10;
+}

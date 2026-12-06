@@ -1,0 +1,209 @@
+export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
+
+export interface Health {
+  status: string;
+  version: string;
+  demo: boolean;
+}
+
+export interface DemoInfo {
+  question: string;
+  topic_id: string;
+  paper_ids: string[];
+  bio_curies: string[];
+  target_organism: string;
+}
+
+export interface RunListItem {
+  run_id: string;
+  question: string;
+  status: string;
+  created_at: string;
+}
+
+export interface RunCreated {
+  run_id: string;
+  status: string;
+  plan: Record<string, Json>;
+}
+
+export interface RunSummary {
+  run_id: string;
+  status: string;
+  question: string;
+  plan: Record<string, Json>;
+  created_at: string;
+  finished_at: string | null;
+  error: string | null;
+  prisma: Record<string, Json>;
+  spend: Record<string, Json>;
+  counters: Record<string, Json>;
+  topic_id: string | null;
+  manifest_sha256: string | null;
+}
+
+export type WaveFrame =
+  | { kind: 'wave'; id?: string; stage: string; message: string; counters: Record<string, Json> }
+  | { kind: 'done'; status: string; run_id: string }
+  | { kind: 'error'; detail: string };
+
+export interface PaperRef {
+  paper_id: string;
+  title: string;
+  year: number | null;
+  doi: string | null;
+  pmid: string | null;
+  pmcid: string | null;
+}
+
+export interface ClaimRef {
+  claim_id: string;
+  citation_token: string;
+  quote: string;
+  quote_offsets: [number, number];
+  text: string;
+  locator: string;
+  evidence_tier: string;
+  facets: Record<string, Json>;
+  context_id: string | null;
+  paper: PaperRef;
+}
+
+export interface ProofRef {
+  claim_ids?: string[];
+  steps?: string[];
+  note?: string;
+  [key: string]: Json | undefined;
+}
+
+export interface MatrixPair {
+  verdict: string;
+  axes: string[];
+  reason: string;
+  a: ClaimRef;
+  b: ClaimRef;
+  proof: ProofRef | null;
+  group?: string;
+}
+
+export interface MatrixResponse {
+  run_id: string;
+  evidence: 'all' | 'full_text';
+  tiers: { full_text: number; abstract: number };
+  summary: Record<string, number>;
+  pairs: MatrixPair[];
+}
+
+export interface StudyContextRef {
+  context_id: string;
+  paper: PaperRef;
+  name: string;
+  system: string;
+  study_type: string;
+  intervention: string;
+  comparator: string;
+  dosage_regime: string;
+  assay_method: string;
+  sample_size: string;
+  pitfalls: string[];
+  locator: string;
+  quote: string;
+  quote_offsets: [number, number];
+}
+
+export interface ContextsResponse {
+  contexts: StudyContextRef[];
+}
+
+export interface Counterexample {
+  claim_id: string;
+  citation_token: string;
+  relation: string | null;
+  text: string;
+  justification: string;
+}
+
+export type FalsificationResponse = {
+  available: false;
+  reason?: string;
+} | {
+  available: true;
+  hypothesis_id: string;
+  hypothesis: string;
+  model: string;
+  prompt_version: string;
+  claims_seen: number;
+  counterexamples: Counterexample[];
+  limitation: string | null;
+  test: string;
+};
+
+export interface PrismaRow {
+  paper_id: string;
+  title: string;
+  year: number | null;
+  stage: string;
+  reason: string;
+  score: number | null;
+}
+
+export interface PrismaResponse {
+  summary: Record<string, number>;
+  rows: PrismaRow[];
+}
+
+export interface DbFact {
+  subject_curie: string;
+  source_db: string;
+  source_release: string;
+  record_uri: string;
+  record_sha256: string;
+  license: string;
+  facet_kind: string;
+  summary: string;
+  structured_data: Record<string, Json>;
+}
+
+export interface WetLabRiskFlag {
+  severity: 'high' | 'medium' | 'info';
+  kind: string;
+  summary: string;
+  supporting_claims: string[];
+  supporting_db_facts: string[];
+}
+
+export interface BioResponse {
+  enabled: boolean;
+  target_organism: string;
+  curies: string[];
+  facts: DbFact[];
+  flags: WetLabRiskFlag[];
+}
+
+export interface ExcerptResponse {
+  paper: PaperRef & {
+    license: string | null;
+    allowed_use: string | null;
+    is_retracted: boolean;
+    retraction_checked_at: string | null;
+    artifact_sha256: string;
+  };
+  start: number;
+  end: number;
+  quote: string;
+  context_start: number;
+  context_end: number;
+  context_text: string;
+  artifact_chars: number;
+  locator: string;
+  claims: ClaimRef[];
+}
+
+export interface RunData {
+  summary: RunSummary;
+  matrix: MatrixResponse;
+  contexts: ContextsResponse;
+  falsification: FalsificationResponse;
+  prisma: PrismaResponse;
+  bio: BioResponse;
+}
