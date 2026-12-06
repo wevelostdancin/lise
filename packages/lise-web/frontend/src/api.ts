@@ -1,7 +1,7 @@
 import type {
   BioResponse, ContextsResponse, DemoInfo, ExcerptResponse, FalsificationResponse,
-  Health, Json, MatrixResponse, PrismaResponse, RunCreated, RunListItem, RunSummary,
-  UsageTotals, WaveFrame,
+  Health, ImportReport, Json, MatrixResponse, PrismaResponse, RunCreated, RunListItem,
+  RunSummary, Settings, SettingsPatch, SettingsTest, SetupStatus, UsageTotals, WaveFrame,
 } from './types';
 
 declare const __LISE_MOCKS__: boolean;
@@ -14,6 +14,13 @@ export class ApiError extends Error {
     super(message);
     this.name = 'ApiError';
   }
+}
+
+/** Human-readable text for the UI; never an alert() and never a raw stack. */
+export function errorText(error: unknown): string {
+  return error instanceof ApiError
+    ? error.message
+    : 'Сервер недоступен. Проверьте соединение и повторите попытку.';
 }
 
 function friendly(status: number, detail: unknown): string {
@@ -129,6 +136,34 @@ export const api = {
     const response = await fetch('/api/runs/' + encodeURIComponent(runId) + '/pack');
     if (!response.ok) throw new ApiError('Экспорт пакета недоступен.', response.status);
     return response.blob();
+  },
+  async settings(): Promise<Settings> {
+    if (USE_MOCKS) return (await import('./mocks/demo')).settings;
+    return request<Settings>('/api/settings');
+  },
+  async saveSettings(patch: SettingsPatch): Promise<Settings> {
+    if (USE_MOCKS) return (await import('./mocks/demo')).saveSettings(patch);
+    return request<Settings>('/api/settings', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+  },
+  async testSettings(): Promise<SettingsTest> {
+    if (USE_MOCKS) return (await import('./mocks/demo')).settingsTest;
+    return request<SettingsTest>('/api/settings/test', { method: 'POST' });
+  },
+  async setupStatus(): Promise<SetupStatus> {
+    if (USE_MOCKS) return (await import('./mocks/demo')).setupStatus;
+    return request<SetupStatus>('/api/setup/status');
+  },
+  async importPack(path: string): Promise<ImportReport> {
+    if (USE_MOCKS) return (await import('./mocks/demo')).importPack(path);
+    return request<ImportReport>('/api/setup/import', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path }),
+    });
   },
   async cancelRun(runId: string): Promise<{ run_id: string; status: string; stopped?: string } | null> {
     if (USE_MOCKS) return (await import('./mocks/demo')).cancelRun();

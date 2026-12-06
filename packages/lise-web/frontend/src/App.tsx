@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { api, type RunForm } from './api';
-import type { Health, DemoInfo, RunListItem, ClaimRef, ProofRef } from './types';
+import type { Health, DemoInfo, RunListItem, ClaimRef, ProofRef, Settings, SetupStatus } from './types';
 import { useRun } from './hooks/useRun';
 import { TopBar } from './components/TopBar';
 import { RunRail, type FormState } from './components/RunRail';
 import { Workspace } from './components/Workspace';
 import { ProvenanceDrawer } from './components/ProvenanceDrawer';
+import { SettingsPage } from './pages/Settings';
+import { SetupWizard } from './components/SetupWizard';
 
 const defaultForm: FormState = {
   question: '', domain: 'biomed', year_from: '2018', year_to: '2026',
@@ -23,6 +25,9 @@ export default function App() {
   const [deepHealth, setDeepHealth] = useState<Health | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
   const [drawer, setDrawer] = useState<{ claim: ClaimRef; proof: ProofRef | null } | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [setup, setSetup] = useState<SetupStatus | null>(null);
+  const [settings, setSettings] = useState<Settings | null>(null);
   const { state, startRun, openRun, setEvidence, zoom, cancel, retry, stop } = useRun();
 
   useEffect(() => {
@@ -43,6 +48,22 @@ export default function App() {
     });
     return () => { active = false; };
   }, []);
+
+  // A demo stand has no setup/settings endpoints; an old backend returns 404.
+  // Both cases keep the previous UI untouched.
+  useEffect(() => {
+    if (!health || health.demo) return;
+    let active = true;
+    void Promise.all([
+      api.setupStatus().catch(() => null),
+      api.settings().catch(() => null),
+    ]).then(([setupValue, settingsValue]) => {
+      if (!active) return;
+      setSetup(setupValue?.needs_setup ? setupValue : null);
+      setSettings(settingsValue);
+    });
+    return () => { active = false; };
+  }, [health]);
 
   // A finished, cancelled or failed run is history: keep the rail in step
   // without asking the user to reload the page.
@@ -71,10 +92,17 @@ export default function App() {
     void openRun(runId);
   }
 
+  function reloadData() {
+    void api.runs().then(r => setHistory(r.runs)).catch(() => undefined);
+    void api.healthDeep().then(setDeepHealth).catch(() => undefined);
+    void api.settings().then(setSettings).catch(() => undefined);
+  }
+
   return (
     <>
       <a className="skip-link" href="#workspace">Перейти к доказательствам</a>
-      <TopBar theme={theme} onToggleTheme={toggleTheme} phase={state.phase} health={health} onClear={stop} />
+      <TopBar theme={theme} onToggleTheme={toggleTheme} phase={state.phase} health={health} onClear={stop}
+        onOpenSettings={() => setSettingsOpen(true)} settingsOpen={settingsOpen} />
       {bootError && <div className="boot-warning" role="status">{bootError}</div>}
       {keyMissing && (
         <div className="boot-warning" role="alert" data-testid="key-warning">
@@ -84,6 +112,9 @@ export default function App() {
       )}
       {state.phase === 'reconnecting' && <div className="stream-warning" role="status">Переподключение к потоку запуска — показана последняя известная телеметрия.</div>}
       {state.phase === 'offline' && <div className="stream-warning" role="alert">Поток недоступен. Нажмите «Повторить подключение» в левой панели.</div>}
+      {settingsOpen ? (
+        <SettingsPage initial={settings} onClose={() => setSettingsOpen(false)} />
+      ) : (
       <div className="shell">
         <RunRail
           phase={state.phase}
@@ -116,6 +147,15 @@ export default function App() {
           onOpenClaim={(claim, proof) => setDrawer({ claim, proof })}
         />
       </div>
+      )}
+      {setup && (
+        <SetupWizard
+          status={setup}
+          settings={settings}
+          onClose={() => setSetup(null)}
+          onFinished={() => { setSetup(null); setSettingsOpen(false); reloadData(); }}
+        />
+      )}
       {drawer && (
         <ProvenanceDrawer
           claim={drawer.claim}

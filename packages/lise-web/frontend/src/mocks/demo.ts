@@ -1,7 +1,7 @@
 import type {
   BioResponse, ClaimRef, ContextsResponse, DemoInfo, ExcerptResponse, FalsificationResponse,
-  Health, MatrixPair, MatrixResponse, PrismaResponse, RunCreated, RunListItem, RunSummary,
-  UsageTotals, WaveFrame, RunData, PaperRef, ProofRef,
+  Health, ImportReport, MatrixPair, MatrixResponse, PrismaResponse, RunCreated, RunListItem,
+  RunSummary, Settings, SettingsPatch, SettingsTest, SetupStatus, UsageTotals, WaveFrame, RunData, PaperRef, ProofRef,
 } from '../types';
 
 export const health: Health = { status: 'ok', version: '0.1.0', demo: true };
@@ -328,3 +328,44 @@ export const bibtex = [
 ].join('\n') + '\n';
 
 export const packBytes = new TextEncoder().encode('LISE\npack-format: 1\ntopic: topic-mdm2-transfer\n');
+
+// Setup/settings stand. No real key and no real provider: only the env var name
+// is exposed, and a submitted key is never echoed back or stored here.
+export const settings: Settings = {
+  model: 'demo-model',
+  base_url: 'http://127.0.0.1:11434/v1',
+  api_key_env: 'LISE_LLM_API_KEY', // pragma: allowlist secret — env var name, not a value
+  key_configured: false,
+  lang: 'ru',
+  data_dir: '/data/lise',
+  config_path: '/data/lise/config.toml',
+  version: '0.1.0',
+};
+
+export const settingsTest: SettingsTest = { ok: true, model: settings.model, latency_ms: 42, error: null };
+
+export const setupStatus: SetupStatus = {
+  needs_setup: true,
+  data_dir: settings.data_dir,
+  config_path: settings.config_path,
+  papers: 0,
+  model_configured: true,
+  key_configured: false,
+  lang: 'ru',
+  version: '0.1.0',
+};
+
+export function saveSettings(patch: SettingsPatch): Settings {
+  // The api_key patch is deliberately ignored in the response.
+  return {
+    ...settings,
+    model: patch.model ?? settings.model,
+    base_url: patch.base_url ?? settings.base_url,
+    lang: patch.lang ?? settings.lang,
+    data_dir: patch.data_dir ?? settings.data_dir,
+  };
+}
+
+export function importPack(_path: string): ImportReport {
+  return { imported: 3, valid: true };
+}
