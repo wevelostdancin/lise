@@ -67,6 +67,23 @@ stale.
 
 After the first release, run the web workspace without a local Python or Node install: `docker run --rm -p 127.0.0.1:8765:8765 -v lise-data:/data ghcr.io/wevelostdancin/lise:latest`. Pass the model key at run time with `-e LISE_LLM_API_KEY=...`, never into the image. See [docs/DOCKER.md](docs/DOCKER.md) for Compose, healthchecks, volumes and troubleshooting.
 
+## Run it locally
+
+One command prepares the data directory, the config file and, optionally, a model:
+
+```bash
+lise setup --data-dir ~/.local/share/lise --model <provider>/<model>
+lise-web start          # background server on http://127.0.0.1:8765, opens the browser
+lise-web status         # pid, health and the log path
+lise-web stop
+```
+
+The first visit opens a three-step wizard: model and language, a starter pack
+(`lise pack fetch oncology-resistance`) or your own `.pack`, then a clean
+start. The Settings screen shows the same values, tests the connection and never
+displays or stores the key — `~/.config/lise/config.toml` names the environment
+variable, not the value.
+
 ## What is implemented today
 
 Version 0.18.0, database schema v8. The measured baseline (tests, corpora,
@@ -177,8 +194,12 @@ lise deltas --db research.db --format json          # cross-paper conflicts, no 
 lise investigate --db research.db --hypothesis H --out report.md
 lise eval corpus --db research.db --session s1 --cutoff 2024-01-01
 lise sources
+lise pack build --domain crispr --lake lake.db --query "CRISPR screen" --limit 2000 --out crispr.pack
+lise pack fetch crispr                               # release asset, sha256 checked
+lise setup --data-dir ~/.local/share/lise --model provider/model
 lise-web demo                                        # deterministic offline stand
-lise-web serve --db research.db --artifacts artifacts/ [--lake lake.db]
+lise-web serve --data-dir ~/.local/share/lise        # or --db/--artifacts explicitly
+lise-web start | status | stop                       # background local service
 ```
 
 `lise deltas` is the product seam: it groups claims by arm, outcome and study
@@ -197,6 +218,8 @@ and scope differences are not findings and are not reported.
 - [bench/SCORECARD.md](bench/SCORECARD.md) — milestones and measurements;
 - [bench/conflict/README.md](bench/conflict/README.md) — the open conflict corpus
   and its checker;
+- [docs/DOCKER.md](docs/DOCKER.md) — the image, Compose, volumes and healthchecks;
+- [docs/PACKS.md](docs/PACKS.md) — building, publishing and importing corpus packs;
 - [CHANGELOG.md](CHANGELOG.md) — user-visible changes, Keep a Changelog format.
 
 ## Design rules

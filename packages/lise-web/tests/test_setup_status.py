@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import stat
 from pathlib import Path
 from typing import Any
@@ -125,6 +126,7 @@ def test_settings_test_uses_write_only_key_once_and_sanitizes_errors(
     assert client.put("/api/settings", json={"model": "provider/model"}).status_code == 200
     monkeypatch.delenv(_ENV_KEY, raising=False)
     assert client.put("/api/settings", json={"api_key": _RUNTIME_KEY}).status_code == 200
+    caplog.set_level(logging.DEBUG)
     report = client.post("/api/settings/test")
     assert report.status_code == 200
     body = report.json()

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import ipaddress
 import logging
+import os
 import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -273,6 +274,7 @@ def create_app(services: WebServices, settings: SettingsStore | None = None) -> 
         """
         body: dict[str, Any] = {
             "status": "ok",
+            "pid": os.getpid(),
             "version": "0.1.0",
             "demo": svc.demo,
             "model": svc.model_name,

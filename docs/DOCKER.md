@@ -71,8 +71,8 @@ the UI root, verifies the size, restarts the container and compares the
 `corpus.db` digest across the restart to prove `/data` persisted.
 Releases push the same image to GHCR from
 [release.yml](../.github/workflows/release.yml). PyPI publishing is opt-in
-(`LISE_PYPI_ENABLED=true`): the `lise` distribution name is already taken on
-PyPI, so the final name is pending a decision; GitHub Release and GHCR do not
+(`LISE_PYPI_ENABLED=true`) until the first release: the distribution is
+`lise-core` (the PyPI name `lise` belongs to another project); GitHub Release and GHCR do not
 wait for it.
 
 ## Troubleshooting

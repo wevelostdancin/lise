@@ -3449,8 +3449,9 @@ class RunRegistry:
 `GET /api/health?deep=1` (200 всегда, без падений) добавляет
 `checks: {database, artifacts, frontend, model_key, lake}` со значениями
 `ok | missing | error | demo`; `status="degraded"`, если база, хранилище
-артефактов или ключ модели не готовы. Обычный `GET /api/health` не меняется,
-но отдаёт `model` (имя настроенной модели). `WebServices` несёт
+артефактов или ключ модели не готовы. Обычный `GET /api/health` отдаёт `model` (имя настроенной модели) и `pid`
+(процесс сервера): `lise-web stop` сверяет его с pid-файлом, поэтому
+останавливает свой сервер и там, где `ps` недоступен. `WebServices` несёт
 `model_name`, `model_configured`, `lake_available`.
 
 ### Клиент

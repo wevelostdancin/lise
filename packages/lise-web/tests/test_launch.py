@@ -465,6 +465,59 @@ def test_stop_does_not_signal_a_foreign_process(tmp_path: Path, signals: FakeSig
     assert not paths.pid.exists()
 
 
+def test_stop_uses_health_identity_when_ps_is_unavailable(
+    tmp_path: Path, signals: FakeSignals
+) -> None:
+    """A server that answers /api/health with the recorded pid is ours to stop."""
+    paths = DataPaths.from_root(tmp_path / "data")
+    _write_pid(paths, 111)
+    signals.alive.add(111)
+    clock = FakeClock()
+
+    assert (
+        launch.stop_server(
+            paths,
+            timeout=0.5,
+            sleep=clock.advance,
+            clock=clock,
+            command=lambda pid: None,
+            identity=111,
+        )
+        is True
+    )
+    assert signals.sent(signal.SIGTERM) == [111]
+    assert not paths.pid.exists()
+
+
+def test_stop_without_identity_refuses_when_ps_is_unavailable(
+    tmp_path: Path, signals: FakeSignals
+) -> None:
+    paths = DataPaths.from_root(tmp_path / "data")
+    _write_pid(paths, 111)
+    signals.alive.add(111)
+
+    with pytest.raises(LaunchError, match="cannot verify"):
+        launch.stop_server(paths, command=lambda pid: None)
+    assert signals.sent(signal.SIGTERM) == []
+    assert paths.pid.exists()
+
+
+def test_status_health_identity_marks_running_without_ps(
+    tmp_path: Path, signals: FakeSignals
+) -> None:
+    paths = DataPaths.from_root(tmp_path / "data")
+    _write_pid(paths, 111)
+    signals.alive.add(111)
+
+    state = launch.status_of(paths, probe=_yes, command=lambda pid: None, identity=111)
+    assert state["running"] is True
+    assert state["healthy"] is True
+
+    other = launch.status_of(paths, probe=_yes, command=lambda pid: None, identity=999)
+    assert other["running"] == "unknown"
+    assert other["healthy"] is False
+
+
 def test_status_of_reports_stopped_when_no_pid(tmp_path: Path, signals: FakeSignals) -> None:
     paths = DataPaths.from_root(tmp_path / "data")
     assert launch.status_of(paths) == {

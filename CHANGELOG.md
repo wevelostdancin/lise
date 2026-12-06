@@ -9,7 +9,24 @@ All notable changes to this project are documented here.  The format follows
 ### Added
 
 - a Docker image, Compose stand and healthcheck (`Dockerfile`, `.dockerignore`, `docker-compose.yml`), a `docker` CI job with image/UI smoke and restart-persistence checks, an `uvx` wheel smoke, and PyPI/GHCR release automation; see [docs/DOCKER.md](docs/DOCKER.md);
-- PyPI publication is opt-in (`LISE_PYPI_ENABLED=true`) until the distribution name is decided — `lise` is already taken on PyPI; GitHub Release and GHCR stay independent of it;
+- PyPI publication is opt-in (`LISE_PYPI_ENABLED=true`) until the first release: the distribution is `lise-core` because the PyPI name `lise` belongs to another project; GitHub Release and GHCR stay independent of it;
+- a local config at `~/.config/lise/config.toml` (0600, atomic write), `lise setup`
+  (data directory, config, one cheap model call, optional pack import) and
+  `lise-web serve --data-dir DIR`; the settings/setup API (`GET/PUT /api/settings`,
+  `POST /api/settings/test`, `GET /api/setup/status`, `POST /api/setup/import`)
+  is loopback-only and the model key stays write-only;
+- the Settings screen and the first-run wizard in the web workspace: model and
+  language, a connection test, pack import and a clean start on an empty data
+  directory;
+- `lise pack build|fetch`: deterministic corpus packs built from a local lake
+  under a strict licence gate (explicit CC markers only, negations vetoed), and
+  release assets verified by sha256; three starter recipes (oncology resistance,
+  CRISPR, ageing and metabolism) and [docs/PACKS.md](docs/PACKS.md);
+- `lise-web start|stop|status`: the local service in the background, with a
+  verified pid file, a lock against double starts, a log in the data directory
+  and a health check before it claims success; `stop` and `status` also trust
+  the pid the server reports on `/api/health`, so they work where `ps` is
+  unavailable;
 - `lise.packs`: deterministic `.lise-pack.tar.gz` exchange of a checked corpus
   (canonical JSONL, Merkle root over the members, open-licence artifacts only)
   with transactional, quote-verifying, idempotent import and the

@@ -205,6 +205,25 @@ def probe_health(url: str, *, timeout: float = 1.5) -> bool:
         return False
 
 
+def _health_identity(url: str, *, timeout: float = 0.75) -> int | None:
+    """The pid the running server reports on /api/health, or None.
+
+    The launcher starts the server itself, so the server's own answer is proof
+    enough to stop it where ps is unavailable (containers, restricted hosts).
+    """
+    import json
+    import urllib.error
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen(url + _HEALTH_PATH, timeout=timeout) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except Exception:  # a missing server is a fact, not an error
+        return None
+    value = payload.get("pid") if isinstance(payload, dict) else None
+    return value if isinstance(value, int) and value > 0 else None
+
+
 def is_alive(pid: int) -> bool:
     """True when the process exists and can be signalled."""
     if pid <= 0:
@@ -262,19 +281,31 @@ def _read_pid(paths: DataPaths) -> int | None:
         return None
 
 
-def _check_pid(paths: DataPaths, command: Callable[[int], str | None]) -> PidCheck:
-    """Classify the pid file; only "unknown" leaves it untouched."""
+def _check_pid(
+    paths: DataPaths,
+    command: Callable[[int], str | None],
+    *,
+    identity: int | None = None,
+) -> PidCheck:
+    """Classify the pid file; only "unknown" leaves it untouched.
+
+    Identity is the pid the live server reports on /api/health. It is the
+    strongest evidence available: when ps is missing, the server itself still
+    says which process owns the port, so a stop does not have to guess.
+    """
     pid = _read_pid(paths)
     if pid is None or pid <= 0 or not is_alive(pid):
         _clear_pid(paths)
         return PidCheck(None, "absent")
     text = command(pid)
+    if text is not None and _is_our_command(text):
+        return PidCheck(pid, "ours")
+    if identity is not None and identity == pid:
+        return PidCheck(pid, "ours")
     if text is None:
         return PidCheck(pid, "unknown")
-    if not _is_our_command(text):
-        _clear_pid(paths)
-        return PidCheck(None, "foreign")
-    return PidCheck(pid, "ours")
+    _clear_pid(paths)
+    return PidCheck(None, "foreign")
 
 
 def _write_pid(paths: DataPaths, pid: int) -> None:
@@ -362,6 +393,7 @@ def start_server(
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
     command: Callable[[int], str | None] | None = None,
+    identity: int | None = None,
     kill: Callable[[int], None] | None = None,
 ) -> ServerInfo:
     """Start the server in the background and wait until it answers health."""
@@ -373,7 +405,7 @@ def start_server(
         kill = _kill_group
 
     with _start_lock(paths):
-        check = _check_pid(paths, command)
+        check = _check_pid(paths, command, identity=identity)
         if check.state == "unknown":
             raise LaunchError(
                 f"cannot verify existing pid {check.pid}: ps is unavailable or denied;"
@@ -462,11 +494,12 @@ def stop_server(
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
     command: Callable[[int], str | None] | None = None,
+    identity: int | None = None,
 ) -> bool:
     """Stop a background server; True when one was stopped, else False."""
     if command is None:
         command = command_of
-    check = _check_pid(paths, command)
+    check = _check_pid(paths, command, identity=identity)
     if check.state == "unknown":
         raise LaunchError(
             f"cannot verify pid {check.pid}: ps is unavailable or denied;"
@@ -480,7 +513,7 @@ def stop_server(
     if _wait_until_gone(pid, timeout=timeout, sleep=sleep, clock=clock):
         _clear_pid(paths)
         return True
-    recheck = _check_pid(paths, command)
+    recheck = _check_pid(paths, command, identity=identity)
     if recheck.state == "unknown":
         raise LaunchError(
             f"cannot re-verify pid {pid} before SIGKILL; refusing to signal;"
@@ -504,11 +537,12 @@ def status_of(
     host: str = DEFAULT_HOST,
     probe: Callable[[str], bool] = probe_health,
     command: Callable[[int], str | None] | None = None,
+    identity: int | None = None,
 ) -> dict[str, Any]:
     """One machine-readable status for scripts and the CLI."""
     if command is None:
         command = command_of
-    check = _check_pid(paths, command)
+    check = _check_pid(paths, command, identity=identity)
     url = _base_url(host, port)
     running: bool | Literal["unknown"] = (
         "unknown" if check.state == "unknown" else check.pid is not None
@@ -544,6 +578,11 @@ def start_command(argv: Sequence[str] | None = None) -> int:
     """CLI: start the service and tell the human where it is."""
     args = _start_parser().parse_args(argv)
     paths = DataPaths.from_root(args.data_dir or default_data_dir())
+    identity = (
+        None
+        if _read_pid(paths) is None
+        else _health_identity(_base_url(str(args.host), int(args.port)))
+    )
     try:
         info = start_server(
             paths,
@@ -553,6 +592,7 @@ def start_command(argv: Sequence[str] | None = None) -> int:
             base_url=str(args.base_url),
             api_key_env=str(args.api_key_env),
             timeout=float(args.timeout),
+            identity=identity,
         )
     except LaunchError as exc:
         print(f"lise-web start: {exc}", file=sys.stderr)
@@ -571,10 +611,17 @@ def stop_command(argv: Sequence[str] | None = None) -> int:
     """CLI: stop the background service started by lise-web start."""
     parser = argparse.ArgumentParser(prog="lise-web stop", description="Stop the local service.")
     parser.add_argument("--data-dir", type=Path, default=None, dest="data_dir")
+    parser.add_argument("--host", default=DEFAULT_HOST)
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     args = parser.parse_args(argv)
     paths = DataPaths.from_root(args.data_dir or default_data_dir())
+    identity = (
+        None
+        if _read_pid(paths) is None
+        else _health_identity(_base_url(str(args.host), int(args.port)))
+    )
     try:
-        stopped = stop_server(paths)
+        stopped = stop_server(paths, identity=identity)
     except LaunchError as exc:
         print(f"lise-web stop: {exc}", file=sys.stderr)
         return 1
@@ -593,7 +640,12 @@ def status_command(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     args = parser.parse_args(argv)
     paths = DataPaths.from_root(args.data_dir or default_data_dir())
-    state = status_of(paths, host=str(args.host), port=int(args.port))
+    identity = (
+        None
+        if _read_pid(paths) is None
+        else _health_identity(_base_url(str(args.host), int(args.port)))
+    )
+    state = status_of(paths, host=str(args.host), port=int(args.port), identity=identity)
     if state["running"] == "unknown":
         print(
             f"lise-web status unknown for pid {state['pid']}:"
