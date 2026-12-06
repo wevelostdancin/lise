@@ -25,6 +25,7 @@ docs/superpowers/
 
 # node toolchain and the offline web stand
 node_modules/
+.tools-venv/
 .lise-web-demo*/
 packages/lise-web/frontend/dist/
 packages/lise-web/frontend/test-results/

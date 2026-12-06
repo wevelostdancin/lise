@@ -101,9 +101,11 @@ jobs:
           persist-credentials: false
       - name: install pinned uv
         run: |
-          python3 -m venv .tools-venv
-          .tools-venv/bin/python -m pip install --quiet 'uv==0.9.7'
-          echo "$PWD/.tools-venv/bin" >> "$GITHUB_PATH"
+          # Outside the checkout: a venv inside the tree would be picked up by
+          # the sdist build below and fail on absolute symlinks.
+          python3 -m venv "$RUNNER_TEMP/uv-venv"
+          "$RUNNER_TEMP/uv-venv/bin/python" -m pip install --quiet 'uv==0.9.7'
+          echo "$RUNNER_TEMP/uv-venv/bin" >> "$GITHUB_PATH"
       - name: build all packages into a local wheelhouse
         run: uv build --all-packages --out-dir dist
       - name: run the demo from the local wheel via uvx

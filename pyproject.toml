@@ -61,6 +61,25 @@ lise-web = { workspace = true }
 [tool.hatch.build.targets.wheel]
 packages = ["src/lise"]
 
+# A local build must never ship a virtualenv, a cache or the worktrees: a venv
+# inside the tree breaks sdist unpacking (absolute symlinks) and the rest is
+# just noise.
+[tool.hatch.build.targets.sdist]
+exclude = [
+  "/.venv",
+  "/.tools-venv",
+  "/.worktrees",
+  "/.uv-cache",
+  "/.npm-cache",
+  "/.mypy_cache",
+  "/.pytest_cache",
+  "/.ruff_cache",
+  "/.bench-cache",
+  "/.pip-audit-cache",
+  "/dist",
+  "/data",
+]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 timeout = 120
