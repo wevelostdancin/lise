@@ -19,7 +19,7 @@ from lise.models import EVIDENCE_TIERS, CorpusEntity, ValidationError
 from lise.packs import export_pack
 from lise.service import paper_text
 from lise.topics import get_topic
-from lise_swarm.prisma_log import ensure_prisma_table, prisma_summary
+from lise_swarm.prisma_log import prisma_summary
 from lise_web.services import WebServices
 
 if TYPE_CHECKING:  # the registry imports the read models, not the other way round
@@ -347,7 +347,6 @@ def prisma_view(
     funnel: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Full selection log for one run, joined to paper titles and years."""
-    ensure_prisma_table(services.store)
     summary = prisma_summary(services.store, run_id)
     if funnel is not None:
         # The rail and this tab must agree: same derived funnel, same run.
@@ -366,7 +365,10 @@ def prisma_view(
             " json_extract(e.payload, '$.year') AS year"
             " FROM run_selection_log l"
             " LEFT JOIN corpus_entities e ON e.id = l.paper_id AND e.kind = 'paper'"
-            " WHERE l.run_id = ? ORDER BY l.stage, l.paper_id",
+            " WHERE l.run_id = ? AND l.version = ("
+            "   SELECT MAX(v.version) FROM run_selection_log AS v"
+            "   WHERE v.run_id = l.run_id AND v.paper_id = l.paper_id AND v.stage = l.stage"
+            " ) ORDER BY l.stage, l.paper_id",
             (run_id,),
         ).fetchall()
     rendered = [

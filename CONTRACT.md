@@ -1,7 +1,7 @@
 # CONTRACT.md — публичный контракт Lise
 
 Версия контракта: **0.20.1** (совпадает с `lise.__version__`).
-Версия схемы БД: **9** (`lise.kernel.SCHEMA_VERSION`).
+Версия схемы БД: **10** (`lise.kernel.SCHEMA_VERSION`).
 
 Lise — независимый open-source пакет: типизированная память исследовательского
 корпуса по научной литературе. Корпус хранит статьи, прочитанные из них
@@ -2421,7 +2421,7 @@ linked}` и регистрирует `add_run` с payload вида `selection`.
 
 ## Schema v8: субстрат платформы (0.19)
 
-На момент Захода 1 версия схемы была `SCHEMA_VERSION = 8` (сейчас 9).
+На момент Захода 1 версия схемы была `SCHEMA_VERSION = 8` (сейчас 10).
 Миграция `v7 → v8` идемпотентна: старые БД бэкфиллятся в той же транзакции,
 БД из будущего отвергается `SchemaError`.
 Код ядра остаётся `stdlib-only`; все новые колонки nullable или с дефолтом.
@@ -2608,6 +2608,52 @@ list_feedback(store, run_id=None, claim_id=None) -> list[Feedback]
 - `import_pack` восстанавливает строки по `id` идемпотентно: тот же `id` с
   другим содержанием — отказ, повторный импорт строк не добавляет.
   `PackImportReport.feedback` считает вставленные строки.
+
+## Schema v10: журнал отбора в ядре (12.B)
+
+Версия схемы `SCHEMA_VERSION = 10`. Миграция `v9 → v10` идемпотентна:
+таблица, индексы и триггеры создаются `IF NOT EXISTS`. Если пакет уже создал
+`run_selection_log` без колонки `version`, таблица **пересобирается** (CREATE
+новой → INSERT SELECT с `version = 1` → DROP старой → RENAME), поэтому
+вторая запись того же ключа действительно добавляет версию 2. Миграция
+не удаляет строки и не отключает FK; осиротевшие `run_id` восстанавливаются
+записью в `corpus_runs`. Старые БД открываются без потерь, БД из будущего
+по-прежнему отвергается `SchemaError`.
+
+### lise.kernel (v10)
+
+- `run_selection_log(run_id, paper_id, stage, version, score, reason,
+  created_at)` — таблица ядра: `run_id TEXT NOT NULL REFERENCES corpus_runs(id)`,
+  `PRIMARY KEY (run_id, paper_id, stage, version)`, индексы
+  `idx_run_selection_log_run (run_id)` и
+  `idx_run_selection_log_run_stage (run_id, stage)`.
+- Журнал append-only: триггеры `run_selection_log_no_update` и
+  `run_selection_log_no_delete` отзывают `UPDATE`/`DELETE` через
+  `RAISE(ABORT)`.
+- Версии монотонны: триггер `run_selection_log_version_monotonic` запрещает
+  `version <= MAX(version)` для того же `(run_id, paper_id, stage)`.
+- Шаги миграции лежат в `V10_STATEMENTS`; пакету больше не нужно создавать
+  таблицу в рантайме.
+- Для каждого `run_id` без строки `corpus_runs` создаётся манифест
+  `created_at = MIN(created_at)` его решений, `model = ''`, `payload =
+  {"recovered":"selection log without a run row"}`. Решения не удаляются,
+  FK остаётся включённым: провенант осиротевшего лога восстанавливается, а
+  не отбрасывается.
+
+### lise_swarm (v10)
+
+- `record_selection(store, run_id, entries) -> int` append-only: в одной
+  транзакции для каждого `(paper_id, stage)` берётся `MAX(version) + 1` и
+  вставляется новая строка; прежняя не перезаписывается.
+- `prisma_summary(store, run_id)` считает каждую пару `(paper, stage)` один
+  раз — по её последней версии.
+- `lise_web.views.prisma_view` тоже показывает только последнюю версию
+  каждого `(paper_id, stage)`: в UI нет дублей решения, видны последние
+  причина и скор.
+- `ensure_prisma_table` удалён: таблицу создаёт открытие БД ядром.
+- Ран регистрируется в `corpus_runs` одним пакетом вместе со всеми решениями
+  после волн (требование FK); отменённый ран не оставляет ни манифеста, ни
+  журнала. Подписанный манифест записывается один раз в конце рана.
 
 ## Пакеты знаний и локальная онтология (Заход 2)
 
@@ -3040,16 +3086,21 @@ claim'ы, а `HarvestReport.rejected` остаётся вычисляемым с
 вызывающему, а не теряются в воркере.
 
 ### PRISMA-лог
-Таблица `run_selection_log(run_id, paper_id, stage, score, reason, created_at)`
-создаётся пакетом; стадии: `pool, excluded_retracted, excluded_year,
-excluded_covered, excluded_no_artifact, abstract_triage, deep_read,
-excluded_cap, section_zoom`. `prisma_summary(store, run_id)` — счётчики по
-стадиям; ни одна исключённая статья не исчезает без причины: статьи за
-пределами `max_abstracts`/`max_fulltexts` и пропущенные по бюджету получают
+Таблица `run_selection_log(run_id, paper_id, stage, version, score, reason,
+created_at)` создаётся миграцией ядра (v10), `run_id` — FK к `corpus_runs(id)`;
+стадии: `pool, excluded_retracted, excluded_year, excluded_covered,
+excluded_no_identifier, excluded_no_year, excluded_license,
+excluded_no_artifact, excluded_cap, abstract_triage, deep_read, section_zoom`.
+Журнал append-only: `UPDATE`/`DELETE` отвергаются триггерами, а повторная
+запись того же `(run_id, paper_id, stage)` добавляет строку со следующим
+`version`, не перезаписывая прежнюю (ключ PRISMA — `(run_id, paper_id, stage,
+version)`). `prisma_summary(store, run_id)` считает каждую пару `(paper,
+stage)` один раз — по её последней версии, поэтому задвоения нет. Ни одна
+исключённая статья не исчезает без причины: статьи за пределами
+`max_abstracts`/`max_fulltexts` и пропущенные по бюджету получают
 `excluded_cap`, а стадии `abstract_triage`/`deep_read` пишутся только тем,
 кого экстрактор действительно прочитал. `section_zoom`-кандидаты
-ограничены `max_fulltexts`, и на статью пишется одна строка с последним
-блоком (ключ PRISMA — `(run_id, paper_id, stage)`).
+ограничены `max_fulltexts`; каждый прочитанный блок — новая версия решения.
 
 ### Planner и Tier0
 ```python
@@ -4758,7 +4809,7 @@ def resume_hydration(queue: BookmarkQueue, run_id: str, *, ingestor: Ingestor,
 
 ## Миграция схемы
 
-- `SCHEMA_VERSION = 9`; версия хранится в `schema_meta`.
+- `SCHEMA_VERSION = 10`; версия хранится в `schema_meta`.
 - База версии 1 открывается и мигрирует на месте: добавляются `dedupe_key`,
   `run_id`, `paper_identifiers`, `corpus_artifacts`, `corpus_runs` и колонки
   `run_id` в `audit` и `corpus_hypothesis_versions`.
@@ -4778,6 +4829,11 @@ def resume_hydration(queue: BookmarkQueue, run_id: str, *, ingestor: Ingestor,
 - версия 8 мигрирует в 9 одним проходом: создаётся append-only таблица
   `claim_feedback` с индексами по `claim_id`/`run_id` и триггерами, запрещающими
   `UPDATE`/`DELETE`; данные claim'ов не перезаписываются.
+- версия 9 мигрирует в 10 одним проходом: `run_selection_log` переходит в ядро
+  с FK к `corpus_runs`, колонкой `version`, индексами и триггерами append-only
+  и монотонности версий; таблицу пакета пересобирают под четырёхколоночный
+  PRIMARY KEY (старые строки получают `version = 1`), а осиротевшие `run_id`
+  восстанавливаются манифестом с пометкой `recovered`; ничего не теряется.
 - версия 6 мигрирует в 7 одним проходом: создаются самостоятельные FTS5-таблицы
   `corpus_claims_fts` (`text`, `quote`) и `corpus_papers_fts` (`title`,
   `abstract`) с триггерами на `corpus_entities` и пустые индексы бэкфиллятся

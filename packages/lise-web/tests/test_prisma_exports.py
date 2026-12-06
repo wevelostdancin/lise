@@ -10,6 +10,7 @@ import tarfile
 from fastapi.testclient import TestClient
 from web_helpers import complete_run
 
+from lise_swarm.prisma_log import SelectionEntry, record_selection
 from lise_web.services import WebServices
 
 
@@ -25,6 +26,28 @@ def test_prisma_rows_and_summary(demo_client: TestClient, demo_services: WebServ
         assert {"paper_id", "title", "year", "stage", "reason", "score"} <= set(row)
     assert any(row["stage"] == "excluded_retracted" for row in body["rows"])
     assert any(row["stage"] == "excluded_year" for row in body["rows"])
+
+
+def test_prisma_view_shows_only_the_latest_version(
+    demo_client: TestClient, demo_services: WebServices
+) -> None:
+    run_id, _ = complete_run(demo_client, demo_services)
+    record = demo_client.app.state.registry.peek(run_id)
+    assert record is not None and record.swarm_run_id
+    before = demo_client.get(f"/api/runs/{run_id}/prisma").json()["rows"]
+    original = next(row for row in before if row["stage"] == "pool")
+    record_selection(
+        demo_services.store,
+        record.swarm_run_id,
+        [SelectionEntry(original["paper_id"], "pool", score=42.0, reason="latest reason")],
+    )
+    after = demo_client.get(f"/api/runs/{run_id}/prisma").json()["rows"]
+    latest = [
+        row for row in after if row["stage"] == "pool" and row["paper_id"] == original["paper_id"]
+    ]
+    assert len(latest) == 1
+    assert latest[0]["reason"] == "latest reason"
+    assert latest[0]["score"] == 42.0
 
 
 def test_bibtex_contains_demo_papers(demo_client: TestClient, demo_services: WebServices) -> None:

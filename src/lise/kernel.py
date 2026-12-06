@@ -26,7 +26,7 @@ __all__ = [
     "SqliteKernel",
 ]
 
-SCHEMA_VERSION = 9
+SCHEMA_VERSION = 10
 
 #: One step of a migration: a statement, or Python work the SQL cannot express.
 MigrationStep = str | Callable[[sqlite3.Connection], None]
@@ -615,6 +615,92 @@ END""",
 )
 
 
+# Schema v10 moves the PRISMA selection log into the kernel. A decision is an
+# audit record: a later wave appends a new version instead of rewriting the
+# first, and SQLite itself refuses to update or drop any row of the log.
+_SELECTION_LOG_TABLE = """CREATE TABLE IF NOT EXISTS run_selection_log (
+  run_id TEXT NOT NULL REFERENCES corpus_runs(id),
+  paper_id TEXT NOT NULL,
+  stage TEXT NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  score REAL NOT NULL DEFAULT 0,
+  reason TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (run_id, paper_id, stage, version)
+)"""
+
+
+_RECOVERED_RUN_PAYLOAD = '{"recovered":"selection log without a run row"}'
+
+
+def _migrate_selection_log(conn: sqlite3.Connection) -> None:
+    """Adopt the PRISMA table the swarm package used to create at runtime.
+
+    Legacy rows become version 1 in a table rebuilt with the versioned primary
+    key, so a later decision can still be appended. Decisions whose run was
+    never registered get a recovered manifest: the foreign key stays honest
+    without dropping any provenance.
+    """
+    existing = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'run_selection_log'"
+    ).fetchone()
+    if existing is None:
+        conn.execute(_SELECTION_LOG_TABLE)
+        return
+
+    # A package-written log predates run registration. Stamp each orphan run
+    # from its earliest decision instead of loosening the FK or losing rows.
+    conn.execute(
+        "INSERT INTO corpus_runs (id, created_at, model, payload)"
+        " SELECT l.run_id, MIN(l.created_at), '', ?"
+        " FROM run_selection_log AS l"
+        " WHERE NOT EXISTS (SELECT 1 FROM corpus_runs AS r WHERE r.id = l.run_id)"
+        " GROUP BY l.run_id",
+        (_RECOVERED_RUN_PAYLOAD,),
+    )
+
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(run_selection_log)")}
+    if "version" in columns:
+        return
+
+    # Rebuild, not ALTER: the old three-column primary key would reject the
+    # second version of a decision. Indexes and triggers follow below.
+    conn.execute("ALTER TABLE run_selection_log RENAME TO run_selection_log_v9")
+    conn.execute(_SELECTION_LOG_TABLE)
+    conn.execute(
+        "INSERT INTO run_selection_log"
+        " (run_id, paper_id, stage, version, score, reason, created_at)"
+        " SELECT run_id, paper_id, stage, 1, score, reason, created_at"
+        " FROM run_selection_log_v9"
+    )
+    conn.execute("DROP TABLE run_selection_log_v9")
+
+
+V10_STATEMENTS: tuple[MigrationStep, ...] = (
+    _migrate_selection_log,
+    "CREATE INDEX IF NOT EXISTS idx_run_selection_log_run ON run_selection_log (run_id)",
+    """CREATE INDEX IF NOT EXISTS idx_run_selection_log_run_stage
+  ON run_selection_log (run_id, stage)""",
+    """CREATE TRIGGER IF NOT EXISTS run_selection_log_no_update
+BEFORE UPDATE ON run_selection_log BEGIN
+  SELECT RAISE(ABORT, 'run_selection_log is append-only: update');
+END""",
+    """CREATE TRIGGER IF NOT EXISTS run_selection_log_no_delete
+BEFORE DELETE ON run_selection_log BEGIN
+  SELECT RAISE(ABORT, 'run_selection_log is append-only: delete');
+END""",
+    """CREATE TRIGGER IF NOT EXISTS run_selection_log_version_monotonic
+BEFORE INSERT ON run_selection_log
+WHEN new.version <= (
+  SELECT MAX(version) FROM run_selection_log
+  WHERE run_id = new.run_id AND paper_id = new.paper_id AND stage = new.stage
+)
+BEGIN
+  SELECT RAISE(ABORT, 'run_selection_log is append-only: version must increase');
+END""",
+)
+
+
 MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {
     1: V1_STATEMENTS,
     2: V2_STATEMENTS,
@@ -625,6 +711,7 @@ MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {
     7: V7_STATEMENTS,
     8: V8_STATEMENTS,
     9: V9_STATEMENTS,
+    10: V10_STATEMENTS,
 }
 
 

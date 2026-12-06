@@ -75,7 +75,7 @@ def _offset(text: str, quote: str) -> tuple[int, int]:
 
 
 def test_schema_version_is_nine() -> None:
-    assert SCHEMA_VERSION == 9
+    assert SCHEMA_VERSION == 10
     assert 8 in MIGRATIONS
     assert 9 in MIGRATIONS
 

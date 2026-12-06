@@ -43,12 +43,7 @@ from lise_swarm.models import (
     plan_to_dict,
 )
 from lise_swarm.planner import QueryPlanner, Tier0Selector
-from lise_swarm.prisma_log import (
-    SelectionEntry,
-    ensure_prisma_table,
-    prisma_summary,
-    record_selection,
-)
+from lise_swarm.prisma_log import SelectionEntry, prisma_summary, record_selection
 from lise_swarm.verdict_proof import build_verdict_proofs
 from lise_swarm.zoom_in import Tier3ZoomInExtractor
 
@@ -198,6 +193,14 @@ class ResearchSwarm:
                 candidate = f"{base}-{index}"
                 index += 1
 
+    def _finalize_run(self, run_id: str, manifest_json: str) -> None:
+        """Store the completed manifest of a run registered with its log."""
+        with self._store.write_transaction() as conn:
+            conn.execute(
+                "UPDATE corpus_runs SET payload = ? WHERE id = ?",
+                (manifest_json, run_id),
+            )
+
     def run_id_for(self, query: ResearchQuery) -> str:
         """A run id is a digest of the plan inputs, stable across replays."""
         material = _canonical(
@@ -260,8 +263,6 @@ class ResearchSwarm:
                 for paper_id in capped_ids
             )
             decisions.extend(lake_selection)
-            await committer.submit(ensure_prisma_table, self._store)
-            await committer.submit(record_selection, self._store, run_id, decisions)
             if self._extractor is not None and abstract_ids:
                 abstract_report = await Tier1AbstractHarvester(
                     self._store,
@@ -275,11 +276,11 @@ class ResearchSwarm:
                     budget=query.token_budget,
                 ).harvest(abstract_ids, ledger=ledger)
                 processed = set(abstract_report.paper_ids)
-                selection = [
+                decisions.extend(
                     SelectionEntry(paper_id, "abstract_triage", reason="abstract map")
                     for paper_id in abstract_report.paper_ids
-                ]
-                selection.extend(
+                )
+                decisions.extend(
                     SelectionEntry(
                         paper_id,
                         "excluded_cap",
@@ -288,7 +289,6 @@ class ResearchSwarm:
                     for paper_id in abstract_ids
                     if paper_id not in processed
                 )
-                await committer.submit(record_selection, self._store, run_id, selection)
             self._emit(
                 on_event,
                 SwarmEvent(
@@ -314,11 +314,11 @@ class ResearchSwarm:
                     budget=query.token_budget,
                 ).harvest(deep_ids, ledger=ledger)
                 processed_deep = set(fulltext_report.paper_ids)
-                selection = [
+                decisions.extend(
                     SelectionEntry(paper_id, "deep_read", reason="canonical full text")
                     for paper_id in fulltext_report.paper_ids
-                ]
-                selection.extend(
+                )
+                decisions.extend(
                     SelectionEntry(
                         paper_id,
                         "excluded_cap",
@@ -327,7 +327,6 @@ class ResearchSwarm:
                     for paper_id in deep_ids
                     if paper_id not in processed_deep
                 )
-                await committer.submit(record_selection, self._store, run_id, selection)
             if self._extractor is not None and split.zoom_candidates:
                 zoom = Tier3ZoomInExtractor(
                     self._store,
@@ -344,13 +343,10 @@ class ResearchSwarm:
                 for paper_id, locator in split.zoom_candidates[: query.max_fulltexts]:
                     report = await zoom.extract(paper_id, locator, ledger=ledger)
                     zoom_report = report if zoom_report is None else zoom_report.merged(report)
-                    if report.paper_ids:
-                        await committer.submit(
-                            record_selection,
-                            self._store,
-                            run_id,
-                            [SelectionEntry(paper_id, "section_zoom", reason=f"block {locator}")],
-                        )
+                    decisions.extend(
+                        SelectionEntry(paper_id, "section_zoom", reason=f"block {locator}")
+                        for paper_id in report.paper_ids
+                    )
             # The ontology pass belongs to the same writer as the waves: nodes
             # and mention edges are corpus writes, and a later replay must see
             # exactly the ones this run made. attach_run_entities submits its
@@ -365,6 +361,11 @@ class ResearchSwarm:
                     committer=committer,
                     topic_id=self._topic_id,
                 )
+            # The log has a foreign key to corpus_runs: register the run and
+            # write the whole selection in the same writer, after the waves.
+            # A cancelled run therefore leaves neither a manifest nor a log.
+            await committer.submit(self._store.add_run, run_id, model="swarm")
+            await committer.submit(record_selection, self._store, run_id, decisions)
         self._emit(
             on_event,
             SwarmEvent(
@@ -407,12 +408,7 @@ class ResearchSwarm:
         body["manifest_sha256"] = manifest_sha256
         manifest_json = _canonical(body)
         await asyncio.to_thread(self._artifacts.put, manifest_json)
-        await asyncio.to_thread(
-            self._store.add_run,
-            run_id,
-            model="swarm",
-            payload=body,
-        )
+        await asyncio.to_thread(self._finalize_run, run_id, manifest_json)
         self._emit(
             on_event,
             SwarmEvent("completed", "run complete", run_id, {"claims": len(claims)}),

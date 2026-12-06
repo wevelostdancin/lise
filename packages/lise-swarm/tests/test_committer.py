@@ -3,18 +3,14 @@
 from __future__ import annotations
 
 import asyncio
+import sqlite3
 from pathlib import Path
 
 import pytest
 
-from lise.kernel import SqliteKernel
+from lise.kernel import MIGRATIONS, SqliteKernel
 from lise_swarm.committer import SingleWriterCommitter, SpendLedger
-from lise_swarm.prisma_log import (
-    SelectionEntry,
-    ensure_prisma_table,
-    prisma_summary,
-    record_selection,
-)
+from lise_swarm.prisma_log import SelectionEntry, prisma_summary, record_selection
 
 
 def test_one_hundred_concurrent_writes_never_lock(tmp_path: Path) -> None:
@@ -82,9 +78,9 @@ def test_spend_ledger_sums_calls_and_tokens() -> None:
     assert summary.rejected_claims == 2
 
 
-def test_prisma_log_records_and_summarises(tmp_path: Path) -> None:
+def test_prisma_log_appends_versions_and_summarises_latest(tmp_path: Path) -> None:
     with SqliteKernel(tmp_path / "swarm.db") as kernel:
-        ensure_prisma_table(kernel)
+        kernel.add_run("run-1")
         record_selection(
             kernel,
             "run-1",
@@ -101,6 +97,18 @@ def test_prisma_log_records_and_summarises(tmp_path: Path) -> None:
         assert summary["excluded_retracted"] == 1
         assert summary["abstract_triage"] == 1
         assert prisma_summary(kernel, "missing")["pool"] == 0
+        with kernel.locked() as conn:
+            rows = conn.execute(
+                "SELECT paper_id, stage, version, score FROM run_selection_log"
+                " ORDER BY paper_id, stage, version"
+            ).fetchall()
+        assert [(row["paper_id"], row["stage"], row["version"], row["score"]) for row in rows] == [
+            ("P1", "excluded_retracted", 1, 0.0),
+            ("P1", "pool", 1, 3.0),
+            ("P2", "abstract_triage", 1, 0.0),
+            ("P2", "pool", 1, 1.0),
+            ("P2", "pool", 2, 2.0),
+        ]
 
 
 def test_a_cancelled_submit_does_not_kill_the_writer(tmp_path: Path) -> None:
@@ -153,3 +161,81 @@ def test_committer_runs_exactly_one_job_at_a_time(tmp_path: Path) -> None:
 
         assert asyncio.run(scenario()) == list(range(20))
         assert peak == 1
+
+
+# --- schema v10: a log written by the v9 package -----------------------------
+
+
+def _v9_database_with_legacy_log(path: Path, *, orphan: bool = False) -> None:
+    """A real v9 database with the table the old package created at runtime."""
+    conn = sqlite3.connect(path)
+    try:
+        for version in range(1, 10):
+            for step in MIGRATIONS[version]:
+                if callable(step):
+                    step(conn)
+                else:
+                    conn.execute(step)
+        conn.execute("INSERT INTO schema_meta (id, version) VALUES (1, 9)")
+        conn.execute(
+            """CREATE TABLE run_selection_log (
+  run_id TEXT NOT NULL,
+  paper_id TEXT NOT NULL,
+  stage TEXT NOT NULL,
+  score REAL NOT NULL DEFAULT 0,
+  reason TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (run_id, paper_id, stage)
+)"""
+        )
+        conn.execute(
+            "INSERT INTO run_selection_log (run_id, paper_id, stage, score, reason, created_at)"
+            " VALUES ('r9', 'p1', 'pool', 1.0, 'bm25', '2026-01-01T00:00:00Z')"
+        )
+        if orphan:
+            conn.execute(
+                "INSERT INTO run_selection_log"
+                " (run_id, paper_id, stage, score, reason, created_at)"
+                " VALUES ('ghost', 'p2', 'pool', 0.5, 'legacy', '2025-06-01T00:00:00Z')"
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def test_migrated_v9_log_appends_a_second_version(tmp_path: Path) -> None:
+    path = tmp_path / "v9.db"
+    _v9_database_with_legacy_log(path)
+
+    with SqliteKernel(path) as kernel:
+        record_selection(kernel, "r9", [SelectionEntry("p1", "pool", score=2.0, reason="reranked")])
+        with kernel.locked() as conn:
+            rows = conn.execute(
+                "SELECT version, score, reason FROM run_selection_log"
+                " WHERE run_id = 'r9' AND paper_id = 'p1' AND stage = 'pool'"
+                " ORDER BY version"
+            ).fetchall()
+        assert [(row["version"], row["score"], row["reason"]) for row in rows] == [
+            (1, 1.0, "bm25"),
+            (2, 2.0, "reranked"),
+        ]
+        assert prisma_summary(kernel, "r9")["pool"] == 1
+
+
+def test_migrated_v9_log_recovers_orphan_runs(tmp_path: Path) -> None:
+    path = tmp_path / "v9-ghost.db"
+    _v9_database_with_legacy_log(path, orphan=True)
+
+    with SqliteKernel(path) as kernel:
+        ghost = kernel.get_run("ghost")
+        assert ghost is not None
+        assert ghost["model"] == ""
+        assert ghost["created_at"] == "2025-06-01T00:00:00Z"
+        assert ghost["payload"] == {"recovered": "selection log without a run row"}
+        with kernel.locked() as conn:
+            rows = conn.execute(
+                "SELECT run_id, version FROM run_selection_log ORDER BY run_id"
+            ).fetchall()
+        assert [(row["run_id"], row["version"]) for row in rows] == [("ghost", 1), ("r9", 1)]
+        record_selection(kernel, "ghost", [SelectionEntry("p2", "pool", score=3.0)])
+        assert prisma_summary(kernel, "ghost")["pool"] == 1

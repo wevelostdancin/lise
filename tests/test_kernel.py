@@ -12,7 +12,7 @@ from lise.kernel import MIGRATIONS, SCHEMA_VERSION, SchemaError, SqliteKernel
 
 
 def test_fresh_schema_reports_current_version(kernel: SqliteKernel) -> None:
-    assert SCHEMA_VERSION == 9
+    assert SCHEMA_VERSION == 10
     assert kernel.schema_version == SCHEMA_VERSION
     with kernel.locked() as conn:
         tables = {
@@ -187,8 +187,8 @@ def test_reopening_does_not_rebuild_the_search_index(
     assert not any("rebuild" in statement for statement in captured)
 
 
-def test_schema_version_is_nine() -> None:
-    assert SCHEMA_VERSION == 9
+def test_schema_version_is_ten() -> None:
+    assert SCHEMA_VERSION == 10
 
 
 # --- schema v5: day-granular bounds on links --------------------------------
@@ -626,3 +626,139 @@ def test_v7_triggers_keep_the_lexical_index_current(kernel: SqliteKernel) -> Non
     )
     assert corpus.find_papers("original") == []
     assert [entity.id for entity in corpus.find_papers("revised")] == [paper_id]
+
+
+# --- schema v10: append-only PRISMA selection log ----------------------------
+
+
+def _v9_database_with_selection_log(path: Path) -> None:
+    """A genuine v9 database whose PRISMA table was created by the package."""
+    conn = sqlite3.connect(path)
+    try:
+        for version in range(1, 10):
+            for step in MIGRATIONS[version]:
+                if callable(step):
+                    step(conn)
+                else:
+                    conn.execute(step)
+        conn.execute("INSERT INTO schema_meta (id, version) VALUES (1, 9)")
+        conn.execute(
+            """CREATE TABLE run_selection_log (
+  run_id TEXT NOT NULL,
+  paper_id TEXT NOT NULL,
+  stage TEXT NOT NULL,
+  score REAL NOT NULL DEFAULT 0,
+  reason TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (run_id, paper_id, stage)
+)"""
+        )
+        conn.execute(
+            "INSERT INTO run_selection_log (run_id, paper_id, stage, score, reason, created_at)"
+            " VALUES ('r9', 'p1', 'pool', 1.0, 'bm25', '2026-01-01T00:00:00Z')"
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def test_v10_fresh_db_has_versioned_append_only_selection_log(
+    kernel: SqliteKernel,
+) -> None:
+    with kernel.locked() as conn:
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(run_selection_log)")}
+        indexes = {
+            row["name"]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'index'"
+            ).fetchall()
+        }
+        triggers = {
+            row["name"]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'trigger'"
+            ).fetchall()
+        }
+    assert {
+        "run_id",
+        "paper_id",
+        "stage",
+        "version",
+        "score",
+        "reason",
+        "created_at",
+    } <= columns
+    assert {"idx_run_selection_log_run", "idx_run_selection_log_run_stage"} <= indexes
+    assert {
+        "run_selection_log_no_update",
+        "run_selection_log_no_delete",
+        "run_selection_log_version_monotonic",
+    } <= triggers
+
+
+def test_v10_selection_log_rejects_update_delete_and_stale_versions(
+    kernel: SqliteKernel,
+) -> None:
+    kernel.add_run("r1")
+    with kernel.write_transaction() as conn:
+        conn.execute(
+            "INSERT INTO run_selection_log"
+            " (run_id, paper_id, stage, version, score, reason, created_at)"
+            " VALUES ('r1', 'p1', 'pool', 1, 1.0, 'bm25', 'now')"
+        )
+    with (
+        pytest.raises(sqlite3.IntegrityError, match="append-only: update"),
+        kernel.write_transaction() as conn,
+    ):
+        conn.execute("UPDATE run_selection_log SET score = 2.0")
+    with (
+        pytest.raises(sqlite3.IntegrityError, match="append-only: delete"),
+        kernel.write_transaction() as conn,
+    ):
+        conn.execute("DELETE FROM run_selection_log")
+    for version in (0, 1):
+        with (
+            pytest.raises(sqlite3.IntegrityError, match="version must increase"),
+            kernel.write_transaction() as conn,
+        ):
+            conn.execute(
+                "INSERT INTO run_selection_log"
+                " (run_id, paper_id, stage, version, created_at)"
+                " VALUES ('r1', 'p1', 'pool', ?, 'now')",
+                (version,),
+            )
+    with kernel.write_transaction() as conn:
+        conn.execute(
+            "INSERT INTO run_selection_log"
+            " (run_id, paper_id, stage, version, created_at)"
+            " VALUES ('r1', 'p1', 'pool', 2, 'now')"
+        )
+    with kernel.locked() as conn:
+        rows = conn.execute(
+            "SELECT version, score FROM run_selection_log ORDER BY version"
+        ).fetchall()
+    assert [(row["version"], row["score"]) for row in rows] == [(1, 1.0), (2, 0)]
+
+
+def test_v9_selection_log_migrates_without_losing_rows(tmp_path: Path) -> None:
+    path = tmp_path / "v9.db"
+    _v9_database_with_selection_log(path)
+
+    with SqliteKernel(path) as upgraded:
+        assert upgraded.schema_version == SCHEMA_VERSION
+        with upgraded.locked() as conn:
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(run_selection_log)")}
+            triggers = {
+                row["name"]
+                for row in conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'trigger'"
+                ).fetchall()
+            }
+            rows = conn.execute(
+                "SELECT run_id, paper_id, stage, version, score FROM run_selection_log"
+            ).fetchall()
+    assert "version" in columns
+    assert "run_selection_log_no_update" in triggers
+    assert [
+        (row["run_id"], row["paper_id"], row["stage"], row["version"], row["score"]) for row in rows
+    ] == [("r9", "p1", "pool", 1, 1.0)]

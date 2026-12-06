@@ -22,7 +22,6 @@ from lise.ingest.errors import TransportError
 from lise.models import ValidationError
 from lise_swarm.engine import verify_manifest
 from lise_swarm.models import ResearchQuery, ResearchResult, SwarmEvent
-from lise_swarm.prisma_log import ensure_prisma_table
 from lise_web.services import WebServices
 
 __all__ = ["HEARTBEAT_SECONDS", "MAX_EVENTS", "RunEvent", "RunRecord", "RunRegistry"]
@@ -441,7 +440,6 @@ class RunRegistry:
         included = 0
         run_id = record.swarm_run_id
         if run_id:
-            ensure_prisma_table(self._services.store)
             with self._services.store.locked() as conn:
                 row = conn.execute(
                     "SELECT COUNT(DISTINCT paper_id) AS n FROM run_selection_log"
