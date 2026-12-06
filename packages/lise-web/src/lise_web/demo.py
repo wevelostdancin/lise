@@ -129,7 +129,7 @@ class DemoFalsifier:
 
 
 def _frontend_dist() -> Path | None:
-    candidate = Path(__file__).resolve().parents[1] / "frontend" / "dist"
+    candidate = Path(__file__).resolve().parents[2] / "frontend" / "dist"
     return candidate if (candidate / "index.html").is_file() else None
 
 
