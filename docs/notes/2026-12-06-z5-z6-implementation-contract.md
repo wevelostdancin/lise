@@ -106,8 +106,9 @@ class PreWetLabAuditor:
 ### 1.2. Замороженные записи
 
 The record is the **fixture file bytes**; its sha256 is `record_sha256` and the
-bus stores exactly those bytes in the `ArtifactStore` under that digest
-(`record_uri = f"artifact://sha256/{sha}"`). Envelope:
+bus stores exactly those bytes in the `ArtifactStore` under that digest. The
+`DbFact.record_uri` stays the upstream database URI from the envelope (a
+reviewer needs it); the artifact address is the digest itself. Envelope:
 
 ```json
 {
