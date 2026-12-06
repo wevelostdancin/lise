@@ -1,13 +1,15 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import type { Phase, ZoomState } from '../hooks/useRun';
-import type { ClaimRef, ProofRef, RunData, RunWarning } from '../types';
+import type { AnswerResponse, ClaimRef, ProofRef, RunData, RunWarning } from '../types';
 import { EmptyState, ErrorState, Skeleton } from './Common';
+import { AnswerTab } from '../tabs/AnswerTab';
 import { MatrixTab } from '../tabs/MatrixTab';
 import { BioTab } from '../tabs/BioTab';
 import { FalsifierTab } from '../tabs/FalsifierTab';
 import { PrismaTab } from '../tabs/PrismaTab';
 
 const tabs = [
+  { key: 'answer', label: 'Ответ' },
   { key: 'matrix', label: 'Дельта-матрица' },
   { key: 'bio', label: 'Pre-Wet-Lab & BioDB' },
   { key: 'falsifier', label: 'Фальсификатор' },
@@ -31,7 +33,7 @@ const warningText: Record<string, string> = {
   no_fulltext: 'Полные тексты не читались: матрица построена только по абстрактам.',
 };
 
-export function Workspace({ data, phase, error, evidence, partial, runId, zoomState, zoomError, warnings, onEvidence, onZoom, onOpenClaim }: {
+export function Workspace({ data, phase, error, evidence, partial, runId, zoomState, zoomError, warnings, answer, answerError, onEvidence, onZoom, onOpenClaim, onCitation }: {
   data: RunData | null;
   phase: Phase;
   error: string | null;
@@ -41,12 +43,17 @@ export function Workspace({ data, phase, error, evidence, partial, runId, zoomSt
   zoomState: ZoomState;
   zoomError: string | null;
   warnings: RunWarning[];
+  answer: AnswerResponse | null;
+  answerError: string | null;
   onEvidence: (value: 'all' | 'full_text') => void;
   onZoom: (focusQuery: string) => void;
   onOpenClaim: (claim: ClaimRef, proof: ProofRef | null) => void;
+  onCitation: (claimId: string) => void;
 }) {
   const zoomBusy = zoomState === 'running';
-  const [active, setActive] = useState<TabKey>('matrix');
+  // The answer is the first thing a finished run offers; the matrix stays one
+  // click away and keeps its keyboard tabs in the same order as the UI.
+  const [active, setActive] = useState<TabKey>('answer');
   const [focus, setFocus] = useState('');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -163,6 +170,15 @@ export function Workspace({ data, phase, error, evidence, partial, runId, zoomSt
           <ErrorState
             message={error ?? 'Запуск прервался до волны абстрактов. Начните новый запуск.'}
             action={<p className="next-action">Используйте форму вопроса слева, чтобы начать снова.</p>}
+          />
+        )}
+        {data && active === 'answer' && (
+          <AnswerTab
+            answer={answer}
+            error={answerError ?? (phase === 'failed' ? error : null)}
+            phase={phase}
+            runId={runId}
+            onCitation={onCitation}
           />
         )}
         {data && active === 'matrix' && <MatrixTab data={data.matrix} onOpen={onOpenClaim} />}
