@@ -54,7 +54,12 @@ def test_unrequested_contexts_are_dropped_not_refused(kernel, artifacts) -> None
         raw_json=json.dumps(
             {
                 "claims": [
-                    {"text": "a finding", "quote": line, "locator": "Results", "facets": dict(FACETS)}
+                    {
+                        "text": "a finding",
+                        "quote": line,
+                        "locator": "Results",
+                        "facets": dict(FACETS),
+                    }
                 ],
                 "contexts": [{"name": "arm_1", "quote": line}],
                 "entities": [{"label": "MDM2"}],
