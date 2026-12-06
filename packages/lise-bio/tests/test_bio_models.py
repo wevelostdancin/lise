@@ -147,3 +147,25 @@ def test_risk_flag_severity_is_closed() -> None:
 def test_risk_flag_summary_cannot_be_empty() -> None:
     with pytest.raises(ValidationError):
         WetLabRiskFlag(severity="info", kind="x", summary="")
+
+
+@pytest.mark.parametrize("field", ["record_uri", "fetched_at"])
+def test_empty_envelope_identity_fields_are_refused(field: str) -> None:
+    import json
+
+    from lise_bio.records import parse_envelope
+    from lise_bio.transport import fixture_root
+
+    raw = json.loads(
+        (fixture_root() / "uniprot" / "UniProt_Q00987.json").read_bytes().decode("utf-8")
+    )
+    raw[field] = ""
+    with pytest.raises(ValidationError):
+        parse_envelope(
+            json.dumps(raw).encode("utf-8"), expected_db="uniprot", curie="UniProt:Q00987"
+        )
+
+
+def test_empty_risk_flag_kind_is_refused() -> None:
+    with pytest.raises(ValidationError):
+        WetLabRiskFlag(severity="info", kind="", summary="x")

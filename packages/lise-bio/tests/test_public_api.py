@@ -33,3 +33,12 @@ def test_public_signatures_match_the_contract() -> None:
 def test_socket_guard_blocks_a_real_connection() -> None:
     with pytest.raises(AssertionError, match="network access is forbidden"):
         socket.create_connection(("example.org", 80), timeout=1)
+
+
+def test_socket_guard_blocks_udp_sendto() -> None:
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        with pytest.raises(AssertionError, match="network access is forbidden"):
+            sock.sendto(b"x", ("127.0.0.1", 9))
+    finally:
+        sock.close()

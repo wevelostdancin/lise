@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from lise.models import ValidationError
 from lise_bio.adapters.base import AdapterBase
 from lise_bio.models import DbFact, RawRecord
 
@@ -25,7 +26,7 @@ class StructureAdapter(AdapterBase):
                 if window[0] <= int(key) <= window[1]
             }
             if not plddt:
-                raise ValueError("no pLDDT values inside the target site window")
+                raise ValidationError("no pLDDT values inside the target site window")
             structured: dict[str, Any] = {
                 "entry_id": payload["entryId"],
                 "model_version": payload["latestVersion"],

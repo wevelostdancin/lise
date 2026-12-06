@@ -87,11 +87,13 @@ class BioDbBus:
             # A corrupt entry is a hard failure: refetching would conceal the
             # corruption and let a caller believe the cache was trustworthy.
             return parse_cache(path.read_bytes(), expected_db=source.source_db, curie=curie)
-        record = source.adapter.record(curie)
+        return source.adapter.record(curie)
+
+    def _store_cache(self, source: BioSource, curie: str, record: RawRecord) -> None:
+        path = self._cache_path(source, curie)
         if path is not None:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(cache_bytes(record))
-        return record
 
     def enrich_entities(self, curies: Sequence[str]) -> tuple[DbFact, ...]:
         """Return facts in adapter order, then input CURIE order, then facet kind."""
@@ -109,6 +111,7 @@ class BioDbBus:
                     raise RecordIntegrityError(
                         f"artifact store disagrees about the digest of {curie}"
                     )
+                self._store_cache(source, curie, record)
                 # record_uri stays the upstream record URL: it is the citation
                 # a reviewer follows. The ArtifactStore is addressed separately
                 # by record_sha256, which is checked against the exact bytes.

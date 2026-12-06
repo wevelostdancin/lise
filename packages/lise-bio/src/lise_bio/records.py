@@ -40,6 +40,19 @@ def _digest(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
+def _payload_identity(source_db: str, payload: Mapping) -> str:
+    """The primary id a database payload claims to describe."""
+    if source_db == "uniprot":
+        return str(payload.get("primaryAccession", ""))
+    if source_db == "pdb_alphafold":
+        return str(payload.get("entryId", payload.get("entry_id", "")))
+    if source_db == "ensembl_orthologs":
+        return str(payload.get("source", {}).get("gene_id", ""))
+    if source_db == "chembl":
+        return str(payload.get("molecule_chembl_id", ""))
+    return ""
+
+
 def parse_envelope(raw: bytes, *, expected_db: str, curie: str = "") -> RawRecord:
     """Parse one frozen envelope and bind it to its exact bytes."""
     if not isinstance(raw, (bytes, bytearray)):
@@ -76,6 +89,13 @@ def parse_envelope(raw: bytes, *, expected_db: str, curie: str = "") -> RawRecor
         raise RecordIntegrityError(
             f"declared record_sha256 {declared!r} does not match the {digest} bytes"
         )
+    if curie and ":" in curie:
+        requested = curie.split(":", 1)[1]
+        identified = _payload_identity(str(envelope["source_db"]), envelope["payload"])
+        if identified.casefold() != requested.casefold():
+            raise RecordIntegrityError(
+                f"record of {identified!r} cannot answer a request for {curie!r}"
+            )
     return RawRecord(
         source_db=str(envelope["source_db"]),
         source_release=str(envelope["source_release"]),

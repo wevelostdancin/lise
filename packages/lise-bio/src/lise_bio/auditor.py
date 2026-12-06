@@ -65,6 +65,20 @@ def _taxon_id(system: str) -> int | None:
     return None
 
 
+def _taxon_value(value: object) -> int | None:
+    """Taxon ids arrive as ints or strings; compare them as ints only."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str):
+        try:
+            return int(value)
+        except ValueError:
+            return None
+    return None
+
+
 def _tokens(text: str) -> frozenset[str]:
     """Stable word tokens for a modest, name-level relevance check."""
     return frozenset(
@@ -120,13 +134,16 @@ class PreWetLabAuditor:
         source_taxons = sorted(taxon for taxon in taxons if str(taxon) != target_id)
 
         regimes = sorted(str(context.payload.get("dosage_regime", "")) for context in contexts)
-        working: float | None = None
+        concentrations: list[float] = []
         mass_only = False
         for regime in regimes:
             value, is_mass = working_concentration_nM(regime)
-            if working is None and value is not None:
-                working = value
+            if value is not None:
+                concentrations.append(value)
             mass_only = mass_only or (is_mass and value is None)
+        # Worst-case exposure: the maximum numeric concentration, not the first
+        # string in lexicographic order.
+        working = max(concentrations) if concentrations else None
         interventions = " ".join(
             str(context.payload.get("intervention", "")) for context in contexts
         ).casefold()
@@ -184,11 +201,18 @@ class PreWetLabAuditor:
 
         if cross_species:
             for fact in orthologs:
-                origin = fact.structured_data.get("source_taxon_id")
-                if origin is not None and int(origin) not in source_taxons:
+                target_taxon = _taxon_value(fact.structured_data.get("target_taxon_id"))
+                if target_taxon is not None and str(target_taxon) != target_id:
                     continue
-                citations = relevant_claims(
-                    target_tokens(fact), source_taxons[0] if source_taxons else None
+                origin = _taxon_value(fact.structured_data.get("source_taxon_id"))
+                if origin is not None and origin not in source_taxons:
+                    continue
+                citations = tuple(
+                    set().union(
+                        *(relevant_claims(target_tokens(fact), taxon) for taxon in source_taxons)
+                    )
+                    if source_taxons
+                    else set()
                 )
                 if tuple(fact.structured_data.get("site_mismatches", ())):
                     add(
@@ -209,7 +233,8 @@ class PreWetLabAuditor:
                         citations,
                     )
             if not any(
-                f.structured_data.get("source_taxon_id") in source_taxons for f in orthologs
+                _taxon_value(f.structured_data.get("source_taxon_id")) in source_taxons
+                for f in orthologs
             ):
                 citations = tuple(
                     set().union(*(relevant_claims(frozenset(), taxon) for taxon in source_taxons))
@@ -229,7 +254,9 @@ class PreWetLabAuditor:
             for fact in uniprot
             if fact.subject_curie.startswith("UniProt:")
         }
-        if working is not None:
+        # Without an intended-target UniProt fact we cannot exclude the
+        # on-target, so no selectivity verdict is drawn at all.
+        if working is not None and uniprot:
             for fact in chembl:
                 molecule = _tokens(str(fact.structured_data.get("pref_name", "")))
                 targets = fact.structured_data.get("targets", {})

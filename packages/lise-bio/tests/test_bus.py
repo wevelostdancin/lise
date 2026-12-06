@@ -163,3 +163,35 @@ def test_artifact_store_accepts_the_exact_envelope_bytes(tmp_path: Path) -> None
     expected = envelope(fixture_root() / "uniprot" / "UniProt_Q00987.json")
     fact = BioDbBus(artifact_store=store).enrich_entities(["UniProt:Q00987"])[0]
     assert store.get_bytes(fact.record_sha256) == expected
+
+
+def test_enrich_entities_of_empty_sequence_returns_empty_tuple() -> None:
+    assert BioDbBus().enrich_entities([]) == ()
+
+
+def test_cache_inner_digest_is_reverified_after_outer_digest_is_recomputed(tmp_path: Path) -> None:
+    from lise_bio.models import canonical_json
+
+    BioDbBus(cache_dir=tmp_path).enrich_entities(["UniProt:Q00987"])
+    path = tmp_path / "uniprot" / "UniProt_Q00987.json"
+    wrapper_body = json.loads(path.read_text(encoding="utf-8"))
+    inner = json.loads(wrapper_body["envelope_bytes"])
+    inner["payload"]["sequence"]["length"] = 1
+    wrapper_body["envelope_bytes"] = json.dumps(inner, sort_keys=True)
+    checked = {k: v for k, v in wrapper_body.items() if k != "cache_sha256"}
+    wrapper_body["cache_sha256"] = hashlib.sha256(
+        canonical_json(checked)  # type: ignore[arg-type]
+    ).hexdigest()
+    path.write_text(json.dumps(wrapper_body, sort_keys=True), encoding="utf-8")
+    with pytest.raises(RecordIntegrityError):
+        BioDbBus(cache_dir=tmp_path).enrich_entities(["UniProt:Q00987"])
+
+
+def test_raw_bytes_are_stored_before_the_cache_is_written(tmp_path: Path) -> None:
+    class OrderedStore(InMemoryArtifactStore):
+        def put_bytes(self, data: bytes) -> object:
+            assert not list(tmp_path.rglob("*.json")), "cache was written before artifact store"
+            return super().put_bytes(data)
+
+    BioDbBus(cache_dir=tmp_path, artifact_store=OrderedStore()).enrich_entities(["UniProt:Q00987"])
+    assert (tmp_path / "uniprot" / "UniProt_Q00987.json").exists()

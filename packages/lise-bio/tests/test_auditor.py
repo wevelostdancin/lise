@@ -232,14 +232,20 @@ def chembl_fact(
 
 def test_off_target_within_working_dose_is_high(tmp_path: Path) -> None:
     store, _, _ = seed_corpus(tmp_path, system="Homo sapiens")
-    flags = PreWetLabAuditor().audit(store, topic_id="topic-1", db_facts=[chembl_fact((4_300.0,))])
+    audited = fake_fact(subject_curie="UniProt:Q00987")
+    flags = PreWetLabAuditor().audit(
+        store, topic_id="topic-1", db_facts=[audited, chembl_fact((4_300.0,))]
+    )
     assert [(f.kind, f.severity) for f in flags] == [("off_target_activity", "high")]
     assert "2.3" in flags[0].summary
 
 
 def test_off_target_within_tenfold_dose_is_medium(tmp_path: Path) -> None:
     store, _, _ = seed_corpus(tmp_path, system="Homo sapiens")
-    flags = PreWetLabAuditor().audit(store, topic_id="topic-1", db_facts=[chembl_fact((30_000.0,))])
+    audited = fake_fact(subject_curie="UniProt:Q00987")
+    flags = PreWetLabAuditor().audit(
+        store, topic_id="topic-1", db_facts=[audited, chembl_fact((30_000.0,))]
+    )
     assert [(f.kind, f.severity) for f in flags] == [("off_target_activity", "medium")]
 
 
@@ -330,6 +336,7 @@ def test_flags_are_sorted_by_severity_then_kind_then_summary(tmp_path: Path) -> 
             site_mismatches=({"source_pos": 303},),
         ),
         chembl_fact((4_300.0,)),
+        fake_fact(subject_curie="UniProt:Q00987"),
         fake_fact(
             source_db="pdb_alphafold",
             facet_kind="structure_confidence",
@@ -437,6 +444,10 @@ def test_gate_scenario_mouse_to_human(tmp_path: Path) -> None:
     assert "off_target_activity" in kinds
     assert any(f.kind == "off_target_activity" and f.severity == "high" for f in flags)
     assert "ortholog_site_mismatch" not in kinds
+    assert {(f.kind, f.severity) for f in flags} == {
+        ("off_target_activity", "high"),
+        ("ortholog_domain_divergence", "medium"),
+    }
     off = next(f for f in flags if f.kind == "off_target_activity")
     assert "Mdm4" in off.summary and "4300" in off.summary
     div = next(f for f in flags if f.kind == "ortholog_domain_divergence")
@@ -448,3 +459,105 @@ def test_gate_scenario_mouse_to_human(tmp_path: Path) -> None:
         store, topic_id="topic-1", target_organism="NCBITaxon:9606", db_facts=facts
     )
     assert all(isinstance(f, WetLabRiskFlag) for f in flags)
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("Nutlin-3 10 uM", "Nutlin-3 2 uM"),
+        ("Nutlin-3 2 uM", "Nutlin-3 10 uM"),
+    ],
+)
+def test_maximum_concentration_wins_in_both_orders(tmp_path: Path, first: str, second: str) -> None:
+    case = tmp_path / first[-5:].replace(" ", "_")
+    case.mkdir()
+    store, artifacts, _ = seed_corpus(case, system="Homo sapiens", dosage=first)
+    paper_id = store.corpus().by_topic("topic-1", kind="paper")[0].id
+    attach_context(
+        store,
+        StudyContext(
+            paper_id=paper_id,
+            name="arm_2",
+            system="Homo sapiens",
+            study_type="in_vitro",
+            intervention=second,
+            locator="Methods",
+            quote=CONTEXT_QUOTE,
+            quote_offsets=(ARTICLE.index(CONTEXT_QUOTE), len(ARTICLE)),
+            dosage_regime=second,
+        ),
+        session_id="sess-1",
+        topic_id="topic-1",
+        artifact_store=artifacts,
+    )
+    # 5 uM is above 2 uM but below 10 uM: only the maximum rule yields high.
+    audited = fake_fact(subject_curie="UniProt:Q00987")
+    flags = PreWetLabAuditor().audit(
+        store, topic_id="topic-1", db_facts=[audited, chembl_fact((5_000.0,))]
+    )
+    assert [(f.kind, f.severity) for f in flags] == [("off_target_activity", "high")]
+
+
+def test_string_source_taxon_id_does_not_cause_spurious_ortholog_missing(tmp_path: Path) -> None:
+    store, _, _ = seed_corpus(tmp_path)
+    fact = ortholog_fact(source_taxon_id="10090", target_taxon_id=9606)
+    flags = PreWetLabAuditor().audit(store, topic_id="topic-1", db_facts=[fact])
+    assert not [f for f in flags if f.kind == "ortholog_missing"]
+
+
+def test_ortholog_for_another_target_taxon_is_ignored(tmp_path: Path) -> None:
+    store, _, _ = seed_corpus(tmp_path)
+    fact = ortholog_fact(
+        target_taxon_id=10116, domain_mismatches=({"source_pos": 45, "source_residue": "N"},)
+    )
+    flags = PreWetLabAuditor().audit(store, topic_id="topic-1", db_facts=[fact])
+    assert not [f for f in flags if f.kind == "ortholog_domain_divergence"]
+
+
+def test_off_target_rule_skipped_without_intended_target_uniprot_facts(tmp_path: Path) -> None:
+    store, _, _ = seed_corpus(tmp_path, system="Homo sapiens")
+    flags = PreWetLabAuditor().audit(store, topic_id="topic-1", db_facts=[chembl_fact((100.0,))])
+    assert not [f for f in flags if f.kind == "off_target_activity"]
+
+
+def test_multi_taxon_citations_union_all_differing_taxons(tmp_path: Path) -> None:
+    store, artifacts, claim_id = seed_corpus(tmp_path)
+    paper_id = store.corpus().by_topic("topic-1", kind="paper")[0].id
+    rat_context_id = attach_context(
+        store,
+        StudyContext(
+            paper_id=paper_id,
+            name="rat_arm",
+            system="Rattus norvegicus",
+            study_type="in_vivo",
+            intervention="aspirin",
+            locator="Methods",
+            quote=CONTEXT_QUOTE,
+            quote_offsets=(ARTICLE.index(CONTEXT_QUOTE), len(ARTICLE)),
+        ),
+        session_id="sess-1",
+        topic_id="topic-1",
+        artifact_store=artifacts,
+    )
+    rat_claim_id = attach_claim(
+        store,
+        Claim(
+            text="Aspirin reduces inflammation in rats.",
+            paper_id=paper_id,
+            locator="Results",
+            quote=CLAIM_QUOTE,
+            quote_offsets=(0, len(CLAIM_QUOTE)),
+            context_id=rat_context_id,
+        ),
+        session_id="sess-1",
+        topic_id="topic-1",
+        artifact_store=artifacts,
+    )
+    flags = PreWetLabAuditor().audit(
+        store,
+        topic_id="topic-1",
+        db_facts=[ortholog_fact(domain_mismatches=({"source_pos": 45, "source_residue": "N"},))],
+    )
+    divergence = next(f for f in flags if f.kind == "ortholog_domain_divergence")
+    assert claim_id in divergence.supporting_claims
+    assert rat_claim_id in divergence.supporting_claims

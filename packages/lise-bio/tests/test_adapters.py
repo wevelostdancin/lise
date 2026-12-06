@@ -217,3 +217,31 @@ def test_tampered_fixture_bytes_break_the_digest() -> None:
     transport = MappingTransport({("uniprot", "UniProt:Q00987"): json.dumps(raw).encode()})
     with pytest.raises(RecordIntegrityError):
         UniProtAdapter(transport).record("UniProt:Q00987")
+
+
+def test_identity_binding_refuses_mouse_record_for_human_curie() -> None:
+    from lise_bio.bus import BioDbBus, BioSource
+
+    raw = envelope(wrapper("uniprot") / "UniProt_P23804.json")
+    transport = MappingTransport({("uniprot", "UniProt:Q00987"): raw})
+    adapter = UniProtAdapter(transport)
+    with pytest.raises(RecordIntegrityError):
+        adapter.record("UniProt:Q00987")
+    source = BioSource("uniprot", ("UniProt",), adapter)
+    with pytest.raises(RecordIntegrityError):
+        BioDbBus(sources=[source]).enrich_entities(["UniProt:Q00987"])
+
+
+def test_identity_binding_refuses_wrong_structure_and_molecule_ids() -> None:
+    af_raw = envelope(wrapper("pdb_alphafold") / "AlphaFold_AF-Q00987-F1.json")
+    af_transport = MappingTransport({("pdb_alphafold", "AlphaFold:AF-Q00988-F1"): af_raw})
+    with pytest.raises(RecordIntegrityError):
+        StructureAdapter(af_transport).record("AlphaFold:AF-Q00988-F1")
+
+    chem = json.loads(envelope(wrapper("chembl") / "ChEMBL_CHEMBL191334.json"))
+    chem["payload"]["molecule_chembl_id"] = "CHEMBL999999"
+    chem_transport = MappingTransport(
+        {("chembl", "ChEMBL:CHEMBL191334"): json.dumps(chem).encode()}
+    )
+    with pytest.raises(RecordIntegrityError):
+        ChEMBLAdapter(chem_transport).record("ChEMBL:CHEMBL191334")

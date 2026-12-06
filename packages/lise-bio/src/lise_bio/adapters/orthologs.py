@@ -95,7 +95,7 @@ class OrthologAdapter(AdapterBase):
             for pos in sites
             if pos - 1 in position_map and source[pos - 1] != target[position_map[pos - 1]]
         )
-        aligned = [i for i, _ in pairs if i is not None]
+        aligned_pairs = [pair for pair in pairs if pair[0] is not None and pair[1] is not None]
         structured: dict[str, Any] = {
             "source_curie": f"UniProt:{payload['uniprot_accessions']['source']}",
             "target_curie": f"UniProt:{payload['uniprot_accessions']['target']}",
@@ -106,14 +106,17 @@ class OrthologAdapter(AdapterBase):
             "homology_type": payload["homology_type"],
             "ensembl_perc_id_source": payload["source"]["perc_id"],
             "ensembl_perc_id_target": payload["target"]["perc_id"],
-            "aligned_positions": len(aligned),
+            "source_length": len(source),
+            "target_length": len(target),
+            "aligned_pair_count": len(aligned_pairs),
+            "gapped_positions": len(pairs) - len(aligned_pairs),
             "aligned_identity": round(
                 sum(
                     1
                     for i, j in pairs
                     if i is not None and j is not None and source[i] == target[j]
                 )
-                / max(1, len(aligned)),
+                / max(1, len(aligned_pairs)),
                 4,
             ),
             "domain_window_source": [domain_start, domain_end],
