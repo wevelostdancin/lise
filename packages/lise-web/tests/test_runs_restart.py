@@ -140,3 +140,110 @@ def test_history_is_newest_first_after_restart(tmp_path: Path) -> None:
             ]
     finally:
         kernel.close()
+
+
+class _CountingReplay:
+    """A swarm whose replay calls are counted: lazy means at most one."""
+
+    def __init__(
+        self, kernel: SqliteKernel, artifacts: FileArtifactStore, calls: list[str]
+    ) -> None:
+        self._real = ResearchSwarm(kernel, artifacts, session_id="web")
+        self._calls = calls
+
+    def replay(self, run_id: str) -> object:
+        self._calls.append(run_id)
+        return self._real.replay(run_id)
+
+
+class _ReplayBroken:
+    """A swarm whose replay crashes: the result state must be honest."""
+
+    def replay(self, run_id: str) -> object:
+        raise RuntimeError("the manifest table disappeared")
+
+
+def test_a_tampered_manifest_never_serves_run_content(tmp_path: Path) -> None:
+    work = tmp_path / "work"
+    services = seed_demo_data(work)
+    with TestClient(create_app(services)) as client:
+        _run_id, summary = complete_run(client, services)
+    assert summary["status"] == "completed"
+
+    with services.store.write_transaction() as conn:
+        row = conn.execute("SELECT id, payload FROM corpus_runs").fetchone()
+        payload = json.loads(row["payload"])
+        payload["plan"]["question"] = "a different question"
+        conn.execute(
+            "UPDATE corpus_runs SET payload = ? WHERE id = ?",
+            (json.dumps(payload, ensure_ascii=False, sort_keys=True), str(row["id"])),
+        )
+
+    restarted, kernel = _restart(work, services)
+    try:
+        with TestClient(create_app(restarted)) as client:
+            # The history is truthful before anyone opens the run.
+            listed = client.get("/api/runs").json()["runs"]
+            assert listed[0]["status"] == "failed"
+            restored_id = listed[0]["run_id"]
+            # The matrix is the first read here on purpose: it must not be
+            # served just because the summary was never opened.
+            for path in (
+                f"/api/runs/{restored_id}/matrix",
+                f"/api/runs/{restored_id}/contexts",
+                f"/api/runs/{restored_id}/falsification",
+                f"/api/runs/{restored_id}/prisma",
+                f"/api/runs/{restored_id}/bio",
+                f"/api/runs/{restored_id}/bibtex",
+                f"/api/runs/{restored_id}/pack",
+            ):
+                response = client.get(path)
+                assert response.status_code == 409, (path, response.status_code, response.text)
+                assert "manifest" in response.json()["detail"]
+            summary_body = client.get(f"/api/runs/{restored_id}").json()
+            assert summary_body["status"] == "failed"
+            assert summary_body["error"] == "manifest_mismatch"
+    finally:
+        kernel.close()
+
+
+def test_replay_happens_once_for_repeated_reads(tmp_path: Path) -> None:
+    work = tmp_path / "work"
+    services = seed_demo_data(work)
+    with TestClient(create_app(services)) as client:
+        complete_run(client, services)
+
+    calls: list[str] = []
+    restarted, kernel = _restart(work, services)
+    counting = replace(
+        restarted,
+        swarm_factory=lambda: _CountingReplay(kernel, restarted.artifacts, calls),  # type: ignore[arg-type,return-value]
+    )
+    try:
+        with TestClient(create_app(counting)) as client:
+            restored_id = client.get("/api/runs").json()["runs"][0]["run_id"]
+            for _ in range(3):
+                assert client.get(f"/api/runs/{restored_id}").json()["status"] == "completed"
+            assert client.get(f"/api/runs/{restored_id}/matrix").status_code == 200
+        assert calls == [restored_id], "a lazy replay must not re-run on every read"
+    finally:
+        kernel.close()
+
+
+def test_a_replay_crash_is_an_honest_unavailable_state(tmp_path: Path) -> None:
+    work = tmp_path / "work"
+    services = seed_demo_data(work)
+    with TestClient(create_app(services)) as client:
+        complete_run(client, services)
+    restarted, kernel = _restart(work, services)
+    broken = replace(restarted, swarm_factory=lambda: _ReplayBroken())  # type: ignore[arg-type,return-value]
+    try:
+        with TestClient(create_app(broken)) as client:
+            restored_id = client.get("/api/runs").json()["runs"][0]["run_id"]
+            body = client.get(f"/api/runs/{restored_id}").json()
+            assert body["status"] == "failed"
+            assert body["error"] == "manifest_unavailable"
+            assert "the manifest table disappeared" not in str(body)
+            assert client.get(f"/api/runs/{restored_id}/matrix").status_code == 409
+    finally:
+        kernel.close()

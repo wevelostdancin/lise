@@ -66,7 +66,7 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
     await expect(page.getByTestId('spend-extractor')).toContainText('96');
     await expect(page.getByTestId('spend-resumed')).toContainText('2');
     await expect(page.getByTestId('spend-rejected')).toContainText('34');
-    await expect(page.getByText('USD', { exact: false })).toHaveCount(0);
+    await expect(page.getByText(/USD|₽|руб/u)).toHaveCount(0);
   }
   await expect(page.getByTestId('tab-matrix')).toHaveAttribute('aria-selected', 'true');
   const pairs = page.getByTestId('matrix-pair');

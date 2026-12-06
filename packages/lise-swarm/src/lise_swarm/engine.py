@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import logging
 import re
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
@@ -51,9 +52,25 @@ from lise_swarm.prisma_log import (
 from lise_swarm.verdict_proof import build_verdict_proofs
 from lise_swarm.zoom_in import Tier3ZoomInExtractor
 
-__all__ = ["MANIFEST_FORMAT", "EmptyPoolError", "ResearchSwarm"]
+__all__ = ["MANIFEST_FORMAT", "EmptyPoolError", "ResearchSwarm", "verify_manifest"]
+
+_LOG = logging.getLogger("lise_swarm.engine")
 
 MANIFEST_FORMAT = "lise.swarm/1"
+
+
+def verify_manifest(payload: Mapping[str, Any], run_id: str) -> None:
+    """Validate one stored manifest's format and digest without replaying it.
+
+    Hydration calls this once per manifest, so the history never lists a run
+    whose stored payload no longer matches its digest. Replay calls it too and
+    then rebuilds the result from the same verified payload.
+    """
+    if payload.get("format") != MANIFEST_FORMAT:
+        raise ValidationError(f"run {run_id} has an unknown manifest format")
+    body = {key: value for key, value in payload.items() if key != "manifest_sha256"}
+    if _sha256(_canonical(body)) != payload.get("manifest_sha256"):
+        raise ValidationError(f"run {run_id} manifest digest does not match")
 
 
 class EmptyPoolError(ValidationError):
@@ -80,6 +97,13 @@ def _sha256(text: str) -> str:
 _SKIP_STAGES = {
     "no identifier": "excluded_no_identifier",
     "no publication year": "excluded_no_year",
+}
+
+#: What the client may read when the falsifier has no report; the raw
+#: ValidationError text stays in the server log.
+_FALSIFICATION_HINTS = {
+    "no_claims": "the run has no claims to falsify",
+    "invalid_response": "the falsifier answer could not be validated",
 }
 
 
@@ -410,17 +434,18 @@ class ResearchSwarm:
 
     # -- replay ------------------------------------------------------------
 
-    def replay(self, run_id: str) -> ResearchResult:
-        """Rebuild one run's result from its manifest; no extractor is called."""
+    def verify_run(self, run_id: str) -> dict[str, Any]:
+        """The stored manifest of one run, after its digest was verified."""
         run = self._store.get_run(run_id)
         if run is None:
             raise ValidationError(f"unknown run {run_id!r}")
         payload = dict(run["payload"])
-        if payload.get("format") != MANIFEST_FORMAT:
-            raise ValidationError(f"run {run_id} has an unknown manifest format")
-        body = {key: value for key, value in payload.items() if key != "manifest_sha256"}
-        if _sha256(_canonical(body)) != payload.get("manifest_sha256"):
-            raise ValidationError(f"run {run_id} manifest digest does not match")
+        verify_manifest(payload, run_id)
+        return payload
+
+    def replay(self, run_id: str) -> ResearchResult:
+        """Rebuild one run's result from its manifest; no extractor is called."""
+        payload = self.verify_run(run_id)
         proofs = tuple(
             VerdictProof(
                 a_citation=str(item["a_citation"]),
@@ -718,8 +743,21 @@ class ResearchSwarm:
             return dict(falsify(self._store, hypothesis, self._falsifier, paper_ids=pool))
         except ValidationError as exc:
             # "no claims to falsify" is a normal empty state, not a failed run:
-            # the run keeps its claims and manifest and the report says so.
-            return {"available": False, "reason": str(exc)}
+            # the run keeps its claims and manifest and the report says so. The
+            # stored payload carries a fixed code and hint, never the exception
+            # text: this dict travels to the client verbatim.
+            text = str(exc).lower()
+            code = (
+                "no_claims"
+                if "no claims" in text or "at least one claim" in text
+                else "invalid_response"
+            )
+            _LOG.info("falsification unavailable for run %s (%s): %s", run_id, code, exc)
+            return {
+                "available": False,
+                "reason_code": code,
+                "reason": _FALSIFICATION_HINTS[code],
+            }
 
     @staticmethod
     def _emit(on_event: Callable[[SwarmEvent], None] | None, event: SwarmEvent) -> None:

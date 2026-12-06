@@ -181,6 +181,8 @@ export function useRun() {
       await new Promise(resolve => window.setTimeout(resolve, 700));
       if (generation !== generationRef.current) return false;
       const summary = await api.summary(runId).catch(() => null);
+      // The await above may have outlived the run this poll belongs to.
+      if (generation !== generationRef.current) return false;
       if (!summary) {
         misses += 1;
         if (misses >= 5) break;
@@ -244,6 +246,9 @@ export function useRun() {
         void loadData(runId, generation, evidenceRef.current);
       } else if (summary.status === 'failed') {
         dispatch({ type: 'error', message: summary.error_message || summary.error || 'Запуск завершился ошибкой. Начните новый запуск.' });
+        // A failed run still has a pool, a PRISMA log and its bibliography:
+        // the tabs and the export stay available next to the error.
+        void loadData(runId, generation, evidenceRef.current);
       } else {
         connect(runId, generation);
       }
@@ -284,15 +289,23 @@ export function useRun() {
     const runId = runIdRef.current;
     if (!runId) return;
     const generation = generationRef.current;
+    let answer: { status: string; stopped?: string } | null;
     try {
-      await api.cancelRun(runId);
+      answer = await api.cancelRun(runId);
     } catch (error) {
       if (generation !== generationRef.current) return;
       dispatch({ type: 'error', message: error instanceof Error ? error.message : 'Не удалось остановить запуск.' });
       return;
     }
     if (generation !== generationRef.current) return;
-    dispatch({ type: 'cancelled' });
+    // A 204 means nothing was running (the run finished first); a 202 can also
+    // report a finished run whose zoom was stopped. The summary is the one
+    // authority for the phase, so a finished run never becomes "cancelled".
+    const status = answer?.status ?? (await api.summary(runId).catch(() => null))?.status ?? '';
+    if (generation !== generationRef.current) return;
+    if (status === 'cancelled') dispatch({ type: 'cancelled' });
+    else if (status === 'completed') dispatch({ type: 'phase', phase: 'completed' });
+    else if (status === 'failed') dispatch({ type: 'error', message: 'Запуск завершился ошибкой.' });
     void loadData(runId, generation, evidenceRef.current, false);
   }, [loadData]);
 

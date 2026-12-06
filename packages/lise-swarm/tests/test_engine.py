@@ -702,3 +702,16 @@ def test_zoom_without_an_extractor_is_a_refusal(
     engine = ResearchSwarm(kernel, artifacts, session_id="s1")
     with pytest.raises(ValidationError, match="extractor"):
         asyncio.run(engine.zoom("swarm-missing", "dose"))
+
+
+def test_falsification_unavailable_reason_is_a_fixed_code(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    paper = make_paper(kernel, artifacts, doi="10.1000/no-claims")
+    engine = ResearchSwarm(kernel, artifacts, falsifier=FakeExtractor())
+    result = asyncio.run(engine.run(ResearchQuery("ketogenic diet tumour"), paper_ids=[paper]))
+    assert result.falsification == {
+        "available": False,
+        "reason_code": "no_claims",
+        "reason": "the run has no claims to falsify",
+    }

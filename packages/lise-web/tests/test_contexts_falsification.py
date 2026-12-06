@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 from web_helpers import complete_run
 
+from lise_web.app import create_app
 from lise_web.services import WebServices
 
 _CONTEXT_KEYS = {
@@ -102,3 +103,59 @@ def test_falsification_unavailable_has_no_invented_fields(demo_client: TestClien
     run_id = response.json()["run_id"]
     body = demo_client.get(f"/api/runs/{run_id}/falsification").json()
     assert body == {"available": False}
+
+
+class _InvalidJsonFalsifier:
+    """A transport that answers something the falsifier must refuse."""
+
+    def complete(self, _prompt: object) -> object:
+        from lise.extractor import RawExtraction
+
+        return RawExtraction(raw_json="not json at all", model="fake")
+
+
+def test_unavailable_falsification_hides_the_exception_text(
+    demo_services: WebServices,
+) -> None:
+    # A first run leaves verified claims in the corpus; the second run on the
+    # same pool reaches the falsifier with claims and gets an unparsable answer.
+    with TestClient(create_app(demo_services)) as first:
+        complete_run(first, demo_services)
+
+    from dataclasses import replace
+
+    from lise_swarm.engine import ResearchSwarm
+
+    services = replace(demo_services, demo=False, frontend_dist=None)
+
+    def factory() -> ResearchSwarm:
+        return ResearchSwarm(
+            services.store,
+            services.artifacts,
+            falsifier=_InvalidJsonFalsifier(),  # type: ignore[arg-type]
+            session_id="demo",
+            topic_id=demo_services.demo_topic_id,
+        )
+
+    services = replace(services, swarm_factory=factory)
+    with TestClient(create_app(services)) as client:
+        response = client.post(
+            "/api/runs",
+            json={
+                "question": "does MDM2 inhibition transfer to human cells?",
+                "paper_ids": list(services.demo_paper_ids),
+            },
+        )
+        run_id = response.json()["run_id"]
+        body: dict = {}
+        for _ in range(400):
+            body = client.get(f"/api/runs/{run_id}").json()
+            if body["status"] != "running":
+                break
+        assert body["status"] == "completed", body
+        payload = client.get(f"/api/runs/{run_id}/falsification").json()
+    assert payload["available"] is False
+    assert payload["reason_code"] == "invalid_response"
+    assert payload["reason"] == "the falsifier answer could not be validated"
+    assert "not valid JSON" not in str(payload)
+    assert "Expecting" not in str(payload)

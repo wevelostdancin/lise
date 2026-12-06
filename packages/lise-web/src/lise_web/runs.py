@@ -20,6 +20,7 @@ from typing import Any
 
 from lise.ingest.errors import TransportError
 from lise.models import ValidationError
+from lise_swarm.engine import verify_manifest
 from lise_swarm.models import ResearchQuery, ResearchResult, SwarmEvent
 from lise_swarm.prisma_log import ensure_prisma_table
 from lise_web.services import WebServices
@@ -68,13 +69,13 @@ def _transport_parts(reason: str) -> tuple[str, str]:
     if re.search(r"http (401|403)", lowered) or "api key" in lowered or "unauthorized" in lowered:
         return (
             "missing_key",
-            "the model API key is missing or rejected; put it in the environment variable",
+            "a model or embedding endpoint rejected the key; put it in the environment variable",
         )
     if "http 429" in lowered:
-        return "rate_limited", "the model provider is rate limiting; retry in a minute"
+        return "rate_limited", "an upstream service is rate limiting; retry in a minute"
     if "network failure" in lowered or "timed out" in lowered or "timeout" in lowered:
-        return "upstream_timeout", "the model provider did not answer in time; retry the run"
-    return "upstream_error", "the model provider returned an error; see the server log"
+        return "upstream_timeout", "an upstream service did not answer in time; retry the run"
+    return "upstream_error", "an upstream service returned an error; see the server log"
 
 
 def _error_parts(exc: BaseException) -> tuple[str, str]:
@@ -193,8 +194,19 @@ class RunRegistry:
                 if stale is None:
                     break
                 self._order.remove(stale)
-                self._runs.pop(stale, None)
+                self._drop(stale)
             return record
+
+    def _drop(self, run_id: str) -> None:
+        """Forget one record and every alias that pointed at it.
+
+        An alias outliving its record would let an evicted run's swarm id
+        resolve to whatever new record later reuses the web id.
+        """
+        self._runs.pop(run_id, None)
+        for swarm_id, web_id in list(self._aliases.items()):
+            if web_id == run_id:
+                del self._aliases[swarm_id]
 
     async def hydrate(self, limit: int = MAX_HISTORY) -> int:
         """Rebuild the history from corpus_runs at startup.
@@ -225,7 +237,7 @@ class RunRegistry:
                 plan = payload.get("plan")
                 if not isinstance(plan, Mapping):
                     plan = {}
-                self._runs[run_id] = RunRecord(
+                record = RunRecord(
                     run_id=run_id,
                     question=str(plan.get("question") or ""),
                     plan=dict(plan),
@@ -235,6 +247,24 @@ class RunRegistry:
                     paper_ids=self._pool_of(run_id),
                     restored=True,
                 )
+                # The digest is checked here, not only on first read: the
+                # history must never list a run whose stored manifest no longer
+                # matches it, and a tampered run must not serve content.
+                try:
+                    verify_manifest(payload, run_id)
+                except ValidationError as exc:
+                    _LOG.warning("stored manifest of run %s is not valid: %s", run_id, exc)
+                    record.status = "failed"
+                    record.error = "manifest_mismatch"
+                    record.error_message = "the stored manifest no longer matches its digest"
+                    record.replay_attempted = True
+                except Exception:
+                    _LOG.exception("could not verify the stored manifest of run %s", run_id)
+                    record.status = "failed"
+                    record.error = "manifest_unavailable"
+                    record.error_message = "the stored manifest could not be read"
+                    record.replay_attempted = True
+                self._runs[run_id] = record
                 self._order.append(run_id)
                 added += 1
             while len(self._order) > self._max_history:
@@ -245,7 +275,7 @@ class RunRegistry:
                 if stale is None:
                     break
                 self._order.remove(stale)
-                self._runs.pop(stale, None)
+                self._drop(stale)
         _LOG.info("restored %d run(s) from the database", added)
         return added
 
@@ -309,7 +339,7 @@ class RunRegistry:
 
     def summary(self, record: RunRecord) -> dict[str, Any]:
         """Run summary, including the funnel the telemetry rail renders."""
-        self._ensure_result(record)
+        self.ensure_result(record)
         result = record.result
         return {
             "run_id": record.run_id,
@@ -334,12 +364,25 @@ class RunRegistry:
 
     @staticmethod
     def _live_spend(record: RunRecord) -> dict[str, int]:
-        """The tokens this run has really spent so far, from usage frames."""
-        counters = record.counters
+        """The tokens this run has really spent so far.
+
+        A restored run starts from the spend in its manifest and adds whatever
+        was recorded after the restart (a follow-up zoom); a live run's counters
+        already hold everything, so no baseline is added there.
+        """
+        counters = dict(record.counters)
+        prompt = int(counters.get("prompt_tokens", 0))
+        completion = int(counters.get("completion_tokens", 0))
+        calls = int(counters.get("extractor_calls", 0))
+        if record.restored and record.result is not None:
+            spend = record.result.spend_summary
+            prompt += spend.prompt_tokens
+            completion += spend.completion_tokens
+            calls += spend.extractor_calls
         return {
-            "prompt_tokens": int(counters.get("prompt_tokens", 0)),
-            "completion_tokens": int(counters.get("completion_tokens", 0)),
-            "extractor_calls": int(counters.get("extractor_calls", 0)),
+            "prompt_tokens": prompt,
+            "completion_tokens": completion,
+            "extractor_calls": calls,
         }
 
     @staticmethod
@@ -360,12 +403,14 @@ class RunRegistry:
             ]
         return []
 
-    def _ensure_result(self, record: RunRecord) -> None:
+    def ensure_result(self, record: RunRecord) -> None:
         """Replay a restored run's manifest once, on first read.
 
         Replay is the same call the CLI makes: it recomputes the manifest
         digest and refuses a payload that no longer matches it. A mismatch is
-        a failed run, not a remembered success.
+        a failed run, not a remembered success. Route handlers call this before
+        serving any run content, so a tampered run cannot serve a matrix just
+        because nobody opened its summary first.
         """
         if record.result is not None or not record.restored or record.replay_attempted:
             return
@@ -384,17 +429,6 @@ class RunRegistry:
             record.error_message = "the stored manifest could not be read"
         else:
             record.result = result
-            # A restored run has no live frames; its counter starts at what the
-            # manifest says it spent, so the UI never shows zero next to a spend.
-            if not record.counters:
-                spend = result.spend_summary
-                record.counters.update(
-                    {
-                        "prompt_tokens": spend.prompt_tokens,
-                        "completion_tokens": spend.completion_tokens,
-                        "extractor_calls": spend.extractor_calls,
-                    }
-                )
 
     def _funnel(self, record: RunRecord) -> dict[str, Any]:
         """Derive PRISMA funnel counts from the log, never from a remembered counter."""
@@ -522,6 +556,12 @@ class RunRegistry:
         The callback runs on this event loop and this method has no `await`, so
         the mutation is atomic without taking the async lock.
         """
+        # Every swarm event names the run the swarm reserved. Keeping it here as
+        # soon as the first frame arrives is what lets a cancelled or failed run
+        # export its own lineage: the manifest was never written, so finish()
+        # never had a chance to record it.
+        if event.run_id and not record.swarm_run_id:
+            record.swarm_run_id = event.run_id
         if event.stage == "usage":
             # Usage counters are per-call increments: summing them here makes
             # the frame's totals cumulative and lets a zoom add on top.
@@ -575,13 +615,15 @@ class RunRegistry:
             )
             record.notify.set()
 
-    async def cancel(self, record: RunRecord) -> str:
+    async def cancel(self, record: RunRecord) -> tuple[str, str]:
         """Stop a run and its follow-up zoom; the tokens already spent stay.
 
-        Returns "cancelling" when a live task was stopped and "finished" when
-        there was nothing to stop. The wait is bounded: a cleanup that does not
+        Returns ("finished", "") when there was nothing to stop, and
+        ("cancelling", "run" | "zoom") when a live task was stopped. A finished
+        run whose follow-up zoom is still running stops only the zoom and keeps
+        its completed status. The wait is bounded: a cleanup that does not
         finish in two seconds must not keep the DELETE request open, so the
-        registry marks the record cancelled itself.
+        registry records the cancelled state itself.
         """
         async with self._lock:
             live = record.status == "running"
@@ -591,13 +633,38 @@ class RunRegistry:
                 if task is not None and not task.done()
             ]
         if not live and not tasks:
-            return "finished"
+            return "finished", ""
         for task in tasks:
             task.cancel()
         if tasks:
             await asyncio.wait(tasks, timeout=2.0)
-        await self._mark_cancelled(record)
-        return "cancelling"
+        if live:
+            await self._mark_cancelled(record)
+            return "cancelling", "run"
+        await self._mark_zoom_cancelled(record)
+        return "cancelling", "zoom"
+
+    async def _mark_zoom_cancelled(self, record: RunRecord) -> None:
+        """A stopped follow-up zoom is its own state, not a silent success."""
+        async with self._lock:
+            if record.zoom_status == "cancelled":
+                return
+            record.zoom_status = "cancelled"
+            record.zoom_error = "zoom_cancelled"
+            record.seq += 1
+            self._store_event(
+                record,
+                RunEvent(
+                    seq=record.seq,
+                    name="wave",
+                    data={
+                        "stage": "section_zoom",
+                        "message": "follow-up zoom cancelled",
+                        "counters": dict(record.counters),
+                    },
+                ),
+            )
+            record.notify.set()
 
     async def _mark_cancelled(self, record: RunRecord) -> None:
         async with self._lock:

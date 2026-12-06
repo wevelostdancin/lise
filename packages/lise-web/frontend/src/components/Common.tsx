@@ -40,7 +40,7 @@ const runStatusText: Record<string, string> = {
   running: 'выполняется',
   completed: 'завершён',
   failed: 'ошибка',
-  cancelled: 'отменён',
+  cancelled: 'остановлен',
 };
 
 export function runStatusLabel(status: string): string {

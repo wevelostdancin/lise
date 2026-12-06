@@ -104,12 +104,21 @@ export function RunRail({ phase, runId, events, summary, error, form, onFormChan
   const currentStage = latest && latest.kind === 'wave' ? latest.stage : '';
   const latestStep = waveSteps.find(step => step.stage === currentStage);
   const liveText = phase === 'completed' ? 'Запуск завершён. Доказательства готовы.'
-    : error ?? 'Ожидание запуска.';
+    : phase === 'cancelled' ? 'Запуск остановлен. Потраченные токены сохранены.'
+      : error ?? 'Ожидание запуска.';
   const funnel = summary?.prisma ?? {};
   const funnelMax = Math.max(1, ...funnelStages.map(pair => Number(funnel[pair[0]]) || 0));
   const spend = summary?.spend ?? {};
+  // The manifest is the final word for a completed run. A cancelled or failed
+  // run has no manifest, and then the live counter is the only true number:
+  // showing zero there would hide tokens that were really spent.
+  const spendLive = summary?.spend_live;
   const prompt = Number(spend.prompt_tokens) || 0;
   const completion = Number(spend.completion_tokens) || 0;
+  const livePrompt = Number(spendLive?.prompt_tokens) || usage.prompt_tokens || 0;
+  const liveCompletion = Number(spendLive?.completion_tokens) || usage.completion_tokens || 0;
+  const tokens = prompt + completion || livePrompt + liveCompletion;
+  const extractorCalls = Number(spend.extractor_calls) || Number(spendLive?.extractor_calls) || usage.extractor_calls;
   const waves = events.filter(e => e.kind === 'wave');
 
   function submit(event: FormEvent) {
@@ -218,10 +227,16 @@ export function RunRail({ phase, runId, events, summary, error, form, onFormChan
               );
             })}
           </ol>
-          <div className={'telemetry-live' + (phase === 'completed' ? ' sr-only' : '')} role="status" aria-live="polite" aria-atomic="true" data-testid="telemetry-live">
+          <div
+            className={'telemetry-live' + (phase === 'completed' || phase === 'cancelled' ? ' sr-only' : '')}
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            data-testid="telemetry-live"
+          >
             {phase === 'reconnecting' ? 'Переподключение…'
               : phase === 'offline' ? 'Не в сети — последняя известная телеметрия'
-                : phase === 'completed' ? liveText
+                : phase === 'completed' || phase === 'cancelled' ? liveText
                   : localizedWave(latest, latestStep)}
           </div>
           {(phase === 'reconnecting' || phase === 'offline') && (
@@ -242,8 +257,8 @@ export function RunRail({ phase, runId, events, summary, error, form, onFormChan
             ))}
           </div>
           <dl className="rail-stats">
-            <div data-testid="spend-tokens"><dt>Токены</dt><dd>{num(prompt + completion)}</dd></div>
-            <div data-testid="spend-extractor"><dt>Вызовов экстрактора</dt><dd>{num(spend.extractor_calls)}</dd></div>
+            <div data-testid="spend-tokens"><dt>Токены</dt><dd>{num(tokens)}</dd></div>
+            <div data-testid="spend-extractor"><dt>Вызовов экстрактора</dt><dd>{num(extractorCalls)}</dd></div>
             <div data-testid="spend-resumed"><dt>Возобновлено статей</dt><dd>{num(spend.resumed_papers)}</dd></div>
             <div data-testid="spend-rejected"><dt>Отклонено утверждений</dt><dd>{num(spend.rejected_claims)}</dd></div>
             {busy && (

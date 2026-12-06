@@ -349,6 +349,7 @@ td.num { font-family: var(--mono); text-align: right; }
 .zoom-bar input {
   flex: 1 1 260px;
   min-width: 200px;
+  min-height: 44px;
   padding: 7px 10px;
   border: 1px solid var(--line);
   border-radius: 4px;

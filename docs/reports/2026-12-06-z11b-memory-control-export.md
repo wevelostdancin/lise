@@ -66,14 +66,14 @@
 
 | ворота | результат |
 |---|---|
-| `pytest` workspace (5 пакетов + `tests`) | **1829 passed** |
+| `pytest` workspace (5 пакетов + `tests`) | **1850 passed** |
 | `bench/audit` | **31 passed** |
 | `ruff check` / `ruff format --check` / `mypy src` + 5 пакетов | чисто / чисто / Success (105 source files) |
 | `live_extract_v2 --offline-verify` | ok (4 домена, те же `prompt_version`) |
 | `live_extract_v2 --replay-receipts --assert-baseline` | exit 0 (445→599 и раскладка 47 не сдвинулись) |
 | `tsc --noEmit` / `npm run build` / `contrast-check` | ok / ok / all pairs ≥ 4.5:1 |
 | E2E real | **1 passed**, 5 mock-only skipped, 5.3 с |
-| E2E mock | **6 passed**, 9.3 с |
+| E2E mock | **7 passed**, 10.1 с |
 
 ## 4. Пределы
 
@@ -115,6 +115,75 @@
 одной web-сессии при тегировании «украла» бы статью у первого рана; run-scoped
 скоуп такой утечки не даёт, что и закреплено тестом изоляции.
 
+
+### Что изменилось после ревью (три зоны, mimo max)
+
+Ревью шло тремя узкими ревьюерами (lifecycle / export+usage / frontend), дерево
+было заморожено на коммите `a5efd34`. Счёт: lifecycle 6/10, export+usage 7/10,
+frontend 7/10. Ниже — закрытые пункты; каждый сопровождается тестом, который
+падает при откате правки.
+
+**Провенанс и память (BLOCKER + MAJOR).**
+- *Матрица для испорченного манифеста.* `/matrix`, `/contexts`,
+  `/falsification`, `/prisma`, `/bio`, `/bibtex`, `/pack` отдавали
+  контент, потому что `ensure_result` вызывался только из `summary()`.
+  Теперь гидратация проверяет формат и дайджест каждого манифеста сразу (без
+  полного replay), список сразу говорит `failed`, а все контентные
+  эндпоинты идут через `_content_run` и отвечают **409** на
+  непроверяемый манифест. Тест: `test_a_tampered_manifest_never_serves_run_content`
+  (матрица читается **первой**, до сводки).
+- *Экспорт отменённого/упавшего рана терял линию.* `swarm_run_id`
+  заполнялся только в `finish()` и `hydrate()`, поэтому пак отменённого рана
+  содержал 0 claim'ов при живых claim'ах в корпусе. Теперь id берётся из
+  первого события роя (`append`), и пак несёт собственный
+  `lineage.run_id`. Тест: `test_cancel_keeps_the_lineage_a_cancelled_run_already_wrote`.
+- *Сырой текст исключения в фальсификации.* Хранился `reason: str(exc)` и
+  уходил клиенту. Теперь фиксированные `reason_code`
+  (`no_claims`/`invalid_response`) и человеческая `reason`, текст — в лог.
+  Тесты: `test_unavailable_falsification_hides_the_exception_text` и
+  `test_falsification_unavailable_reason_is_a_fixed_code`.
+
+**Управление (MAJOR).**
+- *DELETE во время зума завершённого рана* возвращал 202 с `status="completed"`
+  и молча снимал зум; теперь ответ `{run_id, status, stopped: "zoom"}`,
+  `zoom_status="cancelled"`, `zoom_error="zoom_cancelled"` и SSE-кадр
+  `follow-up zoom cancelled`. Тест: `test_delete_during_a_finished_runs_zoom_stops_only_the_zoom`.
+  Правило кодов: 202 — если остановлена живая задача, 204 — если останавливать
+  было нечего.
+- *Алиасы переживали вытеснение записи.* При переполнении истории алиас
+  вытесненного рана мог указывать на новый ран с тем же web-id. Теперь
+  `_drop()` снимает запись и все алиасы на неё.
+- *Поздний `finish()` после отмены* — добавлен тест
+  `test_a_late_finish_does_not_resurrect_a_cancelled_run`.
+- *Replay один раз* — добавлен тест `test_replay_happens_once_for_repeated_reads`
+  (счётчик вызовов `replay`).
+
+**Честность UI (MAJOR + MINOR).**
+- После отмены «Токены» показывали 0: `spend` пуст, а live-счётчик
+  прятался вместе с `busy`. Теперь «Токены» и «Вызовов» падают на
+  `spend_live`, когда манифеста нет; текст телеметрии отменённого рана —
+  «Запуск остановлен. Потраченные токены сохранены».
+- `cancel()` диспатчил `cancelled` на любой успешный DELETE, включая 204
+  (ран успел завершиться). Теперь фаза берётся из ответа/сводки; завершённый
+  ран не превращается в остановленный.
+- Failed-ран не грузил данные — теперь грузит: пул, PRISMA и экспорт у него
+  есть (проверено: bibtex 200, pack 200, matrix/prisma 200).
+- `pollZoom` не перепроверял поколение после `await` — баннер ошибки
+  зума мог всплыть на другом ране; добавлена проверка.
+- Метка `cancelled` в левой панели — «остановлен» (было «отменён»);
+  input зума получил `min-height: 44px`; неиспользуемый проп `status`
+  удалён; проверка «нет цен» расширена с `USD` до `USD|₽|руб`.
+- E2E усилены: тест зума сначала ждёт **4 пары** (иначе «матрица не
+  изменилась» ничего не доказывает), тест стопа ловит реальный DELETE-запрос
+  и проверяет сохранённые токены, добавлен тест reconnect: первый SSE отвечает
+  503, клиент повторяет и доходит до завершённого рана.
+
+**Задокументированные границы (не код).** Рёбра `link` между сущностями
+скоупа и `session_facts` общей web-сессии не имеют поля рана, поэтому
+run-уровневый фильтр к ним неприменим; web-id — идентификатор сессии и после
+рестарта даёт 404 (ран открывается по swarm-id из истории); `spend`
+считает экстракторные проходы и не включает вызов фальсификатора.
+
 ## 6. Воспроизведение
 
 ```bash
@@ -139,11 +208,11 @@ LISE_E2E_MOCKS=1 npm run test:e2e     # mock stand
 
 Все строки таблицы «Ворота» выше получены на этом коммите; полный вывод:
 
-- workspace: `1829 passed, 1 warning in 31.19s` (warning — deprecation
+- workspace: `1850 passed, 1 warning in 31.60s` (warning — deprecation
   starlette TestClient, не относится к коду);
-- `bench/audit`: `31 passed in 16.23s`;
+- `bench/audit`: `31 passed in 16.14s`;
 - `ruff`/`format`: `All checks passed!`, `220 files already formatted`;
 - `mypy`: `Success: no issues found in 105 source files`;
 - `--offline-verify`: `prompt_version 753736e4392a` у biomed не изменился;
 - `--replay-receipts --assert-baseline`: exit 0;
-- E2E real: `1 passed (5 skipped)`; mock: `6 passed`.
+- E2E real: `1 passed (6 skipped)`; mock: `7 passed`.

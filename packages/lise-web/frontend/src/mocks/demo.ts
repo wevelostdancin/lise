@@ -1,7 +1,7 @@
 import type {
   BioResponse, ClaimRef, ContextsResponse, DemoInfo, ExcerptResponse, FalsificationResponse,
   Health, MatrixPair, MatrixResponse, PrismaResponse, RunCreated, RunListItem, RunSummary,
-  WaveFrame, RunData, PaperRef, ProofRef,
+  UsageTotals, WaveFrame, RunData, PaperRef, ProofRef,
 } from '../types';
 
 export const health: Health = { status: 'ok', version: '0.1.0', demo: true };
@@ -48,6 +48,13 @@ export const summary: RunSummary = {
   zoom_error: null,
   warnings: [],
   restored: false,
+};
+
+//: The stand mutates its one summary when a test cancels it; these are the
+//: pristine numbers resetDemo puts back between tests.
+const baseSpend = { ...summary.spend };
+const baseSpendLive: UsageTotals = {
+  ...(summary.spend_live ?? { prompt_tokens: 0, completion_tokens: 0, extractor_calls: 0 }),
 };
 
 export const runs: RunListItem[] = [
@@ -159,8 +166,26 @@ export function zoom(_focusQuery: string): { run_id: string; status: string } {
   return { run_id: runId, status: 'running' };
 }
 
-export function cancelRun(): { run_id: string; status: string } {
-  return { run_id: runId, status: 'cancelled' };
+/** The stand is one deterministic run; a cancel makes its summary truthful. */
+export function cancelRun(): { run_id: string; status: string; stopped: string } {
+  summary.status = 'cancelled';
+  summary.error = 'cancelled';
+  summary.finished_at = '2026-12-06T02:01:30Z';
+  // A cancelled run has no manifest, so the manifest spend is empty and the
+  // live counter is the only number the UI can honestly show.
+  summary.spend = {};
+  summary.spend_live = { prompt_tokens: 61000, completion_tokens: 60, extractor_calls: 30 };
+  return { run_id: runId, status: 'cancelled', stopped: 'run' };
+}
+
+/** Reset the mutable stand state between E2E tests. */
+export function resetDemo(): void {
+  summary.status = 'completed';
+  summary.error = null;
+  summary.finished_at = '2026-12-06T02:01:12Z';
+  summary.spend = { ...baseSpend };
+  summary.spend_live = { ...baseSpendLive };
+  zoomed = false;
 }
 
 export function matrix(evidence: 'all' | 'full_text'): MatrixResponse {

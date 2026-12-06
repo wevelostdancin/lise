@@ -130,12 +130,12 @@ export const api = {
     if (!response.ok) throw new ApiError('Экспорт пакета недоступен.', response.status);
     return response.blob();
   },
-  async cancelRun(runId: string): Promise<{ run_id: string; status: string } | null> {
+  async cancelRun(runId: string): Promise<{ run_id: string; status: string; stopped?: string } | null> {
     if (USE_MOCKS) return (await import('./mocks/demo')).cancelRun();
     const response = await fetch('/api/runs/' + encodeURIComponent(runId), { method: 'DELETE' });
     if (response.status === 204) return null;
     if (!response.ok) throw new ApiError(friendly(response.status, null), response.status);
-    return response.json() as Promise<{ run_id: string; status: string }>;
+    return response.json() as Promise<{ run_id: string; status: string; stopped?: string }>;
   },
 };
 

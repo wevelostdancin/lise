@@ -16,7 +16,6 @@ export function TopBar({ theme, onToggleTheme, phase, health, onClear }: {
   theme: 'paper' | 'void';
   onToggleTheme: () => void;
   phase: Phase;
-  status: string;
   health: Health | null;
   onClear: () => void;
 }) {

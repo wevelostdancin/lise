@@ -74,7 +74,7 @@ export default function App() {
   return (
     <>
       <a className="skip-link" href="#workspace">Перейти к доказательствам</a>
-      <TopBar theme={theme} onToggleTheme={toggleTheme} phase={state.phase} status={state.status} health={health} onClear={stop} />
+      <TopBar theme={theme} onToggleTheme={toggleTheme} phase={state.phase} health={health} onClear={stop} />
       {bootError && <div className="boot-warning" role="status">{bootError}</div>}
       {keyMissing && (
         <div className="boot-warning" role="alert" data-testid="key-warning">

@@ -3268,18 +3268,27 @@ lise-swarm run --db DB [--lake LAKE] [--artifacts DIR] --question Q
 ```python
 class RunRegistry:
     async def hydrate(self, limit: int = 200) -> int: ...
-    async def cancel(self, record: RunRecord) -> str: ...  # "cancelling" | "finished"
+    async def cancel(self, record: RunRecord) -> tuple[str, str]: ...
+    # ("cancelling" | "finished", "run" | "zoom" | "")
 ```
 - при старте приложения `lifespan` вызывает `hydrate(200)`: читает
   `corpus_runs` (новые сверху, `created_at DESC, rowid DESC`) и строит
   `RunRecord(status="completed", result=None, restored=True)`; пул берётся из
   `run_selection_log` (стадия `pool`), потому что матрица скоупится пулом;
-- результат поднимается **лениво**: первый `GET /api/runs/{id}` (или
+- при гидратации проверяются **формат и дайджест** каждого манифеста (без
+  полного replay); несоответствие сразу помечает ран `failed/manifest_mismatch`
+  в списке, а не только после открытия. Сам результат поднимается **лениво и
+  один раз**: первый `GET /api/runs/{id}` (или
   `/matrix`, `/prisma`, ...) вызывает `ResearchSwarm.replay(run_id)` — тем же
   компилятором и с той же проверкой дайджеста, что и CLI. Несовпадение
   `manifest_sha256` — не успех: ран получает `status="failed"`,
   `error="manifest_mismatch"`, `error_message`; нечитаемый манифест —
   `manifest_unavailable`;
+- контент рана с непроверяемым манифестом **не отдаётся**: `/matrix`,
+  `/contexts`, `/falsification`, `/prisma`, `/bio`, `/bibtex`, `/pack`
+  отвечают **409** с причиной, а объясняет состояние только `summary` (200,
+  `status="failed"`). Так испорченный манифест не может отдать матрицу
+  просто потому, что сводку ещё не открывали;
 - `GET /api/runs` и `GET /api/runs/{id}` работают после рестарта; список и
   открытие старого рана отдают тот же `manifest_sha256` и ту же матрицу, что
   до рестарта. Идентификатор в истории — swarm run id; живой ран доступен и по
@@ -3294,12 +3303,17 @@ class RunRegistry:
   терминальный кадр `done` со своим статусом: поздний клиент не ждёт вечно.
 
 ### Отмена: `DELETE /api/runs/{run_id}`
-- `running` → `task.cancel()` и `zoom_task.cancel()`, ожидание не дольше 2 с,
-  `status="cancelled"`, `error="cancelled"`, ответ **202**
-  `{run_id, status}`; уже потраченные токены остаются в `spend_live`
-  (манифест у отменённого рана не пишется, поэтому `spend` пуст — это
-  названо, а не спрятано);
-- `completed`/`cancelled`/`failed` → **204**; неизвестный ран → 404;
+- `running` → `task.cancel()` и `zoom_task.cancel()`, ожидание задачи не дольше
+  2 с, затем `status="cancelled"`, `error="cancelled"`, ответ **202**
+  `{run_id, status, stopped: "run"}`; уже потраченные токены остаются в
+  `spend_live` (манифест у отменённого рана не пишется, поэтому `spend` пуст
+  — это названо, а не спрятано);
+- `completed`/`cancelled`/`failed` без живых задач → **204**; неизвестный ран → 404;
+- завершённый ран с идущим follow-up зумом: отменяется только зум, ответ **202**
+  `{run_id, status: "completed", stopped: "zoom"}`, ран остаётся
+  `completed`, а зум получает `zoom_status="cancelled"`,
+  `zoom_error="zoom_cancelled"` и SSE-кадр `section_zoom` с сообщением
+  `follow-up zoom cancelled` — остановленный зум отличим от успешного;
 - отмена не начинает новых вызовов модели: отменяется очередной await, а
   текущий HTTP-запрос дописывает свой результат; поток получает терминальный
   кадр `done` со `status="cancelled"`;
@@ -3317,7 +3331,11 @@ class RunRegistry:
   рана без зума; follow-up зум тратит реальные токены после записи манифеста, и
   его вызовы видны только в `spend_live` (манифест иммутабелен);
 - `ResearchSwarm.zoom(..., on_event=...)` получил колбэк, чтобы зум тоже
-  отдавал usage-кадры.
+  отдавал usage-кадры;
+- у восстановленного рана `spend_live` = расход манифеста + вызовы после
+  рестарта (зум): счётчик не теряет дорестартовый расход и не задваивает его;
+- `spend` считает **экстракторные** проходы (abstract/fulltext/zoom);
+  вызов фальсификатора в него не входит, и это названо, а не подразумевается.
 
 ### Экспорт запуска: BibTeX и pack без темы
 - `GET /api/runs/{id}/bibtex` → `text/plain`, один `@article` на статью пула
@@ -3331,12 +3349,22 @@ class RunRegistry:
   `CorpusStore.page(..., run_id=None)` (фильтр
   `json_extract(payload,'$.lineage.run_id')`); тема для экспорта больше не
   нужна, topic-эндпоинты сохранены;
-- `PrismaTab` строит ссылки на run-scoped эндпоинты и виден всегда.
+- `PrismaTab` строит ссылки на run-scoped эндпоинты и виден всегда (в том
+  числе у failed-рана: пул, PRISMA-лог и библиография у него есть);
+- границы пака названы: рёбра `link` между двумя сущностями скоупа
+  отгружаются, даже если писавший их claim принадлежит другому рану, а
+  `session_facts` идут по общей web-сессии — у `link` и `session_facts` нет
+  поля рана, поэтому run-уровневый фильтр к ним неприменим;
+- web-id (`web-…`) — идентификатор сессии, а не БД: после рестарта ран
+  открывается по swarm-id из истории, старый web-id даёт 404. Это граница
+  названа, а не замаскирована.
 
 ### Статус зума и ошибки
-- `zoom_status: "idle" | "running" | "failed"` в summary; `running`
-  выставляется **до** ответа 202, ошибка задачи — `failed` + `zoom_error`;
-  отменённый зум возвращается в `idle`;
+- `zoom_status: "idle" | "running" | "failed" | "cancelled"` в summary;
+  `running` выставляется **до** ответа 202, ошибка задачи — `failed` +
+  `zoom_error="zoom_failed"`, остановленный явно — `cancelled` +
+  `zoom_error="zoom_cancelled"`; зум, отменённый вместе с раном, возвращается в
+  `idle`;
 - клиент опрашивает summary, а не матрицу: `idle` → успех и одна
   перезагрузка read-моделей; `failed` → баннер
   (`data-testid="zoom-error"`) и старая матрица не выдаётся за новую; пять
@@ -3351,7 +3379,13 @@ class RunRegistry:
   `upstream_timeout`);
 - пустой пул — `EmptyPoolError(ValidationError)` из
   `lise_swarm.engine`: ран падает с `empty_pool`, а не завершается пустой
-  матрицей; `no_fulltext` — предупреждение завершённого рана.
+  матрицей; `no_fulltext` — предупреждение завершённого рана;
+- недоступная фальсификация хранит фиксированные `reason_code`
+  (`no_claims` | `invalid_response`) и человеческую `reason`; сырой текст
+  исключения остаётся в логе сервера и в провод не попадает;
+- отменённый или упавший ран получает `swarm_run_id` из первого же события роя,
+  поэтому его экспорт несёт собственную линию (`lineage.run_id`), хотя
+  манифест так и не был записан.
 
 ### Deep health
 `GET /api/health?deep=1` (200 всегда, без падений) добавляет

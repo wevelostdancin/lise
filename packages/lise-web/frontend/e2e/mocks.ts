@@ -5,7 +5,7 @@ function json(route: Route, body: unknown, status = 200) {
   return route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
 }
 
-function sseBody(): string {
+export function sseBody(): string {
   return fx.events.map((e, i) => {
     const id = i + 1;
     if (e.kind === 'wave') {
@@ -91,6 +91,7 @@ function installLiveStreamStub(page: Page, frames: StreamFrame[]): void {
 }
 
 export async function installPageMocks(page: Page, options: { holdWave1?: boolean } = {}): Promise<{ releaseStream: () => Promise<void> }> {
+  fx.resetDemo();
   if (options.holdWave1) installLiveStreamStub(page, fx.events as unknown as StreamFrame[]);
   await page.route('**/api/**', async route => {
     const url = new URL(route.request().url());

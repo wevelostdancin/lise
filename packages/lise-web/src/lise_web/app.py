@@ -116,11 +116,34 @@ _REG = Depends(_registry)
 _BODY = Body(...)
 
 
+#: Error codes that mean the stored manifest cannot be vouched for. A run in
+#: this state may be summarised (the client must learn what happened) but never
+#: serves a matrix, a context list or an export.
+_UNVERIFIED_ERRORS = frozenset({"manifest_mismatch", "manifest_unavailable"})
+
+
 def _run_or_404(registry: RunRegistry, run_id: str) -> RunRecord:
     # Kept synchronous: the registry read is a dict lookup guarded by its lock.
     record = registry.peek(run_id)
     if record is None:
         raise HTTPException(status_code=404, detail=f"unknown run {run_id!r}")
+    return record
+
+
+def _content_run(registry: RunRegistry, run_id: str) -> RunRecord:
+    """A record whose content may be served.
+
+    A restored run is replayed here (once), and a manifest that no longer
+    matches its digest is refused with 409: the summary is the only place that
+    explains the failure, and no read model may imply the run is intact.
+    """
+    record = _run_or_404(registry, run_id)
+    registry.ensure_result(record)
+    if record.error in _UNVERIFIED_ERRORS:
+        raise HTTPException(
+            status_code=409,
+            detail=record.error_message or "the stored manifest cannot be verified",
+        )
     return record
 
 
@@ -314,7 +337,7 @@ def create_app(services: WebServices) -> FastAPI:
         svc: WebServices = _SVC,
         evidence: Literal["all", "full_text"] = "all",
     ) -> dict[str, Any]:
-        record = _run_or_404(registry, run_id)
+        record = _content_run(registry, run_id)
         return views.matrix_view(
             svc,
             record.run_id,
@@ -333,12 +356,12 @@ def create_app(services: WebServices) -> FastAPI:
         record = registry.cancel_target(run_id)
         if record is None:
             raise HTTPException(status_code=404, detail=f"unknown run {run_id!r}")
-        outcome = await registry.cancel(record)
+        outcome, stopped = await registry.cancel(record)
         if outcome == "finished":
             return Response(status_code=204)
         return JSONResponse(
             status_code=202,
-            content={"run_id": record.run_id, "status": record.status},
+            content={"run_id": record.run_id, "status": record.status, "stopped": stopped},
         )
 
     @app.post("/api/runs/{run_id}/zoom", status_code=202)
@@ -362,7 +385,7 @@ def create_app(services: WebServices) -> FastAPI:
         registry: RunRegistry = _REG,
         svc: WebServices = _SVC,
     ) -> dict[str, Any]:
-        record = _run_or_404(registry, run_id)
+        record = _content_run(registry, run_id)
         return views.contexts_view(svc, record.swarm_run_id or record.run_id)
 
     @app.get("/api/runs/{run_id}/falsification")
@@ -371,7 +394,7 @@ def create_app(services: WebServices) -> FastAPI:
         registry: RunRegistry = _REG,
         svc: WebServices = _SVC,
     ) -> dict[str, Any]:
-        record = _run_or_404(registry, run_id)
+        record = _content_run(registry, run_id)
         return views.falsification_view(svc, record.result)
 
     @app.get("/api/runs/{run_id}/prisma")
@@ -380,7 +403,7 @@ def create_app(services: WebServices) -> FastAPI:
         registry: RunRegistry = _REG,
         svc: WebServices = _SVC,
     ) -> dict[str, Any]:
-        record = _run_or_404(registry, run_id)
+        record = _content_run(registry, run_id)
         funnel = registry.summary(record)["prisma"]
         return views.prisma_view(svc, record.swarm_run_id or record.run_id, funnel=funnel)
 
@@ -390,7 +413,7 @@ def create_app(services: WebServices) -> FastAPI:
         registry: RunRegistry = _REG,
         svc: WebServices = _SVC,
     ) -> dict[str, Any]:
-        record = _run_or_404(registry, run_id)
+        record = _content_run(registry, run_id)
         return svc.bio.snapshot(
             paper_ids=record.paper_ids,
             run_id=record.swarm_run_id or record.run_id,
@@ -437,7 +460,7 @@ def create_app(services: WebServices) -> FastAPI:
         registry: RunRegistry = _REG,
         svc: WebServices = _SVC,
     ) -> Response:
-        record = _run_or_404(registry, run_id)
+        record = _content_run(registry, run_id)
         if record.status == "running":
             raise HTTPException(status_code=409, detail="a run exports after it finishes")
         return Response(
@@ -454,7 +477,7 @@ def create_app(services: WebServices) -> FastAPI:
         registry: RunRegistry = _REG,
         svc: WebServices = _SVC,
     ) -> Response:
-        record = _run_or_404(registry, run_id)
+        record = _content_run(registry, run_id)
         if record.status == "running":
             raise HTTPException(status_code=409, detail="a run exports after it finishes")
         return Response(
