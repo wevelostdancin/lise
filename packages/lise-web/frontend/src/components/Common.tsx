@@ -36,6 +36,17 @@ export function axisLabel(axis: string): string {
   return axisTitles[axis] ?? axis;
 }
 
+const runStatusText: Record<string, string> = {
+  running: 'выполняется',
+  completed: 'завершён',
+  failed: 'ошибка',
+  cancelled: 'отменён',
+};
+
+export function runStatusLabel(status: string): string {
+  return runStatusText[status] ?? status;
+}
+
 export function plural(value: number, forms: [string, string, string]): string {
   const n = Math.abs(value) % 100;
   const last = n % 10;

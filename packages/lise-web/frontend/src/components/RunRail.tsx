@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { RunForm } from '../api';
 import type { Phase } from '../hooks/useRun';
 import type { DemoInfo, RunListItem, RunSummary, WaveFrame } from '../types';
-import { num } from './Common';
+import { num, plural, runStatusLabel } from './Common';
 
 export interface FormState {
   question: string;
@@ -50,18 +50,20 @@ const funnelStages: Array<[string, string]> = [
   ['included', 'включено'],
 ];
 
+type WordForms = [string, string, string];
+
 interface WaveStep {
   stage: string;
   index: string;
   label: string;
   countKey: string;
-  secondary: Array<[string, string]>;
+  secondary: Array<[string, WordForms]>;
 }
 
 const waveSteps: WaveStep[] = [
   { stage: 'wave_0_pool', index: '0', label: 'Волна 0 · пул', countKey: 'pool', secondary: [] },
-  { stage: 'wave_1_abstract_map', index: '1', label: 'Волна 1 · абстракты', countKey: 'papers', secondary: [['claims', 'утверждений']] },
-  { stage: 'wave_2_deep_delta', index: '2', label: 'Волна 2 · полные тексты', countKey: 'papers', secondary: [['claims', 'утверждений'], ['contexts', 'контекстов'], ['zoom_claims', 'zoom-утверждений']] },
+  { stage: 'wave_1_abstract_map', index: '1', label: 'Волна 1 · абстракты', countKey: 'papers', secondary: [['claims', ['утверждение', 'утверждения', 'утверждений']]] },
+  { stage: 'wave_2_deep_delta', index: '2', label: 'Волна 2 · полные тексты', countKey: 'papers', secondary: [['claims', ['утверждение', 'утверждения', 'утверждений']], ['contexts', ['контекст', 'контекста', 'контекстов']], ['zoom_claims', ['zoom-утверждение', 'zoom-утверждения', 'zoom-утверждений']]] },
 ];
 
 function countersOf(frame: WaveFrame | undefined): Record<string, number> {
@@ -72,7 +74,7 @@ function secondaryText(frame: WaveFrame | undefined, step: WaveStep): string {
   const counters = countersOf(frame);
   return step.secondary
     .filter(([key]) => typeof counters[key] === 'number')
-    .map(([key, label]) => num(counters[key]) + ' ' + label)
+    .map(([key, forms]) => num(counters[key]) + ' ' + plural(counters[key], forms))
     .join(', ');
 }
 
@@ -197,7 +199,7 @@ export function RunRail({ phase, runId, events, summary, error, form, onFormChan
               );
             })}
           </ol>
-          <div className="telemetry-live" role="status" aria-live="polite" aria-atomic="true" data-testid="telemetry-live">
+          <div className={'telemetry-live' + (phase === 'completed' ? ' sr-only' : '')} role="status" aria-live="polite" aria-atomic="true" data-testid="telemetry-live">
             {phase === 'reconnecting' ? 'Переподключение…'
               : phase === 'offline' ? 'Не в сети — последняя известная телеметрия'
                 : phase === 'completed' ? liveText
@@ -209,8 +211,8 @@ export function RunRail({ phase, runId, events, summary, error, form, onFormChan
           {error && <p className="field-error" role="alert">{error}</p>}
         </section>
 
-        <section className="rail-section" aria-label="Воронка рана">
-          <div className="section-heading"><h2>Воронка рана</h2><span className="section-index">03</span></div>
+        <section className="rail-section" aria-label="Воронка отбора">
+          <div className="section-heading"><h2>Воронка отбора</h2><span className="section-index">03</span></div>
           <div className="funnel">
             {funnelStages.map(pair => (
               <div className="funnel-row" key={pair[0]}>
@@ -236,7 +238,7 @@ export function RunRail({ phase, runId, events, summary, error, form, onFormChan
                 <li key={run.run_id}>
                   <button type="button" onClick={() => onOpenRun(run.run_id)} aria-current={run.run_id === runId ? 'true' : undefined}>
                     <span className="history-question">{run.question}</span>
-                    <span className="history-meta">{run.status} · {run.created_at.slice(0, 10)}</span>
+                    <span className="history-meta">{runStatusLabel(run.status)} · {run.created_at.slice(0, 10)}</span>
                   </button>
                 </li>
               ))}

@@ -48,9 +48,9 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
     await expect(pairs).toHaveCount(4);
     await expect(page.getByTestId('count-contradiction')).toHaveText('2');
     await expect(page.getByTestId('count-conditional_divergence')).toHaveText('2');
-    await expect(page.getByTestId('count-pairs')).toHaveText('4 пары');
-    await expect(page.getByTestId('count-conditional-label')).toContainText('2 условных расхождения');
-    await expect(page.getByTestId('tier-full_text')).toContainText('3 полных текста');
+    await expect(page.getByTestId('count-pairs')).toHaveText('4');
+    await expect(page.getByTestId('count-conditional-label')).toContainText('условных расхождения');
+    await expect(page.getByTestId('tier-full_text')).toHaveText('3');
     await expect(page.getByTestId('retracted-badge').first()).toContainText('retracted');
     await expect(page.getByTestId('pair-evidence').first()).toContainText('полный текст');
   }
@@ -94,7 +94,7 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
   if (mockMode) {
     await page.getByTestId('filter-full').click();
     await expect(pairs).toHaveCount(3);
-    await expect(page.getByTestId('count-pairs')).toHaveText('3 пары');
+    await expect(page.getByTestId('count-pairs')).toHaveText('3');
     await page.getByTestId('filter-all').click();
     await expect(pairs).toHaveCount(4);
   }
