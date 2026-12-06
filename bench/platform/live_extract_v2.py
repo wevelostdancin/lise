@@ -330,6 +330,8 @@ def _rejection_reasons(
             key = "quote"
         elif "unknown context arm" in reason:
             key = "arm"
+        elif "effect_metric" in reason:
+            key = "effect_metric"
         else:
             key = "other"
         reasons[key] = reasons.get(key, 0) + 1

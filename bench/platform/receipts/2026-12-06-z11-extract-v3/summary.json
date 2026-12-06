@@ -1,0 +1,82 @@
+{
+  "corpus_id": "golden_8",
+  "domain": "biomed",
+  "dropped_response_keys": [],
+  "format": "lise.extract-v2.summary/2",
+  "metrics": {
+    "arms_refused": {
+      "max": 4.0,
+      "median": 1.0,
+      "min": 0.0
+    },
+    "claims": {
+      "max": 129.0,
+      "median": 125.0,
+      "min": 112.0
+    },
+    "claims_rejected": {
+      "max": 10.0,
+      "median": 6.0,
+      "min": 2.0
+    },
+    "completion_tokens": {
+      "max": 152793.0,
+      "median": 140649.0,
+      "min": 132212.0
+    },
+    "contexts": {
+      "max": 24.0,
+      "median": 19.0,
+      "min": 12.0
+    },
+    "dosage": {
+      "max": 50.0,
+      "median": 38.0,
+      "min": 33.0
+    },
+    "effect_metric": {
+      "max": 80.0,
+      "median": 62.0,
+      "min": 57.0
+    },
+    "failed": {
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0
+    },
+    "linked": {
+      "max": 56.0,
+      "median": 44.0,
+      "min": 27.0
+    },
+    "normalized_facets": {
+      "max": 62.0,
+      "median": 47.0,
+      "min": 0.0
+    },
+    "prompt_tokens": {
+      "max": 75553.0,
+      "median": 75553.0,
+      "min": 75553.0
+    },
+    "refused_arm_claim_refs": {
+      "max": 8.0,
+      "median": 2.0,
+      "min": 0.0
+    },
+    "rejected": {
+      "max": 14.0,
+      "median": 7.0,
+      "min": 2.0
+    }
+  },
+  "model": "deepseek/deepseek-v4.1-flash-1017@provider=alibaba",
+  "n_papers": 8,
+  "rejected_reasons": {
+    "arm": 15,
+    "effect_metric": 3,
+    "long": 9,
+    "quote": 2
+  },
+  "runs": 5
+}
