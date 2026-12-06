@@ -2726,8 +2726,8 @@ def decision_trace(store: LiseStore, citation_token: str) -> list[dict[str, Any]
 
 ```python
 CONFIG_KEYS = ("model", "prompt_version", "seed", "temperature")
-QUESTION_DIFF_KEYS = ("new_papers", "corpus_changes", "config_changes",
-                      "added_tokens", "removed_tokens", "answer_changed")
+QUESTION_DIFF_KEYS = ("new_papers", "removed_papers", "corpus_changes",
+                      "config_changes", "added_tokens", "removed_tokens", "answer_changed")
 
 def question_key_for(text: str, *, domain: str = "biomed",
                      topic_id: str = "") -> str: ...
@@ -2745,28 +2745,36 @@ def question_diff(store: LiseStore, question_id: str, from_version: int,
                   to_version: int) -> dict[str, Any]: ...
 ```
 
-- **Политика идентичности.** `question_key = 'q-' + sha256(normalized_text|domain|topic_id)[:16]`,
-  где `normalized = strip(collapse_whitespace(lowercase(text)))`. Тот же key —
+- **Политика идентичности.** `question_key = 'q-' + sha256(json([normalized_text, domain, topic_id]))[:32]`,
+  где поля сериализуются каноническим JSON-массивом (без ручного разделителя),
+  `normalized_text = strip(collapse_whitespace(NFC(text).casefold()))`, а
+  `domain/topic = strip().casefold()`. Тот же key —
   та же сущность: повторный `create_question` возвращает существующий id и
   не пишет дубль. Переформулировка даёт другой key и **новый вопрос**, а не
   новую версию старого.
 - `answer` сериализуется канонически (`sort_keys`, разделители без пробелов),
-  укладывается в бюджет 4096 байт `canonical_payload("decision", ...)`;
-  `answer_sha256` — sha256 этой строки. Превышение и не-JSON —
-  `ValidationError`, а не предупреждение.
+  укладывается в бюджет 4096 байт; `answer_sha256` — sha256 этой строки.
+  Превышение и не-JSON — `ValidationError` с сообщением про `answer`, а не
+  предупреждение.
 - `cited_tokens` принимаются только если токен уже есть в корпусе (та же
   проверка, что в `lise.decisions`). `corpus_state` — список
   `{paper_id, retracted, allowed_use}`, отсортированный по `paper_id`;
+  каждая бумага обязана существовать в корпусе, а `retracted`/`allowed_use`
+  должны совпадать с её payload (отсутствующие поля читаются как false и unknown).
+  Иначе — `ValidationError`. Записанный снимок историчен: последующая смена
+  статуса статьи не переписывает старую версию ответа.
   `config_state` — ровно `{model, prompt_version, seed, temperature}`.
 - `question_diff` разделяет причины и никогда их не смешивает: новые
-  `paper_id` → `new_papers`; изменившиеся `retracted/allowed_use` у того же
+  `paper_id` → `new_papers`, исчезнувшие → `removed_papers`;
+  изменившиеся `retracted/allowed_use` у того же
   paper → `corpus_changes`; другое `config_state` → `config_changes`;
   цитаты → `added_tokens/removed_tokens`; другое `answer_sha256` →
   `answer_changed`. Без изменений все списки пусты и флаг ложен.
 - Триггеры `research_questions_no_update/no_delete/no_replace` и
   `question_versions_no_update/no_delete/no_replace` запрещают UPDATE,
   DELETE и INSERT OR REPLACE; `question_versions_version_monotonic` требует
-  `version = MAX + 1`; `question_versions_require_answer_sha256` отвергает
+  `version = COALESCE(MAX(version), 0) + 1` (пропуск номера — отказ);
+  `question_versions_require_answer_sha256` отвергает
   пустой хэш даже при записи в обход сервиса.
 - CLI: `lise question --db DB create --text ... [--domain ...] [--topic-id ...] [--json]`,
   `... list [--json]`, `... show --id ID [--versions] [--json]`,
@@ -2807,8 +2815,11 @@ def add_evidence(store: LiseStore, hypothesis_id: str, claim_id: str, *,
 - Certainty — closed vocabulary. `certainty != 'high'` требует непустого
   списка причин из `CERTAINTY_REASONS`; `high` с причинами, неизвестный
   уровень или неизвестная причина — `ValidationError`, а не предупреждение.
-  Причины дедуплицируются и сортируются; CHECK в БД отвергает неизвестный
-  уровень даже при записи в обход сервиса.
+  Причины дедуплицируются и сортируются; CHECK и триггер
+  `corpus_links_certainty_rule` отвергают неизвестный уровень, не-JSON,
+  `high` с причинами и понижение без причин даже при записи в обход сервиса.
+  Миграция v13 дополнительно восстанавливает триггер монотонности версий
+  вопроса на базах, пришедших с v12.
 - `report.investigate` возвращает `evidence_certainty` со счётчиками уровней
   и отсортированным списком причин; `render_markdown` печатает уровень и
   причины рядом с evidence-строками. Вердикты матрицы и статус гипотезы от
@@ -5020,8 +5031,10 @@ def resume_hydration(queue: BookmarkQueue, run_id: str, *, ingestor: Ingestor,
   `agent_decisions` с FK к `corpus_runs`, уникальным `seq`, индексами и
   триггерами обязательного объяснения; UPDATE/DELETE отвергаются;
 - версия 12 мигрирует в 13 одним проходом: `corpus_links` получает колонки
-  `certainty` с CHECK закрытого словаря и `certainty_reasons` с JSON-массивом;
-  старые рёбра остаются `high` без причин, пересборки таблицы нет.
+  `certainty` с CHECK закрытого словаря и `certainty_reasons` с JSON-массивом,
+  триггер `corpus_links_certainty_rule`; старые рёбра остаются `high` без
+  причин, пересборки таблицы нет; триггер монотонности версий вопроса
+  восстанавливается в форме `COALESCE(MAX(version), 0) + 1`.
 - версия 11 мигрирует в 12 одним проходом: создаются append-only таблицы
   `research_questions` и `question_versions` с FK к `corpus_runs`, индексами
   `(question_id, version)` и `(run_id)`, триггерами запрета UPDATE/DELETE/REPLACE,

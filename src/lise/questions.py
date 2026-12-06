@@ -12,12 +12,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any
 
 from lise.kernel import LiseStore
-from lise.models import ALLOWED_USE, MAX_PAYLOAD_BYTES, ValidationError, canonical_payload
+from lise.models import ALLOWED_USE, MAX_PAYLOAD_BYTES, ValidationError
 
 __all__ = [
     "CONFIG_KEYS",
@@ -35,9 +36,10 @@ __all__ = [
 #: The configuration that can explain a changed answer.
 CONFIG_KEYS = ("model", "prompt_version", "seed", "temperature")
 
-#: The six independent reasons a diff can report.
+#: The independent reasons a diff can report.
 QUESTION_DIFF_KEYS = (
     "new_papers",
+    "removed_papers",
     "corpus_changes",
     "config_changes",
     "added_tokens",
@@ -60,17 +62,22 @@ def _canonical(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
-def question_key_for(text: str, *, domain: str = "biomed", topic_id: str = "") -> str:
-    """The identity of a question: lowercase, whitespace-collapsed, stripped."""
+def _normalized_parts(text: str, domain: str, topic_id: str) -> tuple[str, str, str]:
     if not isinstance(text, str) or not text.strip():
         raise ValidationError("a question needs non-empty text")
     if not isinstance(domain, str) or not domain.strip():
         raise ValidationError("domain must be a non-empty string")
     if not isinstance(topic_id, str):
         raise ValidationError("topic_id must be a string")
-    normalized = " ".join(text.lower().split())
-    material = f"{normalized}|{domain}|{topic_id}"
-    return "q-" + hashlib.sha256(material.encode("utf-8")).hexdigest()[:16]
+    normalized = " ".join(unicodedata.normalize("NFC", text).casefold().split())
+    return normalized, domain.strip().casefold(), topic_id.strip().casefold()
+
+
+def question_key_for(text: str, *, domain: str = "biomed", topic_id: str = "") -> str:
+    """A collision-free identity: canonical JSON, not a hand-rolled delimiter."""
+    parts = _normalized_parts(text, domain, topic_id)
+    material = json.dumps(parts, ensure_ascii=False, separators=(",", ":"))
+    return "q-" + hashlib.sha256(material.encode("utf-8")).hexdigest()[:32]
 
 
 def _id_for(key: str) -> str:
@@ -86,7 +93,8 @@ def create_question(
     created_by: str = "agent",
 ) -> str:
     """Create a question once; a repeat of the same key returns the same id."""
-    key = question_key_for(text, domain=domain, topic_id=topic_id)
+    _text, domain, topic_id = _normalized_parts(text, domain, topic_id)
+    key = question_key_for(_text, domain=domain, topic_id=topic_id)
     if not isinstance(created_by, str) or not created_by.strip():
         raise ValidationError("created_by must be a non-empty string")
     question_id = _id_for(key)
@@ -120,13 +128,16 @@ def _answer_text(answer: Mapping[str, Any]) -> str:
     if not isinstance(answer, Mapping):
         raise ValidationError("answer must be a mapping")
     try:
-        body = canonical_payload("decision", dict(answer))
-    except TypeError as exc:
+        body = json.loads(
+            json.dumps(answer, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        )
+    except (TypeError, ValueError) as exc:
         raise ValidationError(f"answer is not JSON-serializable: {exc}") from exc
-    size = len(_canonical(body).encode("utf-8"))
+    text = _canonical(body)
+    size = len(text.encode("utf-8"))
     if size > MAX_PAYLOAD_BYTES:
         raise ValidationError(f"answer is {size} bytes; the limit is {MAX_PAYLOAD_BYTES}")
-    return _canonical(body)
+    return text
 
 
 def _corpus_state(state: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
@@ -191,6 +202,24 @@ def append_answer(
         raise ValidationError("run_id must be a string or None")
 
     with store.write_transaction() as conn:
+        for item in state:
+            paper_id = item["paper_id"]
+            row = conn.execute(
+                "SELECT kind, payload FROM corpus_entities WHERE id = ?", (paper_id,)
+            ).fetchone()
+            if row is None or row["kind"] != "paper":
+                raise ValidationError(f"corpus_state cites unknown paper {paper_id!r}")
+            payload = json.loads(row["payload"])
+            expected_retracted = bool(payload.get("is_retracted", False))
+            expected_allowed = payload.get("allowed_use") or "unknown"
+            if item["retracted"] != expected_retracted:
+                raise ValidationError(
+                    f"corpus_state retracted for paper {paper_id} does not match the corpus"
+                )
+            if item["allowed_use"] != expected_allowed:
+                raise ValidationError(
+                    f"corpus_state allowed_use for paper {paper_id} does not match the corpus"
+                )
         if (
             conn.execute("SELECT 1 FROM research_questions WHERE id = ?", (question_id,)).fetchone()
             is None
@@ -332,6 +361,7 @@ def question_diff(
     old_tokens, new_tokens = set(before["cited_tokens"]), set(after["cited_tokens"])
     return {
         "new_papers": sorted(new_papers.keys() - old_papers.keys()),
+        "removed_papers": sorted(old_papers.keys() - new_papers.keys()),
         "corpus_changes": corpus_changes,
         "config_changes": config_changes,
         "added_tokens": sorted(new_tokens - old_tokens),

@@ -24,6 +24,7 @@ from lise.kernel import DuplicateKeyError, LiseStore
 from lise.models import (
     CERTAINTY_LEVELS,
     CERTAINTY_REASONS,
+    DIRECTIONAL_EVIDENCE_RELATIONS,
     ENTITY_TYPES,
     EVIDENCE_RELATIONS,
     FEEDBACK_VERDICTS,
@@ -1376,7 +1377,11 @@ def _evidence_rows(
     queries: the claims and their papers are fetched in two batched reads.
     """
     corpus = _corpus(store)
-    links = [link for link in corpus.links_of(hypothesis_id) if link.rel in EVIDENCE_RELATIONS]
+    links = [
+        link
+        for link in corpus.links_of(hypothesis_id)
+        if link.rel in DIRECTIONAL_EVIDENCE_RELATIONS
+    ]
     if not links:
         return [], {}, {}
     claims = corpus.get_many([link.dst_id for link in links])

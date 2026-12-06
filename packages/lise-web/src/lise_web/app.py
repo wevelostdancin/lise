@@ -638,6 +638,10 @@ def create_app(services: WebServices, settings: SettingsStore | None = None) -> 
         svc: WebServices = _SVC,
     ) -> dict[str, Any]:
         try:
+            get_question(svc.store, question_id)
+        except ValidationError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        try:
             return question_diff(svc.store, question_id, frm, to)
         except ValidationError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc

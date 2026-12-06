@@ -823,9 +823,9 @@ BEGIN
 END""",
     """CREATE TRIGGER IF NOT EXISTS question_versions_version_monotonic
 BEFORE INSERT ON question_versions
-WHEN NEW.version <= (
+WHEN NEW.version != COALESCE((
   SELECT MAX(version) FROM question_versions WHERE question_id = NEW.question_id
-)
+), 0) + 1
 BEGIN
   SELECT RAISE(ABORT, 'question_versions is append-only: version must increase');
 END""",
@@ -861,8 +861,38 @@ def _migrate_certainty(conn: sqlite3.Connection) -> None:
             "ALTER TABLE corpus_links ADD COLUMN certainty_reasons TEXT NOT NULL DEFAULT '[]'"
         )
 
+    # A database already on v12 may still carry the old <= monotonicity check,
+    # which allowed a version gap. Repair it on the way through v13.
+    conn.execute("DROP TRIGGER IF EXISTS question_versions_version_monotonic")
+    conn.execute(
+        """CREATE TRIGGER question_versions_version_monotonic
+BEFORE INSERT ON question_versions
+WHEN NEW.version != COALESCE((
+  SELECT MAX(version) FROM question_versions WHERE question_id = NEW.question_id
+), 0) + 1
+BEGIN
+  SELECT RAISE(ABORT, 'question_versions is append-only: version must increase');
+END"""
+    )
 
-V13_STATEMENTS: tuple[MigrationStep, ...] = (_migrate_certainty,)
+
+V13_STATEMENTS: tuple[MigrationStep, ...] = (
+    _migrate_certainty,
+    """CREATE TRIGGER IF NOT EXISTS corpus_links_certainty_rule
+BEFORE INSERT ON corpus_links
+WHEN NEW.certainty NOT IN ('high','moderate','low','very_low')
+  OR NOT json_valid(NEW.certainty_reasons)
+  OR (NEW.certainty = 'high' AND NEW.certainty_reasons <> '[]')
+  OR (NEW.certainty <> 'high' AND (
+       json_array_length(CASE WHEN json_valid(NEW.certainty_reasons)
+                              THEN NEW.certainty_reasons ELSE '[]' END) IS NULL
+       OR json_array_length(CASE WHEN json_valid(NEW.certainty_reasons)
+                                 THEN NEW.certainty_reasons ELSE '[]' END) = 0
+     ))
+BEGIN
+  SELECT RAISE(ABORT, 'corpus_links needs valid certainty and explained reasons');
+END""",
+)
 
 MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {
     1: V1_STATEMENTS,
