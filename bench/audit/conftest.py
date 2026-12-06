@@ -43,6 +43,23 @@ _EXPECT: dict[str, str] = {}
 _OUTCOME: dict[str, dict[str, Any]] = {}
 
 
+def _no_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every audit case must run offline; a real transport is a failure."""
+    import socket
+
+    def blocked(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError("bench/audit must not open a socket")
+
+    monkeypatch.setattr(socket.socket, "connect", blocked)
+    monkeypatch.setattr(socket.socket, "connect_ex", blocked)
+    monkeypatch.setattr(socket, "create_connection", blocked)
+
+
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    _no_network(monkeypatch)
+
+
 @pytest.fixture
 def expect(request: pytest.FixtureRequest):
     def record(text: str) -> None:

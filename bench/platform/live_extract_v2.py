@@ -58,6 +58,15 @@ from lise_swarm.harvesting import (  # noqa: E402
 
 __all__ = ["main", "offline_verify"]
 
+#: The domain-aware prompt digests the pass-7 receipts and CONTRACT pin. A pack
+#: or template change must move these numbers deliberately, with a new gate.
+_PINNED_V2_VERSIONS = {
+    "biomed": "753736e4392a",
+    "molecular_biology": "867a7ad5c841",
+    "chemistry_materials": "237b5f2c4ee8",
+    "general_science": "1d305f5b4dfb",
+}
+
 _FACETS = {
     "system": "the study system named in the text",
     "intervention": "the intervention named in the text",
@@ -162,6 +171,12 @@ def offline_verify(cache_dir: Path) -> dict[str, Any]:
             seen_versions[prompt.prompt_version] = 1
             if prompt.prompt_version == PROMPT_VERSION:
                 raise SystemExit(f"{domain}: the v2 prompt reused the default version")
+            expected = _PINNED_V2_VERSIONS.get(domain)
+            if expected is not None and prompt.prompt_version != expected:
+                raise SystemExit(
+                    f"{domain}: prompt version {prompt.prompt_version} is not the pinned"
+                    f" {expected}; a pack or template edit needs a new gate and a receipt"
+                )
 
             quote = _first_line(prompt)
             answer = _synth_answer(prompt, arm="arm_1", quote=quote)

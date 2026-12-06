@@ -269,7 +269,7 @@ def test_a_duplicate_arm_is_dropped_not_written(kernel, artifacts) -> None:
 
     report = asyncio.run(scenario())
     assert report.contexts == 1
-    assert report.rejected >= 1
+    assert report.rejected == 1
     assert len(kernel.corpus().page(kind="context")) == 1
 
 
@@ -409,3 +409,21 @@ def test_a_table_row_block_is_stamped_as_table_evidence(kernel, artifacts) -> No
     assert report.claims == 1
     claim = kernel.corpus().claims_of(paper)[0]
     assert claim.payload["evidence_tier"] == "table"
+
+
+def test_an_unnamed_arm_is_refused(kernel, artifacts) -> None:
+    import json
+
+    import pytest
+
+    from lise.extractor import RawExtraction, build_extraction_prompt
+    from lise.models import ValidationError
+    from lise_swarm.harvesting import compile_contexts
+
+    paper = make_paper(kernel, artifacts, doi="10.1/unnamed-arm")
+    prompt = build_extraction_prompt(kernel, paper, artifact_store=artifacts, include_contexts=True)
+    raw = FakeExtractor().complete(prompt)
+    payload = json.loads(raw.raw_json)
+    payload["contexts"][0].pop("name", None)
+    with pytest.raises(ValidationError, match="must name its arm"):
+        compile_contexts(prompt, RawExtraction(raw_json=json.dumps(payload), model="fake"))

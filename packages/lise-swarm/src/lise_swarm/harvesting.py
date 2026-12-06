@@ -172,9 +172,13 @@ def _context_from_item(
     prompt: ExtractionPrompt, item: Mapping[str, Any], index: int, names: set[str]
 ) -> StudyContext:
     """Validate one arm; the caller decides whether a refusal is fatal."""
-    name = str(item.get("name") or f"arm_{index}").strip()
-    if not name:
-        raise ValidationError(f"contexts[{index}] has an empty arm name")
+    raw_name = item.get("name")
+    if not isinstance(raw_name, str) or not raw_name.strip():
+        # The arm name is the join key a claim uses to point at this experiment.
+        # Inventing "arm_0" would silently bind a claim that cites "arm_1" to the
+        # second arm's conditions, so an unnamed arm is refused, not repaired.
+        raise ValidationError(f"contexts[{index}] must name its arm")
+    name = raw_name.strip()
     if name in names:
         raise ValidationError(f"duplicate context arm name {name!r}")
     quote = str(item.get("quote") or "").strip()
