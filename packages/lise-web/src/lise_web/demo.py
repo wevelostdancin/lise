@@ -28,6 +28,7 @@ from lise.kernel import LiseStore, SqliteKernel
 from lise.models import Paper, ValidationError
 from lise.service import attach_paper
 from lise_swarm.engine import ResearchSwarm
+from lise_swarm.zoom_in import ZOOM_PROMPT_VERSION
 from lise_web.app import create_app
 from lise_web.bio import RealBioProvider
 from lise_web.services import WebServices
@@ -46,6 +47,16 @@ DEMO_HOST = "127.0.0.1"
 DEMO_PORT = 8765
 _DEMO_NAME = ".lise-web-demo"
 _FILLER_CLAIM: dict[str, Any] = {"claims": [], "contexts": []}
+
+#: Blocks the stand indexes so the follow-up zoom has a real table fact to find.
+#: The sentence must exist in the article text; a span that does not is a bug in
+#: the demo data, not a block to guess at.
+_DEMO_ZOOM_BLOCKS: dict[str, tuple[str, str]] = {
+    "demo-mdm2-human-b": (
+        "Table 2",
+        "Nutlin-3a increased cell viability in human MDM2 wild-type cells.",
+    ),
+}
 
 
 def _now() -> str:
@@ -69,6 +80,8 @@ class DemoExtractor:
         # a Playwright run; a real extractor has its own provider latency.
         if self._pace_seconds:
             time.sleep(self._pace_seconds)
+        if prompt.prompt_version == ZOOM_PROMPT_VERSION:
+            return self._zoom_answer(prompt)
         answer = self._answers.get(prompt.paper_id) or _FILLER_CLAIM
         claims: list[dict[str, Any]] = []
         for item in answer.get("claims") or ():
@@ -101,6 +114,34 @@ class DemoExtractor:
             model="demo",
             prompt_tokens=prompt_tokens,
             completion_tokens=completion_tokens,
+        )
+
+    def _zoom_answer(self, prompt: ExtractionPrompt) -> RawExtraction:
+        """One fact read from the block the zoom sent, not from the paper."""
+        line = next((part.strip() for part in prompt.text.splitlines() if part.strip()), "")
+        body = {
+            "claims": [
+                {
+                    "text": "Nutlin-3a raised viability in the human arm at 10 µM",
+                    "quote": line,
+                    "locator": "Table 2",
+                    "facets": {
+                        "system": "human MDM2 wild-type cells",
+                        "intervention": "Nutlin-3a",
+                        "outcome": "cell viability",
+                        "outcome_class": "cell_growth",
+                        "direction": "increase",
+                        "study_type": "in_vitro",
+                        "dosage": "10 micromolar",
+                    },
+                }
+            ]
+        }
+        return RawExtraction(
+            raw_json=json.dumps(body, ensure_ascii=False),
+            model="demo",
+            prompt_tokens=max(1, len(prompt.text) // 4),
+            completion_tokens=max(1, len(line) // 4),
         )
 
 
@@ -182,6 +223,18 @@ def seed_demo_data(
             artifact_text=str(paper["artifact"]),
         )
         paper_ids.append(paper_id)
+        block = _DEMO_ZOOM_BLOCKS.get(str(paper["local_id"]))
+        if block is not None:
+            locator, sentence = block
+            text = str(paper["artifact"])
+            if sentence not in text:
+                raise ValidationError(
+                    f"demo block {locator} quotes a sentence the artifact does not contain"
+                )
+            start = text.index(sentence)
+            kernel.corpus().index_paper_blocks(
+                paper_id, [(locator, "table-row", start, start + len(sentence), sentence)]
+            )
         answers[paper_id] = {
             "claims": list(paper.get("claims") or ()),
             "contexts": list(paper.get("contexts") or ()),

@@ -36,6 +36,7 @@ from lise.models import (
 from lise.store import Link
 
 __all__ = [
+    "CONFLICT_VERDICTS",
     "classify_outcome",
     "contradiction_matrix",
     "corpus_conflicts",
@@ -808,7 +809,11 @@ def contradiction_matrix(store: LiseStore, hypothesis_id: str) -> dict[str, Any]
 
 #: The verdicts a corpus-wide scan reports. Agreement is not a finding and a
 #: scope difference is not a conflict, so neither leaves this module.
-_CONFLICT_VERDICTS = ("contradiction", "conditional_divergence")
+#: The verdicts that make a pair a disagreement worth reporting; the engine's
+#: run-scoped summary counts exactly these, so it imports the tuple rather than
+#: keeping a second copy that could drift.
+CONFLICT_VERDICTS = ("contradiction", "conditional_divergence")
+_CONFLICT_VERDICTS = CONFLICT_VERDICTS
 
 
 #: Words too common in a system description to tell two systems apart. Grouping

@@ -1,7 +1,11 @@
+import { useState } from 'react';
 import type { PrismaResponse } from '../types';
 import { num } from '../components/Common';
 
+type DecisionFilter = 'all' | 'excluded' | 'included';
+
 export function PrismaTab({ data, topicId }: { data: PrismaResponse; topicId: string | null }) {
+  const [decision, setDecision] = useState<DecisionFilter>('all');
   const stages: Array<[string, string]> = [
     ['identified', 'найдено'],
     ['excluded', 'отсеяно'],
@@ -25,13 +29,39 @@ export function PrismaTab({ data, topicId }: { data: PrismaResponse; topicId: st
     section_zoom: 'zoom по секции',
   };
   const decisionLabel = (row: PrismaResponse['rows'][number]): string => {
-    if (row.decision === 'included' || row.stage === 'included') return 'включено';
-    if (row.decision === 'excluded' || row.stage.startsWith('excluded')) return 'исключено';
-    if (row.decision === 'screened') return 'отобрано';
-    return row.stage;
+    const decision = decisionOf(row);
+    if (decision === 'included') return 'включено';
+    if (decision === 'excluded') return 'исключено';
+    return 'отобрано';
   };
   const stageDetail = (row: PrismaResponse['rows'][number]): string =>
     stageTitles[row.stage] ?? row.stage;
+  const reasonLabels: Record<string, string> = {
+    'abstract map': 'отбор по абстракту',
+    'canonical full text': 'полный текст статьи',
+    'run cap': 'лимит запуска',
+    'abstract cap or token budget': 'лимит абстрактов или бюджет токенов',
+    'full-text cap or token budget': 'лимит полных текстов или бюджет токенов',
+    'no artifact': 'нет артефакта',
+    'no publication year': 'нет года публикации',
+    'no identifier': 'нет идентификатора',
+    retracted: 'статья отозвана',
+  };
+  const reasonText = (row: PrismaResponse['rows'][number]): string => {
+    if (reasonLabels[row.reason]) return reasonLabels[row.reason];
+    if (row.reason.startsWith('block ')) return 'секция ' + row.reason.slice(6);
+    return row.reason;
+  };
+  const decisionOf = (row: PrismaResponse['rows'][number]): 'included' | 'excluded' | 'screened' => {
+    if (row.decision === 'included' || row.decision === 'excluded' || row.decision === 'screened') {
+      return row.decision;
+    }
+    if (row.stage === 'included' || row.stage === 'abstract_triage' || row.stage === 'deep_read' || row.stage === 'section_zoom') return 'included';
+    if (row.stage.startsWith('excluded')) return 'excluded';
+    return 'screened';
+  };
+  const visible = data.rows.filter(row => decision === 'all' || decisionOf(row) === decision);
+  const hasScore = data.rows.some(row => typeof row.score === 'number' && Number.isFinite(row.score));
   return (
     <div className="tab-content prisma-tab">
       <div className="prisma-top">
@@ -62,22 +92,46 @@ export function PrismaTab({ data, topicId }: { data: PrismaResponse; topicId: st
           </div>
         </div>
       </div>
-      <h3 className="block-heading">Журнал включения и исключения</h3>
+      <div className="prisma-head">
+        <h3 className="block-heading">Журнал включения и исключения</h3>
+        <div className="decision-filter" role="group" aria-label="Фильтр решений PRISMA">
+          {([['all', 'Все'], ['excluded', 'Отсеянные'], ['included', 'Включённые']] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              className={decision === key ? 'filter on' : 'filter'}
+              aria-pressed={decision === key}
+              data-testid={'prisma-filter-' + key}
+              onClick={() => setDecision(key)}
+            >
+              {label}
+            </button>
+          ))}
+          <span className="filter-hint">{visible.length} из {data.rows.length}</span>
+        </div>
+      </div>
       <p className="scroll-hint">Прокрутите таблицу вниз, чтобы увидеть все записи →</p>
       <div className="table-wrap" tabIndex={0} role="region" aria-label="Журнал включения и исключения">
         <table className="prisma-table">
-          <thead><tr><th scope="col">Статья</th><th scope="col">Год</th><th scope="col">Этап</th><th scope="col">Причина</th><th scope="col">Оценка</th></tr></thead>
+          <thead>
+            <tr>
+              <th scope="col">Статья</th><th scope="col">Год</th><th scope="col">Этап</th><th scope="col">Причина</th>
+              {hasScore && <th scope="col">Оценка поиска</th>}
+            </tr>
+          </thead>
           <tbody>
-            {data.rows.map(row => (
+            {visible.map(row => (
               <tr key={row.paper_id + row.stage}>
                 <td><span className="paper-title">{row.title}</span><code>{row.paper_id}</code></td>
                 <td>{row.year ?? '—'}</td>
                 <td>
-                  <span className={'stage-tag ' + (row.decision ?? 'screened')}>{decisionLabel(row)}</span>
-                  {stageDetail(row) !== decisionLabel(row) && <code className="stage-raw">{stageDetail(row)}</code>}
+                  <span className={'stage-tag ' + decisionOf(row)}>{decisionLabel(row)}</span>
+                  <code className="stage-raw" title={row.stage}>{stageDetail(row)}</code>
                 </td>
-                <td>{row.reason}</td>
-                <td className="num">{row.score ? row.score.toFixed(2) : '—'}</td>
+                <td>{reasonText(row)}</td>
+                {hasScore && (
+                  <td className="num">{typeof row.score === 'number' ? row.score.toFixed(2) : '—'}</td>
+                )}
               </tr>
             ))}
           </tbody>

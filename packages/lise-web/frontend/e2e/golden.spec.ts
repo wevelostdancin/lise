@@ -59,22 +59,30 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
     await expect(page.getByTestId('count-conditional_divergence')).toHaveText('2');
     await expect(page.getByTestId('count-pairs')).toHaveText('4');
     await expect(page.getByTestId('count-conditional-label')).toContainText('условных расхождения');
-    await expect(page.getByTestId('tier-full_text')).toHaveText('3');
+    await expect(page.getByTestId('tier-full_text')).toHaveText('7');
+    await expect(page.getByTestId('tier-table')).toHaveText('0');
     await expect(page.getByTestId('retracted-badge').first()).toContainText('отозвана');
     await expect(page.getByTestId('pair-evidence').first()).toContainText('полный текст');
   }
   await capture(page, '02-matrix.png');
 
   await page.getByTestId('tab-bio').click();
-  const high = page.getByTestId('risk-flag').filter({ has: page.locator('.severity-tag', { hasText: 'высокая' }) });
-  await expect(high.first()).toBeVisible();
+  // The severity is stated once, by the group heading; the card carries the
+  // finding, not a second copy of its level.
+  const highGroup = page.locator('.flag-group.high');
+  await expect(highGroup.locator('h4')).toContainText('высокая');
+  await expect(highGroup.getByTestId('risk-flag').first()).toBeVisible();
   if (mockMode) {
-    await expect(page.getByTestId('risk-flag').filter({ hasText: 'Неконсервативный сайт ортолога' })).toContainText('высокая');
+    await expect(page.getByTestId('risk-flag').filter({ hasText: 'Неконсервативный сайт ортолога' })).toBeVisible();
     await expect(page.getByTestId('db-fact')).toHaveCount(3);
+    const link = page.getByTestId('fact-link').first();
+    await expect(link).toBeVisible();
+    expect(await link.getAttribute('href')).toMatch(/^https:\/\//);
+    expect(await link.getAttribute('rel')).toBe('noopener noreferrer');
   }
   await expect(page.getByTestId('verified-badge').first()).toBeVisible();
   if (!mockMode) {
-    await expect(page.getByTestId('risk-flag').filter({ hasText: 'средняя' })).toHaveCount(1);
+    await expect(page.locator('.flag-group.medium').getByTestId('risk-flag')).toHaveCount(1);
     await expect(page.getByTestId('db-fact')).toHaveCount(6);
   }
   await capture(page, '03-prewetlab.png', true);
@@ -107,6 +115,18 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
     const matrix = (await response.json()) as { pairs: Array<{ a: { quote: string } }> };
     expect(await mark.getAttribute('data-quote')).toBe(matrix.pairs[0].a.quote);
   }
+  if (mockMode) {
+    await expect(page.getByTestId('claim-tier')).toContainText('полный текст');
+    const doi = page.getByTestId('link-doi');
+    await expect(doi).toBeVisible();
+    expect(await doi.getAttribute('href')).toContain('doi.org/10.1000/lise.demo.01');
+    expect(await doi.getAttribute('rel')).toBe('noopener noreferrer');
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.getByTestId('copy-citation').click();
+    await expect(page.getByTestId('copy-citation')).toContainText('Скопировано');
+    const clipboard = await page.evaluate(() => navigator.clipboard.readText());
+    expect(clipboard).toContain(mouseQuote);
+  }
   await capture(page, '04-drawer.png');
 
   await page.keyboard.press('Escape');
@@ -125,6 +145,17 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
     await expect(pairs).toHaveCount(4);
   }
 
+  await page.getByTestId('zoom-input').fill('increased cell viability');
+  await page.getByTestId('zoom-submit').click();
+  await expect(page.getByTestId('tier-table')).not.toHaveText('0', { timeout: 20_000 });
+  const tablePair = page.getByTestId('matrix-pair').filter({ has: page.locator('.tier-badge.table') });
+  await expect(tablePair.first()).toBeVisible();
+  await tablePair.first().click();
+  await expect(page.getByTestId('claim-tier')).toContainText('таблица');
+  await expect(page.getByTestId('quote-span')).toBeVisible();
+  await capture(page, '04b-zoom.png', true);
+  await page.keyboard.press('Escape');
+
   await page.getByTestId('tab-prisma').click();
   const prismaTab = page.getByTestId('tab-prisma');
   await expect(prismaTab).toBeFocused();
@@ -133,6 +164,12 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
   await page.keyboard.press('ArrowRight');
   await expect(prismaTab).toHaveAttribute('aria-selected', 'true');
   if (mockMode) {
+    await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(8);
+    await page.getByTestId('prisma-filter-excluded').click();
+    await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(4);
+    await page.getByTestId('prisma-filter-included').click();
+    await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(4);
+    await page.getByTestId('prisma-filter-all').click();
     await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(8);
   } else {
     await expect(page.getByRole('table').locator('tbody tr').first()).toBeVisible();

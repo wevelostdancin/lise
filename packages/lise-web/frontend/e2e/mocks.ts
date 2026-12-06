@@ -81,6 +81,10 @@ export async function installPageMocks(page: Page, options: { holdWave1?: boolea
       return route.fulfill({ status: 200, contentType: 'text/event-stream', headers: { 'cache-control': 'no-cache', 'access-control-allow-origin': '*' }, body: sseBody() });
     }
     if (p === '/api/runs/' + fx.runId) return json(route, fx.summary);
+    if (p === '/api/runs/' + fx.runId + '/zoom' && method === 'POST') {
+      fx.enableZoom();
+      return json(route, { run_id: fx.runId, status: 'running' }, 202);
+    }
     if (p === '/api/runs/' + fx.runId + '/matrix') return json(route, fx.matrix(url.searchParams.get('evidence') === 'full_text' ? 'full_text' : 'all'));
     if (p === '/api/runs/' + fx.runId + '/contexts') return json(route, fx.contexts);
     if (p === '/api/runs/' + fx.runId + '/falsification') return json(route, fx.falsification);

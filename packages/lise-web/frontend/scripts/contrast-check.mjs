@@ -29,6 +29,8 @@ const required = [
   ['faint', 'bg', 4.5], ['faint', 'surface', 4.5],
   ['accent-ink', 'bg', 4.5], ['accent-ink', 'surface', 4.5], ['accent-ink', 'surface-2', 4.5],
   ['support', 'surface', 4.5], ['refute', 'surface', 4.5], ['neutral', 'surface', 4.5],
+  ['faint', 'surface-2', 4.5], ['support', 'surface-2', 4.5], ['refute', 'surface-2', 4.5],
+  ['neutral', 'surface-2', 4.5],
   ['support', 'bg', 4.5], ['refute', 'bg', 4.5], ['neutral', 'bg', 4.5],
   ['on-accent', 'accent', 4.5], ['ink', 'highlight', 4.5],
 ];

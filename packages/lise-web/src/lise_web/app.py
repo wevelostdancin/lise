@@ -88,6 +88,19 @@ def _validate_run_body(raw: Any) -> dict[str, Any]:
     }
 
 
+def _validate_zoom_body(raw: Any) -> dict[str, Any]:
+    """Validate the follow-up zoom request strictly."""
+    if not isinstance(raw, dict):
+        raise HTTPException(status_code=422, detail="body must be a JSON object")
+    focus = raw.get("focus_query")
+    if not isinstance(focus, str) or not 1 <= len(focus) <= 500 or not focus.strip():
+        raise HTTPException(status_code=422, detail="focus_query must be 1..500 characters")
+    max_blocks = raw.get("max_blocks", 10)
+    if isinstance(max_blocks, bool) or not isinstance(max_blocks, int) or not 1 <= max_blocks <= 20:
+        raise HTTPException(status_code=422, detail="max_blocks must be an integer in 1..20")
+    return {"focus_query": " ".join(focus.split()), "max_blocks": max_blocks}
+
+
 def _services(request: Request) -> WebServices:
     return request.app.state.services
 
@@ -262,6 +275,21 @@ def create_app(services: WebServices) -> FastAPI:
             paper_ids=record.paper_ids,
             swarm_run_id=record.swarm_run_id,
         )
+
+    @app.post("/api/runs/{run_id}/zoom", status_code=202)
+    async def run_zoom(
+        run_id: str,
+        body: Any = _BODY,
+        registry: RunRegistry = _REG,
+    ) -> dict[str, Any]:
+        record = _run_or_404(registry, run_id)
+        data = _validate_zoom_body(body)
+        if not registry.start_zoom(record, str(data["focus_query"]), int(data["max_blocks"])):
+            raise HTTPException(
+                status_code=409,
+                detail="a zoom needs a completed run and no running zoom",
+            )
+        return {"run_id": record.run_id, "status": "running"}
 
     @app.get("/api/runs/{run_id}/contexts")
     def run_contexts(

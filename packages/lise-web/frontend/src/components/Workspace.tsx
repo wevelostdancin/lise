@@ -26,16 +26,26 @@ const phaseLabels: Record<Phase, string> = {
   completed: 'завершён',
 };
 
-export function Workspace({ data, phase, error, evidence, onEvidence, onOpenClaim }: {
+export function Workspace({ data, phase, error, evidence, partial, zoomBusy, onEvidence, onZoom, onOpenClaim }: {
   data: RunData | null;
   phase: Phase;
   error: string | null;
   evidence: 'all' | 'full_text';
+  partial: boolean;
+  zoomBusy: boolean;
   onEvidence: (value: 'all' | 'full_text') => void;
+  onZoom: (focusQuery: string) => void;
   onOpenClaim: (claim: ClaimRef, proof: ProofRef | null) => void;
 }) {
   const [active, setActive] = useState<TabKey>('matrix');
+  const [focus, setFocus] = useState('');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  function submitZoom() {
+    const query = focus.trim();
+    if (!query || zoomBusy) return;
+    onZoom(query);
+  }
 
   function onTabKey(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const keys = ['ArrowRight', 'ArrowLeft', 'Home', 'End'];
@@ -61,6 +71,13 @@ export function Workspace({ data, phase, error, evidence, onEvidence, onOpenClai
         </div>
       </div>
 
+      {partial && phase === 'live' && data && (
+        <div className="partial-banner" role="status" data-testid="wave1-partial">
+          <b>Карта по абстрактам уже готова.</b>
+          <span> Волна 2 читает полные тексты — матрица обновится сама, как только чтение закончится.</span>
+        </div>
+      )}
+
       <div className="tabs" role="tablist" aria-label="Представления доказательств">
         {tabs.map((tab, index) => (
           <button
@@ -85,8 +102,33 @@ export function Workspace({ data, phase, error, evidence, onEvidence, onOpenClai
         <div className="filter-bar" role="group" aria-label="Фильтр уровня доказательств">
           <span className="filter-label">Уровень доказательств</span>
           <button type="button" data-testid="filter-all" aria-pressed={evidence === 'all'} className={evidence === 'all' ? 'filter on' : 'filter'} onClick={() => onEvidence('all')}>Все уровни</button>
-          <button type="button" data-testid="filter-full" aria-pressed={evidence === 'full_text'} className={evidence === 'full_text' ? 'filter on' : 'filter'} onClick={() => onEvidence('full_text')}>Только полный текст</button>
-          <span className="filter-hint">фильтрация на сервере</span>
+          <button type="button" data-testid="filter-full" aria-pressed={evidence === 'full_text'} className={evidence === 'full_text' ? 'filter on' : 'filter'} onClick={() => onEvidence('full_text')}>Только глубокие</button>
+          <span className="filter-hint">полный текст · таблица · сапплемент; фильтрация на сервере</span>
+        </div>
+      )}
+
+      {active === 'matrix' && data && phase === 'completed' && (
+        <div className="zoom-bar" role="group" aria-label="Быстрое уточнение по пулу рана">
+          <label className="filter-label" htmlFor="zoom-focus">Уточнить по таблицам и секциям</label>
+          <input
+            id="zoom-focus"
+            data-testid="zoom-input"
+            value={focus}
+            maxLength={500}
+            placeholder="например: доза 0.42 мг/кг"
+            onChange={event => setFocus(event.target.value)}
+            onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); submitZoom(); } }}
+          />
+          <button
+            type="button"
+            className="filter"
+            data-testid="zoom-submit"
+            disabled={zoomBusy || !focus.trim()}
+            onClick={submitZoom}
+          >
+            {zoomBusy ? 'Читаю блоки…' : 'Добрать факты'}
+          </button>
+          <span className="filter-hint">только непрочитанные блоки этого рана</span>
         </div>
       )}
 

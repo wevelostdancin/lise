@@ -1,5 +1,7 @@
 import type { BioResponse, ContextsResponse } from '../types';
 import { flagTitle, ShortSha } from '../components/Common';
+import { Breakable, Curie } from '../components/Curie';
+import { curieUrl } from '../links';
 
 const severityOrder = ['high', 'medium', 'info'] as const;
 const severityLabels: Record<string, string> = { high: 'высокая', medium: 'средняя', info: 'сведения' };
@@ -49,9 +51,8 @@ export function BioTab({ bio, contexts }: { bio: BioResponse; contexts: Contexts
             <section className={'flag-group ' + severity} key={severity} aria-label={severityLabels[severity] + ' риски'}>
               <h4>{severityLabels[severity]}</h4>
               {flags.map((flag, index) => (
-                <article className="flag-card" data-testid="risk-flag" key={flag.kind + '-' + index}>
-                  <header><b>{flagTitle(flag.kind)}</b><span className="severity-tag">{severityLabels[flag.severity] ?? flag.severity}</span></header>
-                  <code className="flag-kind">{flag.kind}</code>
+                <article className="flag-card" data-testid="risk-flag" key={flag.kind + '-' + index} title={flag.kind}>
+                  <header><b>{flagTitle(flag.kind)}</b></header>
                   <p>{flag.summary}</p>
                   <p className="flag-support" title={flag.supporting_claims.join(', ')}>
                     утверждения: {flag.supporting_claims.length ? flag.supporting_claims.map(id => id.slice(0, 8) + '…').join(', ') : 'нет'} ·
@@ -64,6 +65,16 @@ export function BioTab({ bio, contexts }: { bio: BioResponse; contexts: Contexts
         })}
       </div>
 
+      {bio.skipped && bio.skipped.length > 0 && (
+        <div className="bio-skipped" role="status" data-testid="bio-skipped">
+          <b>Недоступные источники.</b>
+          <span>
+            {' '}
+            {bio.skipped.map(item => item.curie + ' (' + item.reason + ')').join(' · ')}
+          </span>
+        </div>
+      )}
+
       <h3 className="block-heading">Записи баз данных</h3>
       <p className="source-note">Записи не являются утверждениями. В каждой строке — релиз, лицензия и дайджест.</p>
       <div className="table-wrap" tabIndex={0} role="region" aria-label="Таблица записей баз данных">
@@ -72,7 +83,21 @@ export function BioTab({ bio, contexts }: { bio: BioResponse; contexts: Contexts
           <tbody>
             {bio.facts.map((fact, index) => (
               <tr key={fact.record_sha256 + fact.facet_kind + '-' + index} data-testid="db-fact">
-                <td><code>{fact.subject_curie}</code><span className="fact-kind">{fact.facet_kind}</span></td>
+                <td>
+                  <Curie value={fact.subject_curie} />
+                  <Breakable value={fact.facet_kind} />
+                  {curieUrl(fact.subject_curie) && (
+                    <a
+                      className="external-link"
+                      data-testid="fact-link"
+                      href={curieUrl(fact.subject_curie) ?? undefined}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      запись ↗
+                    </a>
+                  )}
+                </td>
                 <td>{fact.source_release}</td>
                 <td>{fact.license}</td>
                 <td><ShortSha value={fact.record_sha256} /></td>

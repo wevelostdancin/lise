@@ -278,6 +278,18 @@ def test_a_table_claim_is_a_matrix_ref_not_a_conflict(
     assert any(side["claim_id"] == claim_id for side in table_sides)
     assert body["tiers"]["table"] == len(table_sides)
 
+    # Gate 2 also covers /excerpt for a table-tier claim: the read must be 200
+    # and the span must carry the same tier, not 409.
+    side = table_sides[0]
+    span_start, span_end = side["quote_offsets"]
+    excerpt = demo_client.get(
+        f"/api/papers/{side['paper']['paper_id']}/excerpt",
+        params={"start": span_start, "end": span_end, "pad": 0},
+    )
+    assert excerpt.status_code == 200, excerpt.text
+    assert excerpt.json()["quote"] == side["quote"]
+    assert any(ref["evidence_tier"] == "table" for ref in excerpt.json()["claims"])
+
     deep = demo_client.get(f"/api/runs/{run_id}/matrix?evidence=full_text").json()
     # "deep evidence" is the article body: full text, table and supplement stay,
     # and only the abstract triage layer is filtered out.

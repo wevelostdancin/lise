@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import re
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -20,7 +21,7 @@ from lise.extractor import ExtractorClient
 from lise.falsify import FalsifierClient, falsify
 from lise.kernel import LiseStore
 from lise.models import ValidationError
-from lise.resolve import corpus_conflicts
+from lise.resolve import CONFLICT_VERDICTS, corpus_conflicts
 from lise.service import create_hypothesis, paper_text
 from lise_lake.retriever import LakeRetriever
 from lise_ontology.grounder import OntologyGrounder
@@ -35,6 +36,7 @@ from lise_swarm.models import (
     SpendSummary,
     SwarmEvent,
     VerdictProof,
+    ZoomReport,
     plan_from_dict,
     plan_to_dict,
 )
@@ -65,9 +67,6 @@ def _sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-_CONFLICT_VERDICTS = ("contradiction", "conditional_divergence")
-
-
 def _scope_delta(delta: Mapping[str, Any], pool: Sequence[str]) -> dict[str, Any]:
     """Keep only the pairs whose two claims come from this run's papers.
 
@@ -83,7 +82,7 @@ def _scope_delta(delta: Mapping[str, Any], pool: Sequence[str]) -> dict[str, Any
         if isinstance(pair, Mapping)
         and all(str(paper_id) in allowed for paper_id in pair.get("papers") or ())
     ]
-    summary = {verdict: 0 for verdict in _CONFLICT_VERDICTS}
+    summary = {verdict: 0 for verdict in CONFLICT_VERDICTS}
     for pair in pairs:
         verdict = str(pair.get("verdict") or "")
         if verdict in summary:
@@ -402,6 +401,107 @@ class ResearchSwarm:
             ),
             manifest_sha256=str(payload["manifest_sha256"]),
         )
+
+    # -- follow-up zoom ----------------------------------------------------
+
+    def pool_of(self, run_id: str) -> list[str]:
+        """The papers a finished run was given, from its own selection log."""
+        prisma = self._store
+        with prisma.locked() as conn:
+            rows = conn.execute(
+                "SELECT DISTINCT paper_id FROM run_selection_log"
+                " WHERE run_id = ? AND stage = 'pool' ORDER BY paper_id",
+                (run_id,),
+            ).fetchall()
+        return [str(row["paper_id"]) for row in rows]
+
+    def domain_of(self, run_id: str) -> str:
+        run = self._store.get_run(run_id)
+        if run is None:
+            raise ValidationError(f"unknown run {run_id!r}")
+        plan = (run["payload"] or {}).get("plan") or {}
+        return str(plan.get("domain") or "biomed")
+
+    async def zoom(
+        self,
+        run_id: str,
+        focus_query: str,
+        *,
+        max_blocks: int = 10,
+        paper_ids: Sequence[str] | None = None,
+    ) -> ZoomReport:
+        """Read the unread blocks of a finished run that answer a narrow query.
+
+        Only the run's own papers are searched, and only blocks no earlier pass
+        already zoomed: a follow-up question must not re-read the corpus the run
+        paid for, and must not borrow another topic's blocks.
+        """
+        focused = " ".join(focus_query.split())
+        if not focused:
+            raise ValidationError("a zoom needs a non-empty focus query")
+        if self._extractor is None:
+            raise ValidationError("a zoom needs an extractor")
+        if isinstance(max_blocks, bool) or not isinstance(max_blocks, int) or max_blocks < 1:
+            raise ValidationError("max_blocks must be a positive integer")
+        if not isinstance(max_blocks, int) or max_blocks > 20:
+            raise ValidationError("max_blocks must be at most 20")
+        pool = list(dict.fromkeys(paper_ids or self.pool_of(run_id)))
+        if not pool:
+            raise ValidationError(f"run {run_id!r} has no paper pool to zoom")
+        corpus = self._store.corpus()
+        coverage = corpus.coverage_of_many(pool)
+        read = {
+            (paper_id, record.scope_key)
+            for paper_id in pool
+            for record in coverage.get(paper_id, [])
+            if record.pass_kind == "section_zoom"
+        }
+        seen: set[tuple[str, str]] = set()
+        candidates: list[tuple[str, str]] = []
+        for term in dict.fromkeys(self._zoom_terms(focused)):
+            for hit in corpus.search_paper_blocks(term, paper_ids=pool, limit=max_blocks * 2):
+                key = (hit.paper_id, hit.locator)
+                if key in seen or key in read:
+                    continue
+                seen.add(key)
+                candidates.append(key)
+                if len(candidates) >= max_blocks:
+                    break
+            if len(candidates) >= max_blocks:
+                break
+        domain = self.domain_of(run_id)
+        claims = 0
+        rejected = 0
+        async with SingleWriterCommitter(self._store) as committer:
+            zoom = Tier3ZoomInExtractor(
+                self._store,
+                self._artifacts,
+                self._extractor,
+                committer,
+                session_id=self._session_id,
+                topic_id=self._topic_id,
+                run_id=run_id,
+                domain=domain,
+            )
+            for paper_id, locator in candidates:
+                report = await zoom.extract(paper_id, locator)
+                claims += report.claims
+                rejected += report.rejected
+                await committer.submit(
+                    record_selection,
+                    self._store,
+                    run_id,
+                    [SelectionEntry(paper_id, "section_zoom", reason=f"follow-up: {locator}")],
+                )
+        return ZoomReport(run_id=run_id, blocks=tuple(candidates), claims=claims, rejected=rejected)
+
+    @staticmethod
+    def _zoom_terms(focus_query: str) -> list[str]:
+        return [
+            token
+            for token in re.findall(r"[^\W_]+(?:-[^\W_]+)*", focus_query, re.UNICODE)
+            if len(token) > 2
+        ]
 
     # -- helpers (blocking, always called through to_thread) ----------------
 

@@ -19,6 +19,7 @@ __all__ = [
     "SpendSummary",
     "SwarmEvent",
     "VerdictProof",
+    "ZoomReport",
 ]
 
 #: The waves a caller can observe; the CLI and a future SSE stream share them.
@@ -177,3 +178,21 @@ def plan_from_dict(data: Mapping[str, Any]) -> ResearchPlan:
             int(data["token_budget"]) if data.get("token_budget") is not None else 500_000
         ),
     )
+
+
+@dataclass(frozen=True)
+class ZoomReport:
+    """What one follow-up Zoom-In pass over a finished run actually read."""
+
+    run_id: str
+    blocks: tuple[tuple[str, str], ...] = ()
+    claims: int = 0
+    rejected: int = 0
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "run_id": self.run_id,
+            "blocks": [list(block) for block in self.blocks],
+            "claims": self.claims,
+            "rejected": self.rejected,
+        }

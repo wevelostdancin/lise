@@ -10,10 +10,15 @@ export function MatrixTab({ data, onOpen }: {
     const key = pair.group ?? [pair.a.facets.system, pair.a.facets.outcome, pair.a.facets.study_type].join(' · ');
     groups.set(key, [...(groups.get(key) ?? []), pair]);
   }
+  const tierWords: Record<string, [string, string, string]> = {
+    full_text: ['полный текст', 'полных текста', 'полных текстов'],
+    table: ['таблица', 'таблицы', 'таблиц'],
+    supplement: ['сапплемент', 'сапплемента', 'сапплементов'],
+    abstract: ['абстракт', 'абстракта', 'абстрактов'],
+  };
   const tierLabel = (tier: string, count?: number) => {
-    if (tier === 'full_text') return count === undefined ? 'полный текст' : count + ' ' + plural(count, ['полный текст', 'полных текста', 'полных текстов']);
-    if (tier === 'abstract') return count === undefined ? 'абстракт' : count + ' ' + plural(count, ['абстракт', 'абстракта', 'абстрактов']);
-    return tier;
+    const words = tierWords[tier] ?? [tier, tier, tier];
+    return count === undefined ? words[0] : count + ' ' + plural(count, words);
   };
   const pairsCount = data.summary.pairs ?? data.pairs.length;
   const contradiction = data.summary.contradiction ?? 0;
@@ -34,8 +39,10 @@ export function MatrixTab({ data, onOpen }: {
           <span className="count tiers" title="Уровни перечислены по двум утверждениям каждой пары">
             <span className="tier-group"><b data-testid="count-pairs">{pairsCount}</b> {plural(pairsCount, ['пара', 'пары', 'пар'])}</span>
             <span className="tier-group tier-prefix">по сторонам:</span>
-            <span className="tier-group"><b data-testid="tier-full_text">{data.tiers.full_text}</b> {plural(data.tiers.full_text, ['полный текст', 'полных текста', 'полных текстов'])}</span>
-            <span className="tier-group"><b data-testid="tier-abstract">{data.tiers.abstract}</b> {plural(data.tiers.abstract, ['абстракт', 'абстракта', 'абстрактов'])}</span>
+            <span className="tier-group"><b data-testid="tier-full_text">{data.tiers.full_text}</b> {plural(data.tiers.full_text, tierWords.full_text)}</span>
+            <span className="tier-group"><b data-testid="tier-table">{data.tiers.table}</b> {plural(data.tiers.table, tierWords.table)}</span>
+            <span className="tier-group"><b data-testid="tier-supplement">{data.tiers.supplement}</b> {plural(data.tiers.supplement, tierWords.supplement)}</span>
+            <span className="tier-group"><b data-testid="tier-abstract">{data.tiers.abstract}</b> {plural(data.tiers.abstract, tierWords.abstract)}</span>
           </span>
         </div>
       </div>
@@ -57,7 +64,12 @@ export function MatrixTab({ data, onOpen }: {
                     type="button"
                     className={'matrix-row ' + verdictClass(pair.verdict)}
                     data-testid="matrix-pair"
-                    onClick={() => onOpen(pair.a, pair.proof)}
+                    onClick={() => onOpen(
+                      // A follow-up zoom adds a table fact to an existing pair;
+                      // the table side is the evidence the reader just asked for.
+                      pair.b.evidence_tier === 'table' ? pair.b : pair.a,
+                      pair.proof,
+                    )}
                     aria-label={'Открыть провенанс: ' + verdictWord(pair.verdict) + '. ' + pair.a.text}
                   >
                     <span className="verdict-cell"><span className="verdict-rule" aria-hidden="true" /><b>{verdictWord(pair.verdict)}</b></span>
@@ -68,7 +80,11 @@ export function MatrixTab({ data, onOpen }: {
                     </span>
                     <span className="meta-cell">
                       <span className="axes">{pair.axes.map(axis => <span className="axis-chip" key={axis}>{axis}</span>)}</span>
-                      <span className="pair-evidence" data-testid="pair-evidence">A: {tierLabel(pair.a.evidence_tier)} · B: {tierLabel(pair.b.evidence_tier)}</span>
+                      <span className="pair-evidence" data-testid="pair-evidence">
+                        A: <span className={'tier-badge ' + pair.a.evidence_tier}>{tierLabel(pair.a.evidence_tier)}</span>
+                        {' · '}
+                        B: <span className={'tier-badge ' + pair.b.evidence_tier}>{tierLabel(pair.b.evidence_tier)}</span>
+                      </span>
                       {(pair.a.paper.is_retracted || pair.b.paper.is_retracted) && (
                         <span className="retracted-badge" data-testid="retracted-badge">отозвана</span>
                       )}

@@ -184,7 +184,9 @@ export function RunRail({ phase, runId, events, summary, error, form, onFormChan
             </details>
 
             <button className="run-button" type="submit" data-testid="run-button" disabled={busy}>
-              {busy ? 'Выполняется…' : 'Запустить анализ'}
+              {busy
+                ? (latestStep ? 'Выполняется · ' + latestStep.label : 'Выполняется · ожидание волны')
+                : 'Запустить анализ'}
             </button>
             <p className="run-id" data-testid="run-id">{runId ? 'запуск ' + runId : 'запуск не выбран'}</p>
           </form>

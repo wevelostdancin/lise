@@ -94,6 +94,17 @@ export const api = {
     if (USE_MOCKS) return (await import('./mocks/demo')).bio;
     return request<BioResponse>('/api/runs/' + encodeURIComponent(runId) + '/bio');
   },
+  async zoom(runId: string, focusQuery: string, maxBlocks = 10): Promise<{ run_id: string; status: string }> {
+    if (USE_MOCKS) return (await import('./mocks/demo')).zoom(focusQuery);
+    return request<{ run_id: string; status: string }>(
+      '/api/runs/' + encodeURIComponent(runId) + '/zoom',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ focus_query: focusQuery, max_blocks: maxBlocks }),
+      },
+    );
+  },
   async excerpt(paperId: string, start: number, end: number, pad = 160): Promise<ExcerptResponse> {
     if (USE_MOCKS) {
       const value = (await import('./mocks/demo')).getExcerpt(paperId, start, end, pad);

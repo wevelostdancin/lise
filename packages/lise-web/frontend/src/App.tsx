@@ -22,7 +22,7 @@ export default function App() {
   const [health, setHealth] = useState<Health | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
   const [drawer, setDrawer] = useState<{ claim: ClaimRef; proof: ProofRef | null } | null>(null);
-  const { state, startRun, openRun, setEvidence, retry, stop } = useRun();
+  const { state, startRun, openRun, setEvidence, zoom, retry, stop } = useRun();
 
   useEffect(() => {
     let active = true;
@@ -83,7 +83,10 @@ export default function App() {
           phase={state.phase}
           error={state.error}
           evidence={state.evidence}
+          partial={state.partial}
+          zoomBusy={state.zoom === 'running'}
           onEvidence={setEvidence}
+          onZoom={focusQuery => { void zoom(focusQuery); }}
           onOpenClaim={(claim, proof) => setDrawer({ claim, proof })}
         />
       </div>

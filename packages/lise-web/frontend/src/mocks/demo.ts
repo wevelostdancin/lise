@@ -50,7 +50,7 @@ export const events: WaveFrame[] = [
   { kind: 'done', status: 'completed', run_id: runId },
 ];
 
-const paper1: PaperRef = { paper_id: 'demo-nutlin-01', title: 'подавление MDM2-зависимого роста опухоли у мышей', year: 2024, doi: null, pmid: null, pmcid: null, is_retracted: false };
+const paper1: PaperRef = { paper_id: 'demo-nutlin-01', title: 'подавление MDM2-зависимого роста опухоли у мышей', year: 2024, doi: '10.1000/lise.demo.01', pmid: '38000001', pmcid: 'PMC9000001', is_retracted: false };
 const paper2: PaperRef = { paper_id: 'demo-nutlin-02', title: 'связь мишени без ответа p21 у людей', year: 2025, doi: null, pmid: null, pmcid: null, is_retracted: false };
 const paper3: PaperRef = { paper_id: 'demo-nutlin-03', title: 'межвидовое масштабирование дозы (тезисы)', year: 2023, doi: null, pmid: null, pmcid: null, is_retracted: false };
 const paper4: PaperRef = { paper_id: 'demo-nutlin-04', title: 'мета-анализ ингибиторов MDM2', year: 2026, doi: null, pmid: null, pmcid: null, is_retracted: false };
@@ -126,17 +126,55 @@ const allPairs: MatrixPair[] = [
   },
 ];
 
+const tableQuote = 'No dose-dependent increase in p21 was observed at concentrations up to 2 µM';
+const claimTable = cite(
+  'claim-t', 'demo-table1', tableQuote, offsets('demo-nutlin-02', tableQuote),
+  'The table reports the measured p21 panel at 2 µM',
+  paper2, 'table',
+  { system: 'Homo sapiens', outcome: 'p21 induction', study_type: 'in vitro', dosage: '2 µM' }, null,
+);
+
+let zoomed = false;
+
+export function enableZoom(): void {
+  zoomed = true;
+}
+
+export function zoom(_focusQuery: string): { run_id: string; status: string } {
+  enableZoom();
+  return { run_id: runId, status: 'running' };
+}
+
 export function matrix(evidence: 'all' | 'full_text'): MatrixResponse {
-  if (evidence === 'full_text') {
-    return {
-      run_id: runId, evidence, tiers: { full_text: 3, abstract: 0 },
-      summary: { contradiction: 1, conditional_divergence: 2, pairs: 3 },
-      pairs: allPairs.filter(p => p.a.evidence_tier === 'full_text' && p.b.evidence_tier === 'full_text'),
-    };
-  }
+  const tablePair: MatrixPair = {
+    verdict: 'contradiction', axes: ['dosage'],
+    reason: 'Табличный факт: панель p21 при 2 µM подтверждает отсутствие ответа.',
+    a: claimA, b: claimTable,
+    proof: proof(claimA, claimTable, 'contradiction', { dosage: '10 mg/kg | 2 µM' }, [
+      ['dosage:a', 'text:10 mg/kg', ''], ['dosage:b', 'text:2 µM', ''],
+    ]),
+    group: 'Homo sapiens · p21 induction · in vitro',
+  };
+  const pairs = zoomed ? [...allPairs, tablePair] : allPairs;
+  const tiers = {
+    full_text: pairs.filter(p => p.a.evidence_tier === 'full_text').length + pairs.filter(p => p.b.evidence_tier === 'full_text').length,
+    table: zoomed ? 1 : 0,
+    supplement: 0,
+    abstract: pairs.filter(p => p.a.evidence_tier === 'abstract').length + pairs.filter(p => p.b.evidence_tier === 'abstract').length,
+  };
+  const visible = evidence === 'full_text'
+    ? pairs.filter(p => p.a.evidence_tier !== 'abstract' && p.b.evidence_tier !== 'abstract')
+    : pairs;
   return {
-    run_id: runId, evidence, tiers: { full_text: 3, abstract: 1 },
-    summary: { contradiction: 2, conditional_divergence: 2, pairs: 4 }, pairs: allPairs,
+    run_id: runId,
+    evidence,
+    tiers: evidence === 'full_text' ? { ...tiers, abstract: 0 } : tiers,
+    summary: {
+      contradiction: visible.filter(p => p.verdict === 'contradiction').length,
+      conditional_divergence: visible.filter(p => p.verdict === 'conditional_divergence').length,
+      pairs: visible.length,
+    },
+    pairs: visible,
   };
 }
 
@@ -201,6 +239,7 @@ export const bio: BioResponse = {
     { subject_curie: 'UniProt:Q00987', source_db: 'uniprot', source_release: '2026_05', record_uri: 'artifact://sha256/' + sha('b'), record_sha256: sha('b'), license: 'CC-BY-4.0', facet_kind: 'protein_domains', summary: 'Человеческий MDM2: карман связывания p53, остатки 26–108.', structured_data: { domains: [{ start: 26, end: 108 }], binding_site_residues: [54] } },
     { subject_curie: 'CHEMBL:CHEMBL191334', source_db: 'chembl', source_release: '2026_04', record_uri: 'artifact://sha256/' + sha('c'), record_sha256: sha('c'), license: 'CC-BY-4.0', facet_kind: 'bioactivity_panel', summary: 'Nutlin-3: IC50 MDM2 0,13 мкМ; IC50 MDM4 0,09 мкМ в той же панели.', structured_data: { MDM2: { IC50_nM: 130 }, MDM4: { IC50_nM: 90 } } },
   ],
+  skipped: [],
   flags: [
     { severity: 'high', kind: 'ortholog_site_mismatch', summary: 'Tyr47 мышиного Mdm2 не консервативен в человеческом сайте связывания p53: переносить контакт мышиного остатка нельзя.', supporting_claims: ['claim-a'], supporting_db_facts: ['uniprot:' + sha('a') + ':protein_domains', 'uniprot:' + sha('b') + ':protein_domains'] },
     { severity: 'high', kind: 'off_target_activity', summary: 'IC50 MDM4 (90 нМ) в 1 раз ниже рабочей концентрации MDM2 (0,5 мкМ): вывод о селективности небезопасен.', supporting_claims: ['claim-b'], supporting_db_facts: ['chembl:' + sha('c') + ':bioactivity_panel'] },

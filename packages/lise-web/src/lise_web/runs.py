@@ -29,7 +29,9 @@ MAX_EVENTS = 1_000
 MAX_HISTORY = 200
 HEARTBEAT_SECONDS = 15
 
-_WAVE_STAGES = frozenset({"wave_0_pool", "wave_1_abstract_map", "wave_2_deep_delta"})
+_WAVE_STAGES = frozenset(
+    {"wave_0_pool", "wave_1_abstract_map", "wave_2_deep_delta", "section_zoom"}
+)
 
 # Raw exception text never crosses the wire: it may carry paths, prompt data or
 # upstream keys. The full traceback goes to the server log only.
@@ -87,6 +89,8 @@ class RunRecord:
     paper_ids: tuple[str, ...] = ()
     notify: asyncio.Event = field(default_factory=asyncio.Event)
     task: asyncio.Task[None] | None = field(default=None, repr=False)
+    #: The follow-up zoom of a finished run; one at a time per run.
+    zoom_task: asyncio.Task[None] | None = field(default=None, repr=False)
 
     def list_item(self) -> dict[str, Any]:
         return {
@@ -163,6 +167,12 @@ class RunRegistry:
                 for record in self._runs.values()
                 if record.task is not None and not record.task.done()
             ]
+        zooms = [
+            record.zoom_task
+            for record in self._runs.values()
+            if record.zoom_task is not None and not record.zoom_task.done()
+        ]
+        tasks.extend(zooms)
         for task in tasks:
             task.cancel()
         if tasks:
@@ -244,6 +254,70 @@ class RunRegistry:
         record.task = asyncio.create_task(
             self._execute(record, query, paper_ids), name=f"lise-run-{record.run_id}"
         )
+
+    def start_zoom(self, record: RunRecord, focus_query: str, max_blocks: int) -> bool:
+        """Queue one follow-up zoom; a second concurrent one is refused."""
+        if record.status != "completed":
+            return False
+        if record.zoom_task is not None and not record.zoom_task.done():
+            return False
+        record.zoom_task = asyncio.create_task(
+            self._zoom(record, focus_query, max_blocks),
+            name=f"lise-zoom-{record.run_id}",
+        )
+        return True
+
+    async def _zoom(self, record: RunRecord, focus_query: str, max_blocks: int) -> None:
+        run_id = record.swarm_run_id or record.run_id
+        try:
+            swarm = self._services.swarm_factory()
+            report = await swarm.zoom(
+                run_id,
+                focus_query,
+                max_blocks=max_blocks,
+                paper_ids=record.paper_ids or None,
+            )
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            _LOG.exception("zoom of run %s failed", record.run_id)
+            await self._append_event(
+                record,
+                RunEvent(
+                    seq=0,
+                    name="error",
+                    data={
+                        "status": "failed",
+                        "code": "zoom_failed",
+                        "message": "the follow-up zoom failed; see the server log",
+                        "run_id": record.run_id,
+                    },
+                ),
+            )
+            return
+        await self._append_event(
+            record,
+            RunEvent(
+                seq=0,
+                name="wave",
+                data={
+                    "stage": "section_zoom",
+                    "message": "follow-up zoom complete",
+                    "counters": {
+                        **record.counters,
+                        "zoom_claims": (record.counters.get("zoom_claims", 0) + report.claims),
+                    },
+                },
+            ),
+        )
+
+    async def _append_event(self, record: RunRecord, frame: RunEvent) -> None:
+        async with self._lock:
+            record.seq += 1
+            self._store_event(record, RunEvent(seq=record.seq, name=frame.name, data=frame.data))
+            for key, value in (frame.data.get("counters") or {}).items():
+                record.counters[str(key)] = int(value)
+            record.notify.set()
 
     def append(self, record: RunRecord, event: SwarmEvent) -> None:
         """Append a wave frame from the swarm's synchronous callback.

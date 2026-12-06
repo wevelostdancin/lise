@@ -97,9 +97,14 @@ export interface MatrixPair {
 export interface MatrixResponse {
   run_id: string;
   evidence: 'all' | 'full_text';
-  tiers: { full_text: number; abstract: number };
+  tiers: { full_text: number; table: number; supplement: number; abstract: number };
   summary: Record<string, number>;
   pairs: MatrixPair[];
+}
+
+export interface SkippedCurie {
+  curie: string;
+  reason: string;
 }
 
 export interface StudyContextRef {
@@ -187,6 +192,7 @@ export interface BioResponse {
   curies: string[];
   facts: DbFact[];
   flags: WetLabRiskFlag[];
+  skipped?: SkippedCurie[];
 }
 
 export interface ExcerptResponse {

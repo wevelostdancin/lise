@@ -601,3 +601,59 @@ def test_an_empty_corpus_is_materialized_from_the_lake_and_never_read_twice(
     assert len(extractor.calls) == calls_after_zoom, "a zoomed block is memory too"
     assert again.spend_summary.extractor_calls == 0
     lake.close()
+
+
+def test_follow_up_zoom_reads_an_unread_block_exactly_once(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    body = "The exact dose was 0.42 mg per kg"
+    text = LONG_TEXT + "\n" + body + "\n"
+    paper = make_paper(kernel, artifacts, doi="10.1000/follow-up-zoom", text=text)
+    extractor = FakeExtractor()
+    engine = ResearchSwarm(kernel, artifacts, extractor=extractor, session_id="s1")
+    run = asyncio.run(engine.run(ResearchQuery("ketogenic diet tumour"), paper_ids=[paper]))
+    assert engine.pool_of(run.run_id) == [paper]
+
+    start = text.index(body)
+    kernel.corpus().index_paper_blocks(
+        paper, [("Table 3", "table-row", start, start + len(body), body)]
+    )
+    report = asyncio.run(engine.zoom(run.run_id, "exact dose 0.42"))
+    assert report.blocks == ((paper, "Table 3"),)
+    assert report.claims == 1
+    claim = kernel.corpus().claims_of(paper)[-1]
+    assert claim.payload["evidence_tier"] == "table"
+    assert claim.payload["locator"] == "Table 3"
+
+    again = asyncio.run(engine.zoom(run.run_id, "exact dose 0.42"))
+    assert again.blocks == ()
+    assert again.claims == 0
+
+
+def test_zoom_never_reads_a_paper_outside_the_run_pool(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    other = make_paper(
+        kernel, artifacts, doi="10.1000/other-pool", text=LONG_TEXT + "\nexact dose 9 mg\n"
+    )
+    paper = make_paper(
+        kernel, artifacts, doi="10.1000/zoom-pool", text=LONG_TEXT + "\nexact dose 1 mg\n"
+    )
+    engine = ResearchSwarm(kernel, artifacts, extractor=FakeExtractor(), session_id="s1")
+    run = asyncio.run(engine.run(ResearchQuery("ketogenic diet tumour"), paper_ids=[paper]))
+    body = "exact dose 9 mg"
+    text_other = artifacts.get(str(kernel.corpus().get(other).payload["artifact_sha256"]))
+    offset = text_other.index(body)
+    kernel.corpus().index_paper_blocks(
+        other, [("Table 9", "table-row", offset, offset + len(body), body)]
+    )
+    report = asyncio.run(engine.zoom(run.run_id, "exact dose"))
+    assert report.blocks == ()
+
+
+def test_zoom_without_an_extractor_is_a_refusal(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    engine = ResearchSwarm(kernel, artifacts, session_id="s1")
+    with pytest.raises(ValidationError, match="extractor"):
+        asyncio.run(engine.zoom("swarm-missing", "dose"))

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { api } from '../api';
 import type { ClaimRef, ContextsResponse, ExcerptResponse, ProofRef } from '../types';
+import { doiUrl, pmcUrl, pubmedUrl, TIER_LABELS } from '../links';
 import { axisLabel, ShortSha, verdictWord } from './Common';
 
 interface DrawerProps {
@@ -18,6 +19,7 @@ function focusable(container: HTMLElement): HTMLElement[] {
 export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProps) {
   const [excerpt, setExcerpt] = useState<ExcerptResponse | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const returnRef = useRef<HTMLElement | null>(null);
@@ -67,6 +69,17 @@ export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProp
       });
     return () => { active = false; };
   }, [claim, start, end]);
+
+  async function copyCitation() {
+    const text = '«' + claim.quote + '»\n' + claim.citation_token;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== 'Tab' || !dialogRef.current) return;
@@ -139,9 +152,19 @@ export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProp
               </section>
 
               <section className="drawer-section" aria-label="Утверждение">
-                <div className="drawer-section-head"><h3>Утверждение</h3><code>{claim.evidence_tier === 'full_text' ? 'полный текст' : 'абстракт'}</code></div>
+                <div className="drawer-section-head">
+                  <h3>Утверждение</h3>
+                  <span className={'tier-badge ' + claim.evidence_tier} data-testid="claim-tier">
+                    {TIER_LABELS[claim.evidence_tier] ?? claim.evidence_tier}
+                  </span>
+                </div>
                 <p className="claim-quote">«{claim.quote}»</p>
                 <p className="claim-text">{claim.text}</p>
+                <div className="drawer-actions">
+                  <button type="button" className="filter" data-testid="copy-citation" onClick={() => void copyCitation()}>
+                    {copied ? 'Скопировано' : 'Скопировать цитату + токен'}
+                  </button>
+                </div>
                 <dl className="drawer-meta">
                   <div><dt>Токен цитирования</dt><dd><code>{claim.citation_token}</code></dd></div>
                   <div><dt>Идентификатор</dt><dd><code>{claim.claim_id}</code></dd></div>
@@ -159,6 +182,17 @@ export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProp
                   <div><dt>Лицензия</dt><dd>{excerpt.paper.license ?? '—'}</dd></div>
                   <div><dt>SHA артефакта</dt><dd><ShortSha value={excerpt.paper.artifact_sha256} /></dd></div>
                 </dl>
+                <p className="external-links">
+                  {doiUrl(excerpt.paper.doi) && (
+                    <a data-testid="link-doi" href={doiUrl(excerpt.paper.doi) ?? undefined} target="_blank" rel="noopener noreferrer">DOI ↗</a>
+                  )}
+                  {pmcUrl(excerpt.paper.pmcid) && (
+                    <a data-testid="link-pmc" href={pmcUrl(excerpt.paper.pmcid) ?? undefined} target="_blank" rel="noopener noreferrer">PMC ↗</a>
+                  )}
+                  {pubmedUrl(excerpt.paper.pmid) && (
+                    <a data-testid="link-pubmed" href={pubmedUrl(excerpt.paper.pmid) ?? undefined} target="_blank" rel="noopener noreferrer">PubMed ↗</a>
+                  )}
+                </p>
                 {excerpt.paper.license && <p className="source-note">Разрешённое использование: {excerpt.paper.allowed_use ?? 'см. лицензию'}</p>}
               </section>
 
@@ -191,7 +225,9 @@ export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProp
                         </li>
                       ))}
                     </ul>
-                    <p className="proof-tiers">Уровни: {proof.evidence_tiers.map(t => t === 'full_text' ? 'полный текст' : 'абстракт').join(' · ')}</p>
+                    <p className="proof-tiers">
+                      Уровни: {proof.evidence_tiers.map(t => TIER_LABELS[t] ?? t).join(' · ')}
+                    </p>
                   </>
                 ) : <p className="rail-quiet">Для этой пары цепочка доказательств не сохранена.</p>}
               </section>
