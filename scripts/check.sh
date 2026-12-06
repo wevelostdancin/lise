@@ -44,7 +44,7 @@ run_step() {
 
 tsc_step() { ( cd "$frontend_dir" && npx tsc --noEmit ); }
 build_step() { ( cd "$frontend_dir" && npm run build ); }
-e2e_mock() { ( cd "$frontend_dir" && npm run test:e2e -- --grep "(mock mode)" ); }
+e2e_mock() { ( cd "$frontend_dir" && LISE_E2E_MOCKS=1 npm run test:e2e -- --grep "(mock mode)" ); }
 e2e_real() { ( cd "$frontend_dir" && npm run test:e2e -- --grep "golden path" ); }
 
 frontend_steps() {
