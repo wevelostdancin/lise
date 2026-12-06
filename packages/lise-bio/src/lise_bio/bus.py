@@ -9,7 +9,7 @@ error, never a reason to refetch: silently refetching would hide corruption.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 
 from lise.artifacts import ArtifactStore, InMemoryArtifactStore
@@ -109,8 +109,8 @@ class BioDbBus:
                     raise RecordIntegrityError(
                         f"artifact store disagrees about the digest of {curie}"
                     )
-                for fact in sorted(source.adapter.facts_from(record), key=lambda f: f.facet_kind):
-                    facts.append(
-                        replace(fact, record_uri=f"artifact://sha256/{fact.record_sha256}")
-                    )
+                # record_uri stays the upstream record URL: it is the citation
+                # a reviewer follows. The ArtifactStore is addressed separately
+                # by record_sha256, which is checked against the exact bytes.
+                facts.extend(sorted(source.adapter.facts_from(record), key=lambda f: f.facet_kind))
         return tuple(facts)

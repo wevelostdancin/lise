@@ -30,15 +30,18 @@ def envelope(path: Path) -> bytes:
     return path.read_bytes()
 
 
-def test_default_bus_enriches_all_curies_with_artifact_uris() -> None:
+def test_default_bus_preserves_upstream_uri_and_artifact_digest() -> None:
     artifacts = InMemoryArtifactStore()
     facts = BioDbBus(artifact_store=artifacts).enrich_entities(CURIES)
     assert len(facts) == 6
+    manifest = json.loads((fixture_root() / "SOURCES.json").read_text(encoding="utf-8"))
+    by_curie = {entry["curie"]: entry for entry in manifest["fixtures"].values()}
     for fact in facts:
-        assert fact.record_uri.startswith("artifact://sha256/")
-        digest = fact.record_uri.rsplit("/", 1)[-1]
-        assert digest == fact.record_sha256
-        assert hashlib.sha256(artifacts.get_bytes(digest)).hexdigest() == digest
+        upstream = by_curie[fact.subject_curie]
+        assert fact.record_uri == upstream["upstream_url"]
+        assert hashlib.sha256(artifacts.get_bytes(fact.record_sha256)).hexdigest() == (
+            fact.record_sha256
+        )
 
 
 def test_fact_order_is_adapter_then_input_curie_then_facet_kind() -> None:
