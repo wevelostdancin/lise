@@ -740,12 +740,22 @@ BEFORE DELETE ON agent_decisions BEGIN
 END""",
     """CREATE TRIGGER IF NOT EXISTS agent_decisions_require_reason
 BEFORE INSERT ON agent_decisions
-WHEN trim(NEW.reason) = ''
+WHEN length(trim(NEW.reason, char(9)||char(10)||char(13)||' ')) = 0
   OR NEW.stage NOT IN ('retrieve','screen','rank','extract','verify','select')
   OR NEW.subject_kind NOT IN ('paper','claim','hypothesis','query')
   OR NEW.action NOT IN ('candidate','selected','rejected','ranked','verified')
+  OR length(CAST(NEW.payload AS BLOB)) > 4096
 BEGIN
-  SELECT RAISE(ABORT, 'agent_decisions requires a reason and a known stage/kind/action');
+  SELECT RAISE(ABORT, 'agent_decisions needs a reason, a known kind and a bounded payload');
+END""",
+    """CREATE TRIGGER IF NOT EXISTS agent_decisions_no_replace
+BEFORE INSERT ON agent_decisions
+WHEN EXISTS (
+  SELECT 1 FROM agent_decisions
+  WHERE id = NEW.id OR (run_id = NEW.run_id AND seq = NEW.seq)
+)
+BEGIN
+  SELECT RAISE(ABORT, 'agent_decisions is append-only: id or seq exists');
 END""",
 )
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sqlite3
 from pathlib import Path
 
@@ -13,8 +14,11 @@ from lise.artifacts import InMemoryArtifactStore
 from lise.cli import main
 from lise.decisions import (
     DECISION_ACTIONS,
+    DECISION_REASONS,
     DECISION_STAGES,
+    DECISION_SUBJECT_KINDS,
     REASON_CODES,
+    RETRIEVAL_REASONS,
     decision_trace,
     list_decisions,
     record_decision,
@@ -23,6 +27,7 @@ from lise.kernel import SCHEMA_VERSION, SqliteKernel
 from lise.models import Claim, Paper, ValidationError, citation_token
 from lise.service import attach_claim, attach_paper
 
+ROOT = Path(__file__).resolve().parent.parent
 RUN = "run-13"
 TEXT = "The result is clear. More words follow."
 QUOTE = "The result is clear"
@@ -33,6 +38,7 @@ def _run(kernel: SqliteKernel) -> None:
 
 
 def _record(kernel: SqliteKernel, **kwargs: object) -> str:
+    run_id = str(kwargs.pop("run_id", RUN))
     base = dict(
         stage="screen",
         subject_kind="paper",
@@ -42,7 +48,7 @@ def _record(kernel: SqliteKernel, **kwargs: object) -> str:
         reason_code="year_cutoff",
     )
     base.update(kwargs)
-    return record_decision(kernel, RUN, **base)  # type: ignore[arg-type]
+    return record_decision(kernel, run_id, **base)  # type: ignore[arg-type]
 
 
 def _cited_claim(kernel: SqliteKernel, artifacts: InMemoryArtifactStore) -> str:
@@ -227,3 +233,115 @@ def test_cli_prints_the_journal_and_a_citation_trace(
     assert DECISION_STAGES == ("retrieve", "screen", "rank", "extract", "verify", "select")
     assert "retracted" in REASON_CODES and "no_quote" in REASON_CODES
     assert "verified" in DECISION_ACTIONS
+
+
+def _raw_insert(
+    conn: sqlite3.Connection,
+    decision_id: str,
+    *,
+    run_id: str = RUN,
+    seq: int = 1,
+    reason: str = "why",
+    stage: str = "screen",
+    payload: str = "{}",
+    replace: bool = False,
+) -> None:
+    verb = "INSERT OR REPLACE INTO" if replace else "INSERT INTO"
+    conn.execute(
+        f"{verb} agent_decisions"
+        " (id, run_id, seq, stage, subject_kind, subject_id, action, reason, payload, created_at)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (decision_id, run_id, seq, stage, "paper", "p", "rejected", reason, payload, "now"),
+    )
+
+
+def test_insert_or_replace_cannot_rewrite_a_decision(kernel: SqliteKernel) -> None:
+    _run(kernel)
+    first = _record(kernel)
+    with kernel.write_transaction() as conn, pytest.raises(sqlite3.IntegrityError):
+        _raw_insert(conn, first, seq=99, reason="tampered", replace=True)
+    assert list_decisions(kernel, RUN)[0]["reason"] == "outside the year window"
+    assert len(list_decisions(kernel, RUN)) == 1
+
+
+@pytest.mark.parametrize("reason", ["", "   ", "\t", "\n", "\r", " \t\n\r "])
+def test_raw_insert_rejects_a_blank_reason(kernel: SqliteKernel, reason: str) -> None:
+    _run(kernel)
+    with kernel.write_transaction() as conn, pytest.raises(sqlite3.IntegrityError):
+        _raw_insert(conn, "draw", reason=reason)
+    assert list_decisions(kernel, RUN) == []
+
+
+def test_raw_insert_rejects_an_oversized_payload(kernel: SqliteKernel) -> None:
+    _run(kernel)
+    with kernel.write_transaction() as conn, pytest.raises(sqlite3.IntegrityError):
+        _raw_insert(conn, "doversize", payload='"' + "x" * 4097 + '"')
+    assert list_decisions(kernel, RUN) == []
+
+
+def test_unregistered_run_is_a_validation_error(kernel: SqliteKernel) -> None:
+    with pytest.raises(ValidationError):
+        record_decision(
+            kernel,
+            "missing-run",
+            stage="screen",
+            subject_kind="paper",
+            action="rejected",
+            reason="no run",
+        )
+    assert list_decisions(kernel, "missing-run") == []
+
+
+def test_unserializable_payload_is_a_validation_error(kernel: SqliteKernel) -> None:
+    _run(kernel)
+    with pytest.raises(ValidationError):
+        _record(kernel, payload={"bad": object()})
+    assert list_decisions(kernel, RUN) == []
+
+
+def test_a_rolled_back_transaction_does_not_advance_the_seq(kernel: SqliteKernel) -> None:
+    _run(kernel)
+    first = _record(kernel)
+    with pytest.raises(RuntimeError), kernel.write_transaction() as conn:
+        _raw_insert(conn, "drolled", seq=2)
+        raise RuntimeError("abort the wave")
+    assert [row["seq"] for row in list_decisions(kernel, RUN)] == [1]
+    second = _record(kernel)
+    assert list_decisions(kernel, RUN)[-1]["seq"] == 2 and first != second
+
+
+def test_decision_trace_is_chronological_across_runs(
+    kernel: SqliteKernel, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _run(kernel)
+    kernel.add_run("run-other")
+    token = "cshared"
+    with kernel.write_transaction() as conn:
+        conn.execute(
+            "INSERT INTO corpus_entities (id, kind, created_at, payload) VALUES (?, 'claim', ?, ?)",
+            ("claim-shared", "now", json.dumps({"citation_token": token})),
+        )
+    times = iter(["2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z", "2026-01-03T00:00:00Z"])
+    monkeypatch.setattr("lise.decisions._now", lambda: next(times))
+    _record(kernel, citation_token=token)
+    _record(kernel, stage="extract", action="selected", reason="kept", citation_token=token)
+    _record(kernel, citation_token=token, run_id="run-other")
+    trace = decision_trace(kernel, token)
+    assert [row["run_id"] for row in trace] == [RUN, RUN, "run-other"]
+    assert [row["seq"] for row in trace] == [1, 2, 1]
+
+
+def test_contract_vocabularies_match_the_python_constants() -> None:
+    contract = (ROOT / "CONTRACT.md").read_text(encoding="utf-8")
+    section = contract.split("## Schema v11:")[1].split("## Пакеты знаний")[0]
+    expected = {
+        "DECISION_STAGES": set(DECISION_STAGES),
+        "DECISION_ACTIONS": set(DECISION_ACTIONS),
+        "DECISION_SUBJECT_KINDS": set(DECISION_SUBJECT_KINDS),
+        "RETRIEVAL_REASONS": set(RETRIEVAL_REASONS),
+        "DECISION_REASONS": set(DECISION_REASONS),
+    }
+    for name, values in expected.items():
+        match = re.search(rf"{name}\s*=\s*(?:frozenset\()?[\(\{{]([^\)\}}]*)[\)\}}]", section, re.S)
+        assert match is not None, name
+        assert set(re.findall(r'"([a-z_]+)"', match.group(1))) == values

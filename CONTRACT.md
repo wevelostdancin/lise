@@ -2696,17 +2696,22 @@ def decision_trace(store: LiseStore, citation_token: str) -> list[dict[str, Any]
   к `corpus_runs(id)`; индексы `(run_id, seq)`, `(run_id, stage)`,
   `(citation_token)`. `seq` присваивается внутри транзакции, повтор того же
   `(run_id, seq)` — отказ.
-- reason обязателен и непуст; `stage`, `subject_kind`, `action` и непустой
-  `reason_code` — закрытые словари. Нарушение — `ValidationError` в сервисе
-  и `RAISE(ABORT)` триггера `agent_decisions_require_reason`, то есть и
-  запись в обход сервиса не проходит.
+- reason обязателен и непуст после полного trim (пробелы, tab, CR, LF);
+  `stage`, `subject_kind`, `action` — закрытые словари; `payload` ≤ 4096 байт.
+  Нарушение — `ValidationError` в сервисе и `RAISE(ABORT)` триггера
+  `agent_decisions_require_reason`, то есть и запись в обход сервиса не проходит.
+  Непустой `reason_code` сверяется со словарём только сервисом: БД гарантирует
+  лишь NOT NULL колонки, словарь в SQL не дублируется.
 - `citation_token` принимается только если он уже есть в `corpus_entities`;
   `payload` проходит через `canonical_payload("decision", ...)` и укладывается
   в тот же бюджет 4 KiB. Нарушение — `ValidationError`, не предупреждение.
-- Триггеры `agent_decisions_no_update` и `agent_decisions_no_delete` запрещают
-  перезапись и удаление: объяснение не может исчезнуть после проверки.
+- Триггеры `agent_decisions_no_update`, `agent_decisions_no_delete` и
+  `agent_decisions_no_replace` запрещают UPDATE, DELETE и `INSERT OR REPLACE`
+  с существующим id или `(run_id, seq)`: объяснение не может исчезнуть или
+  молча замениться после проверки.
 - `list_decisions` возвращает строки в порядке `seq` (с разкодированным
-  `payload` и булевым `cached`), `decision_trace` — все решения по цитате.
+  `payload` и булевым `cached`), `decision_trace` — все решения по цитате в
+  порядке `created_at, run_id, seq`, а не по seq между разными ранами.
   Оба ответа на вопрос «почему эта статья» не вызывают модель.
 - CLI: `lise decisions --db DB --run RUN [--stage S] [--json]` и
   `lise decisions --db DB --citation TOKEN`.

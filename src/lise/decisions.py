@@ -69,6 +69,14 @@ def _decode(row: Any) -> dict[str, Any]:
     return body
 
 
+def _stored_payload(payload: Mapping[str, Any]) -> str:
+    """Serialise once; a non-JSON value is a validation error, not a TypeError."""
+    try:
+        return json.dumps(payload, ensure_ascii=False, sort_keys=True)
+    except (TypeError, ValueError) as exc:
+        raise ValidationError(f"decision payload is not JSON-serializable: {exc}") from exc
+
+
 def _known(value: object, allowed: Container[str], field: str) -> str:
     if not isinstance(value, str) or value not in allowed:
         raise ValidationError(f"unknown decision {field} {value!r}")
@@ -124,13 +132,18 @@ def record_decision(
         raise ValidationError(
             f"unknown decision reason_code {reason_code!r}: expected one of {sorted(REASON_CODES)}"
         )
-    body = canonical_payload("decision", dict(payload or {}))
+    try:
+        body = canonical_payload("decision", dict(payload or {}))
+    except TypeError as exc:
+        raise ValidationError(f"decision payload is not JSON-serializable: {exc}") from exc
     if citation_token and not _citation_exists(store, citation_token):
         raise ValidationError(f"citation token {citation_token!r} is not in the corpus")
     if prompt_tokens < 0 or completion_tokens < 0:
         raise ValidationError("token counts must be non-negative")
 
     with store.write_transaction() as conn:
+        if conn.execute("SELECT 1 FROM corpus_runs WHERE id = ?", (run_id,)).fetchone() is None:
+            raise ValidationError(f"unknown run {run_id!r}: a decision needs a registered run")
         seq = conn.execute(
             "SELECT COALESCE(MAX(seq), 0) + 1 FROM agent_decisions WHERE run_id = ?", (run_id,)
         ).fetchone()[0]
@@ -164,7 +177,7 @@ def record_decision(
                 int(bool(cached)),
                 int(prompt_tokens),
                 int(completion_tokens),
-                json.dumps(body, ensure_ascii=False, sort_keys=True),
+                _stored_payload(body),
                 _now(),
             ),
         )
@@ -193,7 +206,8 @@ def decision_trace(store: LiseStore, token: str) -> list[dict[str, Any]]:
     """Every decision that mentions one citation, oldest first."""
     with store.locked() as conn:
         rows = conn.execute(
-            f"SELECT {_COLUMNS} FROM agent_decisions WHERE citation_token = ? ORDER BY seq",
+            f"SELECT {_COLUMNS} FROM agent_decisions"
+            " WHERE citation_token = ? ORDER BY created_at, run_id, seq",
             (token,),
         ).fetchall()
     return [_decode(row) for row in rows]

@@ -187,7 +187,7 @@ def test_reopening_does_not_rebuild_the_search_index(
     assert not any("rebuild" in statement for statement in captured)
 
 
-def test_schema_version_is_ten() -> None:
+def test_schema_version_is_eleven() -> None:
     assert SCHEMA_VERSION == 11
 
 
