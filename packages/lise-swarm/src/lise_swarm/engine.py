@@ -26,6 +26,7 @@ from lise.service import create_hypothesis, paper_text
 from lise_lake.retriever import LakeRetriever
 from lise_ontology.grounder import OntologyGrounder
 from lise_swarm.committer import SingleWriterCommitter, SpendLedger
+from lise_swarm.grounding import EntityReport, attach_run_entities
 from lise_swarm.harvester_abstract import ABSTRACT_MAX_CHARS, Tier1AbstractHarvester
 from lise_swarm.harvester_fulltext import Tier2FullTextHarvester
 from lise_swarm.materializer import LakeMaterializer
@@ -193,6 +194,7 @@ class ResearchSwarm:
         abstract_report = None
         fulltext_report = None
         zoom_report = None
+        entity_report = EntityReport()
         async with SingleWriterCommitter(self._store) as committer:
             # The pool is resolved through the committer because an empty working
             # corpus has to be filled from the lake before anything can be read,
@@ -315,6 +317,20 @@ class ResearchSwarm:
                             run_id,
                             [SelectionEntry(paper_id, "section_zoom", reason=f"block {locator}")],
                         )
+            # The ontology pass belongs to the same writer as the waves: nodes
+            # and mention edges are corpus writes, and a later replay must see
+            # exactly the ones this run made. attach_run_entities submits its
+            # own jobs, so it is awaited here rather than nested in submit().
+            if self._grounder is not None:
+                entity_report = await attach_run_entities(
+                    self._store,
+                    self._grounder,
+                    run_id=run_id,
+                    session_id=self._session_id,
+                    paper_ids=pool,
+                    committer=committer,
+                    topic_id=self._topic_id,
+                )
         self._emit(
             on_event,
             SwarmEvent(
@@ -326,6 +342,9 @@ class ResearchSwarm:
                     "claims": 0 if fulltext_report is None else fulltext_report.claims,
                     "contexts": 0 if fulltext_report is None else fulltext_report.contexts,
                     "zoom_claims": 0 if zoom_report is None else zoom_report.claims,
+                    "entities": entity_report.entities,
+                    "mentions": entity_report.mentions,
+                    "entities_skipped": entity_report.skipped,
                 },
             ),
         )
@@ -345,6 +364,9 @@ class ResearchSwarm:
             "proofs": [proof.as_dict() for proof in proofs],
             "study_contexts": list(contexts),
             "spend": spend.as_dict(),
+            "entities": entity_report.entities,
+            "mentions": entity_report.mentions,
+            "entities_skipped": entity_report.skipped,
             "falsification": None if falsification is None else dict(falsification),
         }
         manifest_sha256 = _sha256(_canonical(body))
@@ -371,6 +393,9 @@ class ResearchSwarm:
             falsification=falsification,
             spend_summary=spend,
             manifest_sha256=manifest_sha256,
+            entities=entity_report.entities,
+            mentions=entity_report.mentions,
+            entities_skipped=entity_report.skipped,
         )
 
     # -- replay ------------------------------------------------------------
@@ -414,8 +439,12 @@ class ResearchSwarm:
                 extractor_calls=int(spend.get("extractor_calls") or 0),
                 resumed_papers=int(spend.get("resumed_papers") or 0),
                 rejected_claims=int(spend.get("rejected_claims") or 0),
+                refused_arms=int(spend.get("refused_arms") or 0),
             ),
             manifest_sha256=str(payload["manifest_sha256"]),
+            entities=int(payload.get("entities") or 0),
+            mentions=int(payload.get("mentions") or 0),
+            entities_skipped=int(payload.get("entities_skipped") or 0),
         )
 
     # -- follow-up zoom ----------------------------------------------------

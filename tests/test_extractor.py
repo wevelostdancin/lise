@@ -1031,3 +1031,111 @@ def test_a_non_string_effect_metric_is_a_refusal(
 
     assert batch.claims == ()
     assert "effect_metric" in batch.rejected[0].reason
+
+
+def test_flat_facets_are_normalized_before_compilation(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    prompt = _prompt(kernel, artifacts)
+    claim = {"text": CLAIM_TEXT, "quote": QUOTE, "locator": "p.3", **FACETS}
+
+    batch = compile_extract_batch(prompt, _raw([claim]), session_id="s1")
+
+    assert batch.normalized_facets == 1
+    assert len(batch.claims) == 1
+    assert batch.claims[0]["facets"] == FACETS
+    assert batch.rejected == ()
+
+
+def test_a_flat_non_facet_key_is_still_a_refusal(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    prompt = _prompt(kernel, artifacts)
+    claim = {"text": CLAIM_TEXT, "quote": QUOTE, "locator": "p.3", "mood": "hopeful", **FACETS}
+
+    batch = compile_extract_batch(prompt, _raw([claim]), session_id="s1")
+
+    assert batch.claims == ()
+    assert "mood" in batch.rejected[0].reason
+    assert batch.normalized_facets == 0
+
+
+def test_a_comparator_inside_facets_is_a_refusal(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    prompt = _prompt(kernel, artifacts)
+    facets = {**FACETS, "comparator": "vehicle"}
+    claim = {"text": CLAIM_TEXT, "quote": QUOTE, "locator": "p.3", "facets": facets}
+
+    batch = compile_extract_batch(prompt, _raw([claim]), session_id="s1")
+
+    assert batch.claims == ()
+    assert "comparator" in batch.rejected[0].reason
+
+
+def test_flat_and_nested_facets_must_agree(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    prompt = _prompt(kernel, artifacts)
+    claim = {
+        "text": CLAIM_TEXT,
+        "quote": QUOTE,
+        "locator": "p.3",
+        "facets": FACETS,
+        "system": "a different system",
+    }
+
+    batch = compile_extract_batch(prompt, _raw([claim]), session_id="s1")
+
+    assert batch.claims == ()
+    assert batch.rejected[0].reason == "facet value conflict"
+
+
+def test_equal_flat_and_nested_facets_are_a_harmless_duplicate(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    prompt = _prompt(kernel, artifacts)
+    claim = {
+        "text": CLAIM_TEXT,
+        "quote": QUOTE,
+        "locator": "p.3",
+        "facets": FACETS,
+        "system": FACETS["system"],
+    }
+
+    batch = compile_extract_batch(prompt, _raw([claim]), session_id="s1")
+
+    assert len(batch.claims) == 1
+    assert batch.claims[0]["facets"] == FACETS
+    assert batch.normalized_facets == 0
+
+
+def test_an_overlong_flat_facet_is_a_refusal(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    prompt = _prompt(kernel, artifacts)
+    claim = {
+        "text": CLAIM_TEXT,
+        "quote": QUOTE,
+        "locator": "p.3",
+        **FACETS,
+        "system": "x" * 201,
+    }
+
+    batch = compile_extract_batch(prompt, _raw([claim]), session_id="s1")
+
+    assert batch.claims == ()
+    assert "200" in batch.rejected[0].reason
+
+
+def test_nested_facets_keep_their_original_behavior(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    prompt = _prompt(kernel, artifacts)
+    nested = {"text": CLAIM_TEXT, "quote": QUOTE, "locator": "p.3", "facets": FACETS}
+
+    batch = compile_extract_batch(prompt, _raw([nested]), session_id="s1")
+
+    assert len(batch.claims) == 1
+    assert batch.normalized_facets == 0
+    assert batch.claims[0]["facets"] == FACETS

@@ -134,6 +134,7 @@ class SpendLedger:
         self.extractor_calls = 0
         self.resumed_papers = 0
         self.rejected_claims = 0
+        self.refused_arms = 0
 
     def record_call(self, *, prompt_tokens: int, completion_tokens: int) -> None:
         self.extractor_calls += 1
@@ -145,6 +146,9 @@ class SpendLedger:
 
     def record_rejections(self, count: int) -> None:
         self.rejected_claims += max(0, int(count))
+
+    def record_refused_arms(self, count: int) -> None:
+        self.refused_arms += max(0, int(count))
 
     @property
     def spent_tokens(self) -> int:
@@ -158,4 +162,5 @@ class SpendLedger:
             extractor_calls=self.extractor_calls,
             resumed_papers=self.resumed_papers,
             rejected_claims=self.rejected_claims,
+            refused_arms=self.refused_arms,
         )

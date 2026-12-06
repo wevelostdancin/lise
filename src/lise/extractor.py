@@ -47,6 +47,7 @@ __all__ = [
     "RawExtraction",
     "build_extraction_prompt",
     "compile_extract_batch",
+    "normalize_flat_facets",
     "resolve_quote_offsets",
 ]
 
@@ -627,6 +628,29 @@ _CLAIM_KEYS = frozenset({"text", "quote", "locator", "facets", "effect_metric", 
 #: free-form entity body could smuggle a lineage past the run manifest.
 _RESPONSE_KEYS = frozenset({"claims"})
 
+#: The keys that belong to the claim itself; everything else on a claim is
+#: either a flat facet (moved below) or a refusal. A nested facets object is a
+#: different serialization shape and is deliberately absent here.
+_CLAIM_SCALAR_KEYS = _CLAIM_KEYS - {"facets"}
+
+
+def normalize_flat_facets(item: object) -> tuple[object, bool]:
+    """Move top-level facet keys into facets before claim validation.
+
+    This is serialization, not proof: the quote, its offsets and every value
+    stay byte-identical. A nested facets object wins; a flat key that disagrees
+    with it is a validation refusal, never a silent overwrite. Returns the
+    prepared claim and whether one flat claim was normalized.
+    """
+    if not isinstance(item, Mapping) or "facets" in item:
+        return item, False
+    flat = {key: value for key, value in item.items() if key in FACET_KEYS}
+    if not flat or set(item) - _CLAIM_SCALAR_KEYS - set(flat):
+        return item, False
+    prepared = {key: value for key, value in item.items() if key not in flat}
+    prepared["facets"] = flat
+    return prepared, True
+
 
 def _required(value: object, field: str) -> str:
     if not isinstance(value, str) or not value.strip():
@@ -756,11 +780,23 @@ def compile_extract_batch(
         raise ValidationError("claims must be a list")
     claims: list[dict[str, Any]] = []
     rejected: list[RejectedClaim] = []
+    normalized = 0
     for index, item in enumerate(raw_claims):
         try:
+            if isinstance(item, Mapping) and "facets" in item:
+                flat = {key: value for key, value in item.items() if key in FACET_KEYS}
+                nested = item.get("facets")
+                if flat and isinstance(nested, Mapping):
+                    if any(nested.get(key) != value for key, value in flat.items()):
+                        raise ValidationError("facet value conflict")
+                    item = {key: value for key, value in item.items() if key not in flat}
+            prepared, moved = normalize_flat_facets(item)
             claims.append(
-                _expand_local_terms(_compile_claim(item, prompt, context_ids), prompt.abbreviations)
+                _expand_local_terms(
+                    _compile_claim(prepared, prompt, context_ids), prompt.abbreviations
+                )
             )
+            normalized += int(moved)
         except ValidationError as exc:
             if not salvage:
                 raise ValidationError(f"claim[{index}]: {exc}") from exc
@@ -775,4 +811,5 @@ def compile_extract_batch(
         run_id=run_id,
         lineage=lineage,
         rejected=tuple(rejected),
+        normalized_facets=normalized,
     )

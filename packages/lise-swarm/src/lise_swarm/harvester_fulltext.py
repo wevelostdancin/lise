@@ -14,7 +14,9 @@ from lise_swarm.harvesting import (
     claims_from_response,
     compile_contexts_salvaging,
     complete,
+    normalized_facet_claims,
     record_coverage,
+    refused_arm_claim_refs,
     write_claims,
 )
 
@@ -92,7 +94,7 @@ class Tier2FullTextHarvester:
         # naming an arm outside this mapping is rejected by the compiler.
         # A bad arm costs the arm, not the paper: the refused arms are counted
         # with the refused claims, and claims that name no arm still compile.
-        contexts, refused_arms = compile_contexts_salvaging(prompt, raw)
+        contexts, refused_arms, refused_names = compile_contexts_salvaging(prompt, raw)
         context_ids: dict[str, str] = {}
         for context in contexts:
             context_ids[context.name] = await self._committer.submit(
@@ -104,7 +106,7 @@ class Tier2FullTextHarvester:
                 artifact_store=self._artifacts,
                 run_id=self._run_id,
             )
-        claims, rejected = claims_from_response(
+        claims, rejected, dropped = claims_from_response(
             prompt,
             raw,
             evidence_tier="full_text",
@@ -113,9 +115,28 @@ class Tier2FullTextHarvester:
             run_id=self._run_id,
             context_ids=context_ids,
         )
-        rejected += len(refused_arms)
+        refs, ref_names = refused_arm_claim_refs(raw, refused_names)
         if ledger is not None:
             ledger.record_rejections(rejected)
+            ledger.record_refused_arms(len(refused_arms))
+        if dropped:
+            await self._committer.submit(
+                self._store.add_audit,
+                "agent",
+                "dropped_response_keys",
+                self._session_id,
+                "dropped extractor keys: " + ", ".join(dropped),
+                self._run_id,
+            )
+        for name in ref_names:
+            await self._committer.submit(
+                self._store.add_audit,
+                "agent",
+                "refused_arm_claim_refs",
+                self._session_id,
+                f"unknown context arm {name!r}",
+                self._run_id,
+            )
         ids = await self._committer.submit(
             write_claims,
             self._store,
@@ -143,7 +164,11 @@ class Tier2FullTextHarvester:
             paper_ids=(paper_id,),
             claims=len(ids),
             contexts=len(context_ids),
-            rejected=rejected,
+            claims_rejected=rejected,
+            arms_refused=len(refused_arms),
+            normalized_facets=normalized_facet_claims(raw),
+            dropped_response_keys=dropped,
+            refused_arm_claim_refs=refs,
             calls=1,
             prompt_tokens=raw.prompt_tokens,
             completion_tokens=raw.completion_tokens,

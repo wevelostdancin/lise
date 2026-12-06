@@ -83,6 +83,7 @@ class SpendSummary:
     extractor_calls: int = 0
     resumed_papers: int = 0
     rejected_claims: int = 0
+    refused_arms: int = 0
 
     def as_dict(self) -> dict[str, int]:
         return {
@@ -91,6 +92,7 @@ class SpendSummary:
             "extractor_calls": self.extractor_calls,
             "resumed_papers": self.resumed_papers,
             "rejected_claims": self.rejected_claims,
+            "refused_arms": self.refused_arms,
         }
 
 
@@ -129,6 +131,9 @@ class ResearchResult:
     falsification: Mapping[str, Any] | None
     spend_summary: SpendSummary
     manifest_sha256: str
+    entities: int = 0
+    mentions: int = 0
+    entities_skipped: int = 0
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -141,6 +146,9 @@ class ResearchResult:
             "falsification": None if self.falsification is None else dict(self.falsification),
             "spend_summary": self.spend_summary.as_dict(),
             "manifest_sha256": self.manifest_sha256,
+            "entities": self.entities,
+            "mentions": self.mentions,
+            "entities_skipped": self.entities_skipped,
         }
 
 

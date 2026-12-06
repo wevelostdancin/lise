@@ -22,6 +22,7 @@ from lise_swarm.harvesting import (
     HarvestReport,
     claims_from_response,
     complete,
+    normalized_facet_claims,
     record_coverage,
     schema_sha256,
     write_claims,
@@ -121,7 +122,7 @@ class Tier3ZoomInExtractor:
         # indexes its cells as "table-row", and calling that full text would
         # silently upgrade a cell into article prose.
         evidence_tier = "table" if kind.startswith("table") else "full_text"
-        claims, rejected = claims_from_response(
+        claims, rejected, dropped = claims_from_response(
             prompt,
             raw,
             evidence_tier=evidence_tier,
@@ -131,6 +132,15 @@ class Tier3ZoomInExtractor:
         )
         if ledger is not None:
             ledger.record_rejections(rejected)
+        if dropped:
+            await self._committer.submit(
+                self._store.add_audit,
+                "agent",
+                "dropped_response_keys",
+                self._session_id,
+                "dropped extractor keys: " + ", ".join(dropped),
+                self._run_id,
+            )
         # The model names the block; the wave's locator is the addressable one.
         stamped = [
             {
@@ -166,7 +176,9 @@ class Tier3ZoomInExtractor:
             papers=1,
             paper_ids=(paper_id,),
             claims=len(ids),
-            rejected=rejected,
+            claims_rejected=rejected,
+            normalized_facets=normalized_facet_claims(raw),
+            dropped_response_keys=dropped,
             calls=1,
             prompt_tokens=raw.prompt_tokens,
             completion_tokens=raw.completion_tokens,

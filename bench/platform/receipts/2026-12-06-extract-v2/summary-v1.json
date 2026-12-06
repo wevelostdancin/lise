@@ -1,0 +1,55 @@
+{
+  "corpus_id": "golden_8",
+  "domain": "biomed",
+  "format": "lise.extract-v2.summary/1",
+  "metrics": {
+    "claims": {
+      "max": 115.0,
+      "median": 95.0,
+      "min": 47.0
+    },
+    "completion_tokens": {
+      "max": 155653.0,
+      "median": 143801.0,
+      "min": 138603.0
+    },
+    "contexts": {
+      "max": 26.0,
+      "median": 25.0,
+      "min": 23.0
+    },
+    "dosage": {
+      "max": 43.0,
+      "median": 34.0,
+      "min": 15.0
+    },
+    "effect_metric": {
+      "max": 66.0,
+      "median": 54.0,
+      "min": 17.0
+    },
+    "failed": {
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0
+    },
+    "linked": {
+      "max": 55.0,
+      "median": 39.0,
+      "min": 20.0
+    },
+    "prompt_tokens": {
+      "max": 75553.0,
+      "median": 75553.0,
+      "min": 75553.0
+    },
+    "rejected": {
+      "max": 73.0,
+      "median": 40.0,
+      "min": 20.0
+    }
+  },
+  "model": "deepseek/deepseek-v4.1-flash-1017@provider=alibaba",
+  "n_papers": 8,
+  "runs": 5
+}

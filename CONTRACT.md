@@ -1080,6 +1080,7 @@ class ExtractBatch:
     run_id: str | None = None
     lineage: Lineage | None = None
     rejected: tuple[RejectedClaim, ...] = ()  # заполняет только salvage-прогон
+    normalized_facets: int = 0                # flat-ключи, перенесённые в facets
     def as_dict(self) -> dict[str, Any]: ...  # батч версии 1, читается parse_extract_batch
 
 @dataclass(frozen=True)
@@ -1221,10 +1222,17 @@ def compile_extract_batch(prompt: ExtractionPrompt, raw: RawExtraction, *,
                           lineage: Lineage | None = None,
                           salvage: bool = True,
                           context_ids: Mapping[str, str] | None = None) -> ExtractBatch: ...
+normalize_flat_facets(item: object) -> tuple[object, bool]
 ```
 
 Правила шва:
 
+- до `_compile_claim` плоские ключи ответа переносятся в `facets` **только**
+  при отсутствии вложенного `facets`; перенесённый батч считает
+  `ExtractBatch.normalized_facets`. Значения и цитата не меняются. При
+  наличии `facets` дубли с равными значениями игнорируются, а расхождение —
+  `RejectedClaim("facet value conflict")`; не-FACET ключи по-прежнему отказ.
+  `_CLAIM_KEYS`/`_RESPONSE_KEYS`, `canonical_payload` и промпт не меняются;
 - три фазы: `build_extraction_prompt` — чистая детерминированная сборка,
   `ExtractorClient.complete` — протокол транспорта (реализация — `lise.llm`),
   `compile_extract_batch` — детерминированное
@@ -2647,6 +2655,7 @@ class GroundingResult:
     label: str
     ontology: str
     candidates: tuple[str, ...]
+    entity_type: str = ""              # тип matched-термина из онтологии
 
 @dataclass(frozen=True)
 class GroundingBatchReport:
@@ -2672,7 +2681,34 @@ OntologyGrounder.ground_corpus(store, *, topic_id=None, run_id=None) -> Groundin
 - `local_abbrevs` (сокращения статьи) раскрываются до запроса; исходное
   написание пробуется вторым.
 - `ground_corpus` проходит `entity`-узлы scope, пишет `curie` только для
-  однозначно разрешённых и не перезаписывает уже заданный CURIE.
+  однозначно разрешённых и не перезаписывает уже заданный CURIE. При заданном
+  `run_id` выборка ограничивается значениями фасетов system/intervention/outcome
+  claim'ов этого рана; без `run_id` поведение прежнее (весь scope).
+  `GroundingResult.entity_type` заполняется из строки онтологии только при
+  `matched`.
+
+### lise_swarm.grounding (Заход 11.A)
+
+```python
+@dataclass(frozen=True)
+class EntityReport:
+    entities: int; mentions: int; skipped: int
+
+async def attach_run_entities(store, grounder, *, run_id: str, session_id: str,
+                              paper_ids: Sequence[str],
+                              committer: SingleWriterCommitter,
+                              topic_id: str | None = None,
+                              limit: int = 200) -> EntityReport
+```
+
+- уникальные значения фасетов `system`/`intervention`/`outcome` claim'ов пула
+  проходят `grounder.ground`; узел `EntityNode(type=result.entity_type or
+  "concept", label=value, curie=result.curie, source="ontology")` пишется
+  через `committer.submit(attach_entity, ...)`, только если `status` равен
+  `matched`. `ambiguous`/`unmatched` увеличивают `skipped` и не создают узлов;
+- после узлов `committer.submit(extract_mentions, store, MentionScope(...),
+  run_id=run_id)` считает новые рёбра. `attach_entity` и `extract_mentions`
+  идемпотентны: второй прогон даёт 0 новых узлов и 0 новых рёбер.
 
 CLI:
 ~~~text
@@ -2839,6 +2875,7 @@ class VerdictProof:
 class ResearchResult:
     run_id; plan; prisma_summary; delta_matrix; verdict_proofs
     study_contexts; falsification; spend_summary; manifest_sha256
+    entities: int = 0; mentions: int = 0; entities_skipped: int = 0
 ```
 `run_id` — дайджест входов плана; перед первой волной он **резервируется**
 одной транзакцией (`swarm_run_reservations`), поэтому упавший прогон не
@@ -2860,6 +2897,14 @@ class SpendLedger:
     def record_rejections(self, count: int) -> None
     def summary(self) -> SpendSummary
 ```
+`SpendSummary.rejected_claims` считает **только** claim'ы. Отказанные
+рукава живут отдельно в `SpendSummary.refused_arms` и
+`HarvestReport.arms_refused`; `HarvestReport.claims_rejected` — тоже только
+claim'ы, а `HarvestReport.rejected` остаётся вычисляемым свойством
+(`claims_rejected + arms_refused`) для обратной совместимости. В контракте
+батча также есть `normalized_facets` и `dropped_response_keys`; в манифест
+рана пишутся `entities`, `mentions`, `entities_skipped`.
+
 Все записи волн проходят через коммиттер: сто параллельных корутин не дают
 `database is locked` (стресс-тест). Исключения коммиттера доставляются
 вызывающему, а не теряются в воркере.
@@ -2989,8 +3034,24 @@ lise-swarm replay --db DB --run-id RUN
 рукава (`ValidationError`): отображение «последний победил» привязало бы claim
 к чужим условиям. `Tier2FullTextHarvester` пишет рукава **до** claim'ов.
 
-`compile_contexts_salvaging(prompt, raw) -> tuple[list[StudyContext], tuple[str, ...]]`
+`compile_contexts_salvaging(prompt, raw) -> tuple[list[StudyContext], tuple[str, ...], tuple[str, ...]]`
 — форма, которой пользуется волна: **плохой рукав стоит рукава, а не статьи.**
+- третий элемент кортежа — имена отбракованных рукавов. Харвестер считает
+  `refused_arm_claim_refs` (claim'ы, назвавшие эти рукава) и пишет аудит с
+  причиной `unknown context arm 'X'`; `context_id = None` не присваивается:
+  провенанс не ослабляется;
+- `claims_from_response(prompt, raw, *, evidence_tier, session_id, ...)`
+  возвращает `(claims, claims_rejected, dropped_response_keys)`. Верхние ключи
+  ответа валидируются: вне `claims`/`contexts` (по запросу промпта) допускаются
+  только `entities`/`mentions`, которые попадают в `dropped_response_keys` и
+  аудит `dropped_response_keys`, а не срезаются молча. Любой другой ключ —
+  `ValidationError`;
+- `bench/platform/live_extract_v2.py --replay-receipts` пересчитывает пять
+  закоммиченных квитанций офлайн; `--assert-baseline` требует принятых
+  `{1:113, 2:109, 3:126, 4:120, 5:131}` (сумма 599), `claims_rejected=47`,
+  `arms_refused=5` и раскладку причин `{flat:167, comparator:16,
+  context-facet:1, long:7, quote:8, arm:2}`. Сводка квитанций — формат
+  `lise.extract-v2.summary/2`; прежняя сохраняется как `summary-v1.json`.
 Рукав с недословной цитатой или повторяющимся именем отбрасывается и называется
 в возвращённых причинах; его claim'ы потом отвергает компилятор как неизвестный
 рукав, а claim'ы без рукава остаются доказательством. Отказы рукавов прибавляются

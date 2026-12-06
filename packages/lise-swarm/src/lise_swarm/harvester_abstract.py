@@ -12,6 +12,7 @@ from lise_swarm.harvesting import (
     HarvestReport,
     claims_from_response,
     complete,
+    normalized_facet_claims,
     record_coverage,
     write_claims,
 )
@@ -86,7 +87,7 @@ class Tier1AbstractHarvester:
             ledger.record_call(
                 prompt_tokens=raw.prompt_tokens, completion_tokens=raw.completion_tokens
             )
-        claims, rejected = claims_from_response(
+        claims, rejected, dropped = claims_from_response(
             prompt,
             raw,
             evidence_tier="abstract",
@@ -96,6 +97,15 @@ class Tier1AbstractHarvester:
         )
         if ledger is not None:
             ledger.record_rejections(rejected)
+        if dropped:
+            await self._committer.submit(
+                self._store.add_audit,
+                "agent",
+                "dropped_response_keys",
+                self._session_id,
+                "dropped extractor keys: " + ", ".join(dropped),
+                self._run_id,
+            )
         ids = await self._committer.submit(
             write_claims,
             self._store,
@@ -122,7 +132,9 @@ class Tier1AbstractHarvester:
             papers=1,
             paper_ids=(paper_id,),
             claims=len(ids),
-            rejected=rejected,
+            claims_rejected=rejected,
+            normalized_facets=normalized_facet_claims(raw),
+            dropped_response_keys=dropped,
             calls=1,
             prompt_tokens=raw.prompt_tokens,
             completion_tokens=raw.completion_tokens,

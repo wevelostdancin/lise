@@ -427,3 +427,80 @@ def test_an_unnamed_arm_is_refused(kernel, artifacts) -> None:
     payload["contexts"][0].pop("name", None)
     with pytest.raises(ValidationError, match="must name its arm"):
         compile_contexts(prompt, RawExtraction(raw_json=json.dumps(payload), model="fake"))
+
+
+def test_model_entities_are_dropped_with_an_audit_row(kernel, artifacts) -> None:
+    import json
+
+    from lise.extractor import RawExtraction
+
+    class LooseExtractor(FakeExtractor):
+        def complete(self, prompt):
+            raw = super().complete(prompt)
+            payload = json.loads(raw.raw_json)
+            payload["entities"] = [{"type": "gene", "label": "MDM2"}]
+            payload["mentions"] = [{"claim": 0, "entity": 0}]
+            return RawExtraction(
+                raw_json=json.dumps(payload),
+                model=raw.model,
+                prompt_tokens=raw.prompt_tokens,
+                completion_tokens=raw.completion_tokens,
+            )
+
+    paper = make_paper(kernel, artifacts, doi="10.1/loose")
+
+    async def scenario():
+        async with SingleWriterCommitter(kernel) as committer:
+            harvester = Tier1AbstractHarvester(
+                kernel, artifacts, LooseExtractor(), committer, session_id="s1"
+            )
+            return await harvester.harvest([paper])
+
+    report = asyncio.run(scenario())
+    assert report.dropped_response_keys == ("entities", "mentions")
+    assert kernel.corpus().count(kind="entity") == 0
+    rows = kernel.audit_by_action("dropped_response_keys")
+    assert len(rows) == 1
+    assert "entities" in rows[0]["detail"] and "mentions" in rows[0]["detail"]
+
+
+def test_a_refused_arm_counts_the_claims_that_cite_it(kernel, artifacts) -> None:
+    import json
+
+    from lise.extractor import RawExtraction
+
+    class BadArmExtractor(FakeExtractor):
+        def complete(self, prompt):
+            raw = super().complete(prompt)
+            payload = json.loads(raw.raw_json)
+            payload["claims"][0]["context"] = "arm_bad"
+            payload["contexts"] = [
+                {
+                    "name": "arm_bad",
+                    "system": "mouse",
+                    "quote": "this Methods sentence is not in the paper",
+                }
+            ]
+            return RawExtraction(raw_json=json.dumps(payload), model=raw.model)
+
+    paper = make_paper(kernel, artifacts, doi="10.1/refused-arm")
+
+    async def scenario():
+        async with SingleWriterCommitter(kernel) as committer:
+            ledger = SpendLedger()
+            harvester = Tier2FullTextHarvester(
+                kernel, artifacts, BadArmExtractor(), committer, session_id="s1"
+            )
+            report = await harvester.harvest([paper], ledger=ledger)
+            return report, ledger.summary()
+
+    report, summary = asyncio.run(scenario())
+    assert report.arms_refused == 1
+    assert report.claims_rejected == 1
+    assert report.refused_arm_claim_refs == 1
+    assert report.rejected == 2
+    assert (summary.rejected_claims, summary.refused_arms) == (1, 1)
+    assert kernel.corpus().count(kind="claim") == 0
+    rows = kernel.audit_by_action("refused_arm_claim_refs")
+    assert len(rows) == 1
+    assert "arm_bad" in rows[0]["detail"]
