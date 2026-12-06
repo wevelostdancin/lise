@@ -9,6 +9,7 @@ reads the imports and fails on the first stray edge.
 from __future__ import annotations
 
 import ast
+import re
 import sys
 import tomllib
 from pathlib import Path
@@ -30,8 +31,43 @@ _PACKAGE_DEPS: dict[str, set[str]] = {
 }
 
 
+#: Every workspace unit; a package declares these as dependencies too, but the
+#: layer table, not the declaration, decides which of them it may import.
+_WORKSPACE_UNITS = frozenset(
+    {"lise", "lise_ontology", "lise_lake", "lise_swarm", "lise_bio", "lise_web"}
+)
+_REQUIREMENT_NAME = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
+
+
 def _top_level(module: str) -> str:
     return module.split(".", 1)[0]
+
+
+def declared_third_party(package_root: Path) -> set[str]:
+    """Top-level module names a package's own pyproject declares as dependencies.
+
+    A server package legitimately needs a web framework, a parser or a database
+    driver; the boundary that matters is that every such import is declared in
+    that package's own metadata and that no package reaches into another
+    workspace layer it is not listed on. Workspace names are excluded here so a
+    pyproject entry cannot grant a layer it does not have.
+    """
+    pyproject = package_root / "pyproject.toml"
+    if not pyproject.is_file():
+        return set()
+    config = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+    requirements = config.get("project", {}).get("dependencies") or ()
+    names: set[str] = set()
+    for requirement in requirements:
+        if not isinstance(requirement, str):
+            continue
+        match = _REQUIREMENT_NAME.match(requirement)
+        if match is None:
+            continue
+        name = match.group(1).lower().replace("-", "_")
+        if name not in _WORKSPACE_UNITS:
+            names.add(name)
+    return names
 
 
 def imported_modules(path: Path) -> list[str]:
@@ -57,8 +93,10 @@ def scan_violations(source_root: Path, unit: str) -> list[str]:
     allowed = STDLIB | {unit}
     if unit != "lise":
         # Packages form a declared DAG over the shared ontology substrate; a
-        # package may only import what its layer is listed to depend on.
+        # package may only import what its layer is listed to depend on, plus
+        # the third-party libraries its own pyproject declares.
         allowed = allowed | _PACKAGE_DEPS.get(unit, {"lise"})
+        allowed = allowed | declared_third_party(source_root.parent)
     violations: list[str] = []
     for path in sorted(source_root.rglob("*.py")):
         for module in imported_modules(path):
@@ -162,6 +200,33 @@ def test_web_may_import_swarm_and_bio_but_not_lake(tmp_path: Path) -> None:
     _write(source, "ok.py", "import lise_swarm.engine\nimport lise_bio.bus\n")
     _write(source, "bad.py", "from lise_lake import store\n")
     assert scan_violations(source, "lise_web") == ["bad.py: imports lise_lake"]
+
+
+def test_declared_third_party_dependency_is_allowed(tmp_path: Path) -> None:
+    """A server may import the framework it declares, and nothing it does not."""
+    package = tmp_path / "lise-web"
+    source = package / "src"
+    _write(
+        package,
+        "pyproject.toml",
+        '[project]\nname = "lise-web"\ndependencies = ["fastapi>=0.115", "lise-bio"]\n',
+    )
+    _write(source, "ok.py", "import fastapi\nfrom fastapi import FastAPI\n")
+    _write(source, "bad.py", "import requests\n")
+    assert scan_violations(source, "lise_web") == ["bad.py: imports requests"]
+
+
+def test_declared_workspace_layer_still_needs_the_table(tmp_path: Path) -> None:
+    """A pyproject dependency cannot grant a workspace layer the DAG denies."""
+    package = tmp_path / "lise-web"
+    source = package / "src"
+    _write(
+        package,
+        "pyproject.toml",
+        '[project]\nname = "lise-web"\ndependencies = ["lise-lake"]\n',
+    )
+    _write(source, "bad.py", "import lise_lake.store\n")
+    assert scan_violations(source, "lise_web") == ["bad.py: imports lise_lake.store"]
 
 
 def test_relative_imports_are_not_boundary_crossings(tmp_path: Path) -> None:
