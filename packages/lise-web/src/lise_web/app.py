@@ -170,7 +170,16 @@ def create_app(services: WebServices) -> FastAPI:
             topic_id=svc.demo_topic_id or None,
         )
         raw_ids = data["paper_ids"]
-        registry.start(record, query, tuple(raw_ids) if raw_ids else None)
+        # The demo stand has no lake retriever; its seeded pool is the explicit
+        # pool a live run would get from the retriever. A caller-supplied pool
+        # always wins, so the API stays the same outside demo mode.
+        if raw_ids:
+            pool = tuple(raw_ids)
+        elif svc.demo and svc.demo_paper_ids:
+            pool = tuple(svc.demo_paper_ids)
+        else:
+            pool = None
+        registry.start(record, query, pool)
         return {"run_id": record.run_id, "status": "running", "plan": plan_data}
 
     @app.get("/api/runs")
