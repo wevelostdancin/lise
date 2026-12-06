@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any, Literal
 
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query, Request
@@ -57,6 +59,12 @@ def _validate_run_body(raw: Any) -> dict[str, Any]:
         if value is not None and (isinstance(value, bool) or not isinstance(value, int)):
             raise HTTPException(status_code=422, detail=f"{key} must be an integer or null")
         years[key] = value
+    if (
+        years["year_from"] is not None
+        and years["year_to"] is not None
+        and int(years["year_from"]) > int(years["year_to"])
+    ):
+        raise HTTPException(status_code=422, detail="year_from must not be after year_to")
     paper_ids = raw.get("paper_ids")
     if paper_ids is not None:
         if not isinstance(paper_ids, list) or any(not isinstance(item, str) for item in paper_ids):
@@ -117,9 +125,18 @@ def _event_id(header: str | None, query: str | None) -> int:
 
 def create_app(services: WebServices) -> FastAPI:
     """Build one app for a set of injected services."""
-    app = FastAPI(title="lise-web", version="0.1.0")
+    registry = RunRegistry(services)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        try:
+            yield
+        finally:
+            await registry.shutdown()
+
+    app = FastAPI(title="lise-web", version="0.1.0", lifespan=lifespan)
     app.state.services = services
-    app.state.registry = RunRegistry(services)
+    app.state.registry = registry
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(_ALLOWED_ORIGINS),
@@ -175,7 +192,9 @@ def create_app(services: WebServices) -> FastAPI:
         )
         try:
             plan = QueryPlanner().build(query)
-        except ValidationError as exc:
+        except (ValidationError, ValueError) as exc:
+            # An unknown domain pack raises plain ValueError in lise.domains;
+            # a client mistake is a 422, never a 500.
             raise HTTPException(status_code=422, detail="invalid research plan") from exc
         plan_data = plan_to_dict(plan)
         record = await registry.create(
@@ -319,7 +338,7 @@ def create_app(services: WebServices) -> FastAPI:
     @app.get("/{full_path:path}")
     def spa_fallback(full_path: str, svc: WebServices = _SVC) -> Response:
         """Serve the built SPA, or an honest hint when no build is present."""
-        if full_path.startswith("api/"):
+        if full_path == "api" or full_path.startswith("api/"):
             raise HTTPException(status_code=404, detail=f"unknown path /{full_path}")
         dist = svc.frontend_dist
         if dist is None or not (dist / "index.html").is_file():

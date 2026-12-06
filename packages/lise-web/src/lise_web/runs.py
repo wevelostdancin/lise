@@ -149,6 +149,25 @@ class RunRegistry:
                 self._runs.pop(stale, None)
             return record
 
+    async def shutdown(self) -> None:
+        """Cancel every in-flight run and wait for it; called on app shutdown.
+
+        Web runs are fire-and-forget tasks: without this the portal/loop can
+        close while a run is inside the single-writer committer, cancelling the
+        worker at an arbitrary await and hanging teardown. Cancelling the run
+        task lets the committer's own cleanup run while the loop is still alive.
+        """
+        async with self._lock:
+            tasks = [
+                record.task
+                for record in self._runs.values()
+                if record.task is not None and not record.task.done()
+            ]
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
+
     def peek(self, run_id: str) -> RunRecord | None:
         """A synchronous lookup for read-only route handlers."""
         return self._runs.get(run_id)

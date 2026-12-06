@@ -120,7 +120,7 @@ export function useRun() {
       onErrorFrame(detail) {
         if (generation !== generationRef.current) return;
         disconnect();
-        dispatch({ type: 'error', message: detail || 'The run failed. Start a new run.' });
+        dispatch({ type: 'error', message: detail || 'Запуск завершился ошибкой. Начните новый запуск.' });
       },
       onTransportError: scheduleRetry,
     };
@@ -142,7 +142,7 @@ export function useRun() {
       connect(created.run_id, generation);
     } catch (error) {
       if (generation !== generationRef.current) return;
-      dispatch({ type: 'error', message: error instanceof Error ? error.message : 'The run could not be started.' });
+      dispatch({ type: 'error', message: error instanceof Error ? error.message : 'Не удалось начать запуск.' });
     }
   }, [connect, disconnect]);
 
@@ -161,13 +161,13 @@ export function useRun() {
         dispatch({ type: 'phase', phase: 'completed' });
         void loadData(runId, generation, state.evidence);
       } else if (summary.status === 'failed') {
-        dispatch({ type: 'error', message: summary.error || 'The run failed before the abstract wave. Start a new run.' });
+        dispatch({ type: 'error', message: summary.error || 'Запуск завершился ошибкой до волны абстрактов. Начните новый запуск.' });
       } else {
         connect(runId, generation);
       }
     } catch (error) {
       if (generation !== generationRef.current) return;
-      dispatch({ type: 'error', message: error instanceof Error ? error.message : 'The run could not be loaded.' });
+      dispatch({ type: 'error', message: error instanceof Error ? error.message : 'Не удалось загрузить запуск.' });
     }
   }, [connect, disconnect, loadData, state.evidence]);
 

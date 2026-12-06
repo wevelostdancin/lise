@@ -250,6 +250,8 @@ def _run_demo(
     del reset  # A demo launch always starts clean; the flag is explicit only.
     if host not in ("127.0.0.1", "localhost", "::1"):
         raise ValueError("the demo stand binds loopback only")
+    if "demo" not in Path(workdir).name.casefold():
+        raise ValueError("the demo workdir name must contain 'demo' (refuses .git/.venv)")
     resolved = _reset_workdir(Path(workdir))
     services = seed_demo_data(resolved, pace_seconds=max(0, pace_ms) / 1000.0)
     app = create_app(services)

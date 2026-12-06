@@ -159,8 +159,8 @@ export function subscribe(runId: string, handlers: StreamHandlers, lastId = ''):
   source.addEventListener('error', event => {
     if ('data' in event && typeof (event as MessageEvent<string>).data === 'string') {
       try {
-        const data = JSON.parse((event as MessageEvent<string>).data) as { detail?: string };
-        handlers.onErrorFrame(data.detail ?? 'Запуск завершился ошибкой. Начните новый запуск.');
+        const data = JSON.parse((event as MessageEvent<string>).data) as { detail?: string; message?: string };
+        handlers.onErrorFrame(data.detail ?? data.message ?? 'Запуск завершился ошибкой. Начните новый запуск.');
       } catch { handlers.onErrorFrame('Запуск завершился ошибкой. Начните новый запуск.'); }
       return;
     }

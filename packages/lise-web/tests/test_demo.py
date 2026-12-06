@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
+import pytest
 from conftest import complete_run
 from fastapi.testclient import TestClient
 
-from lise_web.demo import DemoExtractor, DemoFalsifier, _load_corpus
+from lise_web.demo import DemoExtractor, DemoFalsifier, _load_corpus, _run_demo
 from lise_web.services import WebServices
 
 
@@ -97,6 +99,19 @@ def test_demo_falsifier_returns_valid_json() -> None:
     assert set(body) == {"counterexamples", "limitation", "test"}
     assert body["counterexamples"][0]["index"] == 0
     assert body["limitation"] is None
+
+
+def test_demo_refuses_to_reset_a_non_demo_directory(tmp_path: Path) -> None:
+    """The reset must never point at .git or .venv just because they are dotted."""
+    for name in (".git", ".venv", "src"):
+        with pytest.raises(ValueError, match="must contain 'demo'"):
+            _run_demo(
+                host="127.0.0.1",
+                port=0,
+                workdir=str(tmp_path / name),
+                no_browser=True,
+                reset=True,
+            )
 
 
 def test_demo_workdir_is_isolated(demo_services: WebServices) -> None:

@@ -66,17 +66,19 @@ class RealBioProvider:
         self._target_organism = target_organism
         self._topic_id = topic_id
         self._transport = _load_bio()
+        self._bus: Any = None
 
     def snapshot(self) -> BioSnapshot:
         transport = self._transport
         if transport is None:
             return BioSnapshot(enabled=False, curies=self._curies)
         try:
-            bus = transport.bus_factory(
-                transport=transport.transport_factory(transport.root_factory()),
-                artifact_store=self._artifacts,
-            )
-            facts = tuple(bus.enrich_entities(list(self._curies)))
+            if self._bus is None:
+                self._bus = transport.bus_factory(
+                    transport=transport.transport_factory(transport.root_factory()),
+                    artifact_store=self._artifacts,
+                )
+            facts = tuple(self._bus.enrich_entities(list(self._curies)))
             auditor = transport.auditor_factory()
             flags = tuple(
                 auditor.audit(

@@ -16,6 +16,16 @@ const tabs = [
 
 type TabKey = typeof tabs[number]['key'];
 
+const phaseLabels: Record<Phase, string> = {
+  idle: 'нет запуска',
+  connecting: 'подключение',
+  live: 'выполняется',
+  reconnecting: 'переподключение',
+  offline: 'не в сети · устаревшие данные',
+  failed: 'ошибка',
+  completed: 'завершён',
+};
+
 export function Workspace({ data, phase, error, evidence, onEvidence, onOpenClaim }: {
   data: RunData | null;
   phase: Phase;
@@ -46,7 +56,7 @@ export function Workspace({ data, phase, error, evidence, onEvidence, onOpenClai
           <h1>{data?.summary.question ?? 'Один вопрос — одно рабочее место доказательств'}</h1>
         </div>
         <div className="workspace-status">
-          <span className={'phase-tag ' + phase}>{phase === 'offline' ? 'не в сети · устаревшие данные' : phase}</span>
+          <span className={'phase-tag ' + phase}>{phaseLabels[phase] ?? phase}</span>
           {data?.summary.manifest_sha256 && <code title={data.summary.manifest_sha256}>манифест {data.summary.manifest_sha256.slice(0, 8)}…</code>}
         </div>
       </div>

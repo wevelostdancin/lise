@@ -74,7 +74,12 @@ def _paper_meta(paper: CorpusEntity) -> dict[str, Any]:
 
 def _claim_ref(entity: CorpusEntity, paper: CorpusEntity | None) -> dict[str, Any]:
     payload = entity.payload
-    offsets = payload.get("quote_offsets") or [0, 0]
+    offsets = payload.get("quote_offsets")
+    if not isinstance(offsets, (list, tuple)) or len(offsets) != 2:
+        raise ConflictError(f"claim {entity.id} has no verified quote offsets")
+    tier = str(payload.get("evidence_tier") or "")
+    if tier not in {"full_text", "abstract"}:
+        raise ConflictError(f"claim {entity.id} has no evidence tier")
     return {
         "claim_id": entity.id,
         "citation_token": str(payload.get("citation_token") or ""),
@@ -82,7 +87,7 @@ def _claim_ref(entity: CorpusEntity, paper: CorpusEntity | None) -> dict[str, An
         "quote_offsets": [int(offsets[0]), int(offsets[1])],
         "text": str(payload.get("text") or ""),
         "locator": str(payload.get("locator") or ""),
-        "evidence_tier": str(payload.get("evidence_tier") or "full_text"),
+        "evidence_tier": tier,
         "facets": dict(payload.get("facets") or {}),
         "context_id": payload.get("context_id"),
         "paper": _paper_meta(paper) if paper is not None else {"paper_id": payload.get("paper_id")},
@@ -172,7 +177,9 @@ def matrix_view(
             continue
         facets = dict(a_ref["facets"])
         group = " · ".join(
-            str(facets.get(key) or "") for key in ("system", "outcome", "study_type")
+            part
+            for part in (str(facets.get(key) or "") for key in ("system", "outcome", "study_type"))
+            if part
         )
         proof = proofs[index].as_dict() if index < len(proofs) else None
         rendered.append(

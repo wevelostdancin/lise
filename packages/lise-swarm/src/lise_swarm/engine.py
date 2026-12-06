@@ -474,7 +474,12 @@ class ResearchSwarm:
             topic_id=self._topic_id,
             run_id=run_id,
         )
-        return dict(falsify(self._store, hypothesis, self._falsifier))
+        try:
+            return dict(falsify(self._store, hypothesis, self._falsifier))
+        except ValidationError as exc:
+            # "no claims to falsify" is a normal empty state, not a failed run:
+            # the run keeps its claims and manifest and the report says so.
+            return {"available": False, "reason": str(exc)}
 
     @staticmethod
     def _emit(on_event: Callable[[SwarmEvent], None] | None, event: SwarmEvent) -> None:

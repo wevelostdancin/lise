@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
+import time
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 from conftest import complete_run
 from fastapi.testclient import TestClient
 
+from lise_swarm.models import ResearchQuery
 from lise_web.app import create_app
+from lise_web.demo import seed_demo_data
+from lise_web.runs import RunRegistry
 from lise_web.services import WebServices
 
 
@@ -54,6 +60,21 @@ def test_post_validation_rejects_overlong_question(demo_client: TestClient) -> N
     assert demo_client.post("/api/runs", json={"question": "x" * 2001}).status_code == 422
 
 
+def test_post_validation_rejects_unknown_domain_and_bad_years(
+    demo_client: TestClient,
+) -> None:
+    assert (
+        demo_client.post("/api/runs", json={"question": "q", "domain": "not_a_domain"}).status_code
+        == 422
+    )
+    assert (
+        demo_client.post(
+            "/api/runs", json={"question": "q", "year_from": 2026, "year_to": 2010}
+        ).status_code
+        == 422
+    )
+
+
 def test_post_validation_rejects_bad_paper_ids(demo_client: TestClient) -> None:
     assert (
         demo_client.post("/api/runs", json={"question": "q", "paper_ids": ["a"] * 501}).status_code
@@ -91,6 +112,23 @@ def test_list_runs_is_newest_first(demo_client: TestClient, demo_services: WebSe
     assert len(runs) == 2
     assert runs[0]["question"] == "second question"
     assert set(runs[0]) == {"run_id", "question", "status", "created_at"}
+
+
+def test_history_never_evicts_a_running_record(demo_services: WebServices) -> None:
+    """A bounded history may only drop finished runs, never a live task."""
+    query = ResearchQuery(question="q", max_abstracts=1, max_fulltexts=1)
+
+    async def scenario() -> None:
+        registry = RunRegistry(demo_services, max_history=1)
+        first = await registry.create(query, {})
+        registry.start(first, query, ())
+        await asyncio.sleep(0)
+        second = await registry.create(query, {})
+        registry.start(second, query, ())
+        assert registry.peek(first.run_id) is not None
+        await registry.shutdown()
+
+    asyncio.run(scenario())
 
 
 def test_identical_questions_get_distinct_run_ids(demo_client: TestClient) -> None:
@@ -204,6 +242,20 @@ def test_sse_invalid_last_event_id_is_ignored(
     with demo_client.stream("GET", f"/api/runs/{run_id}/events?last_event_id=abc") as response:
         frames = _frames(_sse_text(response))
     assert len(frames) == 4
+
+
+def test_shutdown_cancels_an_in_flight_run_without_hanging(tmp_path: Path) -> None:
+    """The app lifespan must stop a running task while the loop is still alive."""
+    services = seed_demo_data(tmp_path / "work", pace_seconds=0.2)
+    started = time.monotonic()
+    with TestClient(create_app(services)) as client:
+        response = client.post(
+            "/api/runs",
+            json={"question": services.demo_question, "paper_ids": list(services.demo_paper_ids)},
+        )
+        assert response.status_code == 201
+        time.sleep(0.1)
+    assert time.monotonic() - started < 10.0
 
 
 def test_only_one_completion_frame(demo_client: TestClient, demo_services: WebServices) -> None:

@@ -36,6 +36,27 @@ def test_one_hundred_concurrent_writes_never_lock(tmp_path: Path) -> None:
         assert len(kernel.audit_by_action("stress")) == 100
 
 
+def test_close_after_a_cancelled_worker_never_hangs(tmp_path: Path) -> None:
+    """A cancelled run/loop must not leave close() waiting for a dead worker."""
+    with SqliteKernel(tmp_path / "swarm.db") as kernel:
+
+        async def scenario() -> None:
+            committer = SingleWriterCommitter(kernel)
+            committer.start()
+            submitted = asyncio.create_task(committer.submit(lambda: "never runs"))
+            await asyncio.sleep(0)  # the job is queued; the worker is about to run it
+            worker = committer._worker
+            assert worker is not None
+            worker.cancel()
+            await asyncio.gather(worker, return_exceptions=True)
+            await asyncio.wait_for(committer.close(), timeout=2.0)
+            await asyncio.sleep(0)  # let the awaiting submit task observe the exception
+            assert submitted.done()
+            await asyncio.gather(submitted, return_exceptions=True)
+
+        asyncio.run(scenario())
+
+
 def test_committer_forwards_errors_to_the_caller(tmp_path: Path) -> None:
     with SqliteKernel(tmp_path / "swarm.db") as kernel:
 

@@ -58,7 +58,7 @@ export default function App() {
 
   return (
     <>
-      <a className="skip-link" href="#workspace">Skip to evidence workspace</a>
+      <a className="skip-link" href="#workspace">Перейти к доказательствам</a>
       <TopBar theme={theme} onToggleTheme={toggleTheme} phase={state.phase} status={state.status} health={health} onClear={stop} />
       {bootError && <div className="boot-warning" role="status">{bootError}</div>}
       {state.phase === 'reconnecting' && <div className="stream-warning" role="status">Переподключение к потоку запуска — показана последняя известная телеметрия.</div>}

@@ -40,7 +40,7 @@ export function BioTab({ bio, contexts }: { bio: BioResponse; contexts: Contexts
         ))}
       </div>
 
-      <h3 className="block-heading">Риски перед намоклой лабораторией</h3>
+      <h3 className="block-heading">Риски перед лабораторией</h3>
       <div className="flag-groups">
         {severityOrder.map(severity => {
           const flags = bio.flags.filter(flag => flag.severity === severity);
@@ -50,7 +50,7 @@ export function BioTab({ bio, contexts }: { bio: BioResponse; contexts: Contexts
               <h4>{severityLabels[severity]}</h4>
               {flags.map((flag, index) => (
                 <article className="flag-card" data-testid="risk-flag" key={flag.kind + '-' + index}>
-                  <header><b>{flagTitle(flag.kind)}</b><span className="severity-tag">{flag.severity}</span></header>
+                  <header><b>{flagTitle(flag.kind)}</b><span className="severity-tag">{severityLabels[flag.severity] ?? flag.severity}</span></header>
                   <code className="flag-kind">{flag.kind}</code>
                   <p>{flag.summary}</p>
                   <p className="flag-support" title={flag.supporting_claims.join(', ')}>

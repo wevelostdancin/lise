@@ -60,21 +60,21 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
     await expect(page.getByTestId('count-pairs')).toHaveText('4');
     await expect(page.getByTestId('count-conditional-label')).toContainText('условных расхождения');
     await expect(page.getByTestId('tier-full_text')).toHaveText('3');
-    await expect(page.getByTestId('retracted-badge').first()).toContainText('retracted');
+    await expect(page.getByTestId('retracted-badge').first()).toContainText('отозвана');
     await expect(page.getByTestId('pair-evidence').first()).toContainText('полный текст');
   }
   await capture(page, '02-matrix.png');
 
   await page.getByTestId('tab-bio').click();
-  const high = page.getByTestId('risk-flag').filter({ has: page.locator('.severity-tag', { hasText: 'high' }) });
+  const high = page.getByTestId('risk-flag').filter({ has: page.locator('.severity-tag', { hasText: 'высокая' }) });
   await expect(high.first()).toBeVisible();
   if (mockMode) {
-    await expect(page.getByTestId('risk-flag').filter({ hasText: 'Неконсервативный сайт ортолога' })).toContainText('high');
+    await expect(page.getByTestId('risk-flag').filter({ hasText: 'Неконсервативный сайт ортолога' })).toContainText('высокая');
     await expect(page.getByTestId('db-fact')).toHaveCount(3);
   }
   await expect(page.getByTestId('verified-badge').first()).toBeVisible();
   if (!mockMode) {
-    await expect(page.getByTestId('risk-flag').filter({ hasText: 'medium' })).toHaveCount(1);
+    await expect(page.getByTestId('risk-flag').filter({ hasText: 'средняя' })).toHaveCount(1);
     await expect(page.getByTestId('db-fact')).toHaveCount(6);
   }
   await capture(page, '03-prewetlab.png', true);
@@ -97,6 +97,15 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
     await expect(dialog.getByText('цитата приведена дословно', { exact: false })).toBeVisible();
     await expect(page.getByTestId('proof-axes')).toContainText('дозировка');
     await expect(page.getByTestId('proof-chain')).toContainText('UniProt:');
+  } else {
+    // Real mode: the highlighted span must equal the claim quote the server
+    // returned for the same pair, not merely be non-empty.
+    const runLabel = (await page.getByTestId('run-id').textContent()) ?? '';
+    const rid = runLabel.replace('запуск', '').trim();
+    const response = await page.request.get('/api/runs/' + rid + '/matrix');
+    expect(response.ok()).toBeTruthy();
+    const matrix = (await response.json()) as { pairs: Array<{ a: { quote: string } }> };
+    expect(await mark.getAttribute('data-quote')).toBe(matrix.pairs[0].a.quote);
   }
   await capture(page, '04-drawer.png');
 
@@ -139,7 +148,7 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
   await expect(page.getByTestId('theme-toggle')).toContainText('Тема: Void');
   await capture(page, '06-void.png');
 
-  for (const width of [1280, 1440]) {
+  for (const width of [1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const tab of ['matrix', 'bio', 'falsifier', 'prisma']) {
       await page.getByTestId('tab-' + tab).click();

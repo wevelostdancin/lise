@@ -82,6 +82,21 @@ def test_falsification_payload_shape(demo_client: TestClient, demo_services: Web
     assert body["test"]
 
 
+def test_run_without_matching_claims_completes_with_unavailable_falsification(
+    demo_client: TestClient, demo_services: WebServices
+) -> None:
+    run_id, summary = complete_run(
+        demo_client,
+        demo_services,
+        question="qzxv plmokn",
+    )
+    assert summary["status"] == "completed"
+    body = demo_client.get(f"/api/runs/{run_id}/falsification").json()
+    assert body["available"] is False
+    assert body["reason"]
+    assert demo_client.get(f"/api/runs/{run_id}/matrix").json()["pairs"]
+
+
 def test_falsification_unavailable_has_no_invented_fields(demo_client: TestClient) -> None:
     response = demo_client.post("/api/runs", json={"question": "pending", "paper_ids": []})
     run_id = response.json()["run_id"]

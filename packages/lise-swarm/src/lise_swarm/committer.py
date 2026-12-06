@@ -8,6 +8,7 @@ submit, but exactly one of them touches the database at a time.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, TypeVar
@@ -44,7 +45,9 @@ class SingleWriterCommitter:
         return self
 
     async def __aexit__(self, *exc_info: object) -> None:
-        await self.close()
+        # A cancelled caller must still stop the worker; shield the cleanup so
+        # the cancellation cannot interrupt it halfway.
+        await asyncio.shield(self.close())
 
     def start(self) -> None:
         """Start the worker task on the running loop (idempotent)."""
@@ -91,16 +94,35 @@ class SingleWriterCommitter:
         await self._queue.join()
 
     async def close(self) -> None:
-        """Stop the worker after draining the queue."""
+        """Stop the worker without ever joining a task that was cancelled.
+
+        Cancelling the run (or the event loop closing) may cancel the worker
+        while it sits in `queue.get()`; a `queue.join()` after that would wait
+        for a `task_done` that can never arrive and hang teardown. Drain the
+        queue explicitly instead, fail the futures nobody will run, and only
+        await a worker that is still alive.
+        """
         if self._closed:
             return
         self._closed = True
-        if self._worker is None:
-            return
-        await self._queue.put(None)
-        await self._queue.join()
-        await self._worker
-        self._worker = None
+        worker, self._worker = self._worker, None
+        if worker is not None and not worker.done():
+            await self._queue.put(None)
+            try:
+                await worker
+            except (asyncio.CancelledError, Exception):
+                worker.cancel()
+                with contextlib.suppress(asyncio.CancelledError, Exception):
+                    await worker
+        while not self._queue.empty():
+            job = self._queue.get_nowait()
+            try:
+                if job is not None and not job.future.done():
+                    job.future.set_exception(
+                        ValidationError("the committer closed before this write ran")
+                    )
+            finally:
+                self._queue.task_done()
 
 
 class SpendLedger:

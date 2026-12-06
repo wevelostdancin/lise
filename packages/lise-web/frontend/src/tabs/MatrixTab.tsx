@@ -70,7 +70,7 @@ export function MatrixTab({ data, onOpen }: {
                       <span className="axes">{pair.axes.map(axis => <span className="axis-chip" key={axis}>{axis}</span>)}</span>
                       <span className="pair-evidence" data-testid="pair-evidence">A: {tierLabel(pair.a.evidence_tier)} · B: {tierLabel(pair.b.evidence_tier)}</span>
                       {(pair.a.paper.is_retracted || pair.b.paper.is_retracted) && (
-                        <span className="retracted-badge" data-testid="retracted-badge">retracted</span>
+                        <span className="retracted-badge" data-testid="retracted-badge">отозвана</span>
                       )}
                       <span className="paper-line">{pair.a.paper.year ?? '—'} · {pair.a.paper.title}</span>
                     </span>
