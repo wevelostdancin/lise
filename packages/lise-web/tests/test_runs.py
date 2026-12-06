@@ -54,6 +54,18 @@ def test_post_validation_rejects_overlong_question(demo_client: TestClient) -> N
     assert demo_client.post("/api/runs", json={"question": "x" * 2001}).status_code == 422
 
 
+def test_post_validation_rejects_bad_paper_ids(demo_client: TestClient) -> None:
+    assert (
+        demo_client.post("/api/runs", json={"question": "q", "paper_ids": ["a"] * 501}).status_code
+        == 422
+    )
+    for bad in ("../etc/passwd", "", "a" * 129, "with space"):
+        assert (
+            demo_client.post("/api/runs", json={"question": "q", "paper_ids": [bad]}).status_code
+            == 422
+        ), bad
+
+
 def test_post_returns_201_with_running_plan(
     demo_client: TestClient, demo_services: WebServices
 ) -> None:

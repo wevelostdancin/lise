@@ -83,6 +83,8 @@ class RunRecord:
     finished_at: str | None = None
     topic_id: str | None = None
     swarm_run_id: str = ""
+    #: The explicit pool this run was given; the matrix is scoped to it.
+    paper_ids: tuple[str, ...] = ()
     notify: asyncio.Event = field(default_factory=asyncio.Event)
     task: asyncio.Task[None] | None = field(default=None, repr=False)
 
@@ -135,7 +137,15 @@ class RunRegistry:
             self._runs[candidate] = record
             self._order.append(candidate)
             while len(self._order) > self._max_history:
-                stale = self._order.pop(0)
+                # Never drop a running run: its task would keep appending to a
+                # record nobody can read. Only terminal history is evicted.
+                stale = next(
+                    (run_id for run_id in self._order if self._runs[run_id].status != "running"),
+                    None,
+                )
+                if stale is None:
+                    break
+                self._order.remove(stale)
                 self._runs.pop(stale, None)
             return record
 
@@ -211,6 +221,7 @@ class RunRegistry:
         paper_ids: tuple[str, ...] | None,
     ) -> None:
         """Create one task for one run; the task owns the whole lifecycle."""
+        record.paper_ids = tuple(paper_ids or ())
         record.task = asyncio.create_task(
             self._execute(record, query, paper_ids), name=f"lise-run-{record.run_id}"
         )

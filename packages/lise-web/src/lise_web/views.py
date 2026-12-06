@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import tempfile
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -98,8 +98,17 @@ def matrix_view(
     run_id: str,
     evidence: str,
     plan: Mapping[str, Any] | None = None,
+    *,
+    paper_ids: Sequence[str] | None = None,
+    swarm_run_id: str | None = None,
 ) -> dict[str, Any]:
-    """Recompute the delta matrix and attach ClaimRefs, proofs and tier counts."""
+    """Recompute the delta matrix and attach ClaimRefs, proofs and tier counts.
+
+    The scan is corpus-wide by design, but a run's matrix must show only the
+    evidence that run actually read: pairs are scoped to the explicit pool the
+    run was given (and to claims produced under its swarm run id). Without this
+    a second topic in the same database would silently leak foreign claims.
+    """
     from lise.resolve import corpus_conflicts
     from lise_swarm.verdict_proof import build_verdict_proofs
 
@@ -111,6 +120,30 @@ def matrix_view(
         ids.extend(str(pair.get(side)) for side in ("a", "b"))
     corpus = store.corpus()
     entities = corpus.get_many(list(dict.fromkeys(ids)))
+    pool = set(paper_ids or ())
+    if pool or swarm_run_id:
+        scoped: list[Mapping[str, Any]] = []
+        for pair in pairs:
+            keep = True
+            for side in ("a", "b"):
+                entity = entities.get(str(pair.get(side) or ""))
+                if entity is None:
+                    keep = False
+                    break
+                payload = entity.payload
+                paper_id = str(payload.get("paper_id") or "")
+                lineage_run = str((payload.get("lineage") or {}).get("run_id") or "")
+                if pool:
+                    if paper_id not in pool:
+                        keep = False
+                        break
+                elif swarm_run_id and lineage_run != swarm_run_id:
+                    keep = False
+                    break
+            if keep:
+                scoped.append(pair)
+        pairs = scoped
+        delta = {**delta, "pairs": pairs}
     papers = {
         paper_id: corpus.get(str(entity.payload.get("paper_id") or ""))
         for paper_id, entity in entities.items()
@@ -236,8 +269,6 @@ def excerpt_view(
     context_start = max(0, start - clean_pad)
     context_end = min(artifact_chars, end + clean_pad)
     quote = text[start:end]
-    if quote != text[start:end]:  # keeps the invariant explicit for reviewers
-        raise ConflictError("the artifact changed while the excerpt was read")
 
     matching: list[tuple[CorpusEntity, dict[str, Any]]] = []
     for entity in corpus.claims_of(paper_id, limit=200):

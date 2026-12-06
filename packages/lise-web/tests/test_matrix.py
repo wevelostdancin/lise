@@ -5,6 +5,8 @@ from __future__ import annotations
 from conftest import complete_run
 from fastapi.testclient import TestClient
 
+from lise.models import Claim, Paper
+from lise.service import attach_claim, attach_paper
 from lise_web.services import WebServices
 
 _CLAIM_KEYS = {
@@ -80,6 +82,52 @@ def test_full_text_filter_changes_pairs_and_counts(
     for pair in full_view["pairs"]:
         assert pair["a"]["evidence_tier"] == "full_text"
         assert pair["b"]["evidence_tier"] == "full_text"
+
+
+def test_matrix_is_scoped_to_the_run_pool(
+    demo_client: TestClient, demo_services: WebServices
+) -> None:
+    """A second topic in the same DB must not leak claims into this run."""
+    run_id, _ = complete_run(demo_client, demo_services)
+    before = demo_client.get(f"/api/runs/{run_id}/matrix").json()
+    seed = before["pairs"][0]["a"]
+    text = "Alien cohort increased tumour volume in an unrelated model."
+    paper_id = attach_paper(
+        demo_services.store,
+        Paper(
+            title="Alien paper",
+            authors=("X",),
+            year=2024,
+            local_id="alien-1",
+            source="manual",
+            license="cc-by",
+            allowed_use="open",
+        ),
+        session_id="alien",
+        topic_id="alien-topic",
+        artifact_store=demo_services.artifacts,
+        artifact_text=text,
+    )
+    quote = text.split(".")[0] + "."
+    attach_claim(
+        demo_services.store,
+        Claim(
+            text="Alien finding",
+            paper_id=paper_id,
+            locator="Results",
+            quote=quote,
+            quote_offsets=(text.index(quote), text.index(quote) + len(quote)),
+            facets=dict(seed["facets"]),
+        ),
+        session_id="alien",
+        topic_id="alien-topic",
+        artifact_store=demo_services.artifacts,
+    )
+    after = demo_client.get(f"/api/runs/{run_id}/matrix").json()
+    assert after["summary"]["pairs"] == before["summary"]["pairs"]
+    assert [(p["a"]["claim_id"], p["b"]["claim_id"]) for p in after["pairs"]] == [
+        (p["a"]["claim_id"], p["b"]["claim_id"]) for p in before["pairs"]
+    ]
 
 
 def test_matrix_invalid_evidence_is_422(

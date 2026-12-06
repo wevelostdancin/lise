@@ -7,6 +7,7 @@ runs, and returns the strict read models from `views.py`.
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any, Literal
 
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query, Request
@@ -24,6 +25,13 @@ __all__ = ["create_app"]
 
 _LOG = logging.getLogger("lise_web.app")
 _ALLOWED_ORIGINS = ("http://localhost:5173", "http://127.0.0.1:5173")
+_PAPER_ID = re.compile(r"[A-Za-z0-9:_-]{1,128}")
+
+
+def _safe_filename(value: str) -> str:
+    """A header-safe file stem; a topic id is client-visible but not trusted."""
+    cleaned = re.sub(r"[^A-Za-z0-9._-]", "_", value)[:120]
+    return cleaned or "topic"
 
 
 def _bounded_int(raw: dict[str, Any], key: str, default: int, low: int, high: int) -> int:
@@ -50,10 +58,16 @@ def _validate_run_body(raw: Any) -> dict[str, Any]:
             raise HTTPException(status_code=422, detail=f"{key} must be an integer or null")
         years[key] = value
     paper_ids = raw.get("paper_ids")
-    if paper_ids is not None and (
-        not isinstance(paper_ids, list) or any(not isinstance(item, str) for item in paper_ids)
-    ):
-        raise HTTPException(status_code=422, detail="paper_ids must be a list of strings")
+    if paper_ids is not None:
+        if not isinstance(paper_ids, list) or any(not isinstance(item, str) for item in paper_ids):
+            raise HTTPException(status_code=422, detail="paper_ids must be a list of strings")
+        if len(paper_ids) > 500:
+            raise HTTPException(status_code=422, detail="paper_ids must contain at most 500 ids")
+        if any(_PAPER_ID.fullmatch(item) is None for item in paper_ids):
+            raise HTTPException(
+                status_code=422,
+                detail="each paper id must match [A-Za-z0-9:_-]{1,128}",
+            )
     return {
         "question": question,
         "domain": domain,
@@ -221,7 +235,14 @@ def create_app(services: WebServices) -> FastAPI:
         evidence: Literal["all", "full_text"] = "all",
     ) -> dict[str, Any]:
         record = _run_or_404(registry, run_id)
-        return views.matrix_view(svc, record.run_id, evidence, record.plan)
+        return views.matrix_view(
+            svc,
+            record.run_id,
+            evidence,
+            record.plan,
+            paper_ids=record.paper_ids,
+            swarm_run_id=record.swarm_run_id,
+        )
 
     @app.get("/api/runs/{run_id}/contexts")
     def run_contexts(
@@ -288,7 +309,11 @@ def create_app(services: WebServices) -> FastAPI:
         return Response(
             content=views.pack_bytes(svc, topic_id),
             media_type="application/gzip",
-            headers={"Content-Disposition": f'attachment; filename="{topic_id}.lise-pack.tar.gz"'},
+            headers={
+                "Content-Disposition": (
+                    f'attachment; filename="{_safe_filename(topic_id)}.lise-pack.tar.gz"'
+                )
+            },
         )
 
     @app.get("/{full_path:path}")

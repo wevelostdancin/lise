@@ -69,7 +69,7 @@
 | **3** | Озеро литературы `packages/lise-lake`: гибридный поиск, граф цитирований `< 200 мс`, нормализаторы таблиц и LaTeX | done | 2026-12-06 | cd481f7 | 100k lake benchmark `< 200 мс`; таблицы/LaTeX через валидный `OffsetMap`; co-citation предок находится |
 | **4** | Стигмергический рой `packages/lise-swarm`: двухслойная память, 3-секундный триаж абстрактов, Zoom-In, PRISMA-лог, внешний слепой тест | done | 2026-12-06 | 01428f7 | 1495 passed; 0 повторных вызовов экстрактора; PRISMA+VerdictProof+replay; human_sr_v1 recall 7/7 по текстам; два ревью закрыты |
 | **5** | Шина научных БД `packages/lise-bio` (`UniProt`, `PDB/AlphaFold`, `Orthologs`, `ChEMBL`) и `PreWetLabAuditor` | done | 2026-12-06 | 712596c | 122 passed, 0 сетевых вызовов; mouse→human сценарий: high off-target MDM4 + medium domain divergence; licence/digest гейты; Hy4+Mimo PASS |
-| **6** | Веб-платформа исследователя `packages/lise-web`: FastAPI SSE + Split-View UI + `Provenance Drawer` | done | 2026-12-06 | этот коммит | 68 backend-тестов; workspace 1688 passed; реальный и mock Playwright E2E зелёные; живой стенд 8 статей/5 пар/6 DbFact/2 флага; UI/UX принят vision-ревью |
+| **6** | Веб-платформа исследователя `packages/lise-web`: FastAPI SSE + Split-View UI + `Provenance Drawer` | done | 2026-12-06 | этот коммит | 71 backend-тест; workspace 1691 passed; реальный и mock Playwright E2E зелёные; живой стенд 8 статей/5 пар/6 DbFact/2 флага; UI/UX принят vision-ревью |
 
 Допустимые статусы: `pending` → `in_progress` → `done` | `blocked` (только при объективном внешнем блокере с записью в §6; «сложно» или «долго» блокером не является).
 
@@ -516,7 +516,7 @@
 | 2026-12-06 | 4 | А | Закрытие Захода 4: swarm, PRISMA, replay, human_sr | `pytest packages/lise-swarm/tests -q`; `pytest tests -q` | 29 package-тестов; 1495 passed на закрытии; human_sr_v1 recall 7/7 по текстам | 01428f7 |
 | 2026-12-06 | 5 | А | Старт: scaffold workspace + contract note; реализация bus/adapters/auditor; ревью Hy4+Mimo, fix pass | `pytest packages/lise-bio/tests -q`; combined workspace gate | 122 passed; сценарий 6 DbFact / 2 флага (high off-target MDM4 + medium domain divergence); 0 сетевых вызовов | 712596c |
 | 2026-12-06 | 5 | А | Контур А после ревью (combined) | `pytest tests packages/lise-ontology/tests packages/lise-lake/tests packages/lise-swarm/tests packages/lise-bio/tests packages/lise-web/tests -q` | 1687 passed; arch 10 passed | b0e72d0 |
-| 2026-12-06 | 6 | А | Бэкенд FastAPI REST/SSE + read models + демо-стенд; фронтенд React+TS; real/mock E2E | `pytest packages/lise-web/tests -q`; `npm run test:e2e`; `LISE_E2E_MOCKS=1 npm run test:e2e` | 68 backend-тестов; real E2E 1 passed/2 skipped; mock 3 passed; console/5xx пусты | этот коммит |
+| 2026-12-06 | 6 | А | Бэкенд FastAPI REST/SSE + read models + демо-стенд; фронтенд React+TS; real/mock E2E | `pytest packages/lise-web/tests -q`; `npm run test:e2e`; `LISE_E2E_MOCKS=1 npm run test:e2e` | 71 backend-тест; real E2E 1 passed/2 skipped; mock 3 passed; console/5xx пусты | этот коммит |
 | 2026-12-06 | 6 | А | Живой демо-стенд и краевые случаи | `uv run lise-web demo --port 8799`; curl/Playwright | 8 статей → 5 пар (4 contradiction + 1 conditional), 6 DbFact, 2 флага, PRISMA 8/2/6/6/6; 400/404/409 на битых входах; SSE replay done; CORS/loopback; vision accept | этот коммит |
 
 ---

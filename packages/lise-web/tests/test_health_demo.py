@@ -7,7 +7,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from lise_web.app import create_app
+from lise_web.app import _safe_filename, create_app
 from lise_web.services import WebServices
 
 
@@ -93,7 +93,16 @@ def test_static_spa_fallback_with_a_build(services: WebServices, tmp_path: Path)
     assert "lise" in built_client.get("/").text
     assert built_client.get("/assets/app.js").text == "console.log(1)"
     assert "lise" in built_client.get("/runs/abc/deep").text
-    assert "lise" in built_client.get("/../../etc/passwd").text
+    (tmp_path / "secret.txt").write_text("TOP SECRET", encoding="utf-8")
+    for path in ("/../secret.txt", "/%2e%2e/secret.txt", "/..%2fsecret.txt"):
+        response = built_client.get(path)
+        assert "TOP SECRET" not in response.text, path
+        assert "lise" in response.text, path
+
+
+def test_content_disposition_filename_is_header_safe() -> None:
+    assert _safe_filename('a"b\r\nSet-Cookie: x') == "a_b__Set-Cookie__x"
+    assert _safe_filename("") == "topic"
 
 
 def test_unknown_api_path_is_json_404(client: TestClient) -> None:
