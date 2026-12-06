@@ -70,11 +70,17 @@ function countersOf(frame: WaveFrame | undefined): Record<string, number> {
   return frame && frame.kind === 'wave' ? frame.counters as Record<string, number> : {};
 }
 
+const secondaryLabels: Record<string, string> = {
+  claims: 'утверждений',
+  contexts: 'контекстов',
+  zoom_claims: 'zoom\u2011утверждений',
+};
+
 function secondaryText(frame: WaveFrame | undefined, step: WaveStep): string {
   const counters = countersOf(frame);
   return step.secondary
     .filter(([key]) => typeof counters[key] === 'number' && counters[key] > 0)
-    .map(([key, forms]) => num(counters[key]) + ' ' + plural(counters[key], forms))
+    .map(([key]) => (secondaryLabels[key] ?? key) + ': ' + num(counters[key]))
     .join(', ');
 }
 

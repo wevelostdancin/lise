@@ -47,7 +47,7 @@ export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProp
     let active = true;
     setExcerpt(null);
     setProblem(null);
-    api.excerpt(claim.paper.paper_id, start, end, 320)
+    api.excerpt(claim.paper.paper_id, start, end, 160)
       .then(value => {
         if (!active) return;
         const from = value.start - value.context_start;

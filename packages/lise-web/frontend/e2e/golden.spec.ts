@@ -73,7 +73,15 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
     await expect(page.getByTestId('db-fact')).toHaveCount(3);
   }
   await expect(page.getByTestId('verified-badge').first()).toBeVisible();
+  if (!mockMode) {
+    await expect(page.getByTestId('risk-flag').filter({ hasText: 'medium' })).toHaveCount(1);
+    await expect(page.getByTestId('db-fact')).toHaveCount(6);
+  }
   await capture(page, '03-prewetlab.png', true);
+  await page.getByTestId('db-fact').first().scrollIntoViewIfNeeded();
+  await capture(page, '03b-bio-facts.png');
+  await page.getByTestId('risk-flag').last().scrollIntoViewIfNeeded();
+  await capture(page, '03c-flag-medium.png');
 
   await page.getByTestId('tab-matrix').click();
   const trigger = pairs.first();

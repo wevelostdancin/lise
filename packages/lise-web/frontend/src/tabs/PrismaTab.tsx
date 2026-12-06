@@ -4,7 +4,7 @@ import { num } from '../components/Common';
 export function PrismaTab({ data, topicId }: { data: PrismaResponse; topicId: string | null }) {
   const stages: Array<[string, string]> = [
     ['identified', 'найдено'],
-    ['excluded', 'исключено до отбора'],
+    ['excluded', 'отсеяно'],
     ['screened', 'отобрано'],
     ['eligible', 'подходящих'],
     ['included', 'включено'],
@@ -38,12 +38,16 @@ export function PrismaTab({ data, topicId }: { data: PrismaResponse; topicId: st
         <div className="prisma-funnel" aria-label="Воронка включения">
           <h3 className="block-heading">Воронка включения</h3>
           {stages.map(([key, label]) => (
-            <div className="funnel-row" key={key}>
+            <div className="funnel-row" key={key} title={key === 'excluded' ? 'исключено до отбора: ретракции и выход за год' : undefined}>
               <span className="funnel-label">{label}</span>
               <span className="funnel-track"><span style={{ width: String(((Number(data.summary[key]) || 0) / max) * 100) + '%' }} /></span>
               <b>{num(data.summary[key])}</b>
             </div>
           ))}
+          <p className="source-note">
+            Отсеяно {num(data.summary.excluded)}: ретракции и выход за год. После отбора включены{' '}
+            {num(data.summary.included)} из {num(data.summary.eligible)} подходящих.
+          </p>
         </div>
         <div className="export-block">
           <h3 className="block-heading">Экспорт корпуса</h3>

@@ -53,8 +53,8 @@ export function BioTab({ bio, contexts }: { bio: BioResponse; contexts: Contexts
                   <header><b>{flagTitle(flag.kind)}</b><span className="severity-tag">{flag.severity}</span></header>
                   <code className="flag-kind">{flag.kind}</code>
                   <p>{flag.summary}</p>
-                  <p className="flag-support">
-                    утверждения: {flag.supporting_claims.length ? flag.supporting_claims.join(', ') : 'нет'} ·
+                  <p className="flag-support" title={flag.supporting_claims.join(', ')}>
+                    утверждения: {flag.supporting_claims.length ? flag.supporting_claims.map(id => id.slice(0, 8) + '…').join(', ') : 'нет'} ·
                     записи: {flag.supporting_db_facts.length ? <ShortSha value={flag.supporting_db_facts[0]} /> : 'нет'}
                   </p>
                 </article>
