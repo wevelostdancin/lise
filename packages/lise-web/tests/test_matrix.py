@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from conftest import complete_run
 from fastapi.testclient import TestClient
+from web_helpers import complete_run
 
 from lise.models import Claim, Paper
 from lise.service import attach_claim, attach_paper

@@ -561,3 +561,15 @@ def test_multi_taxon_citations_union_all_differing_taxons(tmp_path: Path) -> Non
     divergence = next(f for f in flags if f.kind == "ortholog_domain_divergence")
     assert claim_id in divergence.supporting_claims
     assert rat_claim_id in divergence.supporting_claims
+
+
+def test_the_audit_only_reads_the_given_paper_pool(tmp_path: Path) -> None:
+    """A run that read one paper must not be flagged by another paper's contexts."""
+    store, _artifacts, _paper = seed_corpus(tmp_path, dosage="10 mg/kg")
+    auditor = PreWetLabAuditor()
+    everything = auditor.audit(store, db_facts=())
+    assert any(flag.kind == "dosage_not_comparable" for flag in everything)
+
+    scoped = auditor.audit(store, db_facts=(), paper_ids=["no-such-paper"])
+    assert [flag for flag in scoped if flag.kind == "dosage_not_comparable"] == []
+    store.close()

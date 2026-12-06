@@ -34,10 +34,27 @@ class AdapterBase(ABC):
         prefix = curie.split(":", 1)[0].casefold()
         return prefix in {item.casefold() for item in self.curie_prefixes}
 
+    def canonical_curie(self, curie: str) -> str:
+        """Spell the prefix the way this adapter and its sources spell it.
+
+        The core canonicalises prefixes to upper case ("UNIPROT:Q00987") while
+        fixtures and cache files are named with the database's own case. Passing
+        the corpus spelling straight to a transport would miss every record on a
+        case-sensitive filesystem, so the adapter normalises before the fetch.
+        """
+        prefix, separator, reference = curie.partition(":")
+        if not separator:
+            return curie
+        for candidate in self.curie_prefixes:
+            if candidate.casefold() == prefix.casefold():
+                return f"{candidate}:{reference}"
+        return curie
+
     def record(self, curie: str) -> RawRecord:
         """Fetch one record and verify its envelope and digest."""
         if not self.claims(curie):
             raise LookupError(f"{self.source_db} adapter does not claim {curie!r}")
+        curie = self.canonical_curie(curie)
         raw = self._transport.fetch(self.source_db, curie)
         record = parse_envelope(raw, expected_db=self.source_db, curie=curie)
         if self._release is not None and self._release != record.source_release:

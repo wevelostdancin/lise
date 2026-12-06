@@ -744,17 +744,25 @@
 2. **Регистр префикса CURIE — найденный межслойный дефект.** Ядро канонизирует
    префикс в верхний регистр (`UNIPROT:Q00987`), а адаптеры сравнивали его
    точно, поэтому шина никогда не признавала корпусный CURIE своим и молча
-   возвращала пустой список фактов. Исправлено в `AdapterBase.claims` и
-   `BioSource.claims` (case-insensitive); тест —
-   `test_an_uppercase_corpus_curie_is_claimed`.
+   возвращала пустой список фактов. Исправлено в трёх местах: сравнение
+   (case-insensitive в `AdapterBase.claims` и `BioSource.claims`), приведение
+   написания перед транспортом (`AdapterBase.canonical_curie`) и префиксные
+   карты живого транспорта. Файлы фикстур и кэша названы в написании базы, и
+   без третьего шага шина «работала» бы только на регистронезависимой ФС;
+   тесты — `test_an_uppercase_corpus_curie_is_claimed` и
+   `test_the_adapter_sends_its_canonical_prefix`.
 3. **Транспорт кэширует конверт, а не ответ.** На диск пишется
    `cache_bytes(record)`, `fetch` возвращает байты конверта; подмена
    кэша отвергается целостностным дайджестом. Второй вызов — 0 HTTP-запросов,
    проверено тестом с транспортом, который падает при любом запросе.
 4. **Аудит ограничен пулом рана.** `PreWetLabAuditor.audit(..., paper_ids=...)`
-   фильтрует claim'ы и контексты по статьям; узлы-`entity` остаются, если их
-   упоминает оставленный claim. Иначе второй топик в той же БД поднимал бы
-   флаги по гипотезе, которую ран не читал.
+   фильтрует claim'ы и контексты по статьям; узлы-`entity` остаются для
+   сопоставления подписей и сами флаг не поднимают. `DynamicBioProvider`
+   передаёт **тот же** пул, из которого взяты CURIEs (явный пул + статьи
+   claim'ов рана по `lineage`); пустой пул даёт пустой аудит, а не корпусный.
+   Ревью Захода 9 поймало, что первый вариант передавал только явный
+   `paper_ids`, и на живой серверной схеме (пул из озера) это был корпусный
+   аудит.
 5. **`lise_web` стал корнем композиции по факту, а не по названию.**
    Таблица слоёв разрешает `lise_ontology` и `lise_lake`, а
    `packages/lise-web/pyproject.toml` объявляет их workspace-зависимостями;
@@ -860,6 +868,7 @@
 | 2026-12-06 | 10 | А | Vision-ревью скриншотов real/mock (vision-субагент): дублирование уровня риска, разрывы CURIE, сырые причины PRISMA, бледная кнопка — исправлены; повторное ревью подтвердило, отдельно найден перенос года в PRISMA и исправлен | `read_image по 6 снимкам, два прохода` | второй проход: CURIE переносятся после ':', причин на английском нет, уровень риска назван один раз | этот коммит |
 | 2026-12-06 | 7 | А | Ревью Захода 7 (Mimo Pro): закрыт блокирующий дефект безымянного рукава, запинены 4 версии промпта v2, socket-guard в `bench/audit`, `CONFLICT_VERDICTS` из `lise.resolve`, sha в отчёте | `pytest workspace + bench/audit + live_extract_v2 --offline-verify` | 1763 passed; audit 31; offline-verify ok | следующий коммит |
 | 2026-12-06 | 8 | А | Ревью Захода 8 (Mimo Pro): закрыт обход лицензии на пути обогащения, убран подставной год, отказы материализатора получили стадии `excluded_no_identifier/no_year/license`, счётчики обогащения честные; добавлены негативные тесты | `pytest packages/lise-swarm/tests -q` | 63 passed; gate-2 lake: 2 retracted + 3 refused залогированы | следующий коммит |
+| 2026-12-06 | 9 | А | Ревью Захода 9 (Mimo Pro): аудит получил весь пул рана, канонизация написания CURIE до транспорта, фолбэк только для `UnsupportedSourceError`, честные release/upstream digest, тесты на чужой CURIE/запрещённый хост; `complete_run` вынесен в helpers (конфликт conftest) | `pytest packages/lise-bio/tests packages/lise-web/tests tests/test_architecture_boundaries.py -q` | 225+ passed; новые негативные тесты | следующий коммит |
 | 2026-12-06 | 7–10 | А | Финальный smoke всех ворот на финальном дереве (Контур А + audit + scorecard + offline v2 + фронтенд) | `ruff/format/mypy/pytest; bench/audit; build_scorecard --check; live_extract_v2 --offline-verify; tsc; build; contrast` | 1763 passed; audit 31; scorecard ok (19); offline ok (8 papers, 4 packs); tsc/build ok; all pairs >= 4.5:1 | этот коммит |
 
 ---

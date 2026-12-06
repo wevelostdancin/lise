@@ -7,8 +7,8 @@ import io
 import json
 import tarfile
 
-from conftest import complete_run
 from fastapi.testclient import TestClient
+from web_helpers import complete_run
 
 from lise_web.services import WebServices
 

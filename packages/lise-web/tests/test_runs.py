@@ -8,8 +8,8 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from conftest import complete_run
 from fastapi.testclient import TestClient
+from web_helpers import complete_run
 
 from lise_swarm.models import ResearchQuery
 from lise_web.app import create_app

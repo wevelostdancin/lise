@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 
 import pytest
-from conftest import complete_run
 from fastapi.testclient import TestClient
+from web_helpers import complete_run
 
 from lise_web.demo import DemoExtractor, DemoFalsifier, _load_corpus, _run_demo
 from lise_web.services import WebServices

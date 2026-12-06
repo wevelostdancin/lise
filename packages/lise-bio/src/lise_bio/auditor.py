@@ -97,7 +97,8 @@ def _read_corpus(
 
     `paper_ids` narrows the audit to one run's pool: a claim or a context of a
     paper the run never read must not raise a flag about this hypothesis. Entity
-    nodes carry no paper, so the ones a kept claim mentions stay in scope.
+    nodes carry no paper identifier, so every label stays in scope for citation
+    token matching; a label alone never raises a flag.
     """
     corpus = store.corpus()
     if topic_id is not None:

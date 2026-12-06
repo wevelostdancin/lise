@@ -7,10 +7,12 @@ from pathlib import Path
 
 import pytest
 
+from lise.ingest.errors import HostNotAllowed
 from lise.ingest.http import HostPolicy, HttpClient, RawResponse
+from lise_bio.adapters.uniprot import UniProtAdapter
 from lise_bio.bus import BioDbBus
 from lise_bio.live import LIVE_HOSTS, CachedHttpBioTransport
-from lise_bio.models import ValidationError
+from lise_bio.models import RecordIntegrityError, ValidationError
 from lise_bio.records import parse_cache, parse_envelope
 
 UNIPROT = {
@@ -193,3 +195,88 @@ def test_supports_matches_the_implemented_sources(tmp_path: Path) -> None:
     assert transport.supports("ChEMBL:CHEMBL1")
     assert not transport.supports("AlphaFold:AF-P04637-F1")
     assert not transport.supports("Ensembl:ENSG00000141510")
+
+
+def _envelope(**overrides: object) -> bytes:
+    body: dict[str, object] = {
+        "source_db": "uniprot",
+        "source_release": "2026_01",
+        "license": "CC-BY-4.0",
+        "record_uri": "https://example.test/u",
+        "fetched_at": "2026-01-02T00:00:00Z",
+        "upstream_sha256": "0" * 64,
+        "payload": {
+            "primaryAccession": "Q00987",
+            "entryVersion": 1,
+            "features": [],
+            "organism": {"taxonId": 9606},
+            "sequence": {"length": 491},
+            "uniProtKBCrossReferences": [],
+        },
+    }
+    body.update(overrides)
+    return json.dumps(body).encode("utf-8")
+
+
+def test_a_record_for_another_curie_is_refused() -> None:
+    with pytest.raises(RecordIntegrityError, match="cannot answer"):
+        parse_envelope(_envelope(), expected_db="uniprot", curie="UniProt:P04637")
+
+
+def test_the_adapter_sends_its_canonical_prefix() -> None:
+    seen: list[str] = []
+
+    class _Recorder:
+        def fetch(self, source_db: str, curie: str) -> bytes:
+            seen.append(curie)
+            return _envelope()
+
+    record = UniProtAdapter(_Recorder()).record("UNIPROT:Q00987")  # type: ignore[arg-type]
+    assert seen == ["UniProt:Q00987"]
+    assert record.payload["primaryAccession"] == "Q00987"
+
+
+def test_a_fallback_never_hides_a_foreign_curie(tmp_path: Path) -> None:
+    class _Fallback:
+        def fetch(self, source_db: str, curie: str) -> bytes:  # pragma: no cover - must not run
+            raise AssertionError("a foreign CURIE must not be answered by the fallback")
+
+    live = CachedHttpBioTransport(
+        tmp_path / "cache", http_client=_client({}, []), fallback=_Fallback()
+    )
+    with pytest.raises(ValidationError, match="does not belong"):
+        live.fetch("uniprot", "PDB:1ABC")
+
+
+def test_a_fallback_never_hides_an_unverified_record(tmp_path: Path) -> None:
+    class _Mismatched:
+        def fetch(self, source_db: str, curie: str) -> bytes:
+            return _envelope(
+                payload={
+                    "primaryAccession": "P04637",
+                    "entryVersion": 1,
+                    "features": [],
+                    "organism": {"taxonId": 9606},
+                    "sequence": {"length": 393},
+                    "uniProtKBCrossReferences": [],
+                }
+            )
+
+    with pytest.raises(RecordIntegrityError, match="cannot answer"):
+        parse_envelope(
+            _Mismatched().fetch("uniprot", "UniProt:Q00987"),
+            expected_db="uniprot",
+            curie="UniProt:Q00987",
+        )
+
+
+def test_a_forbidden_host_is_refused_by_the_client(tmp_path: Path) -> None:
+    calls: list[str] = []
+    narrow = HttpClient(
+        policies=[HostPolicy("rest.uniprot.org", min_interval=0.0, retries=0)],
+        transport=_client({}, calls),
+    )
+    live = CachedHttpBioTransport(tmp_path / "cache", http_client=narrow)
+    with pytest.raises(HostNotAllowed):
+        live.fetch("chembl", "ChEMBL:CHEMBL1")
+    assert calls == []

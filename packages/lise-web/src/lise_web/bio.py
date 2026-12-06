@@ -156,7 +156,7 @@ class DynamicBioProvider:
         corpus = self.store.corpus()
         found: list[str] = []
         for paper_id in self._pool(paper_ids, run_id):
-            for claim in corpus.claims_of(paper_id, limit=200):
+            for claim in corpus.claims_of(paper_id, limit=1000):
                 for link in corpus.links_of(claim.id, rel="mentions"):
                     entity = corpus.get(link.dst_id)
                     if entity is None:
@@ -167,7 +167,8 @@ class DynamicBioProvider:
         return tuple(found)
 
     def snapshot(self, *, paper_ids: Sequence[str] = (), run_id: str | None = None) -> BioSnapshot:
-        curies = self.curies_for(paper_ids, run_id)
+        pool = self._pool(paper_ids, run_id)
+        curies = self.curies_for(pool)
         if not curies:
             return BioSnapshot(enabled=True, curies=())
         bio = self._load()
@@ -175,11 +176,13 @@ class DynamicBioProvider:
         if bio is None or bus is None:
             return BioSnapshot(enabled=False, curies=curies)
         supports = getattr(self.transport, "supports", None)
+        has_fallback = getattr(self.transport, "has_fallback", None)
+        fallback_available = bool(callable(has_fallback) and has_fallback())
         facts: list[Any] = []
         skipped: list[dict[str, Any]] = []
         groups: dict[str, list[str]] = {}
         for curie in curies:
-            if callable(supports) and not supports(curie):
+            if callable(supports) and not supports(curie) and not fallback_available:
                 skipped.append({"curie": curie, "reason": "unsupported_source"})
                 continue
             groups.setdefault(curie.split(":", 1)[0], []).append(curie)
@@ -197,7 +200,9 @@ class DynamicBioProvider:
                     self.store,
                     target_organism=self.target_organism,
                     db_facts=tuple(facts),
-                    paper_ids=paper_ids or None,
+                    # The same pool the CURIEs came from: an empty pool means an
+                    # empty audit, never a corpus-wide one.
+                    paper_ids=pool,
                 )
             )
         except Exception:

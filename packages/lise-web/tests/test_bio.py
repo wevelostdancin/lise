@@ -5,8 +5,8 @@ from __future__ import annotations
 import re
 from dataclasses import replace
 
-from conftest import complete_run
 from fastapi.testclient import TestClient
+from web_helpers import complete_run
 
 from lise_web.app import create_app
 from lise_web.bio import RealBioProvider
