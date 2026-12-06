@@ -845,6 +845,7 @@
 | 2026-12-06 | 10 | А | E2E: real (1 passed, 2 mock-only skipped) и mock (3 passed); консоль и 5xx пусты | `npm run test:e2e; LISE_E2E_MOCKS=1 npm run test:e2e` | real 5.3s / mock 5.1s | этот коммит |
 | 2026-12-06 | 10 | А | Vision-ревью скриншотов real/mock (vision-субагент): дублирование уровня риска, разрывы CURIE, сырые причины PRISMA, бледная кнопка — исправлены; повторное ревью подтвердило, отдельно найден перенос года в PRISMA и исправлен | `read_image по 6 снимкам, два прохода` | второй проход: CURIE переносятся после ':', причин на английском нет, уровень риска назван один раз | этот коммит |
 | 2026-12-06 | 7 | А | Ревью Захода 7 (Mimo Pro): закрыт блокирующий дефект безымянного рукава, запинены 4 версии промпта v2, socket-guard в `bench/audit`, `CONFLICT_VERDICTS` из `lise.resolve`, sha в отчёте | `pytest workspace + bench/audit + live_extract_v2 --offline-verify` | 1763 passed; audit 31; offline-verify ok | следующий коммит |
+| 2026-12-06 | 7–10 | А | Финальный smoke всех ворот на финальном дереве (Контур А + audit + scorecard + offline v2 + фронтенд) | `ruff/format/mypy/pytest; bench/audit; build_scorecard --check; live_extract_v2 --offline-verify; tsc; build; contrast` | 1763 passed; audit 31; scorecard ok (19); offline ok (8 papers, 4 packs); tsc/build ok; all pairs >= 4.5:1 | этот коммит |
 
 ---
 
