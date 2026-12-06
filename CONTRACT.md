@@ -3258,6 +3258,119 @@ lise-swarm run --db DB [--lake LAKE] [--artifacts DIR] --question Q
 `rel`).
 
 ---
+## Память, отмена и экспорт запуска (Заход 11.B)
+
+Сервер перестаёт быть одноразовой сессией: история, старые запуски, отмена,
+честный статус зума и живой счётчик токенов переживают рестарт и закрытую
+вкладку. Ни цены, ни ETA продукт не показывает.
+
+### Реестр запусков: гидратация и ленивый replay
+```python
+class RunRegistry:
+    async def hydrate(self, limit: int = 200) -> int: ...
+    async def cancel(self, record: RunRecord) -> str: ...  # "cancelling" | "finished"
+```
+- при старте приложения `lifespan` вызывает `hydrate(200)`: читает
+  `corpus_runs` (новые сверху, `created_at DESC, rowid DESC`) и строит
+  `RunRecord(status="completed", result=None, restored=True)`; пул берётся из
+  `run_selection_log` (стадия `pool`), потому что матрица скоупится пулом;
+- результат поднимается **лениво**: первый `GET /api/runs/{id}` (или
+  `/matrix`, `/prisma`, ...) вызывает `ResearchSwarm.replay(run_id)` — тем же
+  компилятором и с той же проверкой дайджеста, что и CLI. Несовпадение
+  `manifest_sha256` — не успех: ран получает `status="failed"`,
+  `error="manifest_mismatch"`, `error_message`; нечитаемый манифест —
+  `manifest_unavailable`;
+- `GET /api/runs` и `GET /api/runs/{id}` работают после рестарта; список и
+  открытие старого рана отдают тот же `manifest_sha256` и ту же матрицу, что
+  до рестарта. Идентификатор в истории — swarm run id; живой ран доступен и по
+  своему web-id, и по swarm-id (реестр хранит алиас `swarm_id → web_id`);
+- `summary` дополнен: `restored`, `spend_live`, `zoom_status`,
+  `zoom_error`, `warnings`, `error_message`. У восстановленного рана
+  `spend_live` стартует с расхода манифеста, чтобы счётчик не показывал ноль
+  рядом с `spend`;
+- `warnings` — честные состояния, не ошибки: `no_fulltext` (пул непустой, но
+  полных текстов не читалось — матрица только по абстрактам);
+- `GET /api/runs/{id}/events` для восстановленного рана отдаёт синтетический
+  терминальный кадр `done` со своим статусом: поздний клиент не ждёт вечно.
+
+### Отмена: `DELETE /api/runs/{run_id}`
+- `running` → `task.cancel()` и `zoom_task.cancel()`, ожидание не дольше 2 с,
+  `status="cancelled"`, `error="cancelled"`, ответ **202**
+  `{run_id, status}`; уже потраченные токены остаются в `spend_live`
+  (манифест у отменённого рана не пишется, поэтому `spend` пуст — это
+  названо, а не спрятано);
+- `completed`/`cancelled`/`failed` → **204**; неизвестный ран → 404;
+- отмена не начинает новых вызовов модели: отменяется очередной await, а
+  текущий HTTP-запрос дописывает свой результат; поток получает терминальный
+  кадр `done` со `status="cancelled"`;
+- CORS разрешает `DELETE`.
+
+### Живой счётчик токенов
+- `SpendLedger(on_call=...)` вызывает колбэк на event loop после каждого
+  записанного вызова; `ResearchSwarm.run` превращает его в
+  `SwarmEvent("usage", ...)` с **инкрементами** `prompt_tokens`,
+  `completion_tokens`, `extractor_calls`;
+- реестр суммирует инкременты в `record.counters` и эмитит SSE-кадр
+  `event: usage` с накопленными итогами (монотонный, повторяется при реплее
+  по `Last-Event-ID`); тот же счётчик отдаётся как `spend_live`;
+- последний кадр и `spend_live` совпадают с финальным `spend` манифеста у
+  рана без зума; follow-up зум тратит реальные токены после записи манифеста, и
+  его вызовы видны только в `spend_live` (манифест иммутабелен);
+- `ResearchSwarm.zoom(..., on_event=...)` получил колбэк, чтобы зум тоже
+  отдавал usage-кадры.
+
+### Экспорт запуска: BibTeX и pack без темы
+- `GET /api/runs/{id}/bibtex` → `text/plain`, один `@article` на статью пула
+  рана; `GET /api/runs/{id}/pack` → `application/gzip`
+  (`filename="<run_id>.lise-pack.tar.gz"`); оба — 409, пока ран выполняется;
+- скоуп пака — `lineage.run_id` рана плюс статьи пула: claim соседнего рана
+  той же web-сессии не попадает, а статья, чьи claim'ы все отклонены, остаётся
+  в библиографии;
+- ядро: `export_pack(store, out, *, run_id=None, paper_ids=(), ...)`,
+  `export_bibtex(corpus, *, paper_ids=None, ...)`,
+  `CorpusStore.page(..., run_id=None)` (фильтр
+  `json_extract(payload,'$.lineage.run_id')`); тема для экспорта больше не
+  нужна, topic-эндпоинты сохранены;
+- `PrismaTab` строит ссылки на run-scoped эндпоинты и виден всегда.
+
+### Статус зума и ошибки
+- `zoom_status: "idle" | "running" | "failed"` в summary; `running`
+  выставляется **до** ответа 202, ошибка задачи — `failed` + `zoom_error`;
+  отменённый зум возвращается в `idle`;
+- клиент опрашивает summary, а не матрицу: `idle` → успех и одна
+  перезагрузка read-моделей; `failed` → баннер
+  (`data-testid="zoom-error"`) и старая матрица не выдаётся за новую; пять
+  подряд `null`-ответов статуса — тоже ошибка, не успех;
+- таксономия ошибок провода (код + человеческая подсказка в
+  `error_message`, сырой текст исключения — только в лог):
+  `missing_key`, `rate_limited`, `upstream_timeout`, `upstream_error`,
+  `empty_pool`, `invalid_pipeline`, `missing_source`, `cancelled`,
+  `manifest_mismatch`, `manifest_unavailable`, `zoom_failed`,
+  `internal_error`; `TransportError` классифицируется по причине
+  (401/403 → `missing_key`, 429 → `rate_limited`, сеть/таймаут →
+  `upstream_timeout`);
+- пустой пул — `EmptyPoolError(ValidationError)` из
+  `lise_swarm.engine`: ран падает с `empty_pool`, а не завершается пустой
+  матрицей; `no_fulltext` — предупреждение завершённого рана.
+
+### Deep health
+`GET /api/health?deep=1` (200 всегда, без падений) добавляет
+`checks: {database, artifacts, frontend, model_key, lake}` со значениями
+`ok | missing | error | demo`; `status="degraded"`, если база, хранилище
+артефактов или ключ модели не готовы. Обычный `GET /api/health` не меняется,
+но отдаёт `model` (имя настроенной модели). `WebServices` несёт
+`model_name`, `model_configured`, `lake_available`.
+
+### Клиент
+- кнопка «Остановить запуск» (`data-testid="run-stop"`) шлёт DELETE;
+  «Очистить результаты» остаётся отдельным действием;
+- живой счётчик «Токены сейчас» (`data-testid="spend-live"`) растёт по
+  usage-кадрам; финальные числа — из манифеста; цены и ETA отсутствуют;
+- фазы: `cancelled` («остановлен») в топбаре и в левой панели;
+- предупреждения рана — плашкой (`data-testid="run-warning"`), баннер
+  отсутствующего ключа — `data-testid="key-warning"`.
+
+---
 ## Живые источники и боевой сервер (Заход 9)
 
 ### `lise_bio.live.CachedHttpBioTransport`
