@@ -45,7 +45,7 @@ export function PrismaTab({ data, topicId }: { data: PrismaResponse; topicId: st
             </div>
           ))}
           <p className="source-note">
-            Отсеяно {num(data.summary.excluded)}: ретракции и выход за год. После отбора включены{' '}
+            Отсеяно {num(data.summary.excluded)} (ретракции и год) · включены{' '}
             {num(data.summary.included)} из {num(data.summary.eligible)} подходящих.
           </p>
         </div>
