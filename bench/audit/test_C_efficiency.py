@@ -9,7 +9,15 @@ import time
 from pathlib import Path
 
 import pytest
-from conftest import GOLDEN, copy_corpus, fake_client, file_store, golden, write_inventory
+from conftest import (
+    GOLDEN,
+    JATS_FIXTURE,
+    copy_corpus,
+    fake_client,
+    file_store,
+    golden,
+    write_inventory,
+)
 
 from lise.artifacts import FileArtifactStore
 from lise.eval import arena
@@ -79,7 +87,9 @@ def test_C21_end_to_end_timing_and_request_counts(tmp_path, expect):
     # 2. hydrate 3 via fake S3, then a second run with no requests
     copy_corpus("pool", tmp_path, "poolcopy")
     S3 = "pmc-oa-opendata.s3.amazonaws.com"
-    body = (Path("/Users/vitalypesnev/Projects/lise/tests/fixtures/jats_article.xml")).read_bytes()
+    # The committed fixture is the same body the fake S3 route served in the
+    # recorded corpus; read it from the repository, not from a user's home dir.
+    body = JATS_FIXTURE.read_bytes()
     seen = {"xml": 0, "meta": 0}
 
     def respond(request):

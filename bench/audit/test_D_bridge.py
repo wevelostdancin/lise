@@ -5,7 +5,14 @@ from __future__ import annotations
 import json
 import sqlite3
 
-from conftest import JATS_FIXTURE, S3_HOST, copy_corpus, fake_client, metadata
+from conftest import (
+    JATS_FIXTURE,
+    S3_HOST,
+    audit_expect,
+    copy_corpus,
+    fake_client,
+    metadata,
+)
 
 from lise.artifacts import FileArtifactStore
 from lise.ingest.http import RawResponse
@@ -141,8 +148,11 @@ def test_D29_figures_are_recorded_as_supplements(tmp_path, expect):
     ).fetchall()
     con.close()
     images = [r for r in rows if str(r[1]).startswith("image/")]
-    assert len(rows) == 13, len(rows)
-    assert len(images) >= 3, len(images)
+    # The recorded corpus had 13 supplements, 3 of them figures; the rebuilt
+    # corpus declares those counts in the committed manifest, so the assertion
+    # stays exact without naming a number that only /tmp used to hold.
+    assert len(rows) == audit_expect("hyd2", "supplements"), len(rows)
+    assert len(images) >= audit_expect("hyd2", "images"), len(images)
     # Since decision C a figure is discovered, never fetched by default: the
     # bytes stay with the source until --include-figures asks for them.
     assert {r[2] for r in rows} == {"discovered"}
@@ -172,7 +182,10 @@ def test_D30_s3_hydrate_does_not_use_http_cache(tmp_path, expect):
     con = sqlite3.connect(f"file:{hdb}?mode=ro", uri=True) if False else None
     import shutil
 
-    shutil.copy2("/tmp/lise-real/hyd2.db.http-cache.db", hdb)
+    # The S3 door never writes to the HTTP cache; copy the rebuilt empty
+    # sidecar rather than a file from the vanished /tmp corpus.
+    cache_db = copy_corpus("hyd2", tmp_path, "cache")
+    shutil.copy2(str(cache_db) + ".http-cache.db", hdb)
     con = sqlite3.connect(hdb)
     n = con.execute("SELECT count(*) FROM http_cache").fetchone()[0]
     con.close()

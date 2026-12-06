@@ -114,9 +114,7 @@ def _run(args: list[str]) -> str:
         check=False,
     )
     if result.returncode != 0:
-        raise CorpusError(
-            f"builder failed ({' '.join(args)}):\n{result.stdout}\n{result.stderr}"
-        )
+        raise CorpusError(f"builder failed ({' '.join(args)}):\n{result.stdout}\n{result.stderr}")
     return result.stdout
 
 
@@ -135,7 +133,9 @@ def _build_golden_8(corpus_id: str, spec: dict[str, Any], target: Path) -> dict[
     base = Path(__file__).resolve().parent / "golden_8"
     cache = target / "cache"
     for item in spec["texts"]:
-        raw = _unpack_gzip(base / item["text_file"], cache / f"{item['case']}.full.xml", item["gzip_sha256"])
+        raw = _unpack_gzip(
+            base / item["text_file"], cache / f"{item['case']}.full.xml", item["gzip_sha256"]
+        )
         if sha256_bytes(raw) != item["raw_sha256"]:
             raise CorpusError(f"{item['pmcid']}: raw digest differs from the manifest")
         if len(raw) != item["raw_bytes"]:
@@ -164,7 +164,9 @@ def _build_conflict(corpus_id: str, spec: dict[str, Any], target: Path) -> dict[
     db = target / spec["build"]["db_name"]
     for leftover in (db, Path(f"{db}-wal"), Path(f"{db}-shm"), Path(f"{db}-journal")):
         leftover.unlink(missing_ok=True)
-    built = json.loads(_run(["bench/conflict/rebuild_corpus.py", "--out", str(db)]).strip().splitlines()[-1])
+    built = json.loads(
+        _run(["bench/conflict/rebuild_corpus.py", "--out", str(db)]).strip().splitlines()[-1]
+    )
     papers = int(built["papers"])
     claims = int(built["claims"])
     mentions = int(built["mentions"])
@@ -206,6 +208,12 @@ def _build_conflict(corpus_id: str, spec: dict[str, Any], target: Path) -> dict[
     }
 
 
+def _build_audit_bundle(corpus_id: str, spec: dict[str, Any], target: Path) -> dict[str, Any]:
+    from bench.corpora.audit_builder import build
+
+    return build(corpus_id, spec, target, manifest())
+
+
 def _build_human_sr(corpus_id: str, spec: dict[str, Any], target: Path) -> dict[str, Any]:
     base = Path(__file__).resolve().parent / "human_sr"
     shutil.rmtree(target, ignore_errors=True)
@@ -221,18 +229,24 @@ def _build_human_sr(corpus_id: str, spec: dict[str, Any], target: Path) -> dict[
     primaries = {item["pmcid"] for item in spec["texts"] if item["role"] == "primary"}
     expected = spec["expect"]
     if len(primaries) != expected["primaries"]:
-        raise CorpusError(f"human_sr_v1: {len(primaries)} primaries, expected {expected['primaries']}")
+        raise CorpusError(
+            f"human_sr_v1: {len(primaries)} primaries, expected {expected['primaries']}"
+        )
     if len(spec["texts"]) != expected["texts"]:
         raise CorpusError(f"human_sr_v1: {len(spec['texts'])} texts, expected {expected['texts']}")
     rows = truth.get("rows") or []
     if len(rows) != expected["rows"]:
-        raise CorpusError(f"human_sr_v1: {len(rows)} ground-truth rows, expected {expected['rows']}")
+        raise CorpusError(
+            f"human_sr_v1: {len(rows)} ground-truth rows, expected {expected['rows']}"
+        )
     for row in rows:
         pmcid = row.get("pmcid")
         if pmcid is not None and pmcid not in primaries:
             raise CorpusError(f"human_sr_v1: row {row.get('study')!r} points outside the primaries")
         if pmcid is None and row.get("text_available"):
-            raise CorpusError(f"human_sr_v1: row {row.get('study')!r} claims a text it does not have")
+            raise CorpusError(
+                f"human_sr_v1: row {row.get('study')!r} claims a text it does not have"
+            )
     return {
         "review": truth.get("review", {}).get("pmcid"),
         "primaries": len(primaries),
@@ -246,6 +260,7 @@ BUILDERS = {
     "jats_bundle": _build_golden_8,
     "derived_sqlite": _build_conflict,
     "human_review_bundle": _build_human_sr,
+    "audit_bundle": _build_audit_bundle,
 }
 
 
@@ -284,7 +299,9 @@ def _cache_is_valid(corpus_id: str, spec: dict[str, Any], target: Path) -> bool:
         return False
     kind = spec["kind"]
     if kind == "jats_bundle":
-        if not all((target / "cache" / f"{item['case']}.full.xml").is_file() for item in spec["texts"]):
+        if not all(
+            (target / "cache" / f"{item['case']}.full.xml").is_file() for item in spec["texts"]
+        ):
             return False
         return _counts(target / spec["build"]["db_name"], {"paper": spec["expect"]["papers"]})
     if kind == "derived_sqlite":
@@ -302,7 +319,13 @@ def _cache_is_valid(corpus_id: str, spec: dict[str, Any], target: Path) -> bool:
             },
         )
     if kind == "human_review_bundle":
-        return all((target / "texts" / Path(item["text_file"]).name).is_file() for item in spec["texts"])
+        return all(
+            (target / "texts" / Path(item["text_file"]).name).is_file() for item in spec["texts"]
+        )
+    if kind == "audit_bundle":
+        from bench.corpora.audit_builder import cache_is_valid
+
+        return cache_is_valid(spec, target)
     return False
 
 
