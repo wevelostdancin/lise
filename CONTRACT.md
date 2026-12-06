@@ -2236,7 +2236,7 @@ def export_bibtex(corpus: CorpusStore, *, topic_id: str | None = None,
 `investigate`, `novelty`, `attempts`, `find`, `seed-conditions`, `ground`,
 `score-facets`, `eval`, `extract`, `extract-claims`, `select-evidence`,
 `verify-claims`, `mentions`,
-`ingest`, `ingest-pmc`, `hydrate`, `fetch-supplements`, `refresh`, `cache`,
+`ingest`, `ingest-pdf`, `ingest-bibtex`, `ingest-pmc`, `hydrate`, `fetch-supplements`, `refresh`, `cache`,
 `sources`, `pack`.
 У всех, кроме `setup`, `sources`, `score-facets`, `eval arena` и `pack build`/`pack fetch`
 (первой нужен `--lake`, второй обходится без БД), обязателен `--db`; у `cache`
@@ -4314,6 +4314,53 @@ def parse_jats_full_text(raw: bytes) -> ParsedFullText
   с digest'ами текстов и `requested == ok`; run-манифест пишет
   `"tool": "lise.ingest.local"`; проверка отзыва не выполняется, и статья остаётся
   `unchecked`, а не «чистой»;
+
+### lise.ingest.pdf
+
+```python
+MAX_PDF_BYTES = 50 * 1024 * 1024
+class PdfRequest: url, data, headers
+class PdfImportItem: ok, paper_id, full_text, problem
+    def as_dict(self) -> dict[str, Any]: ...
+def default_parser(kind: str) -> FullTextParser: ...
+def urllib_transport(request: PdfRequest, *, timeout: float = 120.0) -> bytes: ...
+def parse_pdf(pdf, *, parser, endpoint, parser_fn=None, transport=None,
+              filename="paper.pdf") -> ParsedFullText: ...
+def import_pdf(store, artifacts, *, pdf, filename, session_id, license,
+               parser, endpoint, parser_fn=None, transport=None, title="",
+               authors=(), year=None, topic_id=None, run_id=None, doi=None,
+               local_id=None, now=None) -> PdfImportItem: ...
+```
+
+- GROBID: POST {endpoint}/api/processFulltextDocument, multipart-поле input с PDF; ответ — TEI. Docling: POST {endpoint}/v1/convert/source, JSON {"file_sources": [{"base64_string": ..., "filename": ...}], "options": {"to_formats": ["json"]}}; из ответа берётся document.json_content. Оба ответа превращаются в ParsedFullText существующим PdfExternalAdapter из lise_lake; ядро получает адаптер через default_parser (динамический plugin, без статического импорта пакетов) и не знает о сети: транспорт — внедряемый callable, по умолчанию stdlib urllib с лимитом ответа;
+- --license обязательна: LicensePolicy().decide проверяется до запроса к парсеру и до создания Paper; NC/unknown — отказ с причиной;
+- пустой или битый парс — отказ с причиной, статьи без текста не бывает; успешный парс пишет нормализованный текст и карту смещений через attach_paper(..., artifact_text, artifact_map) с lineage lise.ingest.pdf/<parser>;
+- endpoint — только http(s), без userinfo; причина отказа не содержит URL, заголовков и тела запроса.
+
+### lise.ingest.bibtex
+
+```python
+@dataclass(frozen=True)
+class BibEntry: key, kind, title, authors, year, doi, journal, file
+class BibImportItem: ok, key, paper_id, full_text, pdf, problem
+    def as_dict(self) -> dict[str, Any]: ...
+def parse_bibtex(text: str) -> tuple[BibEntry, ...]: ...
+def import_bibtex(store, artifacts, *, text, session_id, pdf_dir=None,
+                  license="", parser="grobid", endpoint="", parser_fn=None,
+                  transport=None, topic_id=None, run_id=None,
+                  now=None) -> tuple[BibImportItem, ...]: ...
+```
+
+- читаются только @article/@inproceedings (stdlib, без зависимостей): title, author, year, doi, journal/booktitle; несовместимые записи не создают статей;
+- PDF рядом с .bib ищется по citation key, DOI и полю file; найденный PDF идёт через lise.ingest.pdf, поэтому лицензия обязательна и там;
+- отсутствие PDF — не ошибка: запись получает ok=True, problem="no PDF found nearby; metadata-only paper"; paper создаётся по DOI. Запись без DOI и без PDF — отказ: идентификатор не выдумывается;
+
+### Двери импорта: CLI и HTTP
+
+- lise ingest-pdf --db DB --artifacts DIR --session S --file X.pdf --parser grobid|docling --endpoint URL --title T [--author A] [--year Y] --license L [--topic T] [--run-id R] [--json]: обязательные --db, --session, --file, --parser, --endpoint, --license; печать отчёта as_dict(); код 1 при отказе;
+- lise ingest-bibtex --db DB --session S --file library.bib [--artifacts DIR --pdf-dir DIR --license L --parser P --endpoint URL --topic T --run-id R --json]: по умолчанию PDF ищутся рядом с .bib; код 1, если хотя бы одна запись отвергнута;
+- POST /api/import/pdf и POST /api/import/bibtex — multipart, только loopback (как settings), лимит 50 МиБ на файл и на тело; поля files, license, session, parser, endpoint, title, author (через ;), year, topic, run_id; в ответе {"files": [{ok, paper_id, full_text, problem}, ...]}, для bibtex добавляются key и pdf; 200 — все ок, 422 — отказ, 413 — лимит, 403 — не-loopback; битый файл не даёт 500;
+- WebServices.pdf_transport/pdf_parser — швы для тестов: тесты никогда не ходят в сеть.
 
 ### lise.ingest.supplements
 

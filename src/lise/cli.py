@@ -1708,6 +1708,87 @@ def _cmd_ingest_pmc(args: argparse.Namespace) -> int:
     return 1 if report.failed else 0
 
 
+def _cmd_ingest_pdf(args: argparse.Namespace) -> int:
+    """Import one researcher-owned PDF through an external parser."""
+    from lise.ingest.pdf import default_parser, import_pdf
+
+    try:
+        raw = args.file.read_bytes()
+    except OSError as exc:
+        print(f"ingest-pdf: cannot read {args.file}: {exc}", file=sys.stderr)
+        return 1
+    artifacts = FileArtifactStore(_artifacts_path(args))
+    try:
+        with SqliteKernel(args.db) as kernel:
+            item = import_pdf(
+                kernel,
+                artifacts,
+                pdf=raw,
+                filename=args.file.name,
+                session_id=args.session,
+                license=args.license,
+                parser=args.parser,
+                endpoint=args.endpoint,
+                parser_fn=default_parser(args.parser),
+                title=args.title or "",
+                authors=tuple(args.author or ()),
+                year=args.year,
+                topic_id=getattr(args, "topic", None),
+                run_id=args.run_id,
+            )
+    except (ValueError, OSError, sqlite3.DatabaseError) as exc:
+        print(f"ingest-pdf: {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(item.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
+    elif item.ok:
+        print(f"attached {item.paper_id} from {args.file.name}")
+    else:
+        print(f"ingest-pdf: {item.problem}", file=sys.stderr)
+    return 0 if item.ok else 1
+
+
+def _cmd_ingest_bibtex(args: argparse.Namespace) -> int:
+    """Import a BibTeX library, picking up matching PDFs next to it."""
+    from lise.ingest.bibtex import import_bibtex
+
+    try:
+        raw = args.file.read_bytes()
+    except OSError as exc:
+        print(f"ingest-bibtex: cannot read {args.file}: {exc}", file=sys.stderr)
+        return 1
+    artifacts = FileArtifactStore(_artifacts_path(args))
+    directory = args.pdf_dir or args.file.parent
+    try:
+        with SqliteKernel(args.db) as kernel:
+            items = import_bibtex(
+                kernel,
+                artifacts,
+                text=raw,
+                session_id=args.session,
+                pdf_dir=directory,
+                license=args.license or "",
+                parser=args.parser,
+                endpoint=args.endpoint or "",
+                topic_id=getattr(args, "topic", None),
+                run_id=args.run_id,
+            )
+    except (ValueError, OSError, sqlite3.DatabaseError) as exc:
+        print(f"ingest-bibtex: {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(
+            json.dumps(
+                [item.as_dict() for item in items], ensure_ascii=False, indent=2, sort_keys=True
+            )
+        )
+    else:
+        for item in items:
+            note = item.problem or "ok"
+            print(f"{item.key}: {item.paper_id or '-'} {note}")
+    return 1 if any(not item.ok for item in items) else 0
+
+
 def _cmd_ingest_local(args: argparse.Namespace) -> int:
     """Import one caller-supplied text file without ever building a client."""
     from lise.ingest.pipeline import IngestPolicy, LocalText
@@ -2214,6 +2295,32 @@ def build_parser() -> argparse.ArgumentParser:
     ingest_pmc.add_argument("--workers", type=int, help="parallel fetches (profile default)")
     ingest_pmc.add_argument("--profile", choices=PROFILE_NAMES, help="machine budget")
     ingest_pmc.add_argument("--json", action="store_true")
+
+    ingest_pdf = add("ingest-pdf", _cmd_ingest_pdf)
+    ingest_pdf.add_argument("--session", required=True)
+    ingest_pdf.add_argument("--file", required=True, type=Path)
+    ingest_pdf.add_argument("--parser", required=True, choices=("grobid", "docling"))
+    ingest_pdf.add_argument("--endpoint", required=True)
+    ingest_pdf.add_argument("--title")
+    ingest_pdf.add_argument("--author", action="append")
+    ingest_pdf.add_argument("--year", type=int)
+    ingest_pdf.add_argument("--license", required=True)
+    ingest_pdf.add_argument("--topic")
+    ingest_pdf.add_argument("--artifacts", type=Path)
+    ingest_pdf.add_argument("--run-id")
+    ingest_pdf.add_argument("--json", action="store_true")
+
+    ingest_bibtex = add("ingest-bibtex", _cmd_ingest_bibtex)
+    ingest_bibtex.add_argument("--session", required=True)
+    ingest_bibtex.add_argument("--file", required=True, type=Path)
+    ingest_bibtex.add_argument("--artifacts", type=Path)
+    ingest_bibtex.add_argument("--pdf-dir", type=Path)
+    ingest_bibtex.add_argument("--parser", choices=("grobid", "docling"), default="grobid")
+    ingest_bibtex.add_argument("--endpoint", default="")
+    ingest_bibtex.add_argument("--license", default="")
+    ingest_bibtex.add_argument("--topic")
+    ingest_bibtex.add_argument("--run-id")
+    ingest_bibtex.add_argument("--json", action="store_true")
 
     pool_init = commands.add_parser("pool-init", help="create an empty pool catalogue")
     pool_init.add_argument("--pool", required=True, type=Path)
