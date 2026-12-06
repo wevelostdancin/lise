@@ -128,8 +128,9 @@ test.describe('run control (mock mode)', () => {
     await page.route('**/api/runs/run-demo-01', async route => {
       if (route.request().method() !== 'GET') return route.fallback();
       // Slow status answer: the user switches runs while this request is in
-      // flight, so the failure arrives after its run was abandoned.
-      await new Promise(resolve => setTimeout(resolve, 1200));
+      // flight, so the failure arrives after its run was abandoned. The delay
+      // is generous on purpose: a slow CI must not close the window early.
+      await new Promise(resolve => setTimeout(resolve, 3000));
       return route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -154,7 +155,8 @@ test.describe('run control (mock mode)', () => {
     await page.waitForTimeout(800);
     await page.getByRole('button', { name: /ROCK/u }).click();
     await expect(page.getByTestId('run-state')).toContainText('завершён');
-    await page.waitForTimeout(1200);
+    // Longer than the delayed status answer, so a leaked banner would be seen.
+    await page.waitForTimeout(3500);
     await expect(page.getByTestId('zoom-error')).toHaveCount(0);
   });
 });

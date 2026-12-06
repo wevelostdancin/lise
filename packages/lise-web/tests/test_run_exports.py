@@ -138,7 +138,8 @@ def test_failed_run_exports_the_claims_it_wrote(tmp_path: Path) -> None:
         ]
     claims = [row for row in rows if row["kind"] == "claim"]
     assert claims, "a failed run must export the claims it already wrote"
-    assert {str(row["payload"]["lineage"]["run_id"]) for row in claims} != {""}
+    lineages = {str(row["payload"]["lineage"]["run_id"]) for row in claims}
+    assert len(lineages) == 1 and lineages != {""}, lineages
 
 
 def test_unknown_run_export_is_404(client: TestClient) -> None:

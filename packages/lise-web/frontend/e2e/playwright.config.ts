@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// Mock mode drives the built SPA through page.route, so build it with a plain
+// `npm run build`: a VITE_USE_MOCKS=1 build bakes the in-app demo module in and
+// bypasses the network mocks, which fails seven tests.
 const mockMode = process.env.LISE_E2E_MOCKS === '1';
 const baseURL = mockMode ? 'http://127.0.0.1:4173' : 'http://127.0.0.1:8791';
 
