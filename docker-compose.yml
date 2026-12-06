@@ -1,0 +1,21 @@
+services:
+  lise:
+    build: .
+    image: ghcr.io/wevelostdancin/lise:local
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - lise-data:/data
+    environment:
+      # The key is passed at run time only; it is never baked into the image.
+      LISE_LLM_API_KEY: ${LISE_LLM_API_KEY:-}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  lise-data:

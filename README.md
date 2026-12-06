@@ -61,6 +61,10 @@ UV_CACHE_DIR="$PWD/.uv-cache" uv run python examples/quickstart.py
 See [examples/quickstart.py](examples/quickstart.py) for the full runnable
 script (stdlib plus `lise` only).
 
+## Docker
+
+Run the web workspace without a local Python or Node install: `docker run --rm -p 127.0.0.1:8765:8765 -v lise-data:/data ghcr.io/wevelostdancin/lise:latest`. Pass the model key at run time with `-e LISE_LLM_API_KEY=...`, never into the image. See [docs/DOCKER.md](docs/DOCKER.md) for Compose, healthchecks, volumes and troubleshooting.
+
 ## What is implemented today
 
 Version 0.18.0, database schema v8. The measured baseline (tests, corpora,
