@@ -1,7 +1,7 @@
 # CONTRACT.md — публичный контракт Lise
 
-Версия контракта: **0.20.1** (совпадает с `lise.__version__`).
-Версия схемы БД: **10** (`lise.kernel.SCHEMA_VERSION`).
+Версия контракта: **0.21.0** (совпадает с `lise.__version__`).
+Версия схемы БД: **11** (`lise.kernel.SCHEMA_VERSION`).
 
 Lise — независимый open-source пакет: типизированная память исследовательского
 корпуса по научной литературе. Корпус хранит статьи, прочитанные из них
@@ -210,7 +210,8 @@ def canonical_entity_names(payload: Mapping[str, Any]) -> tuple[str, ...]: ...
 
 `canonical_payload` — единственная точка проверки формы, правил провенанса и
 размера payload. Возвращает канонический JSON-совместимый dict; при нарушении
-правил или превышении бюджета бросает `ValidationError`.
+правил или превышении бюджета бросает `ValidationError`. Псевдо-вид "decision"
+проверяет только канонический бюджет 4 KiB (у решения нет формы сущности).
 
 `published_day(body)` возвращает день из `published_at` payload в форме
 `YYYY-MM-DD` (время суток отбрасывается) или `None`, если даты нет или она не
@@ -449,7 +450,7 @@ class FileArtifactStore:
 ## lise.kernel
 
 ```python
-SCHEMA_VERSION = 10
+SCHEMA_VERSION = 11
 
 class SchemaError(RuntimeError): ...
 
@@ -2655,6 +2656,57 @@ list_feedback(store, run_id=None, claim_id=None) -> list[Feedback]
   после волн (требование FK); отменённый ран не оставляет ни манифеста, ни
   журнала. Подписанный манифест записывается один раз в конце рана.
 
+## Schema v11: журнал решений (13.A)
+
+Версия схемы `SCHEMA_VERSION = 11`. Миграция `v10 → v11` идемпотентна:
+таблица, индексы и триггеры создаются `IF NOT EXISTS`; существующие строки и
+Foreign Keys не трогаются. Новый публичный API описан ниже и входит в тот же
+коммит, что и миграция.
+
+### lise.decisions
+
+```python
+DECISION_STAGES = ("retrieve", "screen", "rank", "extract", "verify", "select")
+DECISION_ACTIONS = ("candidate", "selected", "rejected", "ranked", "verified")
+DECISION_SUBJECT_KINDS = ("paper", "claim", "hypothesis", "query")
+RETRIEVAL_REASONS = frozenset({
+    "year_cutoff", "license", "retracted", "covered", "no_identifier",
+    "no_artifact", "cap", "duplicate", "low_score",
+})
+DECISION_REASONS = frozenset({"no_quote", "bad_offsets", "below_threshold"})
+REASON_CODES = RETRIEVAL_REASONS | DECISION_REASONS
+
+def record_decision(store: LiseStore, run_id: str, *, stage: str,
+    subject_kind: str, subject_id: str = "", action: str, reason: str,
+    reason_code: str = "", citation_token: str = "", call_digest: str = "",
+    response_digest: str = "", model: str = "", system_fingerprint: str = "",
+    cached: bool = False, prompt_tokens: int = 0, completion_tokens: int = 0,
+    payload: Mapping[str, Any] | None = None) -> str: ...
+def list_decisions(store: LiseStore, run_id: str, *, stage: str | None = None,
+                   limit: int = 500) -> list[dict[str, Any]]: ...
+def decision_trace(store: LiseStore, citation_token: str) -> list[dict[str, Any]]: ...
+```
+
+- `agent_decisions`: `id` детерминирован (`d` + первые 16 hex
+  `sha256(run_id|seq|stage|subject_id|action)`), `UNIQUE (run_id, seq)`, FK
+  к `corpus_runs(id)`; индексы `(run_id, seq)`, `(run_id, stage)`,
+  `(citation_token)`. `seq` присваивается внутри транзакции, повтор того же
+  `(run_id, seq)` — отказ.
+- reason обязателен и непуст; `stage`, `subject_kind`, `action` и непустой
+  `reason_code` — закрытые словари. Нарушение — `ValidationError` в сервисе
+  и `RAISE(ABORT)` триггера `agent_decisions_require_reason`, то есть и
+  запись в обход сервиса не проходит.
+- `citation_token` принимается только если он уже есть в `corpus_entities`;
+  `payload` проходит через `canonical_payload("decision", ...)` и укладывается
+  в тот же бюджет 4 KiB. Нарушение — `ValidationError`, не предупреждение.
+- Триггеры `agent_decisions_no_update` и `agent_decisions_no_delete` запрещают
+  перезапись и удаление: объяснение не может исчезнуть после проверки.
+- `list_decisions` возвращает строки в порядке `seq` (с разкодированным
+  `payload` и булевым `cached`), `decision_trace` — все решения по цитате.
+  Оба ответа на вопрос «почему эта статья» не вызывают модель.
+- CLI: `lise decisions --db DB --run RUN [--stage S] [--json]` и
+  `lise decisions --db DB --citation TOKEN`.
+
 ## Пакеты знаний и локальная онтология (Заход 2)
 
 Заход 2 не меняет схему корпуса (`SCHEMA_VERSION = 8`) и не добавляет
@@ -4809,7 +4861,7 @@ def resume_hydration(queue: BookmarkQueue, run_id: str, *, ingestor: Ingestor,
 
 ## Миграция схемы
 
-- `SCHEMA_VERSION = 10`; версия хранится в `schema_meta`.
+- `SCHEMA_VERSION = 11`; версия хранится в `schema_meta`.
 - База версии 1 открывается и мигрирует на месте: добавляются `dedupe_key`,
   `run_id`, `paper_identifiers`, `corpus_artifacts`, `corpus_runs` и колонки
   `run_id` в `audit` и `corpus_hypothesis_versions`.
@@ -4829,6 +4881,9 @@ def resume_hydration(queue: BookmarkQueue, run_id: str, *, ingestor: Ingestor,
 - версия 8 мигрирует в 9 одним проходом: создаётся append-only таблица
   `claim_feedback` с индексами по `claim_id`/`run_id` и триггерами, запрещающими
   `UPDATE`/`DELETE`; данные claim'ов не перезаписываются.
+- версия 10 мигрирует в 11 одним проходом: создаётся append-only таблица
+  `agent_decisions` с FK к `corpus_runs`, уникальным `seq`, индексами и
+  триггерами обязательного объяснения; UPDATE/DELETE отвергаются;
 - версия 9 мигрирует в 10 одним проходом: `run_selection_log` переходит в ядро
   с FK к `corpus_runs`, колонкой `version`, индексами и триггерами append-only
   и монотонности версий; таблицу пакета пересобирают под четырёхколоночный

@@ -1134,12 +1134,23 @@ def canonical_payload(kind: str, payload: Mapping[str, Any]) -> dict[str, Any]:
 
     The single entry point of payload validation: shape (the dataclass) first,
     then the provenance rules of the kind, then the size budget. The result is
-    JSON-native (lists, not tuples) and safe to store.
+    JSON-native (lists, not tuples) and safe to store. The pseudo-kind
+    "decision" has no entity shape but obeys the same canonical size budget.
 
     Raises:
         ValidationError: Unknown kind, a payload that does not match its model,
             a broken provenance rule, or one larger than MAX_PAYLOAD_BYTES.
     """
+    if kind == "decision":
+        # An audit row has no entity shape, but it obeys the same canonical
+        # budget: bulk data belongs in an artifact, never in a decision.
+        size = payload_size(payload)
+        if size > MAX_PAYLOAD_BYTES:
+            raise ValidationError(
+                f"decision payload is {size} bytes; the corpus budget is {MAX_PAYLOAD_BYTES}"
+                " (bulk data belongs in an artifact)"
+            )
+        return json.loads(json.dumps(payload, ensure_ascii=False, sort_keys=True))
     model = ENTITY_MODELS.get(kind)
     if model is None:
         raise ValidationError(f"unknown corpus entity kind {kind!r}")

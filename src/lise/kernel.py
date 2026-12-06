@@ -26,7 +26,7 @@ __all__ = [
     "SqliteKernel",
 ]
 
-SCHEMA_VERSION = 10
+SCHEMA_VERSION = 11
 
 #: One step of a migration: a statement, or Python work the SQL cannot express.
 MigrationStep = str | Callable[[sqlite3.Connection], None]
@@ -701,6 +701,55 @@ END""",
 )
 
 
+# Schema v11 records why an agent did what it did. A decision is an audit
+# row: the service fills the reason, the caller's identity and the model-call
+# digests, and SQLite refuses to rewrite or drop any of it.
+V11_STATEMENTS: tuple[MigrationStep, ...] = (
+    """CREATE TABLE IF NOT EXISTS agent_decisions (
+  id TEXT PRIMARY KEY,
+  run_id TEXT NOT NULL REFERENCES corpus_runs(id),
+  seq INTEGER NOT NULL,
+  stage TEXT NOT NULL,
+  subject_kind TEXT NOT NULL,
+  subject_id TEXT NOT NULL DEFAULT '',
+  action TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  reason_code TEXT NOT NULL DEFAULT '',
+  citation_token TEXT NOT NULL DEFAULT '',
+  call_digest TEXT NOT NULL DEFAULT '',
+  response_digest TEXT NOT NULL DEFAULT '',
+  model TEXT NOT NULL DEFAULT '',
+  system_fingerprint TEXT NOT NULL DEFAULT '',
+  cached INTEGER NOT NULL DEFAULT 0 CHECK (cached IN (0,1)),
+  prompt_tokens INTEGER NOT NULL DEFAULT 0 CHECK (prompt_tokens >= 0),
+  completion_tokens INTEGER NOT NULL DEFAULT 0 CHECK (completion_tokens >= 0),
+  payload TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL,
+  UNIQUE (run_id, seq)
+)""",
+    "CREATE INDEX IF NOT EXISTS idx_agent_decisions_run ON agent_decisions (run_id, seq)",
+    "CREATE INDEX IF NOT EXISTS idx_agent_decisions_stage ON agent_decisions (run_id, stage)",
+    "CREATE INDEX IF NOT EXISTS idx_agent_decisions_citation ON agent_decisions (citation_token)",
+    """CREATE TRIGGER IF NOT EXISTS agent_decisions_no_update
+BEFORE UPDATE ON agent_decisions BEGIN
+  SELECT RAISE(ABORT, 'agent_decisions is append-only: update');
+END""",
+    """CREATE TRIGGER IF NOT EXISTS agent_decisions_no_delete
+BEFORE DELETE ON agent_decisions BEGIN
+  SELECT RAISE(ABORT, 'agent_decisions is append-only: delete');
+END""",
+    """CREATE TRIGGER IF NOT EXISTS agent_decisions_require_reason
+BEFORE INSERT ON agent_decisions
+WHEN trim(NEW.reason) = ''
+  OR NEW.stage NOT IN ('retrieve','screen','rank','extract','verify','select')
+  OR NEW.subject_kind NOT IN ('paper','claim','hypothesis','query')
+  OR NEW.action NOT IN ('candidate','selected','rejected','ranked','verified')
+BEGIN
+  SELECT RAISE(ABORT, 'agent_decisions requires a reason and a known stage/kind/action');
+END""",
+)
+
+
 MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {
     1: V1_STATEMENTS,
     2: V2_STATEMENTS,
@@ -712,6 +761,7 @@ MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {
     8: V8_STATEMENTS,
     9: V9_STATEMENTS,
     10: V10_STATEMENTS,
+    11: V11_STATEMENTS,
 }
 
 

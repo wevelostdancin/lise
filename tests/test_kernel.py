@@ -12,7 +12,7 @@ from lise.kernel import MIGRATIONS, SCHEMA_VERSION, SchemaError, SqliteKernel
 
 
 def test_fresh_schema_reports_current_version(kernel: SqliteKernel) -> None:
-    assert SCHEMA_VERSION == 10
+    assert SCHEMA_VERSION == 11
     assert kernel.schema_version == SCHEMA_VERSION
     with kernel.locked() as conn:
         tables = {
@@ -188,7 +188,7 @@ def test_reopening_does_not_rebuild_the_search_index(
 
 
 def test_schema_version_is_ten() -> None:
-    assert SCHEMA_VERSION == 10
+    assert SCHEMA_VERSION == 11
 
 
 # --- schema v5: day-granular bounds on links --------------------------------
