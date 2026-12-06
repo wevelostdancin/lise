@@ -51,7 +51,8 @@ released as a patch version, and disclosure is coordinated with you; we aim for
 
 Local gate (`make check`, the same script CI runs):
 
-- `bandit` over `src/` at medium severity and above (0 findings required);
+- `bandit` over `src/` and `packages/` at medium severity and above (0 findings
+  required);
 - `pip-audit` over the resolved environment (0 known vulnerabilities required;
   `SKIP_NETWORK=1` skips only this step, explicitly);
 - `detect-secrets` against the committed `.secrets.baseline` for every changed
@@ -87,7 +88,7 @@ Continuous integration:
 
 ## Named technical boundaries
 
-Two classes of findings are known and mitigated rather than silently ignored:
+Three classes of findings are known and mitigated rather than silently ignored:
 
 - **SQL construction (bandit B608).** Every flagged statement interpolates
   internal table or column names chosen by the code, and binds every value with
@@ -102,3 +103,8 @@ Two classes of findings are known and mitigated rather than silently ignored:
   `_endpoint_url`, which admits only `http`/`https`, rejects credentials and
   appends a fixed path; every response is size-capped. Tests inject the
   transport, so no test ever opens a socket.
+- **Package transports (bandit B310/B104).** `lise-lake`'s embedding transport
+  and `lise-web`'s launcher health probes call stdlib `urlopen` on
+  operator-configured http(s) endpoints; the `0.0.0.0` literal in the launcher
+  is only normalized for display, never bound. These four call sites carry a
+  reviewed `# nosec` with the rule id; both rules stay enabled everywhere else.

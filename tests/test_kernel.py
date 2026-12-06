@@ -35,6 +35,10 @@ def test_fresh_schema_reports_current_version(kernel: SqliteKernel) -> None:
     } <= tables
 
 
+def test_migrations_cover_every_schema_version() -> None:
+    assert set(MIGRATIONS) == set(range(1, SCHEMA_VERSION + 1))
+
+
 def test_reopening_is_idempotent_and_keeps_data(tmp_path: Path) -> None:
     path = tmp_path / "lise.db"
     with SqliteKernel(path) as opened:

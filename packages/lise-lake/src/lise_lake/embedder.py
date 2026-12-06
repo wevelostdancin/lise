@@ -70,7 +70,7 @@ def _urllib_post(
 ) -> tuple[int, Mapping[str, str], bytes]:
     request = urllib.request.Request(url, data=body, headers=dict(headers), method="POST")
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with urllib.request.urlopen(request, timeout=timeout) as response:  # nosec B310
             return int(response.status), dict(response.headers.items()), response.read()
     except urllib.error.HTTPError as exc:
         return int(exc.code), dict(exc.headers.items()), exc.read()
