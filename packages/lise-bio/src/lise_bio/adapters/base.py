@@ -1,0 +1,59 @@
+"""Shared adapter behaviour: claim a CURIE prefix, fetch, verify, emit facts."""
+
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from collections.abc import Mapping
+from typing import Any
+
+from lise.models import ValidationError
+from lise_bio.models import DbFact, RawRecord
+from lise_bio.records import parse_envelope
+from lise_bio.transport import BioTransport
+
+
+class AdapterBase(ABC):
+    """The frozen-record seam every database adapter shares."""
+
+    source_db: str = ""
+    facet_kind: str = ""
+    curie_prefixes: tuple[str, ...] = ()
+
+    def __init__(self, transport: BioTransport, *, release: str | None = None) -> None:
+        self._transport = transport
+        self._release = release
+
+    def claims(self, curie: str) -> bool:
+        """Whether this adapter owns the CURIE."""
+        return curie.split(":", 1)[0] in self.curie_prefixes
+
+    def record(self, curie: str) -> RawRecord:
+        """Fetch one record and verify its envelope and digest."""
+        if not self.claims(curie):
+            raise LookupError(f"{self.source_db} adapter does not claim {curie!r}")
+        raw = self._transport.fetch(self.source_db, curie)
+        record = parse_envelope(raw, expected_db=self.source_db, curie=curie)
+        if self._release is not None and self._release != record.source_release:
+            raise ValidationError(
+                f"release {record.source_release!r} differs from requested {self._release!r}"
+            )
+        return record
+
+    @abstractmethod
+    def facts(self, curie: str) -> tuple[DbFact, ...]:
+        """Emit provenance-carrying facts from one verified record."""
+
+    def _fact(
+        self, record: RawRecord, subject_curie: str, summary: str, structured: Mapping[str, Any]
+    ) -> DbFact:
+        return DbFact(
+            subject_curie=subject_curie,
+            source_db=self.source_db,
+            source_release=record.source_release,
+            record_uri=record.record_uri,
+            record_sha256=record.sha256,
+            license=record.license,
+            facet_kind=self.facet_kind,
+            summary=summary,
+            structured_data=dict(structured),
+        )
