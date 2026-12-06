@@ -113,7 +113,6 @@ class PreWetLabAuditor:
         ).casefold()
 
         facts = tuple(db_facts)
-        fact_keys = tuple(sorted(fact.fact_key for fact in facts))
         orthologs = [f for f in facts if f.facet_kind == "ortholog_conservation"]
         structures = [f for f in facts if f.facet_kind == "structure_confidence"]
         uniprot = [f for f in facts if f.facet_kind == "protein_domains"]
@@ -124,9 +123,15 @@ class PreWetLabAuditor:
         experiments = [f for f in structures if "resolution_A" in f.structured_data]
 
         flags: list[WetLabRiskFlag] = []
-        add = lambda severity, kind, summary: flags.append(  # noqa: E731
-            WetLabRiskFlag(severity, kind, summary, claim_ids, fact_keys)
-        )
+
+        def add(
+            severity: str,
+            kind: str,
+            summary: str,
+            support: Sequence[DbFact] = (),
+        ) -> None:
+            keys = tuple(sorted(fact.fact_key for fact in support))
+            flags.append(WetLabRiskFlag(severity, kind, summary, claim_ids, keys))
 
         if cross_species:
             for fact in orthologs:
@@ -137,6 +142,7 @@ class PreWetLabAuditor:
                         "ortholog_site_mismatch",
                         f"{fact.subject_curie} differs from the target at an annotated"
                         " active/binding site",
+                        [fact],
                     )
                 if tuple(data.get("domain_mismatches", ())):
                     add(
@@ -144,6 +150,7 @@ class PreWetLabAuditor:
                         "ortholog_domain_divergence",
                         f"{fact.subject_curie} carries {len(data['domain_mismatches'])}"
                         " divergent residues in the target-bearing domain",
+                        [fact],
                     )
             if not any(f.structured_data.get("source_taxon_id") == source_taxon for f in orthologs):
                 add(
@@ -189,6 +196,7 @@ class PreWetLabAuditor:
                         f"{target.get('pref_name', target_id)} ({target_id}) "
                         f"{best['type']} {potency:g} nM at a {working:g} nM working dose "
                         f"({working / potency:.1f}x margin){extra}",
+                        [fact],
                     )
         elif mass_only:
             add(
@@ -212,6 +220,7 @@ class PreWetLabAuditor:
                     "unreachable_localization",
                     f"{fact.subject_curie} is strictly intracellular; an antibody or peptide"
                     " modality cannot reach it in intact cells",
+                    [fact],
                 )
 
         for fact in models:
@@ -222,12 +231,14 @@ class PreWetLabAuditor:
                     "low_structure_confidence",
                     f"{fact.structured_data.get('entry_id', fact.subject_curie)} has pLDDT"
                     f" {confidence:g} in the target-site window",
+                    [fact],
                 )
         if models and not experiments:
             add(
                 "info",
                 "no_experimental_structure",
                 "only a predicted AlphaFold model is available for the target site",
+                models,
             )
 
         flags.sort(key=lambda flag: (_SEVERITY_ORDER[flag.severity], flag.kind, flag.summary))
