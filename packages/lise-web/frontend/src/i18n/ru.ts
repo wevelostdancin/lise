@@ -6,6 +6,7 @@ export const ru = {
   'tier.table': 'таблица',
   'tier.supplement': 'сапплемент',
   'tier.abstract': 'абстракт',
+  'tier.unknown': 'уровень неизвестен',
   'verdict.contradiction': 'противоречие',
   'verdict.conditional_divergence': 'условное расхождение',
   'status.running': 'выполняется',
