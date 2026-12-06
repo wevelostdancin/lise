@@ -14,6 +14,12 @@ share one contract:
     <data-dir>/lise-web.pid       pid of the background server
     <data-dir>/lise-web.log       its stdout and stderr
     <data-dir>/lise-web.lock      start mutex (never removed)
+
+Residual assumptions: a pid can still be reused between the ps check and a
+signal (the command is re-checked before SIGKILL); ps must be available for
+stop/status to be authoritative - when it is not, the pid file is left alone
+and the commands report "unknown" instead of guessing; directories created
+here are 0700, an already existing wider directory only produces a warning.
 """
 
 from __future__ import annotations
@@ -22,6 +28,7 @@ import argparse
 import contextlib
 import errno
 import os
+import shlex
 import signal
 import sys
 import tempfile
@@ -30,13 +37,15 @@ import webbrowser
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 __all__ = [
     "DEFAULT_HOST",
     "DEFAULT_PORT",
     "DataPaths",
     "LaunchError",
+    "PidCheck",
+    "PidState",
     "ServerInfo",
     "command_of",
     "default_data_dir",
@@ -54,9 +63,19 @@ DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
 _HEALTH_PATH = "/api/health"
 
+PidState = Literal["absent", "ours", "foreign", "unknown"]
+
 
 class LaunchError(RuntimeError):
     """Starting or stopping the local server failed, with a readable reason."""
+
+
+@dataclass(frozen=True)
+class PidCheck:
+    """What the pid file names right now, and whether we dare to signal it."""
+
+    pid: int | None
+    state: PidState
 
 
 @dataclass(frozen=True)
@@ -90,23 +109,40 @@ class DataPaths:
 
     @staticmethod
     def _private_dir(path: Path) -> None:
-        path.mkdir(parents=True, exist_ok=True)
-        # chmod, not just mode=: an inherited umask must not widen the data dir.
-        path.chmod(0o700)
+        try:
+            path.mkdir(parents=True, mode=0o700)
+        except FileExistsError:
+            mode = os.lstat(path).st_mode & 0o777
+            if mode & 0o077:
+                print(
+                    f"lise-web: warning: {path} has mode {mode:04o}, expected 0700",
+                    file=sys.stderr,
+                )
+        else:
+            path.chmod(0o700)
 
     @staticmethod
-    def _private_file(path: Path) -> None:
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT, 0o600)
+    def _private_fd(path: Path, label: str, *, append: bool = False) -> int:
+        """Open a private file without following a symlink planted by anyone."""
+        flags = os.O_WRONLY | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
+        if append:
+            flags |= os.O_APPEND
+        try:
+            fd = os.open(path, flags, 0o600)
+        except OSError as exc:
+            raise LaunchError(f"cannot safely open {label} {path}: {exc.strerror}") from exc
         try:
             os.fchmod(fd, 0o600)
-        finally:
+        except OSError:
             os.close(fd)
+            raise
+        return fd
 
     def ensure(self) -> None:
         """Create the private layout the server expects; idempotent."""
         self._private_dir(self.root)
         self._private_dir(self.artifacts)
-        self._private_file(self.log)
+        os.close(self._private_fd(self.log, "log"))
 
     def optional_lake(self) -> Path | None:
         return self.lake if self.lake.is_file() else None
@@ -137,6 +173,8 @@ def default_data_dir() -> Path:
 
 def _base_url(host: str, port: int) -> str:
     shown = "127.0.0.1" if host in ("0.0.0.0", "::") else host
+    if ":" in shown and not shown.startswith("["):
+        shown = f"[{shown}]"
     return f"http://{shown}:{port}"
 
 
@@ -181,32 +219,24 @@ def command_of(pid: int) -> str | None:
 
 
 def _is_our_command(command: str) -> bool:
-    """Only a lise_web/uvicorn server command may be signalled."""
-    words = command.split()
-    return any(name in command for name in ("lise_web", "lise-web")) and (
-        "serve" in words or "uvicorn" in words
+    """Only our exact spawn form counts: -m lise_web serve, or lise-web serve."""
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        return False
+    if not words or "serve" not in words:
+        return False
+    module_form = any(
+        word == "-m" and index + 1 < len(words) and words[index + 1] == "lise_web"
+        for index, word in enumerate(words)
     )
-
-
-def _pid_is_ours(pid: int, command: Callable[[int], str | None]) -> bool:
-    text = command(pid)
-    return text is not None and _is_our_command(text)
+    script_form = Path(words[0]).name == "lise-web"
+    return module_form or script_form
 
 
 def _clear_pid(paths: DataPaths) -> None:
     with contextlib.suppress(OSError):
         paths.pid.unlink()
-
-
-def _verified_pid(paths: DataPaths, command: Callable[[int], str | None]) -> int | None:
-    """The pid file is authoritative only while it still names our process."""
-    pid = _read_pid(paths)
-    if pid is None:
-        return None
-    if not is_alive(pid) or not _pid_is_ours(pid, command):
-        _clear_pid(paths)
-        return None
-    return pid
 
 
 def _read_pid(paths: DataPaths) -> int | None:
@@ -218,6 +248,21 @@ def _read_pid(paths: DataPaths) -> int | None:
         return int(raw)
     except ValueError:
         return None
+
+
+def _check_pid(paths: DataPaths, command: Callable[[int], str | None]) -> PidCheck:
+    """Classify the pid file; only "unknown" leaves it untouched."""
+    pid = _read_pid(paths)
+    if pid is None or pid <= 0 or not is_alive(pid):
+        _clear_pid(paths)
+        return PidCheck(None, "absent")
+    text = command(pid)
+    if text is None:
+        return PidCheck(pid, "unknown")
+    if not _is_our_command(text):
+        _clear_pid(paths)
+        return PidCheck(None, "foreign")
+    return PidCheck(pid, "ours")
 
 
 def _write_pid(paths: DataPaths, pid: int) -> None:
@@ -249,11 +294,14 @@ def _start_lock(paths: DataPaths) -> Iterator[None]:
     try:
         import fcntl
     except ImportError:
+        print(
+            "lise-web: warning: fcntl unavailable; concurrent starts are not locked",
+            file=sys.stderr,
+        )
         yield
         return
-    fd = os.open(paths.lock, os.O_WRONLY | os.O_CREAT, 0o600)
+    fd = DataPaths._private_fd(paths.lock, "lock")
     try:
-        os.fchmod(fd, 0o600)
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError as exc:
@@ -267,12 +315,18 @@ def _start_lock(paths: DataPaths) -> Iterator[None]:
         os.close(fd)
 
 
+def _kill_group(pid: int) -> None:
+    """Kill the whole detached process group; raise when unavailable."""
+    pgid = os.getpgid(pid)
+    os.killpg(pgid, signal.SIGKILL)
+
+
 def _spawn(paths: DataPaths, argv: Sequence[str]) -> Any:
     """Launch the server detached, with its output in the data directory."""
     import subprocess
 
-    log = paths.log.open("ab")
-    try:
+    fd = DataPaths._private_fd(paths.log, "log", append=True)
+    with os.fdopen(fd, "ab") as log:
         return subprocess.Popen(  # fixed interpreter and module, no shell
             [sys.executable, "-m", "lise_web", *argv],
             stdin=subprocess.DEVNULL,
@@ -280,8 +334,6 @@ def _spawn(paths: DataPaths, argv: Sequence[str]) -> Any:
             stderr=subprocess.STDOUT,
             start_new_session=True,
         )
-    finally:
-        log.close()
 
 
 def start_server(
@@ -298,6 +350,7 @@ def start_server(
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
     command: Callable[[int], str | None] | None = None,
+    kill: Callable[[int], None] = _kill_group,
 ) -> ServerInfo:
     """Start the server in the background and wait until it answers health."""
     paths.ensure()
@@ -306,12 +359,17 @@ def start_server(
         command = command_of
 
     with _start_lock(paths):
-        running = _verified_pid(paths, command)
-        if running is not None:
+        check = _check_pid(paths, command)
+        if check.state == "unknown":
+            raise LaunchError(
+                f"cannot verify existing pid {check.pid}: ps is unavailable or denied;"
+                f" refusing to start; pid file left untouched; log: {paths.log}"
+            )
+        if check.state == "ours":
             detail = _log_tail(paths.log)
             state = "running" if probe(url) else "starting or unhealthy"
             raise LaunchError(
-                f"lise-web is already {state} at {url} (pid {running});"
+                f"lise-web is already {state} at {url} (pid {check.pid});"
                 f" log: {paths.log}" + (f"\n{detail}" if detail else "")
             )
 
@@ -335,6 +393,8 @@ def start_server(
 
         process = spawn(paths, argv)
         pid = int(getattr(process, "pid", 0) or 0)
+        # Visible to stop/status while health has not answered yet.
+        _write_pid(paths, pid)
         deadline = clock() + max(1.0, timeout)
         while clock() < deadline:
             polled = getattr(process, "poll", None)
@@ -347,16 +407,18 @@ def start_server(
                     + (f"\n{detail}" if detail else "")
                 )
             if probe(url):
-                _write_pid(paths, pid)
                 return ServerInfo(pid=pid, url=url, data_dir=paths.root, log=paths.log)
             sleep(0.2)
         _clear_pid(paths)
-        killer = getattr(process, "kill", None)
-        if callable(killer):
-            killer()
-        elif pid > 0:
-            with contextlib.suppress(OSError):
-                os.kill(pid, signal.SIGKILL)
+        try:
+            kill(pid)
+        except (OSError, AttributeError):
+            killer = getattr(process, "kill", None)
+            if callable(killer):
+                killer()
+            elif pid > 0:
+                with contextlib.suppress(OSError):
+                    os.kill(pid, signal.SIGKILL)
         detail = _log_tail(paths.log)
         raise LaunchError(
             f"lise-web did not answer {url}{_HEALTH_PATH} within {timeout:.0f}s;"
@@ -387,26 +449,38 @@ def stop_server(
     clock: Callable[[], float] = time.monotonic,
     command: Callable[[int], str | None] | None = None,
 ) -> bool:
-    """Stop a background server; True when one was stopped."""
+    """Stop a background server; True when one was stopped, else False."""
     if command is None:
         command = command_of
-    pid = _verified_pid(paths, command)
-    if pid is None:
+    check = _check_pid(paths, command)
+    if check.state == "unknown":
+        raise LaunchError(
+            f"cannot verify pid {check.pid}: ps is unavailable or denied;"
+            f" refusing to signal; pid file left untouched; log: {paths.log}"
+        )
+    if check.pid is None:
         return False
+    pid = check.pid
     with contextlib.suppress(OSError):
         os.kill(pid, signal.SIGTERM)  # uvicorn shuts down gracefully
     if _wait_until_gone(pid, timeout=timeout, sleep=sleep, clock=clock):
         _clear_pid(paths)
         return True
-    if not _pid_is_ours(pid, command):
-        # The pid was reused after SIGTERM: never signal the new owner.
-        _clear_pid(paths)
+    recheck = _check_pid(paths, command)
+    if recheck.state == "unknown":
+        raise LaunchError(
+            f"cannot re-verify pid {pid} before SIGKILL; refusing to signal;"
+            f" pid file left untouched; log: {paths.log}"
+        )
+    if recheck.state != "ours":
+        # The pid died or was reused: never signal the new owner.
         return True
     with contextlib.suppress(OSError):
         os.kill(pid, signal.SIGKILL)  # the server ignored a graceful stop
-    stopped = _wait_until_gone(pid, timeout=1.0, sleep=sleep, clock=clock)
+    if not _wait_until_gone(pid, timeout=1.0, sleep=sleep, clock=clock):
+        raise LaunchError(f"lise-web pid {pid} did not exit after SIGKILL; log: {paths.log}")
     _clear_pid(paths)
-    return stopped
+    return True
 
 
 def status_of(
@@ -420,13 +494,15 @@ def status_of(
     """One machine-readable status for scripts and the CLI."""
     if command is None:
         command = command_of
-    pid = _verified_pid(paths, command)
+    check = _check_pid(paths, command)
     url = _base_url(host, port)
-    alive = pid is not None
+    running: bool | Literal["unknown"] = (
+        "unknown" if check.state == "unknown" else check.pid is not None
+    )
     return {
-        "running": alive,
-        "healthy": alive and probe(url),
-        "pid": pid,
+        "running": running,
+        "healthy": running is True and probe(url),
+        "pid": check.pid,
         "url": url,
         "data_dir": str(paths.root),
         "log": str(paths.log),
@@ -483,7 +559,12 @@ def stop_command(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--data-dir", type=Path, default=None, dest="data_dir")
     args = parser.parse_args(argv)
     paths = DataPaths.from_root(args.data_dir or default_data_dir())
-    if stop_server(paths):
+    try:
+        stopped = stop_server(paths)
+    except LaunchError as exc:
+        print(f"lise-web stop: {exc}", file=sys.stderr)
+        return 1
+    if stopped:
         print("lise-web stopped")
         return 0
     print("lise-web was not running")
@@ -494,10 +575,17 @@ def status_command(argv: Sequence[str] | None = None) -> int:
     """CLI: print whether the service runs and where."""
     parser = argparse.ArgumentParser(prog="lise-web status", description="Show the service state.")
     parser.add_argument("--data-dir", type=Path, default=None, dest="data_dir")
+    parser.add_argument("--host", default=DEFAULT_HOST)
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     args = parser.parse_args(argv)
     paths = DataPaths.from_root(args.data_dir or default_data_dir())
-    state = status_of(paths, port=int(args.port))
+    state = status_of(paths, host=str(args.host), port=int(args.port))
+    if state["running"] == "unknown":
+        print(
+            f"lise-web status unknown for pid {state['pid']}:"
+            f" cannot verify the command (ps required); log: {state['log']}"
+        )
+        return 1
     if state["healthy"]:
         print(f"lise-web is running at {state['url']} (pid {state['pid']})")
         return 0

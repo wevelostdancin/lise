@@ -57,9 +57,12 @@ class FakeProcess:
 class FakeSignals:
     """A stand-in for os.kill: signal 0 probes, TERM/KILL reap by default."""
 
-    def __init__(self, alive: Sequence[int] = (), *, stubborn: bool = False) -> None:
+    def __init__(
+        self, alive: Sequence[int] = (), *, stubborn: bool = False, unkillable: bool = False
+    ) -> None:
         self.alive: set[int] = set(alive)
         self.stubborn = stubborn
+        self.unkillable = unkillable
         self.calls: list[tuple[int, int]] = []
 
     def kill(self, pid: int, sig: int) -> None:
@@ -70,7 +73,7 @@ class FakeSignals:
             return
         if sig == signal.SIGTERM and not self.stubborn:
             self.alive.discard(pid)
-        if sig == signal.SIGKILL:
+        if sig == signal.SIGKILL and not self.unkillable:
             self.alive.discard(pid)
 
     def sent(self, sig: int) -> list[int]:
@@ -184,9 +187,27 @@ def test_spawn_argv_is_accepted_by_the_serve_parser(tmp_path: Path) -> None:
         pytest.skip("serve --data-dir lands with feat/11c-config")
     root = tmp_path / "data"
     namespace = parser.parse_args(
-        ["--data-dir", str(root), "--host", "127.0.0.1", "--port", "8765"]
+        [
+            "--data-dir",
+            str(root),
+            "--host",
+            "127.0.0.1",
+            "--port",
+            "8765",
+            "--model",
+            "fake/model",
+            "--base-url",
+            "https://example.invalid/v1",
+            "--api-key-env",
+            "LISE_LLM_API_KEY",  # pragma: allowlist secret
+        ]
     )
     assert namespace.data_dir == root
+    assert namespace.host == "127.0.0.1"
+    assert namespace.port == 8765
+    assert namespace.model == "fake/model"
+    assert namespace.base_url == "https://example.invalid/v1"
+    assert namespace.api_key_env == "LISE_LLM_API_KEY"  # pragma: allowlist secret - env name
 
 
 def test_spawn_uses_explicit_argv_and_detached_session(
@@ -261,10 +282,13 @@ def test_start_fails_with_log_tail_when_process_exits(tmp_path: Path) -> None:
     assert not paths.pid.exists()
 
 
-def test_start_kills_and_clears_pid_on_health_timeout(tmp_path: Path) -> None:
+def test_start_kills_process_group_and_clears_pid_on_health_timeout(
+    tmp_path: Path, signals: FakeSignals
+) -> None:
     paths = DataPaths.from_root(tmp_path / "data")
     process = FakeProcess(pid=4242)
     clock = FakeClock()
+    killed_groups: list[int] = []
     _write_pid(paths, 4242)
 
     with pytest.raises(LaunchError) as caught:
@@ -276,10 +300,38 @@ def test_start_kills_and_clears_pid_on_health_timeout(tmp_path: Path) -> None:
             sleep=clock.advance,
             clock=clock,
             command=lambda pid: None,
+            kill=killed_groups.append,
         )
     message = str(caught.value)
     assert "http://127.0.0.1:8765/api/health" in message
     assert str(paths.log) in message
+    assert killed_groups == [4242]
+    assert process.killed is False
+    assert signals.sent(signal.SIGKILL) == []
+    assert not paths.pid.exists()
+
+
+def test_start_falls_back_to_process_kill_when_group_kill_fails(
+    tmp_path: Path, signals: FakeSignals
+) -> None:
+    paths = DataPaths.from_root(tmp_path / "data")
+    process = FakeProcess()
+    clock = FakeClock()
+
+    def fail_kill(_pid: int) -> None:
+        raise OSError("no process group")
+
+    with pytest.raises(LaunchError):
+        launch.start_server(
+            paths,
+            timeout=0.5,
+            probe=_no,
+            spawn=_spawn_returning(process),
+            sleep=clock.advance,
+            clock=clock,
+            command=lambda pid: None,
+            kill=fail_kill,
+        )
     assert process.killed is True
     assert not paths.pid.exists()
 
@@ -562,3 +614,228 @@ def test_python_module_status_entry_point(tmp_path: Path) -> None:
     )
     assert completed.returncode == 1, completed.stderr
     assert "stopped" in completed.stdout
+
+
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        (OUR_COMMAND, True),
+        ("lise-web serve --data-dir /tmp/lise", True),
+        ("/opt/venv/bin/python -c 'import lise_web'", False),
+        ("uvicorn otherapp:app --app-dir /home/u/lise_web", False),
+        ("/opt/venv/bin/python /home/u/lise_web/tools/run.py serve", False),
+        ("", False),
+        ("nonsense garbage", False),
+        ("/opt/venv/bin/python -m lise_web status", False),
+    ],
+)
+def test_command_matching_uses_exact_tokens(command: str, expected: bool) -> None:
+    assert launch._is_our_command(command) is expected
+
+
+def test_start_refuses_when_command_cannot_be_verified(
+    tmp_path: Path, signals: FakeSignals
+) -> None:
+    paths = DataPaths.from_root(tmp_path / "data")
+    _write_pid(paths, 777)
+    signals.alive.add(777)
+    spawned: list[Sequence[str]] = []
+
+    def spawn(_paths: DataPaths, argv: Sequence[str]) -> FakeProcess:
+        spawned.append(argv)
+        return FakeProcess()
+
+    with pytest.raises(LaunchError, match="cannot verify"):
+        launch.start_server(paths, probe=_yes, spawn=spawn, command=lambda pid: None)
+    assert spawned == []
+    assert paths.pid.read_text(encoding="utf-8").strip() == "777"
+    assert signals.sent(signal.SIGTERM) == []
+    assert signals.sent(signal.SIGKILL) == []
+
+
+def test_stop_refuses_when_command_cannot_be_verified(tmp_path: Path, signals: FakeSignals) -> None:
+    paths = DataPaths.from_root(tmp_path / "data")
+    _write_pid(paths, 777)
+    signals.alive.add(777)
+
+    with pytest.raises(LaunchError, match="cannot verify"):
+        launch.stop_server(paths, command=lambda pid: None)
+    assert signals.sent(signal.SIGTERM) == []
+    assert signals.sent(signal.SIGKILL) == []
+    assert paths.pid.read_text(encoding="utf-8").strip() == "777"
+
+
+def test_status_reports_unknown_without_touching_pid(tmp_path: Path, signals: FakeSignals) -> None:
+    paths = DataPaths.from_root(tmp_path / "data")
+    _write_pid(paths, 777)
+    signals.alive.add(777)
+
+    state = launch.status_of(paths, probe=_yes, command=lambda pid: None)
+    assert state["running"] == "unknown"
+    assert state["healthy"] is False
+    assert state["pid"] == 777
+    assert paths.pid.exists()
+
+
+def test_stop_never_sigkills_when_recheck_is_unknown(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = FakeSignals(alive=[111], stubborn=True)
+    monkeypatch.setattr(launch.os, "kill", fake.kill)
+    paths = DataPaths.from_root(tmp_path / "data")
+    _write_pid(paths, 111)
+    clock = FakeClock()
+    calls = 0
+
+    def command(_pid: int) -> str | None:
+        nonlocal calls
+        calls += 1
+        return OUR_COMMAND if calls == 1 else None
+
+    with pytest.raises(LaunchError, match="cannot re-verify"):
+        launch.stop_server(paths, timeout=0.5, sleep=clock.advance, clock=clock, command=command)
+    assert fake.sent(signal.SIGTERM) == [111]
+    assert fake.sent(signal.SIGKILL) == []
+    assert paths.pid.exists()
+
+
+def test_stop_never_sigkills_a_reused_pid(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = FakeSignals(alive=[111], stubborn=True)
+    monkeypatch.setattr(launch.os, "kill", fake.kill)
+    paths = DataPaths.from_root(tmp_path / "data")
+    _write_pid(paths, 111)
+    clock = FakeClock()
+    calls = 0
+
+    def command(_pid: int) -> str | None:
+        nonlocal calls
+        calls += 1
+        return OUR_COMMAND if calls == 1 else FOREIGN_COMMAND
+
+    assert (
+        launch.stop_server(paths, timeout=0.5, sleep=clock.advance, clock=clock, command=command)
+        is True
+    )
+    assert fake.sent(signal.SIGTERM) == [111]
+    assert fake.sent(signal.SIGKILL) == []
+    assert not paths.pid.exists()
+
+
+def test_stop_reports_failure_when_sigkill_does_not_help(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = FakeSignals(alive=[111], stubborn=True, unkillable=True)
+    monkeypatch.setattr(launch.os, "kill", fake.kill)
+    paths = DataPaths.from_root(tmp_path / "data")
+    _write_pid(paths, 111)
+    clock = FakeClock()
+
+    with pytest.raises(LaunchError, match="did not exit after SIGKILL"):
+        launch.stop_server(
+            paths,
+            timeout=0.5,
+            sleep=clock.advance,
+            clock=clock,
+            command=lambda pid: OUR_COMMAND,
+        )
+    assert paths.pid.exists()
+
+
+def test_pid_is_written_before_health_answers(tmp_path: Path, signals: FakeSignals) -> None:
+    paths = DataPaths.from_root(tmp_path / "data")
+    process = FakeProcess()
+
+    def probe(_url: str) -> bool:
+        assert paths.pid.read_text(encoding="utf-8").strip() == "4242"
+        return True
+
+    info = launch.start_server(paths, probe=probe, spawn=_spawn_returning(process))
+    assert info.pid == 4242
+    assert paths.pid.stat().st_mode & 0o777 == 0o600
+
+
+def test_log_symlink_is_refused_without_touching_target(tmp_path: Path) -> None:
+    data = tmp_path / "data"
+    data.mkdir()
+    target = tmp_path / "victim.log"
+    target.write_text("keep", encoding="utf-8")
+    target.chmod(0o644)
+    (data / "lise-web.log").symlink_to(target)
+    paths = DataPaths.from_root(data)
+
+    with pytest.raises(LaunchError, match="cannot safely open log"):
+        launch.start_server(paths, probe=_yes, spawn=_spawn_returning(FakeProcess()))
+    assert target.read_text(encoding="utf-8") == "keep"
+    assert target.stat().st_mode & 0o777 == 0o644
+
+
+def test_lock_symlink_is_refused_without_touching_target(tmp_path: Path) -> None:
+    data = tmp_path / "data"
+    data.mkdir()
+    target = tmp_path / "victim.lock"
+    target.write_text("keep", encoding="utf-8")
+    target.chmod(0o644)
+    (data / "lise-web.lock").symlink_to(target)
+    paths = DataPaths.from_root(data)
+    paths.ensure()
+
+    with pytest.raises(LaunchError, match="cannot safely open lock"):
+        launch.start_server(paths, probe=_yes, spawn=_spawn_returning(FakeProcess()))
+    assert target.read_text(encoding="utf-8") == "keep"
+    assert target.stat().st_mode & 0o777 == 0o644
+
+
+def test_existing_data_dir_with_wide_permissions_only_warns(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    data = tmp_path / "data"
+    data.mkdir(mode=0o755)
+    data.chmod(0o755)
+    paths = DataPaths.from_root(data)
+    paths.ensure()
+    warning = capsys.readouterr().err
+    assert "warning" in warning and "0700" in warning
+    assert data.stat().st_mode & 0o777 == 0o755
+
+
+def test_start_without_fcntl_warns_and_still_works(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    real_import = __import__
+
+    def fake_import(name: str, *args: Any, **kwargs: Any) -> Any:
+        if name == "fcntl":
+            raise ImportError("no fcntl")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr("builtins.__import__", fake_import)
+    paths = DataPaths.from_root(tmp_path / "data")
+    info = launch.start_server(paths, probe=_yes, spawn=_spawn_returning(FakeProcess()))
+    assert info.pid == 4242
+    assert "fcntl unavailable" in capsys.readouterr().err
+
+
+def test_base_url_wraps_ipv6_host() -> None:
+    assert launch._base_url("::1", 8765) == "http://[::1]:8765"
+    assert launch._base_url("0.0.0.0", 8765) == "http://127.0.0.1:8765"
+
+
+def test_status_command_accepts_host(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert (
+        launch.status_command(
+            ["--data-dir", str(tmp_path / "data"), "--host", "::1", "--port", "9000"]
+        )
+        == 1
+    )
+    assert "stopped" in capsys.readouterr().out
+
+
+def test_stop_command_returns_one_on_verification_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def failing(*_args: Any, **_kwargs: Any) -> bool:
+        raise LaunchError("cannot verify pid 777")
+
+    monkeypatch.setattr(launch, "stop_server", failing)
+    assert launch.stop_command(["--data-dir", str(tmp_path / "data")]) == 1
+    assert "cannot verify pid 777" in capsys.readouterr().err
