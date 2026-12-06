@@ -15,6 +15,9 @@ share one contract:
     <data-dir>/lise-web.log       its stdout and stderr
     <data-dir>/lise-web.lock      start mutex (never removed)
 
+Requires serve --data-dir (feat/11c-config): start spawns that flag, so merging
+this module before the config branch leaves start unable to parse its argv.
+
 Residual assumptions: a pid can still be reused between the ps check and a
 signal (the command is re-checked before SIGKILL); ps must be available for
 stop/status to be authoritative - when it is not, the pid file is left alone
@@ -30,6 +33,7 @@ import errno
 import os
 import shlex
 import signal
+import stat
 import sys
 import tempfile
 import time
@@ -112,8 +116,12 @@ class DataPaths:
         try:
             path.mkdir(parents=True, mode=0o700)
         except FileExistsError:
-            mode = os.lstat(path).st_mode & 0o777
-            if mode & 0o077:
+            try:
+                # Report the target's mode when the path itself is a symlink.
+                mode = os.stat(path).st_mode & 0o777
+            except OSError:
+                mode = None
+            if mode is not None and mode & 0o077:
                 print(
                     f"lise-web: warning: {path} has mode {mode:04o}, expected 0700",
                     file=sys.stderr,
@@ -140,6 +148,13 @@ class DataPaths:
 
     def ensure(self) -> None:
         """Create the private layout the server expects; idempotent."""
+        try:
+            root_stat = os.lstat(self.root)
+        except FileNotFoundError:
+            pass
+        else:
+            if stat.S_ISLNK(root_stat.st_mode):
+                raise LaunchError(f"refuse to use a symlinked data directory: {self.root}")
         self._private_dir(self.root)
         self._private_dir(self.artifacts)
         os.close(self._private_fd(self.log, "log"))
@@ -219,18 +234,15 @@ def command_of(pid: int) -> str | None:
 
 
 def _is_our_command(command: str) -> bool:
-    """Only our exact spawn form counts: -m lise_web serve, or lise-web serve."""
+    """Only python -m lise_web serve or lise-web serve, with serve adjacent."""
     try:
         words = shlex.split(command)
     except ValueError:
         return False
-    if not words or "serve" not in words:
-        return False
-    module_form = any(
-        word == "-m" and index + 1 < len(words) and words[index + 1] == "lise_web"
-        for index, word in enumerate(words)
+    module_form = (
+        len(words) >= 4 and words[1] == "-m" and words[2] == "lise_web" and words[3] == "serve"
     )
-    script_form = Path(words[0]).name == "lise-web"
+    script_form = len(words) >= 2 and Path(words[0]).name == "lise-web" and words[1] == "serve"
     return module_form or script_form
 
 
@@ -350,13 +362,15 @@ def start_server(
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
     command: Callable[[int], str | None] | None = None,
-    kill: Callable[[int], None] = _kill_group,
+    kill: Callable[[int], None] | None = None,
 ) -> ServerInfo:
     """Start the server in the background and wait until it answers health."""
     paths.ensure()
     url = _base_url(host, port)
     if command is None:
         command = command_of
+    if kill is None:
+        kill = _kill_group
 
     with _start_lock(paths):
         check = _check_pid(paths, command)

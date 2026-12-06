@@ -624,6 +624,8 @@ def test_python_module_status_entry_point(tmp_path: Path) -> None:
         ("/opt/venv/bin/python -c 'import lise_web'", False),
         ("uvicorn otherapp:app --app-dir /home/u/lise_web", False),
         ("/opt/venv/bin/python /home/u/lise_web/tools/run.py serve", False),
+        ("vim -- -m lise_web serve", False),
+        ("python -m lise_web --db serve", False),
         ("", False),
         ("nonsense garbage", False),
         ("/opt/venv/bin/python -m lise_web status", False),
@@ -839,3 +841,81 @@ def test_stop_command_returns_one_on_verification_failure(
     monkeypatch.setattr(launch, "stop_server", failing)
     assert launch.stop_command(["--data-dir", str(tmp_path / "data")]) == 1
     assert "cannot verify pid 777" in capsys.readouterr().err
+
+
+def test_start_uses_default_group_kill_on_timeout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    paths = DataPaths.from_root(tmp_path / "data")
+    process = FakeProcess()
+    clock = FakeClock()
+    killpg_calls: list[tuple[int, int]] = []
+    monkeypatch.setattr(launch.os, "getpgid", lambda pid: 9001)
+    monkeypatch.setattr(launch.os, "killpg", lambda pgid, sig: killpg_calls.append((pgid, sig)))
+
+    with pytest.raises(LaunchError, match="did not answer"):
+        launch.start_server(
+            paths,
+            timeout=0.5,
+            probe=_no,
+            spawn=_spawn_returning(process),
+            sleep=clock.advance,
+            clock=clock,
+        )
+    assert killpg_calls == [(9001, signal.SIGKILL)]
+    assert process.killed is False
+    assert not paths.pid.exists()
+
+
+def test_start_falls_back_when_getpgid_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    paths = DataPaths.from_root(tmp_path / "data")
+    process = FakeProcess()
+    clock = FakeClock()
+
+    def fail_getpgid(_pid: int) -> int:
+        raise OSError("no such process group")
+
+    monkeypatch.setattr(launch.os, "getpgid", fail_getpgid)
+    monkeypatch.setattr(launch.os, "killpg", lambda *_: pytest.fail("no killpg"))
+
+    with pytest.raises(LaunchError, match="did not answer"):
+        launch.start_server(
+            paths,
+            timeout=0.5,
+            probe=_no,
+            spawn=_spawn_returning(process),
+            sleep=clock.advance,
+            clock=clock,
+        )
+    assert process.killed is True
+
+
+def test_symlinked_data_dir_is_refused(tmp_path: Path) -> None:
+    victim = tmp_path / "victim"
+    victim.mkdir()
+    link = tmp_path / "data"
+    link.symlink_to(victim, target_is_directory=True)
+    paths = DataPaths.from_root(link)
+
+    with pytest.raises(LaunchError, match="symlinked data directory"):
+        launch.start_server(paths, probe=_yes, spawn=_spawn_returning(FakeProcess()))
+    assert list(victim.iterdir()) == []
+
+
+def test_wide_permission_warning_shows_target_mode(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    data = tmp_path / "data"
+    data.mkdir()
+    target = tmp_path / "artifacts-target"
+    target.mkdir(mode=0o750)
+    target.chmod(0o750)
+    (data / "artifacts").symlink_to(target, target_is_directory=True)
+    paths = DataPaths.from_root(data)
+
+    paths.ensure()
+    warning = capsys.readouterr().err
+    assert "0750" in warning
+    assert "0777" not in warning
