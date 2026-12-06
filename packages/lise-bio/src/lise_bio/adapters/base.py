@@ -39,9 +39,13 @@ class AdapterBase(ABC):
             )
         return record
 
-    @abstractmethod
     def facts(self, curie: str) -> tuple[DbFact, ...]:
-        """Emit provenance-carrying facts from one verified record."""
+        """Fetch, verify and emit facts from one record."""
+        return self.facts_from(self.record(curie))
+
+    @abstractmethod
+    def facts_from(self, record: RawRecord) -> tuple[DbFact, ...]:
+        """Emit provenance-carrying facts from an already verified record."""
 
     def _fact(
         self, record: RawRecord, subject_curie: str, summary: str, structured: Mapping[str, Any]

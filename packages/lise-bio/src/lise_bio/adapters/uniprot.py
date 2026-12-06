@@ -23,8 +23,7 @@ class UniProtAdapter(AdapterBase):
     facet_kind = "protein_domains"
     curie_prefixes = ("UniProt",)
 
-    def facts(self, curie: str) -> tuple[DbFact, ...]:
-        record = self.record(curie)
+    def facts_from(self, record: RawRecord) -> tuple[DbFact, ...]:
         payload = record.payload
         features: list[dict[str, Any]] = list(payload.get("features", []))
         domains = [
@@ -61,4 +60,5 @@ class UniProtAdapter(AdapterBase):
             f"{len(binding)} binding sites, {len(active)} active sites, {len(ptms)} PTMs; "
             f"localized to {' and '.join(localizations) or 'an unstated compartment'}"
         )
-        return (self._fact(record, curie, summary, structured),)
+        subject = f"UniProt:{payload['primaryAccession']}"
+        return (self._fact(record, subject, summary, structured),)

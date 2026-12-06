@@ -15,10 +15,9 @@ class StructureAdapter(AdapterBase):
     facet_kind = "structure_confidence"
     curie_prefixes = ("AlphaFold", "PDB")
 
-    def facts(self, curie: str) -> tuple[DbFact, ...]:
-        record = self.record(curie)
+    def facts_from(self, record: RawRecord) -> tuple[DbFact, ...]:
         payload = record.payload
-        if curie.startswith("AlphaFold:"):
+        if "entryId" in payload:
             window = list(payload["target_site_window"])
             plddt = {
                 key: value
@@ -53,4 +52,9 @@ class StructureAdapter(AdapterBase):
                 f"Experimental structure {payload['entry_id']} at "
                 f"{payload['resolution_A']} A resolution"
             )
-        return (self._fact(record, curie, summary, structured),)
+        subject = (
+            f"AlphaFold:{payload['entryId']}"
+            if "entryId" in payload
+            else f"PDB:{payload['entry_id']}"
+        )
+        return (self._fact(record, subject, summary, structured),)

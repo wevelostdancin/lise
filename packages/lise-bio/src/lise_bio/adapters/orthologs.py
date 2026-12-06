@@ -67,8 +67,7 @@ class OrthologAdapter(AdapterBase):
     facet_kind = "ortholog_conservation"
     curie_prefixes = ("Ensembl",)
 
-    def facts(self, curie: str) -> tuple[DbFact, ...]:
-        record = self.record(curie)
+    def facts_from(self, record: RawRecord) -> tuple[DbFact, ...]:
         payload = record.payload
         source = payload["uniprot_sequences"]["source"]
         target = payload["uniprot_sequences"]["target"]
@@ -127,4 +126,5 @@ class OrthologAdapter(AdapterBase):
             f"{len(domain_mismatches)} divergent residues in source domain "
             f"{domain_start}-{domain_end}, {len(site_mismatches)} divergent annotated sites"
         )
-        return (self._fact(record, curie, summary, structured),)
+        subject = f"Ensembl:{payload['source']['gene_id']}"
+        return (self._fact(record, subject, summary, structured),)

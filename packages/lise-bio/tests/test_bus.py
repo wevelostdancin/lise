@@ -1,0 +1,162 @@
+"""The bus: licence gate, cache re-verification, artifact-backed facts."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+from lise.artifacts import ArtifactStore, InMemoryArtifactStore
+from lise.models import ValidationError
+from lise_bio.adapters.structure import StructureAdapter
+from lise_bio.adapters.uniprot import UniProtAdapter
+from lise_bio.bus import BioDbBus, BioSource
+from lise_bio.models import LicenseError, RecordIntegrityError
+from lise_bio.transport import DirectoryTransport, MappingTransport, fixture_root
+
+CURIES = (
+    "UniProt:P23804",
+    "UniProt:Q00987",
+    "AlphaFold:AF-Q00987-F1",
+    "PDB:1YCR",
+    "Ensembl:ENSMUSG00000020184",
+    "ChEMBL:CHEMBL191334",
+)
+
+
+def envelope(path: Path) -> bytes:
+    return path.read_bytes()
+
+
+def test_default_bus_enriches_all_curies_with_artifact_uris() -> None:
+    artifacts = InMemoryArtifactStore()
+    facts = BioDbBus(artifact_store=artifacts).enrich_entities(CURIES)
+    assert len(facts) == 6
+    for fact in facts:
+        assert fact.record_uri.startswith("artifact://sha256/")
+        digest = fact.record_uri.rsplit("/", 1)[-1]
+        assert digest == fact.record_sha256
+        assert hashlib.sha256(artifacts.get_bytes(digest)).hexdigest() == digest
+
+
+def test_fact_order_is_adapter_then_input_curie_then_facet_kind() -> None:
+    facts = BioDbBus().enrich_entities(CURIES)
+    assert [f.source_db for f in facts] == [
+        "uniprot",
+        "uniprot",
+        "pdb_alphafold",
+        "pdb_alphafold",
+        "ensembl_orthologs",
+        "chembl",
+    ]
+    assert [f.subject_curie for f in facts] == list(CURIES)
+    reversed_facts = BioDbBus().enrich_entities(tuple(reversed(CURIES)))
+    assert [f.subject_curie for f in reversed_facts] == [
+        "UniProt:Q00987",
+        "UniProt:P23804",
+        "PDB:1YCR",
+        "AlphaFold:AF-Q00987-F1",
+        "Ensembl:ENSMUSG00000020184",
+        "ChEMBL:CHEMBL191334",
+    ]
+
+
+def test_foreign_curies_are_skipped_without_error() -> None:
+    facts = BioDbBus().enrich_entities(["NCBITaxon:9606", "UniProt:Q00987", "CHEBI:17066"])
+    assert [f.subject_curie for f in facts] == ["UniProt:Q00987"]
+
+
+def test_curies_are_deduplicated_preserving_order() -> None:
+    facts = BioDbBus().enrich_entities(["UniProt:Q00987", "UniProt:Q00987"])
+    assert len(facts) == 1
+
+
+def test_cache_is_written_and_reused_deterministically(tmp_path: Path) -> None:
+    first = BioDbBus(cache_dir=tmp_path).enrich_entities(CURIES)
+    files = sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*.json"))
+    assert len(files) == 6
+    second = BioDbBus(cache_dir=tmp_path).enrich_entities(CURIES)
+    assert first == second
+
+
+def test_tampered_cache_is_refused_not_refetched(tmp_path: Path) -> None:
+    bus = BioDbBus(cache_dir=tmp_path)
+    bus.enrich_entities(["UniProt:Q00987"])
+    path = tmp_path / "uniprot" / "UniProt_Q00987.json"
+    body = json.loads(path.read_text(encoding="utf-8"))
+    body["envelope_bytes"] = body["envelope_bytes"].replace("Q00987", "Q00000")
+    path.write_text(json.dumps(body, sort_keys=True), encoding="utf-8")
+    with pytest.raises(RecordIntegrityError):
+        BioDbBus(cache_dir=tmp_path).enrich_entities(["UniProt:Q00987"])
+
+
+def test_tampered_cache_digest_is_refused(tmp_path: Path) -> None:
+    BioDbBus(cache_dir=tmp_path).enrich_entities(["UniProt:Q00987"])
+    path = tmp_path / "uniprot" / "UniProt_Q00987.json"
+    body = json.loads(path.read_text(encoding="utf-8"))
+    body["cache_sha256"] = "0" * 64
+    path.write_text(json.dumps(body, sort_keys=True), encoding="utf-8")
+    with pytest.raises(RecordIntegrityError):
+        BioDbBus(cache_dir=tmp_path).enrich_entities(["UniProt:Q00987"])
+
+
+def _source(raw: bytes, curie: str, *, source_db: str = "uniprot") -> BioSource:
+    adapter = UniProtAdapter(
+        MappingTransport({(source_db, curie): raw}),
+    )
+    return BioSource(source_db=source_db, curie_prefixes=("UniProt",), adapter=adapter)
+
+
+def test_closed_licence_through_bus_is_refused() -> None:
+    raw = json.loads(envelope(fixture_root() / "uniprot" / "UniProt_Q00987.json"))
+    raw["license"] = "proprietary"
+    with pytest.raises(LicenseError):
+        BioDbBus(sources=[_source(json.dumps(raw).encode(), "UniProt:Q00987")]).enrich_entities(
+            ["UniProt:Q00987"]
+        )
+
+
+def test_non_commercial_licence_through_bus_is_refused() -> None:
+    raw = json.loads(envelope(fixture_root() / "uniprot" / "UniProt_Q00987.json"))
+    raw["license"] = "CC-BY-NC-4.0"
+    with pytest.raises(LicenseError):
+        BioDbBus(sources=[_source(json.dumps(raw).encode(), "UniProt:Q00987")]).enrich_entities(
+            ["UniProt:Q00987"]
+        )
+
+
+def test_broken_digest_through_bus_is_refused() -> None:
+    raw = json.loads(envelope(fixture_root() / "uniprot" / "UniProt_Q00987.json"))
+    raw["record_sha256"] = "f" * 64
+    with pytest.raises(RecordIntegrityError):
+        BioDbBus(sources=[_source(json.dumps(raw).encode(), "UniProt:Q00987")]).enrich_entities(
+            ["UniProt:Q00987"]
+        )
+
+
+def test_missing_release_through_bus_is_refused() -> None:
+    raw = json.loads(envelope(fixture_root() / "uniprot" / "UniProt_Q00987.json"))
+    del raw["source_release"]
+    with pytest.raises(ValidationError):
+        BioDbBus(sources=[_source(json.dumps(raw).encode(), "UniProt:Q00987")]).enrich_entities(
+            ["UniProt:Q00987"]
+        )
+
+
+def test_custom_sources_define_adapter_order() -> None:
+    struct = StructureAdapter(DirectoryTransport(fixture_root()))
+    sources = [
+        BioSource("pdb_alphafold", ("PDB",), struct),
+        BioSource("uniprot", ("UniProt",), UniProtAdapter(DirectoryTransport(fixture_root()))),
+    ]
+    facts = BioDbBus(sources=sources).enrich_entities(["UniProt:Q00987", "PDB:1YCR"])
+    assert [f.source_db for f in facts] == ["pdb_alphafold", "uniprot"]
+
+
+def test_artifact_store_accepts_the_exact_envelope_bytes(tmp_path: Path) -> None:
+    store: ArtifactStore = InMemoryArtifactStore()
+    expected = envelope(fixture_root() / "uniprot" / "UniProt_Q00987.json")
+    fact = BioDbBus(artifact_store=store).enrich_entities(["UniProt:Q00987"])[0]
+    assert store.get_bytes(fact.record_sha256) == expected

@@ -33,8 +33,7 @@ class ChEMBLAdapter(AdapterBase):
     facet_kind = "bioactivity_panel"
     curie_prefixes = ("ChEMBL",)
 
-    def facts(self, curie: str) -> tuple[DbFact, ...]:
-        record = self.record(curie)
+    def facts_from(self, record: RawRecord) -> tuple[DbFact, ...]:
         payload = record.payload
         activities = list(payload["activities"])
         targets: dict[str, Any] = {}
@@ -59,4 +58,5 @@ class ChEMBLAdapter(AdapterBase):
         summary = (
             f"{payload['pref_name']}: nM activities on {', '.join(sorted(targets)) or 'no targets'}"
         )
-        return (self._fact(record, curie, summary, structured),)
+        subject = f"ChEMBL:{payload['molecule_chembl_id']}"
+        return (self._fact(record, subject, summary, structured),)
