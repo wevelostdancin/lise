@@ -12,6 +12,7 @@ import hashlib
 import json
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 from lise.artifacts import ArtifactStore
@@ -26,6 +27,7 @@ from lise_ontology.grounder import OntologyGrounder
 from lise_swarm.committer import SingleWriterCommitter, SpendLedger
 from lise_swarm.harvester_abstract import ABSTRACT_MAX_CHARS, Tier1AbstractHarvester
 from lise_swarm.harvester_fulltext import Tier2FullTextHarvester
+from lise_swarm.materializer import LakeMaterializer
 from lise_swarm.models import (
     ResearchPlan,
     ResearchQuery,
@@ -103,6 +105,7 @@ class ResearchSwarm:
         falsifier: FalsifierClient | None = None,
         session_id: str = "swarm",
         topic_id: str | None = None,
+        fulltext_root: Path | None = None,
     ) -> None:
         self._store = store
         self._artifacts = artifacts
@@ -112,6 +115,8 @@ class ResearchSwarm:
         self._falsifier = falsifier
         self._session_id = session_id
         self._topic_id = topic_id
+        #: Where an open body named by the lake's `oa_body_uri` can be read.
+        self._fulltext_root = Path(fulltext_root) if fulltext_root is not None else None
 
     # -- run ---------------------------------------------------------------
 
@@ -170,36 +175,40 @@ class ResearchSwarm:
         """Run the three waves and write one manifest for the run."""
         run_id = self._reserve_run_id(self.run_id_for(query))
         plan = QueryPlanner().build(query, grounder=self._grounder)
-        pool, lake_retracted = await asyncio.to_thread(self._resolve_pool, query, paper_ids)
-        self._emit(
-            on_event, SwarmEvent("wave_0_pool", "pool resolved", run_id, {"pool": len(pool)})
-        )
-        split = await asyncio.to_thread(
-            self._split,
-            pool,
-            plan,
-            query,
-        )
-        ledger = SpendLedger()
-        ledger.record_resume(len(split.covered) + len(split.abstract_only))
-        abstract_all, deep_all, no_artifact = await asyncio.to_thread(
-            self._plan_harvest, split, query
-        )
-        abstract_ids = abstract_all[: query.max_abstracts]
-        deep_ids = deep_all[: query.max_fulltexts]
-        capped_ids = abstract_all[query.max_abstracts :] + deep_all[query.max_fulltexts :]
-        decisions = list(split.decisions) + [
-            SelectionEntry(paper_id, "excluded_no_artifact", reason="no artifact")
-            for paper_id in no_artifact
-        ]
-        decisions.extend(
-            SelectionEntry(paper_id, "excluded_cap", reason="run cap") for paper_id in capped_ids
-        )
-        decisions.extend(lake_retracted)
         abstract_report = None
         fulltext_report = None
         zoom_report = None
         async with SingleWriterCommitter(self._store) as committer:
+            # The pool is resolved through the committer because an empty working
+            # corpus has to be filled from the lake before anything can be read,
+            # and every corpus write goes through the one writer.
+            pool, lake_selection = await self._resolve_pool(query, paper_ids, run_id, committer)
+            self._emit(
+                on_event, SwarmEvent("wave_0_pool", "pool resolved", run_id, {"pool": len(pool)})
+            )
+            split = await asyncio.to_thread(
+                self._split,
+                pool,
+                plan,
+                query,
+            )
+            ledger = SpendLedger()
+            ledger.record_resume(len(split.covered) + len(split.abstract_only))
+            abstract_all, deep_all, no_artifact = await asyncio.to_thread(
+                self._plan_harvest, split, query
+            )
+            abstract_ids = abstract_all[: query.max_abstracts]
+            deep_ids = deep_all[: query.max_fulltexts]
+            capped_ids = abstract_all[query.max_abstracts :] + deep_all[query.max_fulltexts :]
+            decisions = list(split.decisions) + [
+                SelectionEntry(paper_id, "excluded_no_artifact", reason="no artifact")
+                for paper_id in no_artifact
+            ]
+            decisions.extend(
+                SelectionEntry(paper_id, "excluded_cap", reason="run cap")
+                for paper_id in capped_ids
+            )
+            decisions.extend(lake_selection)
             await committer.submit(ensure_prisma_table, self._store)
             await committer.submit(record_selection, self._store, run_id, decisions)
             if self._extractor is not None and abstract_ids:
@@ -396,30 +405,71 @@ class ResearchSwarm:
 
     # -- helpers (blocking, always called through to_thread) ----------------
 
-    def _resolve_pool(
-        self, query: ResearchQuery, paper_ids: Sequence[str] | None
+    async def _resolve_pool(
+        self,
+        query: ResearchQuery,
+        paper_ids: Sequence[str] | None,
+        run_id: str,
+        committer: SingleWriterCommitter,
     ) -> tuple[list[str], list[SelectionEntry]]:
+        """Turn the lake answer into corpus papers; materialise what is unknown.
+
+        A live corpus starts empty, so resolving a candidate by identifier alone
+        would drop every hit. Unknown candidates go through the materializer in
+        candidate order: the pool keeps the retrieval order, a retracted work is
+        logged without a paper and without a claim, and a candidate the licence
+        gate refuses is named in the log rather than vanishing.
+        """
         if paper_ids is not None:
             return list(dict.fromkeys(str(paper_id) for paper_id in paper_ids)), []
         if self._retriever is None:
             raise ValidationError("a run needs a retriever or an explicit paper pool")
-        result = self._retriever.search(
+        result = await asyncio.to_thread(
+            self._retriever.search,
             query.question,
             limit=2_000,
             year_from=query.year_from,
             year_to=query.year_to,
         )
         corpus = self._store.corpus()
-        pool: list[str] = []
         entries: list[SelectionEntry] = []
+        for candidate in result.excluded_retracted:
+            known = corpus.resolve_paper(candidate.identifiers)
+            entries.append(
+                SelectionEntry(known or candidate.work_id, "excluded_retracted", reason="retracted")
+            )
+        missing = [
+            candidate
+            for candidate in result.candidates
+            if corpus.resolve_paper(candidate.identifiers) is None
+        ]
+        resolved: Mapping[str, str] = {}
+        if missing:
+            materializer = LakeMaterializer(
+                self._store,
+                self._artifacts,
+                fulltext_root=self._fulltext_root,
+                session_id=self._session_id,
+                run_id=run_id,
+            )
+            report = await committer.submit(
+                materializer.materialize_candidates,
+                missing,
+                fulltext_limit=query.max_fulltexts,
+            )
+            resolved = report.papers
+            for work_id in report.retracted:
+                entries.append(SelectionEntry(work_id, "excluded_retracted", reason="retracted"))
+            for skip in report.skipped:
+                stage = "excluded_license" if "license" in skip.reason else "excluded_no_artifact"
+                entries.append(SelectionEntry(skip.work_id, stage, reason=skip.reason))
+        pool: list[str] = []
         for candidate in result.candidates:
-            paper_id = corpus.resolve_paper(candidate.identifiers)
+            paper_id = corpus.resolve_paper(candidate.identifiers) or resolved.get(
+                candidate.work_id
+            )
             if paper_id is not None and paper_id not in pool:
                 pool.append(paper_id)
-        for candidate in result.excluded_retracted:
-            paper_id = corpus.resolve_paper(candidate.identifiers)
-            if paper_id is not None:
-                entries.append(SelectionEntry(paper_id, "excluded_retracted", reason="retracted"))
         return pool, entries
 
     def _split(self, pool: Sequence[str], plan: ResearchPlan, query: ResearchQuery) -> Any:

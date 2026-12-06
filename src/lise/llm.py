@@ -184,7 +184,11 @@ class LlmCache:
     def __init__(self, path: Path) -> None:
         self._path = Path(path)
         self._path.parent.mkdir(parents=True, exist_ok=True)
-        self._conn = sqlite3.connect(self._path, isolation_level=None)
+        # The swarm calls `complete` from worker threads (`asyncio.to_thread`),
+        # and the cache is shared by every concurrent paper of a wave. The
+        # connection therefore has to be shareable; each put is one autocommit
+        # statement, so the serialisation sqlite applies is enough.
+        self._conn = sqlite3.connect(self._path, isolation_level=None, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.execute("PRAGMA synchronous=NORMAL")

@@ -141,3 +141,38 @@ def test_tier0_finds_zoom_candidates_in_covered_papers(tmp_path: Path) -> None:
         )
         split = Tier0Selector(kernel.corpus()).split([covered], zoom_terms=["volume", "140"])
         assert split.zoom_candidates == ((covered, "Table 1"),)
+
+
+def test_tier0_never_zooms_a_block_twice(tmp_path: Path) -> None:
+    """A section read in an earlier run is memory, like a deep read."""
+    from lise.store import CoverageRecord
+
+    artifacts = InMemoryArtifactStore()
+    with SqliteKernel(tmp_path / "swarm.db") as kernel:
+        covered = _paper(kernel, artifacts, doi="10.1/zoom-twice")
+        _coverage(kernel, covered, "canonical_fulltext")
+        body = "ketogenic diet reduced tumour volume to 140 mm3"
+        start = TEXT.index(body)
+        kernel.corpus().index_paper_blocks(
+            covered, [("Table 1", "table", start, start + len(body), body)]
+        )
+        selector = Tier0Selector(kernel.corpus())
+        first = selector.split([covered], zoom_terms=["volume", "140"])
+        assert first.zoom_candidates == ((covered, "Table 1"),)
+
+        entity = kernel.corpus().get(covered)
+        kernel.corpus().record_coverage(
+            CoverageRecord(
+                paper_id=covered,
+                artifact_sha256=str(entity.payload["artifact_sha256"]),
+                pass_kind="section_zoom",
+                scope_key="Table 1",
+                domain="biomed",
+                schema_sha256="schema",
+                prompt_version="prompt",
+                model="fake",
+                claims_written=1,
+            )
+        )
+        second = selector.split([covered], zoom_terms=["volume", "140"])
+        assert second.zoom_candidates == ()

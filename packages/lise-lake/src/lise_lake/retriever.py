@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from lise.models import ValidationError
+from lise_lake.embedder import QueryEmbedder
 from lise_lake.snowball import co_citation_snowball
 from lise_lake.store import LakeStore, quantize
 from lise_ontology.grounder import OntologyGrounder
@@ -87,9 +88,16 @@ def _candidate(row: Mapping[str, Any], sources: Iterable[str], score: float) -> 
 class LakeRetriever:
     """Answer one query from the local lake; never touches the network."""
 
-    def __init__(self, store: LakeStore, *, grounder: OntologyGrounder | None = None) -> None:
+    def __init__(
+        self,
+        store: LakeStore,
+        *,
+        grounder: OntologyGrounder | None = None,
+        embedder: QueryEmbedder | None = None,
+    ) -> None:
         self._store = store
         self._grounder = grounder
+        self._embedder = embedder
 
     def search(
         self,
@@ -112,11 +120,16 @@ class LakeRetriever:
             snowball_hops: Citation-graph hops from the seed set; 0 disables it.
             query_vector: A dense query embedding. It is sign-quantized like
                 the stored vectors; without it the dense ranker is skipped.
+                When it is omitted and an embedder was supplied, the embedder
+                computes it from the query text, so a caller never has to know
+                the index's dimensions or model.
         """
         if not query.strip():
             raise ValidationError(f"query {query!r} has no searchable term")
         if limit <= 0:
             raise ValidationError("limit must be positive")
+        if query_vector is None and self._embedder is not None:
+            query_vector = self._embedder.embed_query(query)
         terms = self._expanded_terms(query)
         pool = max(limit * 2, 100)
         lexical = self._store.search_terms(

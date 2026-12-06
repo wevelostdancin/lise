@@ -363,3 +363,49 @@ def test_a_bad_arm_costs_the_arm_not_the_paper(kernel, artifacts) -> None:
     assert report.rejected == 1
     claim = kernel.corpus().claims_of(paper)[0]
     assert claim.payload["context_id"] is None
+
+
+def test_a_table_row_block_is_stamped_as_table_evidence(kernel, artifacts) -> None:
+    import json
+
+    from helpers import FACETS, TEXT
+
+    from lise.extractor import RawExtraction
+
+    class CellExtractor(FakeExtractor):
+        def complete(self, prompt):
+            quote = "ketogenic diet reduced tumour volume to 140 mm3"
+            return RawExtraction(
+                raw_json=json.dumps(
+                    {
+                        "claims": [
+                            {
+                                "text": "The diet reduced tumour volume",
+                                "quote": quote,
+                                "locator": "Table 9",
+                                "facets": dict(FACETS),
+                            }
+                        ]
+                    }
+                ),
+                model="fake",
+            )
+
+    paper = make_paper(kernel, artifacts, doi="10.1/table-row")
+    body = "ketogenic diet reduced tumour volume to 140 mm3"
+    start = TEXT.index(body)
+    kernel.corpus().index_paper_blocks(
+        paper, [("Table 9", "table-row", start, start + len(body), body)]
+    )
+
+    async def scenario():
+        async with SingleWriterCommitter(kernel) as committer:
+            zoom = Tier3ZoomInExtractor(
+                kernel, artifacts, CellExtractor(), committer, session_id="s1"
+            )
+            return await zoom.extract(paper, "Table 9")
+
+    report = asyncio.run(scenario())
+    assert report.claims == 1
+    claim = kernel.corpus().claims_of(paper)[0]
+    assert claim.payload["evidence_tier"] == "table"

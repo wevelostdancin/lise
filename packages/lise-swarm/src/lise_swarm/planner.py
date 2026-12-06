@@ -192,6 +192,14 @@ class Tier0Selector:
         if zoom_terms and covered:
             # The block search takes one phrase; a narrow query is a set of
             # terms, so each term is searched and the hits are merged by locator.
+            # A block a previous run already zoomed is not read again: the same
+            # memory rule the deep read follows has to hold for sections too.
+            read_blocks = {
+                (paper_id, record.scope_key)
+                for paper_id in covered
+                for record in coverage.get(paper_id, [])
+                if record.pass_kind == "section_zoom"
+            }
             seen: set[tuple[str, str]] = set()
             ranked: list[tuple[float, str, str]] = []
             for term in dict.fromkeys(str(item) for item in zoom_terms if str(item).strip()):
@@ -199,7 +207,7 @@ class Tier0Selector:
                     term, paper_ids=covered, limit=zoom_limit
                 ):
                     key = (hit.paper_id, hit.locator)
-                    if key in seen:
+                    if key in seen or key in read_blocks:
                         continue
                     seen.add(key)
                     ranked.append((hit.rank, hit.paper_id, hit.locator))

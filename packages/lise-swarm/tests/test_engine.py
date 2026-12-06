@@ -465,3 +465,139 @@ def test_the_falsifier_only_sees_the_run_pool(
     shown = falsifier.prompts[-1].text
     assert "fell in A" in shown
     assert "rose in B" not in shown
+
+
+# --- pass 8: an empty working corpus fed from the lake ------------------------
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+JATS_FIXTURE = REPO_ROOT / "tests" / "fixtures" / "jats_article.xml"
+
+
+def _jats_body(filler: str, cell: str) -> bytes:
+    """A JATS article long enough for a deep read, with one table cell target."""
+    raw = JATS_FIXTURE.read_text(encoding="utf-8")
+    paragraphs = "".join(f"<p>{filler} paragraph {index}.</p>" for index in range(120))
+    extra = (
+        '<sec sec-type="results"><title>Results</title>'
+        "<p>The intervention lowered tissue mass in the cohort.</p>"
+        + paragraphs
+        + '<table-wrap id="t9"><label>Table 9</label><table><tr><td>'
+        + cell
+        + "</td></tr></table></table-wrap></sec>"
+    )
+    return raw.replace("</body>", extra + "</body>").encode("utf-8")
+
+
+def _empty_corpus_lake(tmp_path: Path) -> LakeStore:
+    """50 works: 44 abstracts, 4 open JATS bodies, 2 retracted."""
+    lake = LakeStore(tmp_path / "lake.db")
+    rows: list[dict[str, object]] = []
+    for index in range(44):
+        rows.append(
+            {
+                "work_id": f"W_A{index}",
+                "doi": f"10.2000/w-a{index}",
+                "title": f"Ketogenic diet and tumour volume, cohort {index}",
+                "abstract": (f"The ketogenic diet reduced tumour volume in cohort {index}."),
+                "year": 2018,
+                "is_oa": True,
+                "license": "cc-by",
+            }
+        )
+    body_root = tmp_path / "bodies"
+    body_root.mkdir()
+    for index in range(4):
+        name = f"w-f{index}.xml"
+        (body_root / name).write_bytes(
+            _jats_body(
+                "Additional method detail without the search terms",
+                "The exact dose was 0.42 mg per kg",
+            )
+        )
+        rows.append(
+            {
+                "work_id": f"W_F{index}",
+                "doi": f"10.2000/w-f{index}",
+                "pmcid": f"PMC99{index}",
+                "title": f"Ketogenic diet tumour deep-read study {index}",
+                "abstract": "An abstract that the deep read will replace.",
+                "year": 2019,
+                "is_oa": True,
+                "license": "cc-by",
+                "oa_body_uri": f"https://example.test/oa/{name}",
+            }
+        )
+    for index in range(2):
+        rows.append(
+            {
+                "work_id": f"W_R{index}",
+                "doi": f"10.2000/w-r{index}",
+                "title": f"Retracted ketogenic diet tumour work {index}",
+                "abstract": "The ketogenic diet reduced tumour volume.",
+                "year": 2017,
+                "is_oa": True,
+                "license": "cc-by",
+                "is_retracted": True,
+            }
+        )
+    lake.upsert_works(rows)
+    return lake
+
+
+def test_an_empty_corpus_is_materialized_from_the_lake_and_never_read_twice(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore, tmp_path: Path
+) -> None:
+    """Gate: 0 papers + a 50-work lake -> one pass reads, the next one is free."""
+    lake = _empty_corpus_lake(tmp_path)
+    extractor = FakeExtractor()
+    engine = ResearchSwarm(
+        kernel,
+        artifacts,
+        extractor=extractor,
+        retriever=LakeRetriever(lake),
+        session_id="s1",
+        fulltext_root=tmp_path / "bodies",
+    )
+    query = ResearchQuery("ketogenic diet tumour", max_abstracts=300, max_fulltexts=40)
+    first = asyncio.run(engine.run(query))
+
+    assert kernel.corpus().count(kind="paper") == 48, "retracted works must not be written"
+    assert first.prisma_summary["pool"] == 48
+    assert first.spend_summary.extractor_calls == 48, "44 abstracts + 4 deep reads"
+    assert first.prisma_summary["abstract_triage"] == 44
+    assert first.prisma_summary["deep_read"] == 4
+    fulltext_papers = [
+        entity.id
+        for entity in kernel.corpus().page(kind="paper", limit=100)
+        if entity.payload.get("pmcid")
+    ]
+    assert len(fulltext_papers) == 4
+    hits = kernel.corpus().search_paper_blocks("exact dose", paper_ids=fulltext_papers, limit=10)
+    assert hits, "the parsed bodies must be indexed for Zoom-In"
+
+    calls_after_first = len(extractor.calls)
+    second = asyncio.run(engine.run(query))
+    assert len(extractor.calls) == calls_after_first, "no document may be read twice"
+    assert second.spend_summary.extractor_calls == 0
+    assert kernel.corpus().count(kind="paper") == 48, "no duplicate paper"
+
+    zoomed = asyncio.run(engine.run(ResearchQuery("exact dose 0.42 mg"), paper_ids=fulltext_papers))
+    assert zoomed.prisma_summary["section_zoom"] >= 1
+    zoom_claims = [
+        claim
+        for paper_id in fulltext_papers
+        for claim in kernel.corpus().claims_of(paper_id)
+        if claim.payload["evidence_tier"] == "table"
+    ]
+    assert zoom_claims
+    payload = zoom_claims[0].payload
+    entity = kernel.corpus().get(payload["paper_id"])
+    text = artifacts.get(str(entity.payload["artifact_sha256"]))
+    start, end = payload["quote_offsets"]
+    assert text[start:end] == payload["quote"]
+
+    calls_after_zoom = len(extractor.calls)
+    again = asyncio.run(engine.run(ResearchQuery("exact dose 0.42 mg"), paper_ids=fulltext_papers))
+    assert len(extractor.calls) == calls_after_zoom, "a zoomed block is memory too"
+    assert again.spend_summary.extractor_calls == 0
+    lake.close()

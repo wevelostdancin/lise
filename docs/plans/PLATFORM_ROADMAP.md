@@ -71,7 +71,7 @@
 | **5** | Шина научных БД `packages/lise-bio` (`UniProt`, `PDB/AlphaFold`, `Orthologs`, `ChEMBL`) и `PreWetLabAuditor` | done | 2026-12-06 | 712596c | 122 passed, 0 сетевых вызовов; mouse→human сценарий: high off-target MDM4 + medium domain divergence; licence/digest гейты; Hy4+Mimo PASS |
 | **6** | Веб-платформа исследователя `packages/lise-web`: FastAPI SSE + Split-View UI + `Provenance Drawer` | done | 2026-12-06 | 000df22 | 76 backend-тестов; workspace 1697 passed; реальный и mock Playwright E2E зелёные; живой стенд 8 статей/5 пар/6 DbFact/2 флага; два ревью PASS; UI/UX принят vision-ревью |
 | **7** | Согласованность швов, промпт `v2` (`DomainPack + StudyContext + dosage`) и закрытие хвостов Контура А | done | 2026-12-06 | этот коммит | 1720 passed; `bench/audit` 31 passed офлайн без `/tmp`; v2 связал **39 [20..55]** claim'ов с рукавами, `failed 0 [0..0]` в 5 живых прогонах; дефолтный `PROMPT_VERSION 8b69546a1417` не тронут |
-| **8** | Мост материализации `LakeStore → CorpusStore`, эмбеддер запроса и боевой CLI `lise-swarm run` | pending | — | — | — |
+| **8** | Мост материализации `LakeStore → CorpusStore`, эмбеддер запроса и боевой CLI `lise-swarm run` | done | 2026-12-06 | этот коммит | 1744 passed; 0 статей + озеро 50 работ → 48 бумаг, 44 abstract + 4 deep read, второй прогон 0 вызовов и 0 дублей; CLI с живым клиентом доходит до манифеста и replay |
 | **9** | Кэширующий `CachedHttpBioTransport`, динамические `CURIE` рана и боевой сервер `lise-web serve` | pending | — | — | — |
 | **10** | Прогрессивный рендер `Wave 1`, полировка научного UI и итеративный `Zoom-In` (`POST /api/runs/{id}/zoom`) | pending | — | — | — |
 
@@ -690,6 +690,40 @@
 
 ---
 
+### 6.9. Зафиксированные решения Захода 8 (2026-12-06)
+
+1. **Год — обязательное поле `Paper`.** Кандидат без года и без `published_day`
+   пропускается с причиной `no publication year`, а не получает выдуманный
+   год: `Paper` валидирует 1500..2100, и подстановка «2000» была бы ложью в
+   провенансе. Кандидат без идентификатора — так же (`no identifier`).
+2. **Открытый полный текст читается только с диска.** `oa_body_uri` — имя
+   файла в `--fulltext-root` (или локальный путь); сеть в мосте не
+   используется. Это осознанно: контур А обязан работать без сети, а скачивание
+   закрытых текстов запрещено контрактом; скачивание открытых — отдельный
+   загрузчик озера, не материализатор.
+3. **Непарсящийся файл — не полный текст.** Исключение парсера означает, что
+   статья останется на уровне абстракта; это записано в докстринге
+   `_fulltext`, а не скрыто от вызывающего.
+4. **Память секций распространена на `section_zoom`.** Второй запуск по
+   тому же пулу больше не перечитывает блок, у которого уже есть покрытие: это
+   то же правило «никогда не читать дважды», что и для статей. Тест —
+   `test_tier0_never_zooms_a_block_twice`.
+5. **Ячейка таблицы JATS — уровень `table`, а не `full_text`.**
+   `Tier3ZoomInExtractor` ставит `table` для kind, начинающегося с
+   `table`; раньше `table-row` молча повышался до полного текста, что
+   расходилось с четырьмя уровнями Захода 7.
+6. **`LlmCache` открыт с `check_same_thread=False`.** Живой CLI делит
+   один кэш между параллельными статьями волны, а `complete()` идёт через
+   `asyncio.to_thread`. Каждый `put` — один autocommit-запрос, так что
+   SQLite сам сериализует запись.
+7. **Живой прогон Захода 8 не запускался.** Ворота 2 и 3 проверены
+   детерминированными тестами с фейковым LLM-транспортом:
+   `test_an_empty_corpus_is_materialized_from_the_lake_and_never_read_twice` и
+   `test_the_run_command_drives_a_live_client_and_replays`. Контур Б не менялся:
+   промпт и схема те же, что в Заходе 7, где он измерен.
+
+---
+
 ## 7. Журнал исполнения заходов
 
 | дата | заход | контур | что сделано / измерено | команда | результат | commit |
@@ -722,6 +756,12 @@
 | 2026-12-06 | 7 | А | Промпт v2 из `DomainPack` (dosage, effect_metric, contexts), привязка claim к рукаву, salvage рукавов; четыре уровня доказательности в вебе, `grounder` в `VerdictProof`; пул рана в `_analyse`/`_falsify` | `pytest tests/ packages/*/tests -q` | 1720 passed; ruff/mypy чисто | этот коммит |
 | 2026-12-06 | 7 | Б | Живой Контур Б на golden_8, N=5, свежий клиент без кэша на прогон; квитанции в `bench/platform/receipts/2026-12-06-extract-v2/` | `live_extract_v2.py --live --runs 5 --model deepseek/deepseek-v4.1-flash-1017` | claims 95 [47..115]; contexts 25 [23..26]; linked 39 [20..55]; rejected 40 [20..73]; failed 0 [0..0] | этот коммит |
 | 2026-12-06 | 7 | А | Оффлайн-ворота версий промпта на 4 пакетах + дефолт не тронут | `live_extract_v2.py --offline-verify` | ok, 8 papers, 4 packs; `8b69546a1417/81c2cbbbbbec` на дефолте | этот коммит |
+| 2026-12-06 | 8 | А | Старт: факты (1744 collected после Захода 7, HEAD 7466d27) | `uv run pytest tests -q --collect-only` | 1744 collected | 7466d27 |
+| 2026-12-06 | 8 | А | `QueryEmbedder`: `HashedQueryEmbedder` и `HttpQueryEmbedder`; `LakeRetriever` считает `query_vector` сам | `pytest packages/lise-lake/tests -q` | 56 passed (10 новых) | этот коммит |
+| 2026-12-06 | 8 | А | `LakeMaterializer`: абстракт/полный текст/лицензия/отзыв, идемпотентность | `pytest packages/lise-swarm/tests/test_materializer.py -q` | 8 passed | этот коммит |
+| 2026-12-06 | 8 | А | Пустая БД + озеро 50 работ → 48 бумаг; второй прогон 0 вызовов; Zoom-In по материализованным текстам и память секций | `pytest packages/lise-swarm/tests/test_engine.py -q` | 48 papers; 44 abstract + 4 deep read; zoom claim с уровнем `table` | этот коммит |
+| 2026-12-06 | 8 | А | Боевой CLI с живым клиентом, `LlmCache` и `OntologyGrounder` + replay | `pytest packages/lise-swarm/tests/test_swarm_cli.py -q` | 4 passed; манифест и replay совпадают | этот коммит |
+| 2026-12-06 | 8 | А | Контур А после захода | `ruff/mypy/pytest workspace` | 1744 passed; ruff/format/mypy чисто | этот коммит |
 
 ---
 

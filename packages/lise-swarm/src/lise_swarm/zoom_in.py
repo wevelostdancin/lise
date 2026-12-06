@@ -117,7 +117,10 @@ class Tier3ZoomInExtractor:
             ledger.record_call(
                 prompt_tokens=raw.prompt_tokens, completion_tokens=raw.completion_tokens
             )
-        evidence_tier = "table" if kind == "table" else "full_text"
+        # Every block a JATS table produces is a table block: a parsed table
+        # indexes its cells as "table-row", and calling that full text would
+        # silently upgrade a cell into article prose.
+        evidence_tier = "table" if kind.startswith("table") else "full_text"
         claims, rejected = claims_from_response(
             prompt,
             raw,

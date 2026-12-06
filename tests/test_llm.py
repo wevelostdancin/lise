@@ -497,3 +497,36 @@ def test_repr_does_not_expose_the_api_key() -> None:
 def test_invalid_config_is_rejected(kwargs: dict[str, Any]) -> None:
     with pytest.raises(ValueError):
         LlmConfig(**kwargs)
+
+
+def test_the_cache_is_usable_from_a_worker_thread(tmp_path: Path) -> None:
+    """The swarm calls complete() from to_thread; one cache serves every call."""
+    import threading
+
+    cache = LlmCache(tmp_path / "cache.db")
+    row = LlmCacheRow(
+        raw_json=CONTENT,
+        model="test-model",
+        system_fingerprint="",
+        prompt_tokens=1,
+        completion_tokens=1,
+        response_sha256=hashlib.sha256(CONTENT.encode()).hexdigest(),
+    )
+    cache.put("key", row)
+    seen: list[str] = []
+    errors: list[BaseException] = []
+
+    def read() -> None:
+        try:
+            found = cache.get("key")
+            assert found is not None
+            seen.append(found.model)
+        except BaseException as exc:
+            errors.append(exc)
+
+    worker = threading.Thread(target=read)
+    worker.start()
+    worker.join(timeout=10)
+    cache.close()
+    assert errors == []
+    assert seen == ["test-model"]

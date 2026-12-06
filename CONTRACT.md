@@ -3033,6 +3033,110 @@ lise-swarm replay --db DB --run-id RUN
 
 ---
 
+## Живой контур: мост озера, эмбеддер и боевой CLI (Заход 8)
+
+Заход 8 замыкает продуктовый контур: рой стартует над **пустой рабочей БД** и
+локальным `LakeStore`, сам материализует найденные статьи и работает
+через живой OpenAI-совместимый шов. Схема БД не менялась.
+
+### `lise_lake.embedder`
+```python
+class QueryEmbedder(Protocol):
+    dims: int
+    def embed_query(self, text: str) -> Sequence[float]: ...
+
+class HashedQueryEmbedder:            # локальный, детерминированный
+    def __init__(self, dims: int = 256) -> None: ...
+
+class HttpQueryEmbedder:              # OpenAI-совместимый POST /v1/embeddings
+    def __init__(self, base_url: str, model: str, *, api_key: str = "",
+                 dims: int = 256, transport: EmbeddingTransport | None = None,
+                 timeout: float = 30.0) -> None: ...
+```
+- `HashedQueryEmbedder` — signed feature hashing по токенам, вектор
+  L2-нормирован; это мост по написанию, а не по смыслу (так и записано в
+  докстринге). Ноль сети, одинаковый текст — одинаковый вектор.
+- `HttpQueryEmbedder` принимает транспорт `(url, headers, body, timeout) -> (status, headers, bytes)`,
+  поэтому тестируется без сокета. Ответ без `data[0].embedding` или с
+  чужим числом измерений — `ValidationError`; не-200 — `TransportError`.
+- `LakeRetriever(store, *, grounder=None, embedder=None)`: при
+  вызове `search(query)` без `query_vector` вектор считается
+  эмбеддером. Без эмбеддера dense-ранжирование по-прежнему пропускается.
+
+### `lise_swarm.materializer.LakeMaterializer`
+```python
+@dataclass(frozen=True)
+class MaterializeSkipped: work_id: str; reason: str
+
+@dataclass(frozen=True)
+class MaterializeReport:
+    papers: Mapping[str, str]        # work_id -> paper_id
+    created: int; enriched: int; abstracts: int; fulltexts: int
+    retracted: tuple[str, ...]
+    skipped: tuple[MaterializeSkipped, ...]
+    def paper_ids(self) -> tuple[str, ...]: ...
+
+class LakeMaterializer:
+    def __init__(self, store, artifacts, *, fulltext_root: Path | None = None,
+                 policy: LicensePolicy | None = None,
+                 session_id: str = "materializer", run_id: str | None = None) -> None: ...
+    def materialize_candidates(self, candidates, *,
+                               fulltext_limit: int = 40) -> MaterializeReport: ...
+```
+Правила:
+- отозванный кандидат **не** становится `Paper` — работа уходит в
+  `MaterializeReport.retracted` и в `run_selection_log` (стадия
+  `excluded_retracted`), claim'ов по ней не появляется;
+- лицензия решается `LicensePolicy.decide`; отказ (closed/unknown при
+  дефолтной политике) — `skipped` с причиной и стадией
+  `excluded_license` в логе, а не тихое исчезновение;
+- идентификаторы — только `doi/pmid/pmcid/arxiv` из `CandidateWork`;
+  кандидат без них или без года — `skipped` с причиной (год — обязательное
+  поле `Paper`); существующая статья находится по идентификатору до записи;
+- открытый полный текст читается только при `is_oa` и локальном файле по
+  `oa_body_uri` (basename в `fulltext_root` или сам путь): JATS
+  (`.xml/.xml.gz`) через `parse_jats_full_text`, LaTeX-архив
+  (`.tar.gz/.tgz`) через `ArxivLatexParser`. Текст пишется с
+  `artifact_map`, поэтому `paper_blocks_fts` индексируется; непарсящийся
+  файл — не полный текст, остаётся абстракт;
+- иначе абстракт озера пишется как артефакт (уровень `abstract` волны 1);
+  без текста вообще `Paper` создаётся без артефакта и будет исключена
+  волной как `excluded_no_artifact`;
+- уже прикреплённый полный текст **не** перезаписывается абстрактом
+  (`attach_paper` хранит первый артефакт), повторный проход пишет ноль
+  строк и возвращает те же paper id.
+
+### `ResearchSwarm`: пул из озера и память секций
+- конструктор получает `fulltext_root: Path | None = None`;
+- `_resolve_pool` стал асинхронным и идёт через
+  `SingleWriterCommitter`: сначала статьи, уже известные корпусу, затем
+  материализация неизвестных кандидатов **в порядке выдачи озера**. Порядок пула
+  детерминирован, отозванные/отклонённые лицензией работы попадают в
+  `run_selection_log` без `Claim`;
+- `Tier0Selector.split` больше не предлагает пару `(paper, locator)`,
+  у которой уже есть запись `section_zoom` в `paper_coverage`:
+  прочитанный блок — это память, как и прочитанная статья;
+- `Tier3ZoomInExtractor` ставит `evidence_tier="table"` для любого
+  блока, чей kind начинается с `table` (ячейка JATS индексируется как
+  `table-row`; раньше она молча становилась `full_text`).
+
+### Боевой CLI `lise-swarm run`
+```text
+lise-swarm run --db DB [--lake LAKE] [--artifacts DIR] --question Q
+  [--ontology ONTOLOGY_DB] [--fulltext-root DIR]
+  [--model MODEL] [--base-url URL] [--api-key-env ENV] [--llm-cache PATH]
+  [--reasoning-effort EFFORT] [--timeout SECONDS]
+```
+- `--model` включает живой `OpenAiCompatibleClient` (он же фальсификатор),
+  ключ берётся из `--api-key-env` (по умолчанию `LISE_LLM_API_KEY`);
+  без ключа команда отказывает с кодом 2, а не падает трейсбеком;
+- `--llm-cache` подключает `LlmCache`; его соединение теперь
+  открыто с `check_same_thread=False`, потому что `complete()` вызывается
+  из `asyncio.to_thread` и один кэш делят параллельные статьи волны;
+- `--ontology` включает `OntologyGrounder` (план получает `CURIE`);
+- без `--model` команда остаётся оффлайн-путём (план, пул, PRISMA, манифест).
+
+---
 ## Шина биологических БД lise-bio (Заход 5)
 
 Пакет `packages/lise-bio` соединяет литературное доказательство с открытыми
