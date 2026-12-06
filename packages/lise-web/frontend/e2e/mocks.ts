@@ -107,7 +107,17 @@ export async function installPageMocks(page: Page, options: { holdWave1?: boolea
     if (p === '/api/runs/' + fx.runId && method === 'DELETE') {
       return route.fulfill({ status: 202, contentType: 'application/json', body: JSON.stringify(fx.cancelRun()) });
     }
-    if (p === '/api/runs/' + fx.runId) return json(route, fx.summary);
+    const summaryMatch = p.match(/^\/api\/runs\/([^/]+)$/);
+    if (summaryMatch && method === 'GET') {
+      const id = decodeURIComponent(summaryMatch[1]);
+      const item = fx.runs.find(run => run.run_id === id);
+      return json(route, {
+        ...fx.summary,
+        run_id: id,
+        question: item?.question ?? fx.summary.question,
+        status: item?.status ?? 'completed',
+      });
+    }
     if (p === '/api/runs/' + fx.runId + '/zoom' && method === 'POST') {
       fx.enableZoom();
       return json(route, { run_id: fx.runId, status: 'running' }, 202);
@@ -117,6 +127,18 @@ export async function installPageMocks(page: Page, options: { holdWave1?: boolea
     if (p === '/api/runs/' + fx.runId + '/falsification') return json(route, fx.falsification);
     if (p === '/api/runs/' + fx.runId + '/prisma') return json(route, fx.prisma);
     if (p === '/api/runs/' + fx.runId + '/bio') return json(route, fx.bio);
+    const answerMatch = p.match(/^\/api\/runs\/([^/]+)\/answer$/);
+    if (answerMatch) return json(route, fx.answerFor(decodeURIComponent(answerMatch[1])));
+    if (/^\/api\/runs\/[^/]+\/answer\.md$/.test(p)) {
+      return route.fulfill({ status: 200, contentType: 'text/markdown; charset=utf-8', body: fx.answer.markdown });
+    }
+    if (p === '/api/search') {
+      const q = url.searchParams.get('q') ?? '';
+      const kind = url.searchParams.get('kind') === 'papers' ? 'papers' : 'claims';
+      const limit = Number(url.searchParams.get('limit') ?? 20);
+      if (!q.trim()) return json(route, { detail: 'query must not be empty' }, 422);
+      return json(route, fx.search(q, kind, Number.isFinite(limit) ? limit : 20));
+    }
     if (p.startsWith('/api/papers/') && p.endsWith('/excerpt')) {
       const paperId = p.split('/')[3];
       const s = Number(url.searchParams.get('start'));

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { api, type RunForm } from './api';
-import type { Health, DemoInfo, RunListItem, ClaimRef, ProofRef, Settings, SetupStatus } from './types';
+import { useEffect, useRef, useState } from 'react';
+import { api, errorText, type RunForm } from './api';
+import type { AnswerResponse, Health, DemoInfo, RunListItem, ClaimRef, ProofRef, Settings, SetupStatus } from './types';
 import { useRun } from './hooks/useRun';
 import { TopBar } from './components/TopBar';
 import { RunRail, type FormState } from './components/RunRail';
@@ -25,6 +25,12 @@ export default function App() {
   const [deepHealth, setDeepHealth] = useState<Health | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
   const [drawer, setDrawer] = useState<{ claim: ClaimRef; proof: ProofRef | null } | null>(null);
+  const [answer, setAnswer] = useState<AnswerResponse | null>(null);
+  const [answerError, setAnswerError] = useState<string | null>(null);
+  const [citationNotice, setCitationNotice] = useState<string | null>(null);
+  const [finishNotice, setFinishNotice] = useState<{ runId: string; question: string; status: string } | null>(null);
+  const historyRef = useRef<RunListItem[]>([]);
+  const noticeTimerRef = useRef<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [setup, setSetup] = useState<SetupStatus | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -72,6 +78,57 @@ export default function App() {
     void api.runs().then(r => setHistory(r.runs)).catch(() => undefined);
   }, [state.phase]);
 
+  useEffect(() => { historyRef.current = history; }, [history]);
+
+  // The answer is a separate read: a slow or failing answer endpoint never
+  // blocks the proofs that are already on screen.
+  useEffect(() => {
+    const runId = state.runId;
+    if (!runId || (state.phase !== 'completed' && state.phase !== 'cancelled')) {
+      setAnswer(null);
+      setAnswerError(null);
+      return;
+    }
+    let active = true;
+    setAnswer(null);
+    setAnswerError(null);
+    void api.answer(runId).then(value => {
+      if (active) setAnswer(value);
+    }).catch(error => {
+      if (active) setAnswerError(errorText(error));
+    });
+    return () => { active = false; };
+  }, [state.runId, state.phase]);
+
+  // A tab that was away gets one history read on focus/visibility — no
+  // polling, no websocket. Only a running run that became final is announced.
+  useEffect(() => {
+    function refresh() {
+      void api.runs().then(reply => {
+        const previous = new Map(historyRef.current.map(item => [item.run_id, item.status]));
+        setHistory(reply.runs);
+        const fresh = reply.runs.find(item => {
+          const was = previous.get(item.run_id);
+          return (was === 'running' || was === 'queued')
+            && (item.status === 'completed' || item.status === 'cancelled')
+            && item.run_id !== state.runId;
+        });
+        if (!fresh) return;
+        setFinishNotice({ runId: fresh.run_id, question: fresh.question, status: fresh.status });
+        if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
+        noticeTimerRef.current = window.setTimeout(() => setFinishNotice(null), 10000);
+      }).catch(() => undefined);
+    }
+    function onVisibility() { if (document.visibilityState === 'visible') refresh(); }
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
+    };
+  }, [state.runId]);
+
   const keyMissing = deepHealth !== null && !deepHealth.demo && deepHealth.checks?.model_key === 'missing';
 
   function toggleTheme() {
@@ -92,6 +149,35 @@ export default function App() {
     void openRun(runId);
   }
 
+  /** One entry point for answer chips and search results: both open the same drawer. */
+  function openClaimById(claimId: string) {
+    for (const pair of state.data?.matrix.pairs ?? []) {
+      if (pair.a.claim_id === claimId) { setDrawer({ claim: pair.a, proof: pair.proof }); return; }
+      if (pair.b.claim_id === claimId) { setDrawer({ claim: pair.b, proof: pair.proof }); return; }
+    }
+    const citation = answer?.citations.find(item => item.claim_id === claimId);
+    if (citation) {
+      const minimal: ClaimRef = {
+        claim_id: citation.claim_id,
+        citation_token: citation.claim_id,
+        quote: citation.quote,
+        quote_offsets: citation.quote_offsets,
+        text: citation.quote,
+        locator: citation.locator,
+        evidence_tier: 'full_text',
+        facets: {},
+        context_id: null,
+        paper: {
+          paper_id: citation.paper_id, title: '', year: null, doi: null,
+          pmid: null, pmcid: null, is_retracted: false,
+        },
+      };
+      setDrawer({ claim: minimal, proof: null });
+      return;
+    }
+    setCitationNotice('Утверждение найдено, но его провенанс не загружен. Откройте запуск, в котором оно извлечено.');
+  }
+
   function reloadData() {
     void api.runs().then(r => setHistory(r.runs)).catch(() => undefined);
     void api.healthDeep().then(setDeepHealth).catch(() => undefined);
@@ -103,7 +189,7 @@ export default function App() {
       <a className="skip-link" href="#workspace">Перейти к доказательствам</a>
       <TopBar theme={theme} onToggleTheme={toggleTheme} phase={state.phase} health={health} onClear={stop}
         onOpenSettings={() => setSettingsOpen(true)} settingsOpen={settingsOpen}
-        showSettings={!!health && !health.demo} />
+        showSettings={!!health && !health.demo} onOpenClaim={openClaimById} />
       {bootError && <div className="boot-warning" role="status">{bootError}</div>}
       {keyMissing && (
         <div className="boot-warning" role="alert" data-testid="key-warning">
@@ -113,6 +199,26 @@ export default function App() {
       )}
       {state.phase === 'reconnecting' && <div className="stream-warning" role="status">Переподключение к потоку запуска — показана последняя известная телеметрия.</div>}
       {state.phase === 'offline' && <div className="stream-warning" role="alert">Поток недоступен. Нажмите «Повторить подключение» в левой панели.</div>}
+      {citationNotice && (
+        <div className="stream-warning" role="status" data-testid="citation-notice">
+          {citationNotice}
+          <button type="button" className="notice-close" onClick={() => setCitationNotice(null)} aria-label="Скрыть подсказку">×</button>
+        </div>
+      )}
+      {finishNotice && (
+        <div className="finish-toast" role="status" data-testid="background-finish-toast">
+          <span className="finish-mark" aria-hidden="true">✓</span>
+          <span className="finish-copy">
+            <b>{finishNotice.status === 'cancelled' ? 'Запуск остановлен' : 'Запуск завершился'}, пока вкладка была неактивна</b>
+            <span>{finishNotice.question}</span>
+          </span>
+          <button type="button" className="filter" onClick={() => {
+            setFinishNotice(null);
+            selectRun(finishNotice.runId);
+          }}>Открыть</button>
+          <button type="button" className="notice-close" aria-label="Скрыть уведомление" onClick={() => setFinishNotice(null)}>×</button>
+        </div>
+      )}
       {settingsOpen ? (
         <SettingsPage initial={settings} onClose={() => setSettingsOpen(false)} />
       ) : (
@@ -143,9 +249,12 @@ export default function App() {
           zoomState={state.zoom}
           zoomError={state.zoomError}
           warnings={state.data?.summary.warnings ?? []}
+          answer={answer}
+          answerError={answerError}
           onEvidence={setEvidence}
           onZoom={focusQuery => { void zoom(focusQuery); }}
           onOpenClaim={(claim, proof) => setDrawer({ claim, proof })}
+          onCitation={openClaimById}
         />
       </div>
       )}

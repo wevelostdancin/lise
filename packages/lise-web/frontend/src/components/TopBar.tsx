@@ -1,5 +1,6 @@
 import type { Health } from '../types';
 import type { Phase } from '../hooks/useRun';
+import { CorpusSearch } from './CorpusSearch';
 
 const phaseText: Record<Phase, string> = {
   idle: 'запуска нет',
@@ -12,7 +13,7 @@ const phaseText: Record<Phase, string> = {
   cancelled: 'остановлен',
 };
 
-export function TopBar({ theme, onToggleTheme, phase, health, onClear, onOpenSettings, settingsOpen, showSettings }: {
+export function TopBar({ theme, onToggleTheme, phase, health, onClear, onOpenSettings, settingsOpen, showSettings, onOpenClaim }: {
   theme: 'paper' | 'void';
   onToggleTheme: () => void;
   phase: Phase;
@@ -21,6 +22,7 @@ export function TopBar({ theme, onToggleTheme, phase, health, onClear, onOpenSet
   onOpenSettings: () => void;
   settingsOpen: boolean;
   showSettings: boolean;
+  onOpenClaim: (claimId: string) => void;
 }) {
   return (
     <header className="topbar" role="banner">
@@ -28,6 +30,7 @@ export function TopBar({ theme, onToggleTheme, phase, health, onClear, onOpenSet
       <span className="topbar-rule" aria-hidden="true" />
       <span className="topbar-context">исследовательское рабочее место</span>
       {health?.demo && <span className="demo-badge" data-testid="demo-badge">демонстрационный корпус</span>}
+      <CorpusSearch onOpenClaim={onOpenClaim} />
       <div className="topbar-spacer" />
       <span className="run-state" role="status" aria-label="состояние запуска" data-testid="run-state" data-phase={phase}>
         <span className="state-dot" aria-hidden="true" />

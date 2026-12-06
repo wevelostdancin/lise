@@ -19,6 +19,7 @@ test.describe('states and refusal rules (mock mode)', () => {
 
   test('mismatched server quote is refused instead of highlighted', async ({ page }) => {
     await page.getByTestId('run-button').click();
+    await page.getByTestId('tab-matrix').click();
     await expect(page.getByTestId('matrix-pair').first()).toBeVisible();
     const original = fx.getExcerpt('demo-nutlin-01', 361, 443, 160);
     if (!original) throw new Error('demo fixture lost its excerpt');

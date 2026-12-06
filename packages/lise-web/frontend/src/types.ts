@@ -282,6 +282,49 @@ export interface SetupStatus {
   version: string;
 }
 
+/** Deterministic answer assembled from proofs, counters and PRISMA. */
+export interface AnswerCitation {
+  claim_id: string;
+  paper_id: string;
+  locator: string;
+  quote_offsets: [number, number];
+  quote: string;
+}
+
+export interface AnswerCounts {
+  confirmed: number;
+  conflicts: number;
+  nulls: number;
+  risks: number;
+}
+
+export interface AnswerResponse {
+  format: 'markdown';
+  markdown: string;
+  citations: AnswerCitation[];
+  counts: AnswerCounts;
+  /** Flat integer map: PRISMA funnel plus matrix tier counts. */
+  coverage: Record<string, Json>;
+  generated_at: string;
+}
+
+export type SearchKind = 'claims' | 'papers';
+
+export interface SearchResult {
+  id: string;
+  kind: 'claim' | 'paper';
+  title: string;
+  snippet: string;
+  score: number;
+}
+
+export interface SearchResponse {
+  query: string;
+  kind: SearchKind;
+  results: SearchResult[];
+  count: number;
+}
+
 /** Mirrors lise_web.settings.import_pack_path; there is no "valid" field. */
 export interface ImportReport {
   ok: boolean;

@@ -54,6 +54,7 @@ test.describe('run control (mock mode)', () => {
     await mocks.releaseStream();
     await expect(page.getByTestId('run-state')).toContainText('завершён');
     // The matrix must be on screen before the zoom, or "unchanged" proves nothing.
+    await page.getByTestId('tab-matrix').click();
     await expect(page.getByTestId('matrix-pair')).toHaveCount(4);
     await page.getByTestId('zoom-input').fill('increased cell viability');
     await page.getByTestId('zoom-submit').click();
@@ -147,6 +148,7 @@ test.describe('run control (mock mode)', () => {
     await page.getByTestId('run-button').click();
     await mocks.releaseStream();
     await expect(page.getByTestId('run-state')).toContainText('завершён');
+    await page.getByTestId('tab-matrix').click();
     await expect(page.getByTestId('matrix-pair')).toHaveCount(4);
     await page.getByTestId('zoom-input').fill('increased cell viability');
     await page.getByTestId('zoom-submit').click();

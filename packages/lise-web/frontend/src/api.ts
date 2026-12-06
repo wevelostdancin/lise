@@ -1,7 +1,7 @@
 import type {
-  BioResponse, ContextsResponse, DemoInfo, ExcerptResponse, FalsificationResponse,
+  AnswerResponse, BioResponse, ContextsResponse, DemoInfo, ExcerptResponse, FalsificationResponse,
   Health, ImportReport, Json, MatrixResponse, PrismaResponse, RunCreated, RunListItem,
-  RunSummary, Settings, SettingsPatch, SettingsTest, SetupStatus, UsageTotals, WaveFrame,
+  RunSummary, SearchKind, SearchResponse, Settings, SettingsPatch, SettingsTest, SetupStatus, UsageTotals, WaveFrame,
 } from './types';
 
 declare const __LISE_MOCKS__: boolean;
@@ -27,6 +27,7 @@ function friendly(status: number, detail: unknown): string {
   const text = typeof detail === 'string' && detail.trim() ? detail : '';
   if (status === 404) return text || 'Запрошенный ресурс не найден.';
   if (status === 409) return 'Хранилище артефакта не совпадает с контрольной суммой. Провенанс недоступен.';
+  if (status === 422) return text || 'Пустой запрос: введите слово или фразу.';
   if (status >= 500) return 'Сервер не смог выполнить запрос. Повторите попытку.';
   return text || 'Запрос отклонён. Проверьте форму и попробуйте снова.';
 }
@@ -105,6 +106,18 @@ export const api = {
   async bio(runId: string): Promise<BioResponse> {
     if (USE_MOCKS) return (await import('./mocks/demo')).bio;
     return request<BioResponse>('/api/runs/' + encodeURIComponent(runId) + '/bio');
+  },
+  async answer(runId: string): Promise<AnswerResponse> {
+    if (USE_MOCKS) return (await import('./mocks/demo')).answerFor(runId);
+    return request<AnswerResponse>('/api/runs/' + encodeURIComponent(runId) + '/answer');
+  },
+  async search(query: string, kind: SearchKind, limit = 20): Promise<SearchResponse> {
+    const trimmed = query.trim();
+    if (!trimmed) throw new ApiError('Введите слово или фразу для поиска.', 422);
+    if (kind !== 'claims' && kind !== 'papers') throw new ApiError('Выберите вид поиска: утверждения или статьи.', 422);
+    if (USE_MOCKS) return (await import('./mocks/demo')).search(trimmed, kind, limit);
+    const params = new URLSearchParams({ q: trimmed, kind, limit: String(limit) });
+    return request<SearchResponse>('/api/search?' + params.toString());
   },
   async zoom(runId: string, focusQuery: string, maxBlocks = 10): Promise<{ run_id: string; status: string }> {
     if (USE_MOCKS) return (await import('./mocks/demo')).zoom(focusQuery);

@@ -1,7 +1,7 @@
 import type {
   BioResponse, ClaimRef, ContextsResponse, DemoInfo, ExcerptResponse, FalsificationResponse,
-  Health, ImportReport, MatrixPair, MatrixResponse, PrismaResponse, RunCreated, RunListItem,
-  RunSummary, Settings, SettingsPatch, SettingsTest, SetupStatus, UsageTotals, WaveFrame, RunData, PaperRef, ProofRef,
+  AnswerResponse, Health, ImportReport, MatrixPair, MatrixResponse, PrismaResponse, RunCreated, RunListItem,
+  RunSummary, SearchKind, SearchResponse, Settings, SettingsPatch, SettingsTest, SetupStatus, UsageTotals, WaveFrame, RunData, PaperRef, ProofRef,
 } from '../types';
 
 export const health: Health = { status: 'ok', version: '0.1.0', demo: true };
@@ -185,6 +185,7 @@ export function resetDemo(): void {
   summary.finished_at = '2026-12-06T02:01:12Z';
   summary.spend = { ...baseSpend };
   summary.spend_live = { ...baseSpendLive };
+  for (const item of runs) item.status = 'completed';
   zoomed = false;
 }
 
@@ -292,6 +293,93 @@ export const bio: BioResponse = {
 };
 
 export const runData: RunData = { summary, matrix: matrix('all'), contexts, falsification, prisma, bio };
+
+/** Same shape as lise_web.answer: bare [claim_id] markers, flat counters. */
+export const answer: AnswerResponse = {
+  format: 'markdown',
+  markdown: [
+    '# Answer',
+    '## Question',
+    demoInfo.question,
+    '## Verdict',
+    '**Короткий ответ:** выведенная на мышах доза не переносится на человеческие клетки напрямую: при сопоставимой занятости мишени сохраняется базовый p21 [claim-a] [claim-b].',
+    '## Counters',
+    '- подтверждено: 2',
+    '- конфликтов: 2',
+    '- нулевых результатов: 1',
+    '- рисков переноса: 2',
+    '## Conflicts by axis',
+    '- population: мышиная модель даёт ответ p21, человеческие фибробласты — нет [claim-a] против [claim-b].',
+    '- dosage: объединённый эффект положителен, но в человеческой группе отсутствует [claim-c] против [claim-b].',
+    '## Nulls',
+    '- в тезисах конгресса места проверки дозы нет [claim-d].',
+    '## Transfer and off-target risks',
+    '- доза 10 мг/кг несравнима с 0,5 мкМ in vitro [claim-a].',
+    '- занятость MDM2 не гарантирует ответ p21 у людей [claim-b].',
+    '## What to read',
+    '| Источник | Уровень | Что проверить |',
+    '| --- | --- | --- |',
+    '| [claim-a] | полный текст | парная кривая дозы и p21 |',
+    '| [claim-b] | полный текст | человеческие доноры, n=6 |',
+    '## Limitations',
+    'Человеческая группа имеет малую мощность на нижней дозе; выводы уровня абстракта не заменяют полный текст.',
+  ].join('\n'),
+  citations: [
+    { claim_id: 'claim-a', paper_id: paper1.paper_id, locator: claimA.locator, quote_offsets: claimA.quote_offsets, quote: claimA.quote },
+    { claim_id: 'claim-b', paper_id: paper2.paper_id, locator: claimB.locator, quote_offsets: claimB.quote_offsets, quote: claimB.quote },
+    { claim_id: 'claim-c', paper_id: paper4.paper_id, locator: claimC.locator, quote_offsets: claimC.quote_offsets, quote: claimC.quote },
+    { claim_id: 'claim-d', paper_id: paper3.paper_id, locator: claimD.locator, quote_offsets: claimD.quote_offsets, quote: claimD.quote },
+  ],
+  counts: { confirmed: 2, conflicts: 5, nulls: 1, risks: 2 },
+  coverage: {
+    identified: 8, screened: 8, eligible: 5, included: 4,
+    full_text_claims: 4, abstract_claims: 2, table_claims: 0, supplement_claims: 0,
+    compared_claims: 6, contradictions: 4, conditional_divergences: 1,
+  },
+  generated_at: '2026-12-06T02:01:12Z',
+};
+
+export const emptyAnswer: AnswerResponse = {
+  format: 'markdown',
+  markdown: '# Answer\n\n## Verdict\n\nОтвет пуст: в корпусе нет утверждений с проверенными смещениями.\n',
+  citations: [],
+  counts: { confirmed: 0, conflicts: 0, nulls: 0, risks: 0 },
+  coverage: {
+    identified: 0, screened: 0, eligible: 0, included: 0,
+    full_text_claims: 0, abstract_claims: 0, table_claims: 0, supplement_claims: 0,
+    compared_claims: 0, contradictions: 0, conditional_divergences: 0,
+  },
+  generated_at: '2026-12-05T18:21:00Z',
+};
+
+export function answerFor(runIdValue: string): AnswerResponse {
+  return runIdValue === runId ? answer : emptyAnswer;
+}
+
+/** Deterministic FTS-like ranking over the same fixtures the UI shows. */
+export function search(query: string, kind: SearchKind, limit = 20): SearchResponse {
+  const needle = query.trim().toLowerCase();
+  const words = needle.split(/\s+/).filter(Boolean);
+  const score = (text: string, index: number): number => {
+    const hay = text.toLowerCase();
+    if (!words.some(word => hay.includes(word))) return 0;
+    const hits = words.filter(word => hay.includes(word)).length;
+    return Math.max(0.1, Number((0.95 - index * 0.07 + hits * 0.01).toFixed(2)));
+  };
+  const rows = kind === 'claims'
+    ? [claimA, claimB, claimC, claimD, claimRetracted, claimTable].map((claim, index) => ({
+      id: claim.claim_id, kind: 'claim' as const, title: claim.text,
+      snippet: '«' + claim.quote + '» · ' + claim.paper.title,
+      score: score(claim.text + ' ' + claim.quote + ' ' + claim.paper.title, index),
+    }))
+    : prisma.rows.map((row, index) => ({
+      id: row.paper_id, kind: 'paper' as const, title: row.title,
+      snippet: row.reason + ' · ' + row.stage,
+      score: score(row.title + ' ' + row.reason, index),
+    }));
+  const results = rows.filter(row => row.score > 0).sort((a, b) => b.score - a.score).slice(0, Math.max(1, Math.min(20, limit)));
+  return { query, kind, results, count: results.length };
+}
 
 const extraPaperFields = {
   license: 'CC-BY-4.0', allowed_use: 'attribution',

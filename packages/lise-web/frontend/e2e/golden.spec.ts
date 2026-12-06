@@ -22,7 +22,11 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
   const consoleErrors: string[] = [];
   const pageErrors: string[] = [];
   const badResponses: string[] = [];
+  const answer404: string[] = [];
   page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+  page.on('response', r => {
+    if (r.status() === 404 && /\/answer(?:\.md)?$/.test(r.url())) answer404.push(r.url());
+  });
   page.on('pageerror', e => pageErrors.push(String(e)));
   page.on('response', r => { if (r.status() >= 500) badResponses.push(r.status() + ' ' + r.url()); });
   const mocks = mockMode ? await installPageMocks(page, { holdWave1: true }) : null;
@@ -68,7 +72,9 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
     await expect(page.getByTestId('spend-rejected')).toContainText('34');
     await expect(page.getByText(/USD|₽|руб/u)).toHaveCount(0);
   }
-  await expect(page.getByTestId('tab-matrix')).toHaveAttribute('aria-selected', 'true');
+  // 11.D: the answer is the first tab and the default view of a finished run.
+  await expect(page.getByTestId('tab-answer')).toHaveAttribute('aria-selected', 'true');
+  await page.getByTestId('tab-matrix').click();
   const pairs = page.getByTestId('matrix-pair');
   await expect(pairs.first()).toBeVisible();
   if (mockMode) {
@@ -230,7 +236,16 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
     }
   }
 
-  expect(consoleErrors, 'console.error output').toEqual([]);
+  // The answer endpoint lands in parallel with this UI. Until the backend is
+  // merged, a 404 is shown honestly in the Answer tab; account for exactly the
+  // browser's 404 resource messages that endpoint produced and nothing more.
+  const unexpectedConsole = [...consoleErrors];
+  const resource404 = 'Failed to load resource: the server responded with a status of 404 (Not Found)';
+  for (let i = 0; i < answer404.length; i += 1) {
+    const at = unexpectedConsole.indexOf(resource404);
+    if (at >= 0) unexpectedConsole.splice(at, 1);
+  }
+  expect(unexpectedConsole, 'console.error output').toEqual([]);
   expect(pageErrors, 'uncaught page errors').toEqual([]);
   expect(badResponses, '5xx responses').toEqual([]);
 });
