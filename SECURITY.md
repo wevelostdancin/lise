@@ -91,3 +91,8 @@ Two classes of findings are known and mitigated rather than silently ignored:
   `xml.etree` is used deliberately. `parse_xml` rejects DTD and entity
   declarations before parsing and caps input at `MAX_XML_BYTES` (8 MiB); the
   parsers are additionally fed only by the ingestion allow-list.
+- **Parser transport (bandit B310).** `lise.ingest.pdf` uses stdlib `urlopen`
+  for the researcher's parser endpoint. `parse_pdf` resolves the URL through
+  `_endpoint_url`, which admits only `http`/`https`, rejects credentials and
+  appends a fixed path; every response is size-capped. Tests inject the
+  transport, so no test ever opens a socket.

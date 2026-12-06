@@ -10,8 +10,10 @@ import ipaddress
 import logging
 import os
 import re
+import tempfile
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query, Request
@@ -19,6 +21,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 
 from lise.config import Config, default_config_path
+from lise.ingest.bibtex import import_bibtex
+from lise.ingest.pdf import MAX_PDF_BYTES, PdfImportItem, import_pdf
 from lise.models import ValidationError
 from lise_swarm.models import ResearchQuery, plan_to_dict
 from lise_swarm.planner import QueryPlanner
@@ -33,12 +37,97 @@ __all__ = ["create_app"]
 _LOG = logging.getLogger("lise_web.app")
 _ALLOWED_ORIGINS = ("http://localhost:5173", "http://127.0.0.1:5173")
 _PAPER_ID = re.compile(r"[A-Za-z0-9:_-]{1,128}")
+#: Requests over this size are refused before a parser is called.
+MAX_IMPORT_BYTES = MAX_PDF_BYTES
+_UPLOAD_NAME = re.compile(r"[^A-Za-z0-9._-]+")
 
 
 def _safe_filename(value: str) -> str:
     """A header-safe file stem; a topic id is client-visible but not trusted."""
     cleaned = re.sub(r"[^A-Za-z0-9._-]", "_", value)[:120]
     return cleaned or "topic"
+
+
+class _UploadTooLarge(ValueError):
+    """A multipart part is over the import ceiling."""
+
+
+def _bounded_part(payload: bytes) -> bytes:
+    if len(payload) > MAX_IMPORT_BYTES:
+        raise _UploadTooLarge(f"upload exceeds the {MAX_IMPORT_BYTES} byte limit")
+    return payload
+
+
+def _parse_multipart(content_type: str, body: bytes) -> list[tuple[str, str | None, bytes]]:
+    """Read multipart/form-data with the stdlib; no form framework needed."""
+    match = re.search(r'boundary=(?:"([^"]+)"|([^;\s]+))', content_type)
+    if match is None:
+        raise ValueError("a multipart boundary is required")
+    delimiter = b"--" + (match.group(1) or match.group(2)).encode("ascii", errors="replace")
+    parts: list[tuple[str, str | None, bytes]] = []
+    for chunk in body.split(delimiter):
+        if not chunk or chunk.startswith(b"--") or chunk in (b"\r\n", b"\n"):
+            continue
+        headers, separator, payload = chunk.partition(b"\r\n\r\n")
+        if not separator:
+            continue
+        head = headers.decode("latin-1", errors="replace")
+        name = re.search(r'\bname="([^"]+)"', head)
+        if name is None:
+            continue
+        filename = re.search(r'\bfilename="([^"]*)"', head)
+        if payload.endswith(b"\r\n"):
+            payload = payload[:-2]
+        parts.append((name.group(1), filename.group(1) if filename else None, payload))
+    return parts
+
+
+async def _import_parts(request: Request) -> tuple[dict[str, str], list[tuple[str, bytes]]]:
+    """Split one bounded multipart body into form fields and uploaded files."""
+    body = await request.body()
+    if len(body) > MAX_IMPORT_BYTES + 4 * 1024 * 1024:
+        raise _UploadTooLarge(f"upload exceeds the {MAX_IMPORT_BYTES} byte limit")
+    parts = _parse_multipart(request.headers.get("content-type", ""), body)
+    form = {
+        name: payload.decode("utf-8", errors="replace")
+        for name, filename, payload in parts
+        if filename is None and name != "files"
+    }
+    files = [
+        (filename, payload) for field, filename, payload in parts if field == "files" and filename
+    ]
+    return form, files
+
+
+def _optional_int(raw: str | None) -> int | None:
+    if raw is None or not raw.strip():
+        return None
+    try:
+        return int(raw)
+    except ValueError as exc:
+        raise ValueError("year must be an integer") from exc
+
+
+def _bib_refusal(problem: str) -> dict[str, Any]:
+    return {
+        "ok": False,
+        "key": "",
+        "paper_id": None,
+        "full_text": False,
+        "pdf": None,
+        "problem": problem,
+    }
+
+
+def _upload_name(name: str | None) -> str:
+    """A basename safe to write into a temporary directory."""
+    base = (name or "upload").rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
+    return _UPLOAD_NAME.sub("_", base)[:120].strip("._") or "upload"
+
+
+def _import_response(reports: list[dict[str, Any]], status: int) -> JSONResponse:
+    """Always answer with the per-file report, including on refusal."""
+    return JSONResponse({"files": reports}, status_code=status)
 
 
 def _bounded_int(raw: dict[str, Any], key: str, default: int, low: int, high: int) -> int:
@@ -534,6 +623,120 @@ def create_app(services: WebServices, settings: SettingsStore | None = None) -> 
                 )
             },
         )
+
+    @app.post("/api/import/pdf")
+    async def upload_pdf(
+        request: Request,
+        svc: WebServices = _SVC,
+        _local: None = _LOCAL,
+    ) -> JSONResponse:
+        """Import researcher-owned PDFs; refusals keep their per-file reason."""
+        try:
+            parts = await _import_parts(request)
+        except _UploadTooLarge as exc:
+            return _import_response([PdfImportItem(ok=False, problem=str(exc)).as_dict()], 413)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        form, files = parts
+        if not files or not form.get("session", "").strip():
+            raise HTTPException(
+                status_code=422, detail="at least one file and a session are required"
+            )
+        reports: list[dict[str, Any]] = []
+        status = 200
+        for upload in files:
+            try:
+                raw = _bounded_part(upload[1])
+            except _UploadTooLarge as exc:
+                reports.append(PdfImportItem(ok=False, problem=str(exc)).as_dict())
+                status = 413
+                continue
+            try:
+                item = import_pdf(
+                    svc.store,
+                    svc.artifacts,
+                    pdf=raw,
+                    filename=_upload_name(upload[0]),
+                    session_id=form["session"].strip(),
+                    license=form.get("license", ""),
+                    parser=form.get("parser", "grobid").strip() or "grobid",
+                    endpoint=form.get("endpoint", "").strip(),
+                    parser_fn=svc.pdf_parser,
+                    transport=svc.pdf_transport,
+                    title=form.get("title", ""),
+                    authors=tuple(
+                        name.strip() for name in form.get("author", "").split(";") if name.strip()
+                    ),
+                    year=_optional_int(form.get("year")),
+                    topic_id=form.get("topic", "").strip() or None,
+                    run_id=form.get("run_id", "").strip() or None,
+                )
+            except Exception as exc:
+                # A broken upload never becomes a 500; never echo its contents.
+                item = PdfImportItem(ok=False, problem=f"import failed: {type(exc).__name__}")
+            reports.append(item.as_dict())
+            if not item.ok and status == 200:
+                status = 422
+        return _import_response(reports, status)
+
+    @app.post("/api/import/bibtex")
+    async def upload_bibtex(
+        request: Request,
+        svc: WebServices = _SVC,
+        _local: None = _LOCAL,
+    ) -> JSONResponse:
+        """Import a BibTeX library plus any PDFs uploaded alongside it."""
+        try:
+            form, files = await _import_parts(request)
+        except _UploadTooLarge as exc:
+            report = _bib_refusal(str(exc))
+            return _import_response([report], 413)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        if not files or not form.get("session", "").strip():
+            raise HTTPException(
+                status_code=422, detail="at least one file and a session are required"
+            )
+        oversize = False
+        with tempfile.TemporaryDirectory(prefix="lise-import-") as directory:
+            pdf_dir = Path(directory)
+            libraries: list[str] = []
+            for filename, payload in files:
+                try:
+                    raw = _bounded_part(payload)
+                except _UploadTooLarge:
+                    oversize = True
+                    continue
+                name = _upload_name(filename)
+                if name.lower().endswith(".pdf"):
+                    (pdf_dir / name).write_bytes(raw)
+                elif name.lower().endswith((".bib", ".bibtex")):
+                    libraries.append(raw.decode("utf-8-sig", errors="replace"))
+            if not any(library.strip() for library in libraries):
+                return _import_response(
+                    [_bib_refusal("no BibTeX file was uploaded")], 413 if oversize else 422
+                )
+            try:
+                items = import_bibtex(
+                    svc.store,
+                    svc.artifacts,
+                    text="\n".join(libraries),
+                    session_id=form["session"].strip(),
+                    pdf_dir=pdf_dir,
+                    license=form.get("license", ""),
+                    parser=form.get("parser", "grobid").strip() or "grobid",
+                    endpoint=form.get("endpoint", "").strip(),
+                    parser_fn=svc.pdf_parser,
+                    transport=svc.pdf_transport,
+                    topic_id=form.get("topic", "").strip() or None,
+                    run_id=form.get("run_id", "").strip() or None,
+                )
+            except Exception as exc:
+                # Same promise as /api/import/pdf: errors are reports, not 500s.
+                return _import_response([_bib_refusal(f"import failed: {type(exc).__name__}")], 422)
+        reports = [item.as_dict() for item in items]
+        status = 413 if oversize else (422 if any(not item["ok"] for item in reports) else 200)
+        return _import_response(reports, status)
 
     @app.get("/api/settings")
     def get_settings(

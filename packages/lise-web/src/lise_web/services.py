@@ -101,3 +101,7 @@ class WebServices:
     #: resolved to. Typed loosely on purpose: `lise_web` joins `lise_ontology` in
     #: the dependency table when `lise-web serve` lands, not before.
     grounder: Any = None
+    #: Seams for the researcher-owned import doors. None means the real stdlib
+    #: transport and the lake's default parser; tests inject both.
+    pdf_transport: Any = None
+    pdf_parser: Any = None
