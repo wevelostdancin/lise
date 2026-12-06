@@ -14,7 +14,9 @@ docker run --rm --name lise \
   ghcr.io/wevelostdancin/lise:latest
 ```
 
-Open <http://127.0.0.1:8765/>. The model key is optional at startup: without
+The image tag appears after the first release; until then build locally with
+`docker build -t lise:local .` and use `lise:local` below. Open
+<http://127.0.0.1:8765/>. The model key is optional at startup: without
 it the workspace loads, but `/api/health?deep=1` reports `model_key: missing`.
 Pin a version tag instead of `latest` when you need a reproducible image.
 
@@ -54,11 +56,13 @@ curl 'http://127.0.0.1:8765/api/health?deep=1'
 
 ## Image size and build
 
-The build is multi-stage: `node:22-alpine` runs `npm ci && npm run build`, and
-only `frontend/dist` is copied into `python:3.13-slim`. The runtime installs
-the uv workspace with `uv sync --frozen --no-dev --all-packages` (no dev
-dependencies, no bytecode, no uv cache, no `node_modules`). The result is well
-under the 500 MB gate enforced in CI.
+The build is multi-stage and every base image is pinned by digest:
+`node:22-alpine` runs `npm ci && npm run build`, a `python:3.13-slim` builder
+runs `uv sync --frozen --no-dev --all-packages --no-editable` with uv `0.9.7`,
+and the runtime stage copies only that self-contained `.venv` plus
+`frontend/dist` into a fresh `python:3.13-slim`. No dev dependencies, bytecode,
+uv cache, `node_modules`, tests, frontend sources or uv binary reach the final
+layer. The result is well under the 500 MB gate enforced in CI.
 
 A Docker daemon is not available on every machine, so the same build is run on
 a GitHub runner on every pull request: [docker.yml](../.github/workflows/docker.yml)
@@ -66,7 +70,10 @@ builds the image, waits up to 60 seconds for health, checks `/api/health` and
 the UI root, verifies the size, restarts the container and compares the
 `corpus.db` digest across the restart to prove `/data` persisted.
 Releases push the same image to GHCR from
-[release.yml](../.github/workflows/release.yml).
+[release.yml](../.github/workflows/release.yml). PyPI publishing is opt-in
+(`LISE_PYPI_ENABLED=true`): the `lise` distribution name is already taken on
+PyPI, so the final name is pending a decision; GitHub Release and GHCR do not
+wait for it.
 
 ## Troubleshooting
 

@@ -24,3 +24,6 @@ docs
 bench
 .env
 .env.*
+**/.env
+**/.env.*
+**/*.pem

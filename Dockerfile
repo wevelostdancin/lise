@@ -1,34 +1,31 @@
 # syntax=docker/dockerfile:1
-# Stage 1 builds the SPA; stage 2 is a slim Python runtime with no build tools.
+# Builder stages keep the SPA toolchain, uv and the uv cache out of the runtime.
 
-FROM node:22-alpine AS frontend
+FROM node:22-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694 AS frontend
 WORKDIR /ui
 COPY packages/lise-web/frontend/package.json packages/lise-web/frontend/package-lock.json ./
 RUN npm ci
 COPY packages/lise-web/frontend/ ./
 RUN npm run build
 
-FROM python:3.13-slim AS runtime
-
-# Pinned uv binary; no Python keys, no build toolchain in the final layer.
-COPY --from=ghcr.io/astral-sh/uv:0.9.7 /uv /uvx /bin/
-
-ENV PATH="/app/.venv/bin:${PATH}" \
-    PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    UV_COMPILE_BYTECODE=0 \
-    UV_LINK_MODE=copy \
-    LISE_FRONTEND_DIST=/app/frontend
-
+FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS python-deps
+COPY --from=ghcr.io/astral-sh/uv:0.9.7@sha256:ba4857bf2a068e9bc0e64eed8563b065908a4cd6bfb66b531a9c424c8e25e142 /uv /uvx /bin/
+ENV UV_COMPILE_BYTECODE=0 UV_LINK_MODE=copy PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app
 COPY pyproject.toml uv.lock README.md ./
 COPY src/ ./src/
 COPY packages/ ./packages/
-
-# All workspace members (including lise-web) are installed; dev deps are not.
-RUN UV_CACHE_DIR=/tmp/uv-cache uv sync --frozen --no-dev --all-packages \
+# --no-editable copies the workspace code into .venv, so no sources, tests or
+# frontend sources are needed in the runtime stage.
+RUN UV_CACHE_DIR=/tmp/uv-cache uv sync --frozen --no-dev --all-packages --no-editable \
     && rm -rf /tmp/uv-cache
 
+FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS runtime
+ENV PATH="/app/.venv/bin:${PATH}" \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    LISE_FRONTEND_DIST=/app/frontend
+COPY --from=python-deps /app/.venv/ /app/.venv/
 COPY --from=frontend /ui/dist/ /app/frontend/
 
 # uid/gid 10001 owns only /data; the application itself is read-only.

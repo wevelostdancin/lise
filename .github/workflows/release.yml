@@ -8,15 +8,18 @@ permissions:
   contents: read
 
 jobs:
-  release:
-    name: publish wheels, notes and image
+  publish-pypi:
+    name: publish to PyPI (opt-in)
+    # The distribution name is pending a decision: lise is taken on PyPI.
+    # This job is off by default and is NOT a prerequisite for the release
+    # and image jobs below, which run independently.
+    if: vars.LISE_PYPI_ENABLED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     environment: pypi
     permissions:
-      contents: write
+      contents: read
       id-token: write
-      packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,8 +33,28 @@ jobs:
         run: uv build --all-packages --out-dir dist
       - name: publish to PyPI via trusted publishing
         uses: pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e # v1.13.0
+        continue-on-error: false
         with:
           packages-dir: dist/
+
+  release-core:
+    name: GitHub release + GHCR image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: install pinned uv
+        run: |
+          python3 -m venv .tools-venv
+          .tools-venv/bin/python -m pip install --quiet 'uv==0.9.7'
+          echo "$PWD/.tools-venv/bin" >> "$GITHUB_PATH"
+      - name: build all packages
+        run: uv build --all-packages --out-dir dist
       - name: attach wheels and sdists to the GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

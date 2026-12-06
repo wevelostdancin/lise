@@ -9,6 +9,7 @@ All notable changes to this project are documented here.  The format follows
 ### Added
 
 - a Docker image, Compose stand and healthcheck (`Dockerfile`, `.dockerignore`, `docker-compose.yml`), a `docker` CI job with image/UI smoke and restart-persistence checks, an `uvx` wheel smoke, and PyPI/GHCR release automation; see [docs/DOCKER.md](docs/DOCKER.md);
+- PyPI publication is opt-in (`LISE_PYPI_ENABLED=true`) until the distribution name is decided — `lise` is already taken on PyPI; GitHub Release and GHCR stay independent of it;
 - `lise.packs`: deterministic `.lise-pack.tar.gz` exchange of a checked corpus
   (canonical JSONL, Merkle root over the members, open-licence artifacts only)
   with transactional, quote-verifying, idempotent import and the

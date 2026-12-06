@@ -1,6 +1,8 @@
 name: Docker
 
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -39,7 +41,7 @@ jobs:
             --volume lise-ci-data:/data \
             lise:ci
 
-      - name: health and UI smoke
+      - name: health and real UI smoke
         run: |
           for i in $(seq 1 60); do
             if curl --fail --silent --show-error http://127.0.0.1:8765/api/health >/dev/null; then break; fi
@@ -52,13 +54,20 @@ jobs:
           done
           curl --fail --silent --show-error --output /dev/null --write-out 'health=%{http_code}\n' \
             http://127.0.0.1:8765/api/health
-          curl --fail --silent --show-error --output /dev/null --write-out 'ui=%{http_code}\n' \
-            http://127.0.0.1:8765/
+          curl --fail --silent --show-error --dump-header "$RUNNER_TEMP/ui.headers" \
+            --output "$RUNNER_TEMP/ui.html" http://127.0.0.1:8765/
+          grep -qi '^content-type: text/html' "$RUNNER_TEMP/ui.headers"
+          grep -q 'id="root"' "$RUNNER_TEMP/ui.html"
+          echo "ui=200 text/html with the SPA root element"
 
-      - name: restart keeps /data
+      - name: write real data, restart and verify /data survived
         run: |
-          before=$(docker exec lise-ci python -c "import hashlib,pathlib;print(hashlib.sha256(pathlib.Path('/data/corpus.db').read_bytes()).hexdigest())")
+          docker exec lise-ci python -c 'from pathlib import Path; assert Path("/data/corpus.db").is_file(), "corpus.db missing"'
+          docker exec lise-ci python -c 'import sqlite3; c=sqlite3.connect("/data/corpus.db", timeout=5); c.execute("CREATE TABLE IF NOT EXISTS ci_smoke (id INTEGER PRIMARY KEY, value TEXT)"); c.execute("INSERT INTO ci_smoke(value) VALUES (?)", ("persisted-across-restart",)); c.commit(); c.close()'
           docker restart lise-ci
+          # A writable layer survives a restart by itself; the row proves the
+          # data really survived and the app reopened it.
+          docker exec lise-ci python -c 'import sqlite3; c=sqlite3.connect("/data/corpus.db", timeout=5); n=c.execute("SELECT count(*) FROM ci_smoke WHERE value=?", ("persisted-across-restart",)).fetchone()[0]; c.close(); assert n == 1, f"smoke row lost: {n}"'
           for i in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:8765/api/health >/dev/null; then break; fi
             if [ "$i" -eq 60 ]; then
@@ -68,10 +77,13 @@ jobs:
             fi
             sleep 1
           done
-          after=$(docker exec lise-ci python -c "import hashlib,pathlib;print(hashlib.sha256(pathlib.Path('/data/corpus.db').read_bytes()).hexdigest())")
-          test -n "$before"
-          test "$before" = "$after"
-          echo "corpus.db digest unchanged across restart: $after"
+          curl --fail --silent --show-error --output /dev/null --write-out 'health=%{http_code}\n' \
+            http://127.0.0.1:8765/api/health
+          curl --fail --silent --show-error --dump-header "$RUNNER_TEMP/ui2.headers" \
+            --output "$RUNNER_TEMP/ui2.html" http://127.0.0.1:8765/
+          grep -qi '^content-type: text/html' "$RUNNER_TEMP/ui2.headers"
+          grep -q 'id="root"' "$RUNNER_TEMP/ui2.html"
+          echo "post-restart data, health and UI ok"
 
       - name: clean up
         if: always()
