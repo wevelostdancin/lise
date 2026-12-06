@@ -1,3 +1,4 @@
+.DS_Store
 .venv/
 __pycache__/
 *.py[cod]
@@ -8,15 +9,20 @@ dist/
 build/
 *.egg-info/
 .uv-cache/
+.pip-audit-cache/
+.npm-cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
 
 # reproducible bench corpora are materialised here, never committed
 .bench-cache/
 
 # local-only material, not part of the public repository
-examples/
-typography/
-ui/
+examples/repos/
 docs/superpowers/
+.superpowers/
 
 # node toolchain and the offline web stand
 node_modules/

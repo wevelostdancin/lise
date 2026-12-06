@@ -1,7 +1,18 @@
 * text=auto eol=lf
+
+# Binary payloads: no line-ending rewriting.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.pdf binary
+*.woff2 binary
+*.zip binary
+*.tar.gz binary
 *.db binary
 *.db-wal binary
 *.db-shm binary
-*.png binary
-*.jpg binary
-*.pdf binary
+
+# Generated files: excluded from language statistics and diff review.
+uv.lock linguist-generated
+packages/lise-web/frontend/package-lock.json linguist-generated
