@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { api } from '../api';
 import type { ClaimRef, ContextsResponse, ExcerptResponse, ProofRef } from '../types';
-import { ShortSha } from './Common';
+import { axisLabel, ShortSha } from './Common';
 
 interface DrawerProps {
   claim: ClaimRef;
@@ -43,13 +43,13 @@ export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProp
           && from >= 0 && from < to && to <= value.context_text.length
           && value.context_text.slice(from, to) === claim.quote;
         if (!valid) {
-          setProblem('Provenance unavailable: the server span does not match the claim quote. No highlight was rendered.');
+          setProblem('Провенанс недоступен: фрагмент сервера не совпадает с цитатой утверждения. Подсветка не показана.');
           return;
         }
         setExcerpt(value);
       })
       .catch(error => {
-        if (active) setProblem(error instanceof Error ? error.message : 'Provenance unavailable.');
+        if (active) setProblem('Провенанс недоступен. ' + (error instanceof Error ? error.message : ''));
       });
     return () => { active = false; };
   }, [claim, start, end]);
@@ -77,6 +77,10 @@ export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProp
   const context = contexts.contexts.find(c => c.context_id === claim.context_id) ?? null;
   const from = excerpt ? excerpt.start - excerpt.context_start : 0;
   const to = excerpt ? excerpt.end - excerpt.context_start : 0;
+  const chainGroups = new Map<string, Array<[string, string]>>();
+  for (const [axisSide, kind, curie] of proof?.chain ?? []) {
+    chainGroups.set(axisSide, [...(chainGroups.get(axisSide) ?? []), [kind, curie]]);
+  }
 
   return (
     <div className="drawer-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
@@ -85,86 +89,104 @@ export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProp
         role="dialog"
         aria-modal="true"
         aria-labelledby="provenance-title"
+        data-testid="drawer"
         ref={dialogRef}
         onKeyDown={onKeyDown}
       >
         <header className="drawer-head">
           <div>
-            <p className="drawer-eyebrow">provenance inspector</p>
-            <h2 id="provenance-title">Provenance of this claim</h2>
+            <p className="drawer-eyebrow">инспектор провенанса</p>
+            <h2 id="provenance-title">Происхождение утверждения</h2>
           </div>
-          <button className="drawer-close" type="button" ref={closeRef} onClick={onClose} aria-label="Close provenance drawer">×</button>
+          <button className="drawer-close" type="button" ref={closeRef} onClick={onClose} aria-label="Закрыть инспектор провенанса">×</button>
         </header>
 
         <div className="drawer-scroll">
           {problem ? (
             <div className="error-state" role="alert">
               <p className="error-title">{problem}</p>
-              <p>The quote was not highlighted. Reopen the pair after the artifact has been re-verified.</p>
+              <p>Цитата не подсвечена. Откройте пару снова после повторной проверки артефакта.</p>
             </div>
           ) : !excerpt ? (
-            <div className="skeleton" role="status" aria-label="Loading excerpt">
+            <div className="skeleton" role="status" aria-label="Загрузка фрагмента">
               <span className="skeleton-line" style={{ width: '90%' }} />
               <span className="skeleton-line" style={{ width: '75%' }} />
               <span className="skeleton-line" style={{ width: '82%' }} />
-              <span className="sr-only">Loading excerpt</span>
+              <span className="sr-only">Загрузка фрагмента</span>
             </div>
           ) : (
             <>
-              <section className="drawer-section" aria-label="Canonical excerpt">
-                <div className="drawer-section-head"><h3>Canonical text</h3><code>{excerpt.locator}</code></div>
+              <section className="drawer-section" aria-label="Канонический текст">
+                <div className="drawer-section-head"><h3>Канонический текст</h3><code>{excerpt.locator}</code></div>
                 <p className="excerpt-text">
                   {excerpt.context_text.slice(0, from)}
                   <mark data-testid="quote-span" data-quote={excerpt.quote}>{excerpt.context_text.slice(from, to)}</mark>
                   {excerpt.context_text.slice(to)}
                 </p>
-                <p className="offset-line">absolute offsets <b>{excerpt.start}–{excerpt.end}</b> of {excerpt.artifact_chars} chars · context {excerpt.context_start}–{excerpt.context_end}</p>
+                <p className="offset-line">абсолютные смещения <b>{excerpt.start}–{excerpt.end}</b> из {excerpt.artifact_chars} символов · контекст {excerpt.context_start}–{excerpt.context_end}</p>
               </section>
 
-              <section className="drawer-section" aria-label="Claim">
-                <div className="drawer-section-head"><h3>Claim</h3><code>{claim.evidence_tier}</code></div>
-                <p className="claim-quote">“{claim.quote}”</p>
+              <section className="drawer-section" aria-label="Утверждение">
+                <div className="drawer-section-head"><h3>Утверждение</h3><code>{claim.evidence_tier === 'full_text' ? 'полный текст' : 'абстракт'}</code></div>
+                <p className="claim-quote">«{claim.quote}»</p>
                 <p className="claim-text">{claim.text}</p>
                 <dl className="drawer-meta">
-                  <div><dt>Citation token</dt><dd><code>{claim.citation_token}</code></dd></div>
-                  <div><dt>Claim id</dt><dd><code>{claim.claim_id}</code></dd></div>
-                  <div><dt>Locator</dt><dd>{claim.locator}</dd></div>
-                  <div><dt>Offsets</dt><dd>{start}–{end}</dd></div>
+                  <div><dt>Токен цитирования</dt><dd><code>{claim.citation_token}</code></dd></div>
+                  <div><dt>Идентификатор</dt><dd><code>{claim.claim_id}</code></dd></div>
+                  <div><dt>Локатор</dt><dd>{claim.locator}</dd></div>
+                  <div><dt>Смещения</dt><dd>{start}–{end}</dd></div>
                 </dl>
               </section>
 
-              <section className="drawer-section" aria-label="Paper">
-                <div className="drawer-section-head"><h3>Paper</h3><span className={'retraction ' + (excerpt.paper.is_retracted ? 'bad' : 'clear')}>{excerpt.paper.is_retracted ? 'retracted' : 'retraction clear'}</span></div>
+              <section className="drawer-section" aria-label="Статья">
+                <div className="drawer-section-head"><h3>Статья</h3><span className={'retraction ' + (excerpt.paper.is_retracted ? 'bad' : 'clear')}>{excerpt.paper.is_retracted ? 'отозвана' : 'retraction clear'}</span></div>
                 <p className="paper-title">{excerpt.paper.title}</p>
                 <dl className="drawer-meta">
-                  <div><dt>Year</dt><dd>{excerpt.paper.year ?? '—'}</dd></div>
+                  <div><dt>Год</dt><dd>{excerpt.paper.year ?? '—'}</dd></div>
                   <div><dt>DOI</dt><dd>{excerpt.paper.doi ?? '—'}</dd></div>
-                  <div><dt>Licence</dt><dd>{excerpt.paper.license ?? '—'}</dd></div>
-                  <div><dt>Artifact sha</dt><dd><ShortSha value={excerpt.paper.artifact_sha256} /></dd></div>
+                  <div><dt>Лицензия</dt><dd>{excerpt.paper.license ?? '—'}</dd></div>
+                  <div><dt>SHA артефакта</dt><dd><ShortSha value={excerpt.paper.artifact_sha256} /></dd></div>
                 </dl>
-                {excerpt.paper.license && <p className="source-note">Allowed use: {excerpt.paper.allowed_use ?? 'see licence'}</p>}
+                {excerpt.paper.license && <p className="source-note">Разрешённое использование: {excerpt.paper.allowed_use ?? 'см. лицензию'}</p>}
               </section>
 
               {context && (
-                <section className="drawer-section" aria-label="Study context">
-                  <div className="drawer-section-head"><h3>Study context</h3><code>{context.study_type}</code></div>
-                  <p className="context-quote">“{context.quote}” <span>{context.locator} · {context.quote_offsets[0]}–{context.quote_offsets[1]}</span></p>
+                <section className="drawer-section" aria-label="Контекст исследования">
+                  <div className="drawer-section-head"><h3>Контекст исследования</h3><code>{context.study_type}</code></div>
+                  <p className="context-quote">«{context.quote}» <span>{context.locator} · {context.quote_offsets[0]}–{context.quote_offsets[1]}</span></p>
                   <p className="source-note">{context.system} · {context.dosage_regime} · {context.assay_method}</p>
-                  {context.pitfalls.length > 0 && <p className="pitfalls"><b>Pitfalls:</b> {context.pitfalls.join('; ')}</p>}
+                  {context.pitfalls.length > 0 && <p className="pitfalls"><b>Оговорки:</b> {context.pitfalls.join('; ')}</p>}
                 </section>
               )}
 
-              <section className="drawer-section" aria-label="Proof chain">
-                <div className="drawer-section-head"><h3>Proof chain</h3></div>
-                {proof?.steps?.length ? (
-                  <ol className="proof-chain">{proof.steps.map((step, i) => <li key={i}>{step}</li>)}</ol>
-                ) : <p className="rail-quiet">No proof chain was stored for this pair.</p>}
-                {proof?.note && <p className="proof-note">{proof.note}</p>}
+              <section className="drawer-section" aria-label="Цепочка доказательства">
+                <div className="drawer-section-head"><h3>Цепочка доказательства</h3></div>
+                {proof ? (
+                  <>
+                    <p className="proof-citations" data-testid="proof-citations">
+                      A: <code>{proof.a_citation}</code> · B: <code>{proof.b_citation}</code> · вердикт: {proof.verdict}
+                    </p>
+                    <ul className="proof-axes" data-testid="proof-axes">
+                      {Object.entries(proof.axes).map(([axis, values]) => (
+                        <li key={axis}><b>{axisLabel(axis)}</b><span>{values.split('|').map(v => v.trim()).join('  против  ')}</span></li>
+                      ))}
+                    </ul>
+                    <ul className="proof-chain" data-testid="proof-chain">
+                      {[...chainGroups.entries()].map(([axisSide, items]) => (
+                        <li key={axisSide}>
+                          <b>{axisLabel(axisSide.split('_')[0])}</b>
+                          {items.map(([kind, curie], i) => <span key={kind + '-' + i}>{kind} · <code>{curie}</code></span>)}
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="proof-tiers">Уровни: {proof.evidence_tiers.map(t => t === 'full_text' ? 'полный текст' : 'абстракт').join(' · ')}</p>
+                  </>
+                ) : <p className="rail-quiet">Для этой пары цепочка доказательства не сохранена.</p>}
               </section>
 
               {excerpt.claims.length > 1 && (
-                <section className="drawer-section" aria-label="Other claims in this paper">
-                  <div className="drawer-section-head"><h3>Other claims in this paper</h3></div>
+                <section className="drawer-section" aria-label="Другие утверждения статьи">
+                  <div className="drawer-section-head"><h3>Другие утверждения статьи</h3></div>
                   <p className="source-note">{excerpt.claims.filter(c => c.claim_id !== claim.claim_id).map(c => c.citation_token).join(' · ')}</p>
                 </section>
               )}

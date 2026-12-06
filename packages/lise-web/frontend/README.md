@@ -11,16 +11,20 @@ VITE_USE_MOCKS=1 npm run dev        # works before the backend exists
 VITE_API_TARGET=http://127.0.0.1:8765 npm run dev   # against a real demo stand
 ```
 
-`VITE_USE_MOCKS=1` is a development/build-time flag only: the mock client is
-never used in the production build. Fixtures in `src/mocks/demo.ts` are shaped
-exactly like the API contract (including `claim.quote_offsets`).
+`VITE_USE_MOCKS=1` is a development/build-time flag only. Vite turns it into a
+constant and Rollup removes the dynamic import of `src/mocks/demo.ts`, so a
+production build contains no mock corpus (`grep -R 'Nutlin\|demo-nutlin'
+dist/assets` finds nothing). Fixtures are shaped exactly like the API contract
+(verdicts `contradiction`/`conditional_divergence`, `claim.quote_offsets`,
+`ProofRef` with axes/chain, `PaperRef.is_retracted`). The UI copy is Russian.
 
 ## Gates
 
 ```bash
 npx tsc --noEmit
-npm run contrast
+npm run contrast          # WCAG pairs >= 4.5:1 and minimum font-size 12px
 npm run build
+! grep -R 'Nutlin\|demo-nutlin' dist/assets   # no mock corpus in production
 LISE_E2E_MOCKS=1 npm run test:e2e   # browser golden path against page.route mocks
 ```
 

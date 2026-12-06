@@ -1,11 +1,12 @@
-import * as fx from './mocks/demo';
 import type {
   BioResponse, ContextsResponse, DemoInfo, ExcerptResponse, FalsificationResponse,
   Health, Json, MatrixResponse, PrismaResponse, RunCreated, RunListItem, RunSummary, WaveFrame,
 } from './types';
 
-/** Vite build-time flag. Production builds always use the real API. */
-export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === '1';
+declare const __LISE_MOCKS__: boolean;
+
+/** Vite build-time constant; production builds contain no mock corpus. */
+export const USE_MOCKS = __LISE_MOCKS__;
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
@@ -16,10 +17,10 @@ export class ApiError extends Error {
 
 function friendly(status: number, detail: unknown): string {
   const text = typeof detail === 'string' && detail.trim() ? detail : '';
-  if (status === 404) return text || 'The requested resource was not found.';
-  if (status === 409) return 'The stored artifact does not match its digest. Provenance cannot be shown.';
-  if (status >= 500) return 'The server could not complete this request. Try again.';
-  return text || 'The request was rejected. Check the form and try again.';
+  if (status === 404) return text || 'Запрошенный ресурс не найден.';
+  if (status === 409) return 'Хранилище артефакта не совпадает с контрольной суммой. Провенанс недоступен.';
+  if (status >= 500) return 'Сервер не смог выполнить запрос. Повторите попытку.';
+  return text || 'Запрос отклонён. Проверьте форму и попробуйте снова.';
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -27,7 +28,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     response = await fetch(path, init);
   } catch {
-    throw new ApiError('The server is unreachable. Check the connection and retry.', 0);
+    throw new ApiError('Сервер недоступен. Проверьте соединение и повторите попытку.', 0);
   }
   if (!response.ok) {
     let detail: unknown = null;
@@ -49,60 +50,68 @@ export interface RunForm {
 }
 
 export const api = {
-  health(): Promise<Health> {
-    return USE_MOCKS ? Promise.resolve(fx.health) : request<Health>('/api/health');
+  async health(): Promise<Health> {
+    if (USE_MOCKS) return (await import('./mocks/demo')).health;
+    return request<Health>('/api/health');
   },
-  demo(): Promise<DemoInfo> {
-    return USE_MOCKS ? Promise.resolve(fx.demoInfo) : request<DemoInfo>('/api/demo');
+  async demo(): Promise<DemoInfo> {
+    if (USE_MOCKS) return (await import('./mocks/demo')).demoInfo;
+    return request<DemoInfo>('/api/demo');
   },
-  runs(): Promise<{ runs: RunListItem[] }> {
-    return USE_MOCKS ? Promise.resolve({ runs: fx.runs }) : request<{ runs: RunListItem[] }>('/api/runs');
+  async runs(): Promise<{ runs: RunListItem[] }> {
+    if (USE_MOCKS) return { runs: (await import('./mocks/demo')).runs };
+    return request<{ runs: RunListItem[] }>('/api/runs');
   },
-  createRun(form: RunForm): Promise<RunCreated> {
-    if (USE_MOCKS) return Promise.resolve(fx.runCreated);
+  async createRun(form: RunForm): Promise<RunCreated> {
+    if (USE_MOCKS) return (await import('./mocks/demo')).runCreated;
     return request<RunCreated>('/api/runs', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(form),
     });
   },
-  summary(runId: string): Promise<RunSummary> {
-    return USE_MOCKS ? Promise.resolve(fx.summary) : request<RunSummary>(`/api/runs/${encodeURIComponent(runId)}`);
+  async summary(runId: string): Promise<RunSummary> {
+    if (USE_MOCKS) return (await import('./mocks/demo')).summary;
+    return request<RunSummary>('/api/runs/' + encodeURIComponent(runId));
   },
-  matrix(runId: string, evidence: 'all' | 'full_text'): Promise<MatrixResponse> {
-    if (USE_MOCKS) return Promise.resolve(fx.matrix(evidence));
-    return request<MatrixResponse>(`/api/runs/${encodeURIComponent(runId)}/matrix?evidence=${evidence}`);
+  async matrix(runId: string, evidence: 'all' | 'full_text'): Promise<MatrixResponse> {
+    if (USE_MOCKS) return (await import('./mocks/demo')).matrix(evidence);
+    return request<MatrixResponse>('/api/runs/' + encodeURIComponent(runId) + '/matrix?evidence=' + evidence);
   },
-  contexts(runId: string): Promise<ContextsResponse> {
-    return USE_MOCKS ? Promise.resolve(fx.contexts) : request<ContextsResponse>(`/api/runs/${encodeURIComponent(runId)}/contexts`);
+  async contexts(runId: string): Promise<ContextsResponse> {
+    if (USE_MOCKS) return (await import('./mocks/demo')).contexts;
+    return request<ContextsResponse>('/api/runs/' + encodeURIComponent(runId) + '/contexts');
   },
-  falsification(runId: string): Promise<FalsificationResponse> {
-    return USE_MOCKS ? Promise.resolve(fx.falsification) : request<FalsificationResponse>(`/api/runs/${encodeURIComponent(runId)}/falsification`);
+  async falsification(runId: string): Promise<FalsificationResponse> {
+    if (USE_MOCKS) return (await import('./mocks/demo')).falsification;
+    return request<FalsificationResponse>('/api/runs/' + encodeURIComponent(runId) + '/falsification');
   },
-  prisma(runId: string): Promise<PrismaResponse> {
-    return USE_MOCKS ? Promise.resolve(fx.prisma) : request<PrismaResponse>(`/api/runs/${encodeURIComponent(runId)}/prisma`);
+  async prisma(runId: string): Promise<PrismaResponse> {
+    if (USE_MOCKS) return (await import('./mocks/demo')).prisma;
+    return request<PrismaResponse>('/api/runs/' + encodeURIComponent(runId) + '/prisma');
   },
-  bio(runId: string): Promise<BioResponse> {
-    return USE_MOCKS ? Promise.resolve(fx.bio) : request<BioResponse>(`/api/runs/${encodeURIComponent(runId)}/bio`);
+  async bio(runId: string): Promise<BioResponse> {
+    if (USE_MOCKS) return (await import('./mocks/demo')).bio;
+    return request<BioResponse>('/api/runs/' + encodeURIComponent(runId) + '/bio');
   },
-  excerpt(paperId: string, start: number, end: number, pad = 160): Promise<ExcerptResponse> {
+  async excerpt(paperId: string, start: number, end: number, pad = 160): Promise<ExcerptResponse> {
     if (USE_MOCKS) {
-      const value = fx.getExcerpt(paperId, start, end, pad);
-      return value ? Promise.resolve(value) : Promise.reject(new ApiError('Provenance unavailable for this span.', 400));
+      const value = (await import('./mocks/demo')).getExcerpt(paperId, start, end, pad);
+      return value ? value : Promise.reject(new ApiError('Провенанс недоступен для этого фрагмента.', 400));
     }
     const q = new URLSearchParams({ start: String(start), end: String(end), pad: String(pad) });
-    return request<ExcerptResponse>(`/api/papers/${encodeURIComponent(paperId)}/excerpt?${q}`);
+    return request<ExcerptResponse>('/api/papers/' + encodeURIComponent(paperId) + '/excerpt?' + q);
   },
   async bibtex(topicId: string): Promise<string> {
-    if (USE_MOCKS) return fx.bibtex;
-    const response = await fetch(`/api/topics/${encodeURIComponent(topicId)}/bibtex`);
-    if (!response.ok) throw new ApiError('BibTeX export is unavailable.', response.status);
+    if (USE_MOCKS) return (await import('./mocks/demo')).bibtex;
+    const response = await fetch('/api/topics/' + encodeURIComponent(topicId) + '/bibtex');
+    if (!response.ok) throw new ApiError('Экспорт BibTeX недоступен.', response.status);
     return response.text();
   },
   async pack(topicId: string): Promise<Blob> {
-    if (USE_MOCKS) return new Blob([fx.packBytes], { type: 'application/gzip' });
-    const response = await fetch(`/api/topics/${encodeURIComponent(topicId)}/pack`);
-    if (!response.ok) throw new ApiError('Pack export is unavailable.', response.status);
+    if (USE_MOCKS) return new Blob([(await import('./mocks/demo')).packBytes], { type: 'application/gzip' });
+    const response = await fetch('/api/topics/' + encodeURIComponent(topicId) + '/pack');
+    if (!response.ok) throw new ApiError('Экспорт пакета недоступен.', response.status);
     return response.blob();
   },
 };
@@ -114,18 +123,23 @@ export interface StreamHandlers {
   onTransportError(): void;
 }
 
-/** Opens exactly one stream; the returned function always disconnects it. */
+/** Opens one stream; the returned function always disconnects it. */
 export function subscribe(runId: string, handlers: StreamHandlers, lastId = ''): () => void {
   if (USE_MOCKS) {
-    const timers = fx.events.map((frame, index) => window.setTimeout(() => {
-      if (frame.kind === 'wave') handlers.onWave(frame, String(index + 1));
-      else if (frame.kind === 'done') handlers.onDone(frame);
-      else handlers.onErrorFrame(frame.detail);
-    }, 120 * (index + 1)));
-    return () => timers.forEach(window.clearTimeout);
+    let stopped = false;
+    let timers: number[] = [];
+    void import('./mocks/demo').then(fx => {
+      if (stopped) return;
+      timers = fx.events.map((frame, index) => window.setTimeout(() => {
+        if (frame.kind === 'wave') handlers.onWave(frame, String(index + 1));
+        else if (frame.kind === 'done') handlers.onDone(frame);
+        else handlers.onErrorFrame(frame.detail);
+      }, 120 * (index + 1)));
+    });
+    return () => { stopped = true; timers.forEach(window.clearTimeout); };
   }
-  const query = lastId ? `?last_event_id=${encodeURIComponent(lastId)}` : '';
-  const source = new EventSource(`/api/runs/${encodeURIComponent(runId)}/events${query}`);
+  const query = lastId ? '?last_event_id=' + encodeURIComponent(lastId) : '';
+  const source = new EventSource('/api/runs/' + encodeURIComponent(runId) + '/events' + query);
   source.addEventListener('wave', event => {
     const message = event as MessageEvent<string>;
     try {
@@ -140,14 +154,14 @@ export function subscribe(runId: string, handlers: StreamHandlers, lastId = ''):
   });
   source.addEventListener('done', event => {
     try { handlers.onDone(JSON.parse((event as MessageEvent<string>).data) as Extract<WaveFrame, { kind: 'done' }>); }
-    catch { handlers.onErrorFrame('The run finished with an unreadable status. Reload the run.'); }
+    catch { handlers.onErrorFrame('Запуск завершился с нечитаемым статусом. Перезагрузите запуск.'); }
   });
   source.addEventListener('error', event => {
     if ('data' in event && typeof (event as MessageEvent<string>).data === 'string') {
       try {
         const data = JSON.parse((event as MessageEvent<string>).data) as { detail?: string };
-        handlers.onErrorFrame(data.detail ?? 'The run failed. Start a new run.');
-      } catch { handlers.onErrorFrame('The run failed. Start a new run.'); }
+        handlers.onErrorFrame(data.detail ?? 'Запуск завершился ошибкой. Начните новый запуск.');
+      } catch { handlers.onErrorFrame('Запуск завершился ошибкой. Начните новый запуск.'); }
       return;
     }
     handlers.onTransportError();

@@ -33,7 +33,7 @@ export default function App() {
         setHistory(r.runs);
         setDemo(d);
         if (d && document.activeElement?.id !== 'question') setForm(prev => ({ ...prev, question: d.question }));
-        if (!h) setBootError('The API is not reachable. Check the demo stand or start the dev server with VITE_USE_MOCKS=1.');
+        if (!h) setBootError('API недоступен. Проверьте демо-стенд или запустите dev-сервер с VITE_USE_MOCKS=1.');
       });
     return () => { active = false; };
   }, []);
@@ -59,10 +59,10 @@ export default function App() {
   return (
     <>
       <a className="skip-link" href="#workspace">Skip to evidence workspace</a>
-      <TopBar theme={theme} onToggleTheme={toggleTheme} phase={state.phase} status={state.status} health={health} />
+      <TopBar theme={theme} onToggleTheme={toggleTheme} phase={state.phase} status={state.status} health={health} onClear={stop} />
       {bootError && <div className="boot-warning" role="status">{bootError}</div>}
-      {state.phase === 'reconnecting' && <div className="stream-warning" role="status">Reconnecting to the run stream — showing last known telemetry.</div>}
-      {state.phase === 'offline' && <div className="stream-warning" role="alert">Stream offline. Press “Retry stream” in the left rail.</div>}
+      {state.phase === 'reconnecting' && <div className="stream-warning" role="status">Переподключение к потоку запуска — показана последняя известная телеметрия.</div>}
+      {state.phase === 'offline' && <div className="stream-warning" role="alert">Поток недоступен. Нажмите «Повторить подключение» в левой панели.</div>}
       <div className="shell">
         <RunRail
           phase={state.phase}
@@ -87,9 +87,6 @@ export default function App() {
           onOpenClaim={(claim, proof) => setDrawer({ claim, proof })}
         />
       </div>
-      {state.runId && state.phase === 'completed' && (
-        <button className="clear-run" type="button" onClick={stop}>Clear this run</button>
-      )}
       {drawer && (
         <ProvenanceDrawer
           claim={drawer.claim}

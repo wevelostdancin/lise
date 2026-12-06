@@ -56,8 +56,15 @@ scroll). All pointer targets are at least 44 × 44 px.
 ## Provenance rules
 
 The client never decides a verdict, evidence tier, offset or conflict. It calls
-the contract endpoints and renders the server's payload. The drawer uses only
-`claim.quote_offsets` to request an excerpt, checks
+the contract endpoints and renders the server's payload: only the two real
+verdicts (`contradiction`, `conditional_divergence`) are named, and the proof
+chain is shown as a checklist of axis values and canonicalised CURIEs. The
+drawer uses only `claim.quote_offsets` to request an excerpt, checks
 `excerpt.quote === claim.quote`, and slices `context_text` with
-`excerpt.start - excerpt.context_start`. Failure shows "provenance
-unavailable" — never a fabricated highlight.
+`excerpt.start - excerpt.context_start`. Failure shows "Провенанс недоступен" —
+never a fabricated highlight.
+
+The left rail uses a labelled three-step wave tracker instead of decorative
+bars; PRISMA counts stay in a separate, explicitly labelled funnel. All copy is
+Russian, with scientific identifiers left intact. Meta text is at least 12 px;
+the contrast gate checks both themes and the font-size floor.

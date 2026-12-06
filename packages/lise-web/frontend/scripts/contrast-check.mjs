@@ -34,6 +34,13 @@ const required = [
 ];
 
 let failures = 0;
+const smallFonts = [...css.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)]
+  .map(match => Number(match[1]))
+  .filter(size => size < 12);
+console.log(smallFonts.length === 0
+  ? 'min font size: 12px (all declarations)'
+  : `min font size: ${Math.min(...smallFonts)}px — ${smallFonts.length} declarations below 12px`);
+if (smallFonts.length) failures += smallFonts.length;
 for (const [theme, vars] of Object.entries(themes)) {
   console.log(theme + ':');
   for (const [fg, bg, min] of required) {

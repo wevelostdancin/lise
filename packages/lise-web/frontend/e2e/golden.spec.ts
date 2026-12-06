@@ -16,44 +16,48 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
   page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
   page.on('pageerror', e => pageErrors.push(String(e)));
   page.on('response', r => { if (r.status() >= 500) badResponses.push(r.status() + ' ' + r.url()); });
-  if (mockMode) await installPageMocks(page);
+  const mocks = mockMode ? await installPageMocks(page, { holdWave1: true }) : null;
 
   await page.goto('/');
   await expect(page.getByRole('banner').getByText('lise', { exact: true })).toBeVisible();
-  await expect(page.getByText('No run loaded yet')).toBeVisible();
-  const question = page.getByRole('textbox', { name: /research question/i });
-  await question.fill('Does MDM2 inhibition in mouse models translate to human cells at the same dose?');
-  await page.getByRole('button', { name: /^run analysis$/i }).click();
+  await expect(page.getByTestId('empty-workspace')).toBeVisible();
+  await page.getByTestId('question-input').fill('Does MDM2 inhibition in mouse models translate to human cells at the same dose?');
+  await page.getByTestId('run-button').click();
 
-  await expect(page.getByTestId('wave-event').filter({ hasText: 'Wave 1' })).toBeVisible();
-  await expect(page.getByRole('status', { name: /run state/i })).toContainText('completed');
+  await expect(page.getByTestId('wave-step-current')).toContainText('Волна 1');
   await expect(page.getByTestId('run-id')).toContainText(mockMode ? runId : 'run-');
   await page.screenshot({ path: path.join(ART, '01-telemetry.png'), fullPage: true });
+  mocks?.releaseStream();
 
-  await expect(page.getByRole('tab', { name: /Дельта-матрица/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('run-state')).toContainText('завершён');
+  await expect(page.getByTestId('run-id')).toContainText(mockMode ? runId : 'run-');
+  await expect(page.getByTestId('tab-matrix')).toHaveAttribute('aria-selected', 'true');
   const pairs = page.getByTestId('matrix-pair');
   await expect(pairs.first()).toBeVisible();
   if (mockMode) {
     await expect(pairs).toHaveCount(4);
-    await expect(page.getByTestId('verdict-count-support')).toHaveText('2');
+    await expect(page.getByTestId('count-contradiction')).toHaveText('2');
+    await expect(page.getByTestId('count-conditional_divergence')).toHaveText('2');
+    await expect(page.getByTestId('count-pairs')).toHaveText('4');
+    await expect(page.getByTestId('retracted-badge').first()).toContainText('retracted');
+    await expect(page.getByTestId('pair-evidence').first()).toContainText('полный текст');
   }
-  await expect(page.getByTestId('evidence-badge').first()).toBeVisible();
   await page.screenshot({ path: path.join(ART, '02-matrix.png'), fullPage: true });
 
-  await page.getByRole('tab', { name: /Pre-Wet-Lab/ }).click();
+  await page.getByTestId('tab-bio').click();
   const high = page.getByTestId('risk-flag').filter({ has: page.locator('.severity-tag', { hasText: 'high' }) });
   await expect(high.first()).toBeVisible();
   if (mockMode) {
-    await expect(page.getByTestId('risk-flag').filter({ hasText: 'ortholog_site_mismatch' })).toContainText('high');
+    await expect(page.getByTestId('risk-flag').filter({ hasText: 'Неконсервативный сайт ортолога' })).toContainText('high');
     await expect(page.getByTestId('db-fact')).toHaveCount(3);
   }
   await expect(page.getByTestId('verified-badge').first()).toBeVisible();
   await page.screenshot({ path: path.join(ART, '03-prewetlab.png'), fullPage: true });
 
-  await page.getByRole('tab', { name: /Дельта-матрица/ }).click();
+  await page.getByTestId('tab-matrix').click();
   const trigger = pairs.first();
   await trigger.click();
-  const dialog = page.getByRole('dialog', { name: /provenance/i });
+  const dialog = page.getByTestId('drawer');
   await expect(dialog).toBeVisible();
   const mark = page.getByTestId('quote-span');
   await expect(mark).toBeVisible();
@@ -61,6 +65,8 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
     await expect(mark).toHaveText(mouseQuote);
     await expect(mark).toHaveAttribute('data-quote', mouseQuote);
     await expect(dialog.getByText('retraction clear', { exact: false })).toBeVisible();
+    await expect(page.getByTestId('proof-axes')).toContainText('дозировка');
+    await expect(page.getByTestId('proof-chain')).toContainText('UniProt:');
   }
   await page.screenshot({ path: path.join(ART, '04-drawer.png'), fullPage: true });
 
@@ -73,33 +79,37 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
   await expect(dialog).toHaveCount(0);
 
   if (mockMode) {
-    await page.getByRole('button', { name: /full text only/i }).click();
+    await page.getByTestId('filter-full').click();
     await expect(pairs).toHaveCount(3);
-    await expect(page.getByTestId('verdict-count-support')).toHaveText('1');
-    await page.getByRole('button', { name: /all evidence/i }).click();
+    await expect(page.getByTestId('count-pairs')).toHaveText('3');
+    await page.getByTestId('filter-all').click();
     await expect(pairs).toHaveCount(4);
   }
 
-  await page.getByRole('tab', { name: /PRISMA/ }).click();
-  const prismaTab = page.getByRole('tab', { name: /PRISMA/ });
+  await page.getByTestId('tab-prisma').click();
+  const prismaTab = page.getByTestId('tab-prisma');
   await expect(prismaTab).toBeFocused();
   await page.keyboard.press('ArrowLeft');
-  await expect(page.getByRole('tab', { name: /Фальсификатор/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('tab-falsifier')).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('ArrowRight');
   await expect(prismaTab).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(8);
-  await expect(page.getByRole('link', { name: /bibtex/i })).toBeVisible();
-  await expect(page.getByRole('link', { name: /lise pack/i })).toBeVisible();
+  await expect(page.getByTestId('export-bibtex')).toBeVisible();
+  await expect(page.getByTestId('export-pack')).toBeVisible();
   await page.screenshot({ path: path.join(ART, '05-prisma.png'), fullPage: true });
 
-  await page.getByRole('button', { name: /void/i }).click();
+  await page.getByTestId('theme-toggle').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'void');
+  await expect(page.getByTestId('theme-toggle')).toContainText('Тема: Void');
   await page.screenshot({ path: path.join(ART, '06-void.png'), fullPage: true });
 
   for (const width of [1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(overflow, 'horizontal overflow at ' + width + 'px').toBeLessThanOrEqual(0);
+    for (const tab of ['matrix', 'bio', 'falsifier', 'prisma']) {
+      await page.getByTestId('tab-' + tab).click();
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow, 'horizontal overflow at ' + width + 'px on ' + tab).toBeLessThanOrEqual(0);
+    }
   }
 
   expect(consoleErrors, 'console.error output').toEqual([]);

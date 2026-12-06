@@ -35,7 +35,10 @@ export interface RunSummary {
   created_at: string;
   finished_at: string | null;
   error: string | null;
-  prisma: Record<string, Json>;
+  prisma: Record<string, Json> & {
+    stages?: Record<string, Json>;
+    summary?: Record<string, Json>;
+  };
   spend: Record<string, Json>;
   counters: Record<string, Json>;
   topic_id: string | null;
@@ -54,7 +57,10 @@ export interface PaperRef {
   doi: string | null;
   pmid: string | null;
   pmcid: string | null;
+  is_retracted: boolean;
 }
+
+export type Verdict = 'contradiction' | 'conditional_divergence' | string;
 
 export interface ClaimRef {
   claim_id: string;
@@ -70,14 +76,16 @@ export interface ClaimRef {
 }
 
 export interface ProofRef {
-  claim_ids?: string[];
-  steps?: string[];
-  note?: string;
-  [key: string]: Json | undefined;
+  a_citation: string;
+  b_citation: string;
+  verdict: Verdict;
+  axes: Record<string, string>;
+  chain: [string, string, string][];
+  evidence_tiers: string[];
 }
 
 export interface MatrixPair {
-  verdict: string;
+  verdict: Verdict;
   axes: string[];
   reason: string;
   a: ClaimRef;
