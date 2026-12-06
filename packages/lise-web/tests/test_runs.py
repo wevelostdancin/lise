@@ -281,3 +281,26 @@ def test_error_frame_is_short_and_logged(demo_services: WebServices) -> None:
     assert "/private/keys" not in text
     assert '"code":"internal_error"' in text
     assert summary["error"] == "internal_error"
+
+
+def test_eviction_drops_the_swarm_id_alias(demo_services: WebServices) -> None:
+    """An alias must die with its record, or a reused web id revives it."""
+    from types import SimpleNamespace
+
+    query = ResearchQuery(question="alias question")
+
+    async def scenario() -> None:
+        registry = RunRegistry(demo_services, max_history=1)
+        first = await registry.create(query, {})
+        await registry.finish(first, SimpleNamespace(run_id="swarm-alias-1"))  # type: ignore[arg-type]
+        assert registry.peek("swarm-alias-1") is first
+        second = await registry.create(query, {})
+        assert registry.peek(second.run_id) is second
+        # Creating the second run evicted the first one and its alias.
+        assert registry.peek("swarm-alias-1") is None
+        third = await registry.create(query, {})
+        assert third.run_id == first.run_id, "the web id of an evicted run is reusable"
+        assert registry.peek("swarm-alias-1") is None, "a reused web id must not revive the alias"
+        await registry.shutdown()
+
+    asyncio.run(scenario())

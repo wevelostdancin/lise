@@ -96,6 +96,51 @@ def test_export_of_a_running_run_is_refused(tmp_path: Path) -> None:
         assert slow_client.get(f"/api/runs/{run_id}/pack").status_code == 409
 
 
+class _FailAfterTheWaves:
+    """The real run finishes, then the task crashes: claims exist, no manifest."""
+
+    def __init__(self, real: object) -> None:
+        self._real = real
+
+    async def run(self, *args: object, **kwargs: object) -> object:
+        await self._real.run(*args, **kwargs)  # type: ignore[attr-defined]
+        raise RuntimeError("crash after the waves")
+
+
+def test_failed_run_exports_the_claims_it_wrote(tmp_path: Path) -> None:
+    from dataclasses import replace
+
+    from lise_web.app import create_app
+    from lise_web.demo import seed_demo_data
+
+    services = seed_demo_data(tmp_path / "work")
+    real_factory = services.swarm_factory
+    services = replace(services, demo=False, frontend_dist=None)
+    services = replace(services, swarm_factory=lambda: _FailAfterTheWaves(real_factory()))  # type: ignore[arg-type,return-value]
+    with TestClient(create_app(services)) as client:
+        run_id = client.post(
+            "/api/runs",
+            json={"question": services.demo_question, "paper_ids": list(services.demo_paper_ids)},
+        ).json()["run_id"]
+        body: dict = {}
+        for _ in range(400):
+            body = client.get(f"/api/runs/{run_id}").json()
+            if body["status"] != "running":
+                break
+        assert body["status"] == "failed", body
+        pack = client.get(f"/api/runs/{run_id}/pack")
+        assert pack.status_code == 200, pack.text
+    with tarfile.open(fileobj=io.BytesIO(pack.content), mode="r:gz") as tar:
+        rows = [
+            json.loads(line)
+            for line in tar.extractfile("entities.jsonl").read().decode("utf-8").splitlines()  # type: ignore[union-attr]
+            if line.strip()
+        ]
+    claims = [row for row in rows if row["kind"] == "claim"]
+    assert claims, "a failed run must export the claims it already wrote"
+    assert {str(row["payload"]["lineage"]["run_id"]) for row in claims} != {""}
+
+
 def test_unknown_run_export_is_404(client: TestClient) -> None:
     assert client.get("/api/runs/nope/bibtex").status_code == 404
     assert client.get("/api/runs/nope/pack").status_code == 404

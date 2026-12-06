@@ -66,14 +66,14 @@
 
 | ворота | результат |
 |---|---|
-| `pytest` workspace (5 пакетов + `tests`) | **1850 passed** |
+| `pytest` workspace (5 пакетов + `tests`) | **1852 passed** |
 | `bench/audit` | **31 passed** |
 | `ruff check` / `ruff format --check` / `mypy src` + 5 пакетов | чисто / чисто / Success (105 source files) |
 | `live_extract_v2 --offline-verify` | ok (4 домена, те же `prompt_version`) |
 | `live_extract_v2 --replay-receipts --assert-baseline` | exit 0 (445→599 и раскладка 47 не сдвинулись) |
 | `tsc --noEmit` / `npm run build` / `contrast-check` | ok / ok / all pairs ≥ 4.5:1 |
 | E2E real | **1 passed**, 5 mock-only skipped, 5.3 с |
-| E2E mock | **7 passed**, 10.1 с |
+| E2E mock | **10 passed**, 16.0 с |
 
 ## 4. Пределы
 
@@ -184,6 +184,28 @@ run-уровневый фильтр к ним неприменим; web-id — �
 рестарта даёт 404 (ран открывается по swarm-id из истории); `spend`
 считает экстракторные проходы и не включает вызов фальсификатора.
 
+
+**Дельта-ревью (7/10, все чекпойнты закрыты).** Ревьюер подтвердил закрытие
+всех восьми пунктов и оставил три пробела в **доказательствах**, а не в коде:
+очистка алиасов при вытеснении не ловилась тестом (мутация «оставить алиасы»
+давала 136 passed), а три фронтенд-правки (204-гонка, данные failed-рана,
+поколение в `pollZoom`) не были покрыты. Закрыто тремя тестами, и каждый
+проверен мутацией — при откате правки тест падает:
+
+| тест | мутация, на которой он падает |
+|---|---|
+| `test_eviction_drops_the_swarm_id_alias` | убрать вычистку алиасов в `_drop()` → 1 failed |
+| e2e «stop that lost the race» | `cancel()` диспатчит `cancelled` на любой 2xx → 1 failed |
+| e2e «failed run keeps its tabs» | убрать `loadData` в ветке failed → 1 failed |
+| e2e «abandoned run cannot banner» (медленный status-ответ) | убрать проверку поколения после `await` → 1 failed |
+
+Плюс тест на failed-ран с уже записанными claim'ами (падение после волн):
+пак отдаёт их с собственной линией. Замечание ревьюера про формулировку
+«параметризовано по всем 12 кодам» принято: параметризация покрывает 9 кодов,
+ещё 3 (`manifest_mismatch`, `manifest_unavailable`, `zoom_failed`) имеют
+отдельные тесты — 12/12 покрыты, формулировка в коммите исправлена следующим
+коммитом.
+
 ## 6. Воспроизведение
 
 ```bash
@@ -208,11 +230,11 @@ LISE_E2E_MOCKS=1 npm run test:e2e     # mock stand
 
 Все строки таблицы «Ворота» выше получены на этом коммите; полный вывод:
 
-- workspace: `1850 passed, 1 warning in 31.60s` (warning — deprecation
+- workspace: `1852 passed, 1 warning in 30.32s` (warning — deprecation
   starlette TestClient, не относится к коду);
 - `bench/audit`: `31 passed in 16.14s`;
 - `ruff`/`format`: `All checks passed!`, `220 files already formatted`;
 - `mypy`: `Success: no issues found in 105 source files`;
 - `--offline-verify`: `prompt_version 753736e4392a` у biomed не изменился;
 - `--replay-receipts --assert-baseline`: exit 0;
-- E2E real: `1 passed (6 skipped)`; mock: `7 passed`.
+- E2E real: `1 passed (9 skipped)`; mock: `10 passed`.

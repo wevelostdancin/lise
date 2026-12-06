@@ -81,4 +81,80 @@ test.describe('run control (mock mode)', () => {
     expect(attempts).toBeGreaterThanOrEqual(2);
     await expect(page.getByTestId('spend-tokens')).toContainText('184');
   });
+
+
+  test('a stop that lost the race reports the finished run, not a cancel', async ({ page }) => {
+    await installPageMocks(page, { holdWave1: true });
+    await page.route('**/api/runs/run-demo-01', route => {
+      if (route.request().method() === 'DELETE') return route.fulfill({ status: 204, body: '' });
+      return route.fallback();
+    });
+    await page.goto('/');
+    await page.getByTestId('run-button').click();
+    await expect(page.getByTestId('run-stop')).toBeVisible();
+    await expect(page.getByTestId('wave-step-current')).toContainText('Волна 1');
+    await page.getByTestId('run-stop').click();
+    // 204 means the run finished before the stop arrived: the phase must be
+    // "завершён", never "остановлен".
+    await expect(page.getByTestId('run-state')).toContainText('завершён');
+    await expect(page.getByTestId('spend-tokens')).toContainText('184');
+  });
+
+  test('a failed run keeps its tabs and export links', async ({ page }) => {
+    await installPageMocks(page);
+    await page.route('**/api/runs/run-demo-00', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        ...fx.summary,
+        run_id: 'run-demo-00',
+        status: 'failed',
+        error: 'missing_key',
+        error_message: 'the model key is missing',
+        spend: {},
+        spend_live: { prompt_tokens: 10, completion_tokens: 5, extractor_calls: 1 },
+      }),
+    }));
+    await page.goto('/');
+    await page.getByRole('button', { name: /ROCK/u }).click();
+    await expect(page.getByTestId('run-state')).toContainText('ошибка');
+    await page.getByTestId('tab-prisma').click();
+    await expect(page.getByTestId('export-bibtex')).toHaveAttribute('href', /\/api\/runs\/run-demo-00\/bibtex$/);
+    await expect(page.getByTestId('export-pack')).toHaveAttribute('href', /\/api\/runs\/run-demo-00\/pack$/);
+  });
+
+  test('a zoom poll for an abandoned run cannot banner the new one', async ({ page }) => {
+    const mocks = await installPageMocks(page, { holdWave1: true });
+    await page.route('**/api/runs/run-demo-01', async route => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      // Slow status answer: the user switches runs while this request is in
+      // flight, so the failure arrives after its run was abandoned.
+      await new Promise(resolve => setTimeout(resolve, 1200));
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ...fx.summary, zoom_status: 'failed', zoom_error: 'zoom_failed' }),
+      });
+    });
+    // The run the user switches to is a normal finished run.
+    await page.route('**/api/runs/run-demo-00', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ...fx.summary, run_id: 'run-demo-00' }),
+    }));
+    await page.goto('/');
+    await page.getByTestId('run-button').click();
+    await mocks.releaseStream();
+    await expect(page.getByTestId('run-state')).toContainText('завершён');
+    await expect(page.getByTestId('matrix-pair')).toHaveCount(4);
+    await page.getByTestId('zoom-input').fill('increased cell viability');
+    await page.getByTestId('zoom-submit').click();
+    // Wait until the poll has issued its (slow) status request, then switch
+    // runs; the failure must not land on the run the user looks at now.
+    await page.waitForTimeout(800);
+    await page.getByRole('button', { name: /ROCK/u }).click();
+    await expect(page.getByTestId('run-state')).toContainText('завершён');
+    await page.waitForTimeout(1200);
+    await expect(page.getByTestId('zoom-error')).toHaveCount(0);
+  });
 });
