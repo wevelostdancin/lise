@@ -21,6 +21,8 @@ export function sseBody(): string {
   }).join('');
 }
 
+type FeedbackVerdict = 'wrong' | 'quote_mismatch' | 'ok';
+
 type StreamFrame = {
   kind: string;
   stage?: string;
@@ -118,6 +120,17 @@ export async function installPageMocks(page: Page, options: { holdWave1?: boolea
         status: item?.status ?? 'completed',
       });
     }
+    const claimFeedback = p.match(/^\/api\/claims\/([^/]+)\/feedback$/);
+    if (claimFeedback && method === 'POST') {
+      try {
+        const raw = route.request().postDataJSON() as { verdict?: FeedbackVerdict; note?: string };
+        return json(route, fx.sendFeedback(decodeURIComponent(claimFeedback[1]), raw.verdict as FeedbackVerdict, raw.note));
+      } catch (error) {
+        return json(route, { detail: error instanceof Error ? error.message : 'invalid feedback' }, 422);
+      }
+    }
+    const runFeedback = p.match(/^\/api\/runs\/([^/]+)\/feedback$/);
+    if (runFeedback && method === 'GET') return json(route, fx.runFeedback(decodeURIComponent(runFeedback[1])));
     if (p === '/api/runs/' + fx.runId + '/zoom' && method === 'POST') {
       fx.enableZoom();
       return json(route, { run_id: fx.runId, status: 'running' }, 202);

@@ -1,5 +1,6 @@
 import type {
   AnswerResponse, BioResponse, ContextsResponse, DemoInfo, ExcerptResponse, FalsificationResponse,
+  FeedbackList, FeedbackRecord, FeedbackVerdict,
   Health, ImportReport, Json, MatrixResponse, PrismaResponse, RunCreated, RunListItem,
   RunSummary, SearchKind, SearchResponse, Settings, SettingsPatch, SettingsTest, SetupStatus, UsageTotals, WaveFrame,
 } from './types';
@@ -139,6 +140,20 @@ export const api = {
     }
     const q = new URLSearchParams({ start: String(start), end: String(end), pad: String(pad) });
     return request<ExcerptResponse>('/api/papers/' + encodeURIComponent(paperId) + '/excerpt?' + q);
+  },
+  /** The note is optional: an empty field is omitted, not sent as ''. */
+  async sendFeedback(claimId: string, verdict: FeedbackVerdict, note?: string): Promise<FeedbackRecord> {
+    const trimmed = note?.trim() ? note.trim() : undefined;
+    if (USE_MOCKS) return (await import('./mocks/demo')).sendFeedback(claimId, verdict, trimmed);
+    return request<FeedbackRecord>('/api/claims/' + encodeURIComponent(claimId) + '/feedback', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(trimmed ? { verdict, note: trimmed } : { verdict }),
+    });
+  },
+  async runFeedback(runId: string): Promise<FeedbackList> {
+    if (USE_MOCKS) return (await import('./mocks/demo')).runFeedback(runId);
+    return request<FeedbackList>('/api/runs/' + encodeURIComponent(runId) + '/feedback');
   },
   async bibtex(runId: string): Promise<string> {
     if (USE_MOCKS) return (await import('./mocks/demo')).bibtex;

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { api } from '../api';
-import type { ClaimAnchor, ClaimRef, ContextsResponse, ExcerptResponse, ProofRef } from '../types';
+import { api, errorText } from '../api';
+import type { ClaimAnchor, ClaimRef, ContextsResponse, ExcerptResponse, FeedbackRecord, FeedbackVerdict, ProofRef } from '../types';
 import { doiUrl, pmcUrl, pubmedUrl, tierLabel } from '../links';
 import { axisLabel, ShortSha, verdictWord } from './Common';
 import { useI18n } from '../i18n';
@@ -9,6 +9,8 @@ interface DrawerProps {
   claim: ClaimRef | ClaimAnchor;
   proof: ProofRef | null;
   contexts: ContextsResponse;
+  /** Present when the claim belongs to an open run: read its feedback history. */
+  runId?: string | null;
   onClose: () => void;
 }
 
@@ -17,13 +19,20 @@ function focusable(container: HTMLElement): HTMLElement[] {
     .filter(el => !el.hasAttribute('disabled'));
 }
 
-export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProps) {
+export function ProvenanceDrawer({ claim, proof, contexts, runId, onClose }: DrawerProps) {
   const { t } = useI18n();
   const [excerpt, setExcerpt] = useState<ExcerptResponse | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [note, setNote] = useState('');
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState<FeedbackRecord | null>(null);
+  const [feedbackError, setFeedbackError] = useState<string | null>(null);
+  const [history, setHistory] = useState<FeedbackRecord[]>([]);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const sentRef = useRef<HTMLParagraphElement>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
   const returnRef = useRef<HTMLElement | null>(null);
   const [start, end] = claim.quote_offsets;
   // A citation opened from the answer has no matrix row: never invent a tier,
@@ -54,9 +63,22 @@ export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProp
   }, [onClose]);
 
   useEffect(() => {
+    if (!runId) return;
+    let active = true;
+    api.runFeedback(runId)
+      .then(value => { if (active) setHistory(value.feedback); })
+      .catch(() => { if (active) setHistory([]); });
+    return () => { active = false; };
+  }, [runId]);
+
+  useEffect(() => {
     let active = true;
     setExcerpt(null);
     setProblem(null);
+    setNote('');
+    setSent(null);
+    setFeedbackError(null);
+    setSending(false);
     api.excerpt(claim.paper.paper_id, start, end, 160)
       .then(value => {
         if (!active) return;
@@ -89,13 +111,41 @@ export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProp
     }
   }
 
+  async function sendFeedback(verdict: FeedbackVerdict, trigger: HTMLButtonElement) {
+    if (sending || sent) return;
+    // A native disabled control drops focus to <body>; keep the trigger so a
+    // failed request can hand focus back inside the modal.
+    triggerRef.current = trigger;
+    setSending(true);
+    setFeedbackError(null);
+    try {
+      const row = await api.sendFeedback(claim.claim_id, verdict, note);
+      setSent(row);
+      setHistory(prev => [...prev, row]);
+    } catch (error) {
+      setFeedbackError(errorText(error));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  useEffect(() => { if (sent) sentRef.current?.focus(); }, [sent]);
+  useEffect(() => {
+    if (!sending && feedbackError) triggerRef.current?.focus();
+  }, [sending, feedbackError]);
+
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== 'Tab' || !dialogRef.current) return;
     const items = focusable(dialogRef.current);
     if (!items.length) return;
     const first = items[0];
     const last = items[items.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
+    // The thank-you status is focused programmatically (tabindex=-1) but is
+    // not in the tab order: send Tab back into the dialog from it as well.
+    if (!items.includes(document.activeElement as HTMLElement)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    } else if (event.shiftKey && document.activeElement === first) {
       event.preventDefault();
       last.focus();
     } else if (!event.shiftKey && document.activeElement === last) {
@@ -250,6 +300,33 @@ export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProp
               )}
             </>
           )}
+
+          <section className="drawer-section" aria-label={t('drawer.feedback.title')}>
+            <div className="drawer-section-head"><h3>{t('drawer.feedback.title')}</h3></div>
+            <div className="feedback-actions" aria-busy={sending}>
+              <button type="button" className="feedback-action" data-testid="feedback-wrong" disabled={sending || !!sent} onClick={event => void sendFeedback('wrong', event.currentTarget)}>{t('drawer.feedback.wrong')}</button>
+              <button type="button" className="feedback-action" data-testid="feedback-quote-mismatch" disabled={sending || !!sent} onClick={event => void sendFeedback('quote_mismatch', event.currentTarget)}>{t('drawer.feedback.quote.mismatch')}</button>
+              <button type="button" className="feedback-action" data-testid="feedback-ok" disabled={sending || !!sent} onClick={event => void sendFeedback('ok', event.currentTarget)}>{t('drawer.feedback.ok')}</button>
+            </div>
+            <p
+              className={'feedback-status' + (sent ? ' sent' : '')}
+              data-testid={sent ? 'feedback-sent' : undefined}
+              role={sent ? 'status' : undefined}
+              tabIndex={sent ? -1 : undefined}
+              ref={sentRef}
+            >{sent ? t('drawer.feedback.thanks', { verdict: verdictWord(sent.verdict) }) : sending ? t('drawer.feedback.sending') : ''}</p>
+            <label className="feedback-note-label" htmlFor="feedback-note">{t('drawer.feedback.note.label')}</label>
+            <textarea id="feedback-note" className="feedback-note" data-testid="feedback-note" maxLength={2000} rows={3}
+              value={note} disabled={sending || !!sent} placeholder={t('drawer.feedback.note.placeholder')}
+              onChange={event => setNote(event.target.value)} />
+            <p className="feedback-counter">{t('drawer.feedback.counter', { count: note.length, max: 2000 })}</p>
+            <p className="feedback-error" role={feedbackError ? 'alert' : undefined}>{feedbackError ? t('drawer.feedback.error', { message: feedbackError }) : ''}</p>
+            {runId && history.some(row => row.claim_id === claim.claim_id) && (
+              <p className="feedback-history" data-testid="feedback-history">
+                {t('drawer.feedback.history', { verdicts: history.filter(row => row.claim_id === claim.claim_id).map(row => verdictWord(row.verdict)).join(' · ') })}
+              </p>
+            )}
+          </section>
         </div>
       </div>
     </div>
