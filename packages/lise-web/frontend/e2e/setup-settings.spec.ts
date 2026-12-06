@@ -58,7 +58,16 @@ async function stand(page: Page, setupStatus: unknown = stubStatus): Promise<Rec
   await page.route('**/api/setup/import', route => {
     const body = route.request().postDataJSON() as { path?: string };
     expect(body.path).toBeTruthy();
-    return json(route, { imported: 3, valid: true });
+    // Exactly what lise_web.settings.import_pack_path returns: imported is a
+    // mapping of kind -> count and there is no "valid" field.
+    return json(route, {
+      ok: true,
+      path: body.path,
+      imported: { paper: 3 },
+      links: 2,
+      artifacts: 3,
+      quotes_checked: 12,
+    });
   });
   return puts;
 }
@@ -70,6 +79,8 @@ test.describe('setup wizard and settings (mock mode)', () => {
   });
 
   test('first-run wizard walks model, data import and start', async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', error => pageErrors.push(String(error)));
     await stand(page);
     await page.goto('/');
 
@@ -89,8 +100,12 @@ test.describe('setup wizard and settings (mock mode)', () => {
     await page.getByTestId('wizard-pack-path').fill('/data/packs/oncology.pack');
     await page.getByTestId('wizard-import').click();
     await expect(page.getByTestId('wizard-import-result')).toContainText('3');
+    await expect(page.getByTestId('wizard-import-result')).toContainText('12');
+    await expect(page.getByTestId('wizard-import-result')).toContainText('2');
+    expect(pageErrors).toEqual([]);
 
     await page.getByTestId('wizard-next').click();
+    expect(pageErrors, 'rendering an imported mapping as a React child').toEqual([]);
     await expect(page.getByTestId('wizard-finish')).toBeVisible();
     await page.getByTestId('wizard-finish').click();
     await expect(wizard).toHaveCount(0);
@@ -124,7 +139,7 @@ test.describe('setup wizard and settings (mock mode)', () => {
     await expect(page.getByTestId('settings-test-result')).toContainText('42');
   });
 
-  test('wizard traps focus and closes on Escape', async ({ page }) => {
+  test('wizard traps focus, wraps on shift+Tab and restores focus on Escape', async ({ page }) => {
     await stand(page);
     await page.goto('/');
     const wizard = page.getByTestId('setup-wizard');
@@ -132,8 +147,14 @@ test.describe('setup wizard and settings (mock mode)', () => {
     expect(await page.evaluate(() => !!document.activeElement?.closest('[data-testid="setup-wizard"]'))).toBe(true);
     for (let i = 0; i < 12; i += 1) await page.keyboard.press('Tab');
     expect(await page.evaluate(() => !!document.activeElement?.closest('[data-testid="setup-wizard"]'))).toBe(true);
+
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Shift+Tab');
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe('wizard-next');
+
     await page.keyboard.press('Escape');
     await expect(wizard).toHaveCount(0);
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe('settings-toggle');
   });
 
   test('a 404 from setup status keeps the old UI without a wizard', async ({ page }) => {
@@ -141,5 +162,49 @@ test.describe('setup wizard and settings (mock mode)', () => {
     await page.goto('/');
     await expect(page.getByTestId('setup-wizard')).toHaveCount(0);
     await expect(page.getByTestId('settings-toggle')).toBeVisible();
+  });
+
+  test('a write-only key is sent once and never stored', async ({ page }) => {
+    const puts = await stand(page, { ...stubStatus, needs_setup: false });
+    await page.goto('/');
+    await page.getByTestId('settings-toggle').click();
+    await page.getByTestId('settings-api-key').fill('dummy-value');
+    await page.getByTestId('settings-save').click();
+    await expect.poll(() => puts.length).toBe(1);
+    expect(puts[0].api_key).toBe('dummy-value');
+    await expect(page.getByTestId('settings-api-key')).toHaveValue('');
+    const stored = await page.evaluate(() => JSON.stringify({
+      local: Object.keys(localStorage), session: Object.keys(sessionStorage),
+    }));
+    expect(stored).not.toContain('dummy-value');
+  });
+
+  test('a 422 PUT detail is shown as human text', async ({ page }) => {
+    await stand(page, { ...stubStatus, needs_setup: false });
+    await page.route('**/api/settings', route => route.request().method() === 'PUT'
+      ? json(route, { detail: 'unknown setting(s): lang' }, 422)
+      : json(route, stubSettings));
+    await page.goto('/');
+    await page.getByTestId('settings-toggle').click();
+    await page.getByTestId('settings-save').click();
+    await expect(page.getByTestId('settings-error')).toContainText('unknown setting(s): lang');
+  });
+
+  test('a second save click without changes does not send another PUT', async ({ page }) => {
+    const puts = await stand(page, { ...stubStatus, needs_setup: false });
+    await page.goto('/');
+    await page.getByTestId('settings-toggle').click();
+    await page.getByTestId('settings-save').click();
+    await page.getByTestId('settings-save').click();
+    await expect.poll(() => puts.length).toBe(1);
+    await page.waitForTimeout(400);
+    expect(puts.length).toBe(1);
+  });
+
+  test('demo stands do not expose settings', async ({ page }) => {
+    await installPageMocks(page);
+    await page.goto('/');
+    await expect(page.getByTestId('demo-badge')).toBeVisible();
+    await expect(page.getByTestId('settings-toggle')).toHaveCount(0);
   });
 });
