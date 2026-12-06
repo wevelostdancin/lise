@@ -2902,8 +2902,8 @@ class SpendLedger:
 `HarvestReport.arms_refused`; `HarvestReport.claims_rejected` — тоже только
 claim'ы, а `HarvestReport.rejected` остаётся вычисляемым свойством
 (`claims_rejected + arms_refused`) для обратной совместимости. В контракте
-батча также есть `normalized_facets` и `dropped_response_keys`; у
-`HarvestReport` есть парные счётчики формы: `normalized_facets` (принятые
+батча также есть `normalized_facets`; `dropped_response_keys` живёт у
+`HarvestReport` (не у батча). У `HarvestReport` есть парные счётчики формы: `normalized_facets` (принятые
 плоские claim'ы) и `flat_shape_claims` (все плоские claim'ы, принятые и
 отвергнутые). В манифест рана пишутся `entities`, `mentions`,
 `entities_skipped`.
@@ -3048,11 +3048,11 @@ lise-swarm replay --db DB --run-id RUN
   `normalized_facets` — сколько принятых claim'ов было собрано из плоской
   формы; `HarvestReport.flat_shape_claims` — сколько claim'ов пришли плоскими
   всего (принятые и отвергнутые), чтобы форма ответа оставалась наблюдаемой.
-  Верхние ключи
-  ответа валидируются: вне `claims`/`contexts` (по запросу промпта) допускаются
-  только `entities`/`mentions`, которые попадают в `dropped_response_keys` и
-  аудит `dropped_response_keys`, а не срезаются молча. Любой другой ключ —
-  `ValidationError`;
+  Верхние ключи ответа не роняют волну: всё вне `claims`/`contexts` (по
+  запросу промпта) попадает в `dropped_response_keys` и аудит
+  `dropped_response_keys`, а не срезается молча и не превращается в фатальную
+  ошибку. Один лишний ключ провайдера не имеет права стоить всего прогона;
+  форма ответа остаётся наблюдаемой через `flat_shape_claims`.
 - `bench/platform/live_extract_v2.py --replay-receipts` пересчитывает пять
   закоммиченных квитанций офлайн; `--assert-baseline` требует принятых
   `{1:113, 2:109, 3:126, 4:120, 5:131}` (сумма 599), `claims_rejected=47`,

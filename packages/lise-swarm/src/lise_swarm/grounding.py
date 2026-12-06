@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from lise.extract import MentionScope, extract_mentions
 from lise.kernel import LiseStore
-from lise.models import EntityNode, normalize_entity_name
+from lise.models import EntityNode
 from lise.service import attach_entity
 from lise_ontology.grounder import OntologyGrounder
 from lise_swarm.committer import SingleWriterCommitter
@@ -61,7 +61,10 @@ async def attach_run_entities(
                 if isinstance(value, str) and value.strip():
                     values.setdefault(value.strip(), None)
 
-    entities = skipped = 0
+    # New nodes are counted by the corpus delta after the writes: attach_entity
+    # merges by CURIE, so two aliases of one term are one node, not two.
+    before = corpus.count(kind="entity")
+    skipped = 0
     for value in values:
         result = grounder.ground(value)
         if result.status != "matched" or not result.curie:
@@ -73,8 +76,6 @@ async def attach_run_entities(
             curie=result.curie,
             source="ontology",
         )
-        normalized = normalize_entity_name(value)
-        existed = corpus.find_entities_by_names(node.type, [normalized])
         await committer.submit(
             attach_entity,
             store,
@@ -84,8 +85,6 @@ async def attach_run_entities(
             audit=f"ontology grounding {result.curie}",
             run_id=run_id,
         )
-        if not existed:
-            entities += 1
 
     mentions = 0
     for paper_id in paper_ids:
@@ -96,4 +95,5 @@ async def attach_run_entities(
             run_id=run_id,
         )
         mentions += report.mentions_written
+    entities = corpus.count(kind="entity") - before
     return EntityReport(entities=entities, mentions=mentions, skipped=skipped)

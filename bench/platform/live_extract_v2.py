@@ -565,6 +565,7 @@ def live_run(args: argparse.Namespace) -> int:
         "linked",
         "dosage",
         "effect_metric",
+        "flat_shape_claims",
         "prompt_tokens",
         "completion_tokens",
         "failed",

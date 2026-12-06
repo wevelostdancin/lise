@@ -15,11 +15,10 @@ from lise.extractor import (
     ExtractorClient,
     RawExtraction,
     compile_extract_batch,
-    normalize_flat_facets,
     resolve_quote_offsets,
 )
 from lise.kernel import LiseStore
-from lise.models import Claim, StudyContext, ValidationError
+from lise.models import FACET_KEYS, Claim, StudyContext, ValidationError
 from lise.service import attach_claim
 from lise.store import CoverageRecord
 
@@ -99,12 +98,22 @@ _DROPPABLE_RESPONSE_KEYS = frozenset({"entities", "mentions"})
 
 
 def normalized_facet_claims(raw: RawExtraction) -> int:
-    """How many claims arrive with flat facets the compiler has to serialize."""
+    """How many claims arrive in the flat shape, accepted or refused.
+
+    The shape is observable independently of the compiler's verdict: a flat
+    claim with an unknown extra key is still a flat answer, even though it is
+    refused for the key. ``ExtractBatch.normalized_facets`` counts only the
+    accepted ones.
+    """
     data = _response_object(raw)
     claims = data.get("claims") or ()
     if not isinstance(claims, (list, tuple)):
         return 0
-    return sum(1 for item in claims if normalize_flat_facets(item)[1])
+    return sum(
+        1
+        for item in claims
+        if isinstance(item, Mapping) and "facets" not in item and bool(set(item) & FACET_KEYS)
+    )
 
 
 def refused_arm_claim_refs(
@@ -152,19 +161,12 @@ def claims_from_response(
     claim, never a claim with a null context compared against wrong conditions.
     """
     data = _response_object(raw)
-    allowed = {"claims", "contexts"} if prompt.include_contexts else {"claims"}
-    # A prompt that did not ask for arms can still get them in the answer: that
-    # is a wasted key, not a reason to erase the paper's verified claims. The
-    # key is named and dropped, and the harvester audits it.
-    droppable = (
-        _DROPPABLE_RESPONSE_KEYS
-        if prompt.include_contexts
-        else _DROPPABLE_RESPONSE_KEYS | {"contexts"}
-    )
-    dropped = tuple(sorted(set(data) & droppable))
-    unknown = set(data) - allowed - droppable
-    if unknown:
-        raise ValidationError(f"unknown response key(s) {', '.join(sorted(unknown))}")
+    # A response key outside the requested shape is a wasted key, not a reason
+    # to erase the paper's verified claims or to crash the whole wave: keys are
+    # named, counted and audited by the harvester. Killing a run over one stray
+    # key would make a provider's harmless extra field cost a 40-paper wave.
+    requested = {"claims", "contexts"} if prompt.include_contexts else {"claims"}
+    dropped = tuple(sorted(set(data) - requested))
     claims_only = json.dumps({"claims": data.get("claims", [])})
     batch = compile_extract_batch(
         prompt,

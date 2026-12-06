@@ -78,6 +78,74 @@ def test_unrequested_contexts_are_dropped_not_refused(kernel, artifacts) -> None
     assert dropped == ("contexts", "entities")
 
 
+def test_flat_shape_counts_a_refused_flat_claim(kernel, artifacts) -> None:
+    import json
+
+    from helpers import FACETS
+
+    from lise.extractor import RawExtraction, build_extraction_prompt
+    from lise_swarm.harvesting import claims_from_response, normalized_facet_claims
+
+    paper = make_paper(kernel, artifacts, doi="10.1/flat-refused")
+    prompt = build_extraction_prompt(kernel, paper, artifact_store=artifacts)
+    line = next(line.strip() for line in prompt.text.splitlines() if line.strip())
+    raw = RawExtraction(
+        raw_json=json.dumps(
+            {
+                "claims": [
+                    {
+                        "text": "a finding",
+                        "quote": line,
+                        "locator": "Results",
+                        "mood": "hopeful",
+                        **FACETS,
+                    }
+                ]
+            }
+        ),
+        model="fake",
+    )
+
+    assert normalized_facet_claims(raw) == 1, "the flat shape is observed even when refused"
+    _claims, rejected, _dropped, normalized = claims_from_response(
+        prompt, raw, evidence_tier="abstract", session_id="s1"
+    )
+    assert rejected == 1
+    assert normalized == 0
+
+
+def test_an_unknown_response_key_is_dropped_not_fatal(kernel, artifacts) -> None:
+    import json
+
+    from helpers import FACETS
+
+    from lise.extractor import RawExtraction, build_extraction_prompt
+    from lise_swarm.harvesting import claims_from_response
+
+    paper = make_paper(kernel, artifacts, doi="10.1/stray-key")
+    prompt = build_extraction_prompt(kernel, paper, artifact_store=artifacts)
+    line = next(line.strip() for line in prompt.text.splitlines() if line.strip())
+    raw = RawExtraction(
+        raw_json=json.dumps(
+            {
+                "claims": [
+                    {"text": "a finding", "quote": line, "locator": "Results", "facets": dict(FACETS)}
+                ],
+                "summary": "a provider's stray field",
+            }
+        ),
+        model="fake",
+    )
+
+    claims, rejected, dropped, _normalized = claims_from_response(
+        prompt, raw, evidence_tier="abstract", session_id="s1"
+    )
+
+    assert len(claims) == 1, "a stray key must not crash the wave"
+    assert rejected == 0
+    assert dropped == ("summary",)
+
+
 def test_fulltext_wave_writes_claims_and_a_context(kernel, artifacts) -> None:
     extractor = FakeExtractor(with_context=True)
     paper = make_paper(kernel, artifacts, doi="10.1/full")

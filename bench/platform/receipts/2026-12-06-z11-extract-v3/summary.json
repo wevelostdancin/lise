@@ -44,6 +44,11 @@
       "median": 0.0,
       "min": 0.0
     },
+    "flat_shape_claims": {
+      "max": 70.0,
+      "median": 50.0,
+      "min": 0.0
+    },
     "linked": {
       "max": 56.0,
       "median": 44.0,
@@ -63,11 +68,6 @@
       "max": 8.0,
       "median": 2.0,
       "min": 0.0
-    },
-    "rejected": {
-      "max": 14.0,
-      "median": 7.0,
-      "min": 2.0
     }
   },
   "model": "deepseek/deepseek-v4.1-flash-1017@provider=alibaba",
