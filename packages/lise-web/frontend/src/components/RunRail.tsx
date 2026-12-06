@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react';
 import type { RunForm } from '../api';
 import type { Phase } from '../hooks/useRun';
 import type { DemoInfo, RunListItem, RunSummary, UsageTotals, WaveFrame } from '../types';
-import { num, plural, runStatusLabel } from './Common';
+import { num, runStatusLabel } from './Common';
+import { useI18n, type I18nValue, type Key } from '../i18n';
 
 export interface FormState {
   question: string;
@@ -31,81 +32,74 @@ interface RailProps {
   demo: DemoInfo | null;
 }
 
-function validate(form: FormState): string | null {
+function validate(form: FormState, t: I18nValue['t']): string | null {
   const question = form.question.trim();
-  if (!question) return 'Напишите вопрос перед запуском.';
-  if (question.length > 2000) return 'Вопрос должен быть короче 2 000 символов.';
+  if (!question) return t('validation.empty');
+  if (question.length > 2000) return t('validation.long');
   const years = [form.year_from, form.year_to].filter(Boolean).map(Number);
-  if (years.some(y => !Number.isInteger(y) || y < 1900 || y > 2100)) return 'Год — целое число от 1900 до 2100.';
-  if (years.length === 2 && years[0] > years[1]) return 'Начальный год не должен быть позже конечного.';
-  if (!Number.isFinite(Number(form.max_abstracts)) || !Number.isFinite(Number(form.max_fulltexts)) || !Number.isFinite(Number(form.token_budget))) return 'Лимиты должны быть числами.';
-  if (Number(form.max_abstracts) < 1 || Number(form.max_abstracts) > 300) return 'Абстракты: от 1 до 300.';
-  if (Number(form.max_fulltexts) < 1 || Number(form.max_fulltexts) > 40) return 'Полные тексты: от 1 до 40.';
-  if (Number(form.token_budget) < 1000 || Number(form.token_budget) > 500000) return 'Бюджет токенов: от 1 000 до 500 000.';
+  if (years.some(y => !Number.isInteger(y) || y < 1900 || y > 2100)) return t('validation.year');
+  if (years.length === 2 && years[0] > years[1]) return t('validation.year.order');
+  if (!Number.isFinite(Number(form.max_abstracts)) || !Number.isFinite(Number(form.max_fulltexts)) || !Number.isFinite(Number(form.token_budget))) return t('validation.limits');
+  if (Number(form.max_abstracts) < 1 || Number(form.max_abstracts) > 300) return t('validation.abstracts');
+  if (Number(form.max_fulltexts) < 1 || Number(form.max_fulltexts) > 40) return t('validation.fulltexts');
+  if (Number(form.token_budget) < 1000 || Number(form.token_budget) > 500000) return t('validation.budget');
   return null;
 }
 
-const funnelStages: Array<[string, string]> = [
-  ['identified', 'найдено'],
-  ['screened', 'отобрано'],
-  ['eligible', 'подходящих'],
-  ['included', 'включено'],
+const funnelStages: Array<[string, Key]> = [
+  ['identified', 'rail.funnel.identified'],
+  ['screened', 'rail.funnel.screened'],
+  ['eligible', 'rail.funnel.eligible'],
+  ['included', 'rail.funnel.included'],
 ];
-
-type WordForms = [string, string, string];
 
 interface WaveStep {
   stage: string;
   index: string;
-  label: string;
+  labelKey: Key;
   countKey: string;
-  secondary: Array<[string, WordForms]>;
+  secondary: Array<[string, Key]>;
 }
 
 const waveSteps: WaveStep[] = [
-  { stage: 'wave_0_pool', index: '0', label: 'Волна 0 · пул', countKey: 'pool', secondary: [] },
-  { stage: 'wave_1_abstract_map', index: '1', label: 'Волна 1 · абстракты', countKey: 'papers', secondary: [['claims', ['утверждение', 'утверждения', 'утверждений']]] },
-  { stage: 'wave_2_deep_delta', index: '2', label: 'Волна 2 · полные тексты', countKey: 'papers', secondary: [['claims', ['утверждение', 'утверждения', 'утверждений']], ['contexts', ['контекст', 'контекста', 'контекстов']], ['zoom_claims', ['zoom\u2011утверждение', 'zoom\u2011утверждения', 'zoom\u2011утверждений']]] },
+  { stage: 'wave_0_pool', index: '0', labelKey: 'rail.wave.0', countKey: 'pool', secondary: [] },
+  { stage: 'wave_1_abstract_map', index: '1', labelKey: 'rail.wave.1', countKey: 'papers', secondary: [['claims', 'plural.claim.many']] },
+  { stage: 'wave_2_deep_delta', index: '2', labelKey: 'rail.wave.2', countKey: 'papers', secondary: [['claims', 'plural.claim.many'], ['contexts', 'plural.context.many'], ['zoom_claims', 'plural.zoom_claim.many']] },
 ];
 
 function countersOf(frame: WaveFrame | undefined): Record<string, number> {
   return frame && frame.kind === 'wave' ? frame.counters as Record<string, number> : {};
 }
 
-const secondaryLabels: Record<string, string> = {
-  claims: 'утверждений',
-  contexts: 'контекстов',
-  zoom_claims: 'zoom\u2011утверждений',
-};
-
-function secondaryText(frame: WaveFrame | undefined, step: WaveStep): string {
+function secondaryText(frame: WaveFrame | undefined, step: WaveStep, t: I18nValue['t']): string {
   const counters = countersOf(frame);
   return step.secondary
     .filter(([key]) => typeof counters[key] === 'number' && counters[key] > 0)
-    .map(([key]) => (secondaryLabels[key] ?? key) + ': ' + num(counters[key]))
+    .map(([key, labelKey]) => t('rail.wave.detail', { label: t(labelKey), count: num(counters[key]) }))
     .join(', ');
 }
 
-function localizedWave(frame: WaveFrame | undefined, step: WaveStep | undefined): string {
-  if (!frame || !step) return 'Ожидание волны.';
+function localizedWave(frame: WaveFrame | undefined, step: WaveStep | undefined, t: I18nValue['t'], p: I18nValue['p']): string {
+  if (!frame || !step) return t('rail.wave.wait');
   const counters = countersOf(frame);
   const count = counters[step.countKey];
   const noun = step.countKey === 'papers'
-    ? ' ' + plural(count || 0, ['статья', 'статьи', 'статей'])
+    ? ' ' + p(count || 0, 'plural.article.one', 'plural.article.few', 'plural.article.many')
     : '';
-  const extra = secondaryText(frame, step);
-  return step.label + ': ' + num(count) + noun + (extra ? ' · ' + extra : '');
+  const extra = secondaryText(frame, step, t);
+  return t('rail.wave.detail', { label: t(step.labelKey) + noun, count: num(count) }) + (extra ? ' · ' + extra : '');
 }
 
 export function RunRail({ phase, runId, events, summary, error, form, onFormChange, onSubmit, history, onOpenRun, onRetry, onCancel, usage, demo }: RailProps) {
+  const { t, p } = useI18n();
   const [validation, setValidation] = useState<string | null>(null);
   const busy = phase === 'connecting' || phase === 'live' || phase === 'reconnecting';
   const latest = events.at(-1);
   const currentStage = latest && latest.kind === 'wave' ? latest.stage : '';
   const latestStep = waveSteps.find(step => step.stage === currentStage);
-  const liveText = phase === 'completed' ? 'Запуск завершён. Доказательства готовы.'
-    : phase === 'cancelled' ? 'Запуск остановлен. Потраченные токены сохранены.'
-      : error ?? 'Ожидание запуска.';
+  const liveText = phase === 'completed' ? t('rail.completed')
+    : phase === 'cancelled' ? t('rail.cancelled')
+      : error ?? t('rail.waiting');
   const funnel = summary?.prisma ?? {};
   const funnelMax = Math.max(1, ...funnelStages.map(pair => Number(funnel[pair[0]]) || 0));
   const spend = summary?.spend ?? {};
@@ -123,7 +117,7 @@ export function RunRail({ phase, runId, events, summary, error, form, onFormChan
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const problem = validate(form);
+    const problem = validate(form, t);
     setValidation(problem);
     if (problem) return;
     onSubmit({
@@ -140,12 +134,12 @@ export function RunRail({ phase, runId, events, summary, error, form, onFormChan
   const update = (key: keyof FormState, value: string) => onFormChange({ ...form, [key]: value });
 
   return (
-    <aside className="rail" aria-label="Управление запуском и телеметрия" role="region">
+    <aside className="rail" aria-label={t('rail.aria')} role="region">
       <div className="rail-scroll">
         <section className="rail-section">
-          <div className="section-heading"><h2>Вопрос к корпусу</h2><span className="section-index">01</span></div>
+          <div className="section-heading"><h2>{t('rail.section.question')}</h2><span className="section-index">01</span></div>
           <form onSubmit={submit} noValidate>
-            <label className="field-label" htmlFor="question">Вопрос исследования</label>
+            <label className="field-label" htmlFor="question">{t('rail.question.label')}</label>
             <textarea
               id="question"
               className="question-input"
@@ -156,14 +150,14 @@ export function RunRail({ phase, runId, events, summary, error, form, onFormChan
               onChange={e => update('question', e.target.value)}
               aria-invalid={validation ? true : undefined}
               aria-describedby={validation ? 'form-error' : 'question-help'}
-              placeholder={demo?.question ?? 'Что должен ответить корпус?'}
+              placeholder={demo?.question ?? t('rail.question.placeholder')}
             />
             {validation ? <p className="field-error" id="form-error" data-testid="form-error">{validation}</p>
-              : <p className="field-help" id="question-help">Один вопрос — один запуск. Цитаты остаются привязанными к статьям.</p>}
+              : <p className="field-help" id="question-help">{t('rail.question.help')}</p>}
 
             <div className="field-row">
               <div>
-                <label className="field-label" htmlFor="domain">Домен</label>
+                <label className="field-label" htmlFor="domain">{t('rail.domain')}</label>
                 <select id="domain" value={form.domain} onChange={e => update('domain', e.target.value)}>
                   <option value="biomed">biomed</option>
                   <option value="molecular_biology">molecular biology</option>
@@ -172,44 +166,44 @@ export function RunRail({ phase, runId, events, summary, error, form, onFormChan
                 </select>
               </div>
               <div>
-                <label className="field-label" htmlFor="year-from">Год от</label>
+                <label className="field-label" htmlFor="year-from">{t('rail.year.from')}</label>
                 <input id="year-from" type="number" min={1900} max={2100} value={form.year_from} onChange={e => update('year_from', e.target.value)} />
               </div>
               <div>
-                <label className="field-label" htmlFor="year-to">Год до</label>
+                <label className="field-label" htmlFor="year-to">{t('rail.year.to')}</label>
                 <input id="year-to" type="number" min={1900} max={2100} value={form.year_to} onChange={e => update('year_to', e.target.value)} />
               </div>
             </div>
 
             <details className="advanced">
-              <summary>Дополнительные лимиты</summary>
-              <p className="advanced-help">Ограничения выборки и бюджет токенов</p>
+              <summary>{t('rail.advanced')}</summary>
+              <p className="advanced-help">{t('rail.advanced.help')}</p>
               <div className="advanced-body">
-                <label className="field-label" htmlFor="max-abstracts">Макс. абстрактов</label>
+                <label className="field-label" htmlFor="max-abstracts">{t('rail.max.abstracts')}</label>
                 <input id="max-abstracts" type="number" min={1} max={300} value={form.max_abstracts} onChange={e => update('max_abstracts', e.target.value)} />
-                <label className="field-label" htmlFor="max-fulltexts">Макс. полных текстов</label>
+                <label className="field-label" htmlFor="max-fulltexts">{t('rail.max.fulltexts')}</label>
                 <input id="max-fulltexts" type="number" min={1} max={40} value={form.max_fulltexts} onChange={e => update('max_fulltexts', e.target.value)} />
-                <label className="field-label" htmlFor="token-budget">Бюджет токенов</label>
+                <label className="field-label" htmlFor="token-budget">{t('rail.budget')}</label>
                 <input id="token-budget" type="number" min={1000} max={500000} step={1000} value={form.token_budget} onChange={e => update('token_budget', e.target.value)} />
               </div>
             </details>
 
             <button className="run-button" type="submit" data-testid="run-button" disabled={busy}>
               {busy
-                ? (latestStep ? 'Выполняется · ' + latestStep.label : 'Выполняется · ожидание волны')
-                : 'Запустить анализ'}
+                ? (latestStep ? t('rail.running', { label: t(latestStep.labelKey) }) : t('rail.running.wait'))
+                : t('rail.run')}
             </button>
             {busy && (
               <button className="stop-button" type="button" data-testid="run-stop" onClick={onCancel}>
-                Остановить запуск
+                {t('rail.stop')}
               </button>
             )}
-            <p className="run-id" data-testid="run-id">{runId ? 'запуск ' + runId : 'запуск не выбран'}</p>
+            <p className="run-id" data-testid="run-id">{runId ? t('run.id', { id: runId }) : t('run.id.none')}</p>
           </form>
         </section>
 
-        <section className="rail-section" aria-label="Телеметрия волн">
-          <div className="section-heading"><h2>Телеметрия волн</h2><span className="section-index">02</span></div>
+        <section className="rail-section" aria-label={t('rail.telemetry')}>
+          <div className="section-heading"><h2>{t('rail.telemetry')}</h2><span className="section-index">02</span></div>
           <ol className="wave-steps">
             {waveSteps.map(step => {
               const frame = waves.find(e => e.kind === 'wave' && e.stage === step.stage);
@@ -218,10 +212,10 @@ export function RunRail({ phase, runId, events, summary, error, form, onFormChan
               return (
                 <li key={step.stage} className={'wave-step ' + state} {...(state === 'current' ? { 'data-testid': 'wave-step-current' } : {})}>
                   <span className="wave-step-index" aria-hidden="true">{step.index}</span>
-                  <span className="wave-step-label">{step.label}</span>
+                  <span className="wave-step-label">{t(step.labelKey)}</span>
                   <b>{num(counters[step.countKey])}</b>
                   {step.secondary.length > 0 && (
-                    <span className="wave-step-detail">{secondaryText(frame, step)}</span>
+                    <span className="wave-step-detail">{secondaryText(frame, step, t)}</span>
                   )}
                 </li>
               );
@@ -234,45 +228,45 @@ export function RunRail({ phase, runId, events, summary, error, form, onFormChan
             aria-atomic="true"
             data-testid="telemetry-live"
           >
-            {phase === 'reconnecting' ? 'Переподключение…'
-              : phase === 'offline' ? 'Не в сети — последняя известная телеметрия'
+            {phase === 'reconnecting' ? t('rail.reconnect')
+              : phase === 'offline' ? t('rail.offline')
                 : phase === 'completed' || phase === 'cancelled' ? liveText
-                  : localizedWave(latest, latestStep)}
+                  : localizedWave(latest, latestStep, t, p)}
           </div>
           {(phase === 'reconnecting' || phase === 'offline') && (
-            <button className="text-button" type="button" onClick={onRetry}>Повторить подключение</button>
+            <button className="text-button" type="button" onClick={onRetry}>{t('rail.retry')}</button>
           )}
           {error && <p className="field-error" role="alert">{error}</p>}
         </section>
 
-        <section className="rail-section" aria-label="Воронка отбора">
-          <div className="section-heading"><h2>Воронка отбора</h2><span className="section-index">03</span></div>
+        <section className="rail-section" aria-label={t('rail.funnel')}>
+          <div className="section-heading"><h2>{t('rail.funnel')}</h2><span className="section-index">03</span></div>
           <div className="funnel">
             {funnelStages.map(pair => (
               <div className="funnel-row" key={pair[0]}>
-                <span className="funnel-label">{pair[1]}</span>
+                <span className="funnel-label">{t(pair[1])}</span>
                 <span className="funnel-track"><span style={{ width: String(((Number(funnel[pair[0]]) || 0) / funnelMax) * 100) + '%' }} /></span>
                 <b>{num(funnel[pair[0]])}</b>
               </div>
             ))}
           </div>
           <dl className="rail-stats">
-            <div data-testid="spend-tokens"><dt>Токены</dt><dd>{num(tokens)}</dd></div>
-            <div data-testid="spend-extractor"><dt>Вызовов экстрактора</dt><dd>{num(extractorCalls)}</dd></div>
-            <div data-testid="spend-resumed"><dt>Возобновлено статей</dt><dd>{num(spend.resumed_papers)}</dd></div>
-            <div data-testid="spend-rejected"><dt>Отклонено утверждений</dt><dd>{num(spend.rejected_claims)}</dd></div>
+            <div data-testid="spend-tokens"><dt>{t('rail.tokens')}</dt><dd>{num(tokens)}</dd></div>
+            <div data-testid="spend-extractor"><dt>{t('rail.extractor')}</dt><dd>{num(extractorCalls)}</dd></div>
+            <div data-testid="spend-resumed"><dt>{t('rail.resumed')}</dt><dd>{num(spend.resumed_papers)}</dd></div>
+            <div data-testid="spend-rejected"><dt>{t('rail.rejected')}</dt><dd>{num(spend.rejected_claims)}</dd></div>
             {busy && (
               <div data-testid="spend-live">
-                <dt>Токены сейчас</dt>
+                <dt>{t('rail.tokens.now')}</dt>
                 <dd>{num(usage.prompt_tokens + usage.completion_tokens)}</dd>
               </div>
             )}
           </dl>
         </section>
 
-        <section className="rail-section" aria-label="История запусков">
-          <div className="section-heading"><h2>История запусков</h2><span className="section-index">04</span></div>
-          {history.length === 0 ? <p className="rail-quiet">В этом рабочем месте ещё нет запусков.</p> : (
+        <section className="rail-section" aria-label={t('rail.history')}>
+          <div className="section-heading"><h2>{t('rail.history')}</h2><span className="section-index">04</span></div>
+          {history.length === 0 ? <p className="rail-quiet">{t('rail.history.empty')}</p> : (
             <ul className="history-list">
               {history.map(run => (
                 <li key={run.run_id}>

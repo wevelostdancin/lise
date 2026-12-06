@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, errorText, type RunForm } from './api';
 import type { AnswerResponse, Health, DemoInfo, RunListItem, ClaimRef, ProofRef, Settings, SetupStatus } from './types';
 import { useRun } from './hooks/useRun';
@@ -8,13 +8,15 @@ import { Workspace } from './components/Workspace';
 import { ProvenanceDrawer } from './components/ProvenanceDrawer';
 import { SettingsPage } from './pages/Settings';
 import { SetupWizard } from './components/SetupWizard';
+import { I18nProvider, useI18n, type Lang } from './i18n';
 
 const defaultForm: FormState = {
   question: '', domain: 'biomed', year_from: '2018', year_to: '2026',
   max_abstracts: '300', max_fulltexts: '40', token_budget: '500000',
 };
 
-export default function App() {
+function AppContent({ onLangChange }: { onLangChange: (lang: Lang) => void }) {
+  const { t } = useI18n();
   const [theme, setTheme] = useState<'paper' | 'void'>(
     document.documentElement.dataset.theme === 'void' ? 'void' : 'paper',
   );
@@ -50,7 +52,7 @@ export default function App() {
       setDemo(d);
       setDeepHealth(deep);
       if (d && document.activeElement?.id !== 'question') setForm(prev => ({ ...prev, question: d.question }));
-      if (!h) setBootError('API недоступен. Проверьте демо-стенд или запустите dev-сервер с VITE_USE_MOCKS=1.');
+      if (!h) setBootError(t('app.boot.error'));
     });
     return () => { active = false; };
   }, []);
@@ -67,9 +69,10 @@ export default function App() {
       if (!active) return;
       setSetup(setupValue?.needs_setup ? setupValue : null);
       setSettings(settingsValue);
+      if (settingsValue) onLangChange(settingsValue.lang);
     });
     return () => { active = false; };
-  }, [health]);
+  }, [health, onLangChange]);
 
   // A finished, cancelled or failed run is history: keep the rail in step
   // without asking the user to reload the page.
@@ -175,7 +178,7 @@ export default function App() {
       setDrawer({ claim: minimal, proof: null });
       return;
     }
-    setCitationNotice('Утверждение найдено, но его провенанс не загружен. Откройте запуск, в котором оно извлечено.');
+    setCitationNotice(t('app.citation.notice'));
   }
 
   function reloadData() {
@@ -186,41 +189,40 @@ export default function App() {
 
   return (
     <>
-      <a className="skip-link" href="#workspace">Перейти к доказательствам</a>
+      <a className="skip-link" href="#workspace">{t('skip.link')}</a>
       <TopBar theme={theme} onToggleTheme={toggleTheme} phase={state.phase} health={health} onClear={stop}
         onOpenSettings={() => setSettingsOpen(true)} settingsOpen={settingsOpen}
         showSettings={!!health && !health.demo} onOpenClaim={openClaimById} />
       {bootError && <div className="boot-warning" role="status">{bootError}</div>}
       {keyMissing && (
         <div className="boot-warning" role="alert" data-testid="key-warning">
-          Ключ модели не настроен: запуски завершатся кодом missing_key. Задайте переменную окружения
-          LISE_LLM_API_KEY (или --api-key-env) и перезапустите lise-web serve.
+          {t('app.key.warning')}
         </div>
       )}
-      {state.phase === 'reconnecting' && <div className="stream-warning" role="status">Переподключение к потоку запуска — показана последняя известная телеметрия.</div>}
-      {state.phase === 'offline' && <div className="stream-warning" role="alert">Поток недоступен. Нажмите «Повторить подключение» в левой панели.</div>}
+      {state.phase === 'reconnecting' && <div className="stream-warning" role="status">{t('app.reconnect')}</div>}
+      {state.phase === 'offline' && <div className="stream-warning" role="alert">{t('app.offline', { action: t('rail.retry') })}</div>}
       {citationNotice && (
         <div className="stream-warning" role="status" data-testid="citation-notice">
           {citationNotice}
-          <button type="button" className="notice-close" onClick={() => setCitationNotice(null)} aria-label="Скрыть подсказку">×</button>
+          <button type="button" className="notice-close" onClick={() => setCitationNotice(null)} aria-label={t('app.notice.hide.hint')}>×</button>
         </div>
       )}
       {finishNotice && (
         <div className="finish-toast" role="status" data-testid="background-finish-toast">
           <span className="finish-mark" aria-hidden="true">✓</span>
           <span className="finish-copy">
-            <b>{finishNotice.status === 'cancelled' ? 'Запуск остановлен' : 'Запуск завершился'}, пока вкладка была неактивна</b>
+            <b>{t('app.finish.title', { status: t(finishNotice.status === 'cancelled' ? 'app.finish.cancelled' : 'app.finish.completed') })}</b>
             <span>{finishNotice.question}</span>
           </span>
           <button type="button" className="filter" onClick={() => {
             setFinishNotice(null);
             selectRun(finishNotice.runId);
-          }}>Открыть</button>
-          <button type="button" className="notice-close" aria-label="Скрыть уведомление" onClick={() => setFinishNotice(null)}>×</button>
+          }}>{t('app.finish.open')}</button>
+          <button type="button" className="notice-close" aria-label={t('app.notice.hide.toast')} onClick={() => setFinishNotice(null)}>×</button>
         </div>
       )}
       {settingsOpen ? (
-        <SettingsPage initial={settings} onClose={() => setSettingsOpen(false)} />
+        <SettingsPage initial={settings} onClose={() => setSettingsOpen(false)} onLangChange={onLangChange} />
       ) : (
       <div className="shell">
         <RunRail
@@ -276,4 +278,10 @@ export default function App() {
       )}
     </>
   );
+}
+
+export default function App() {
+  const [lang, setLang] = useState<Lang>('ru');
+  const onLangChange = useCallback((next: Lang) => setLang(next), []);
+  return <I18nProvider lang={lang}><AppContent onLangChange={onLangChange} /></I18nProvider>;
 }
