@@ -96,6 +96,8 @@ def run_pilot(
     text_rows = {
         str(row["pmcid"]): row for row in rows if row.get("text_available") and row.get("pmcid")
     }
+    # The review itself carries the answer; a blind test must not read it.
+    review_pmcid = str(truth["review"]["pmcid"])
 
     work = DATA / "human_sr"
     work.mkdir(parents=True, exist_ok=True)
@@ -112,7 +114,7 @@ def run_pilot(
     paper_by_pmcid: dict[str, str] = {}
     with SqliteKernel(db_path) as kernel:
         for text_file in sorted((corpus_dir / "texts").iterdir()):
-            if not text_file.is_file():
+            if not text_file.is_file() or text_file.name.startswith(review_pmcid):
                 continue
             parsed = parse_jats(text_file.read_bytes())
             meta = parsed.metadata

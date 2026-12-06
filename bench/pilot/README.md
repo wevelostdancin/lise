@@ -12,6 +12,9 @@ Two independent checks, both using real artefacts:
    `bench/corpora/human_sr/human_ground_truth.json`; the script writes
    `data/pilot/human_sr_report.json`.
 
+The review text itself is excluded from the corpus: a blind test must not
+read the answer it is being compared against.
+
 2. **Real scale (real lake, live model).** `build_lake.py` streams a Europe PMC
    query into the product's own `LakeStore` (300k CC BY oncology works,
    2012–2026, citation-sorted), so retrieval, materialization, licence gates and

@@ -14,6 +14,7 @@ import json
 import math
 import re
 import sqlite3
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -193,24 +194,33 @@ class LlmCache:
         self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.execute("PRAGMA synchronous=NORMAL")
         self._conn.execute(_SCHEMA)
+        # sqlite3 allows the connection object across threads, but not two
+        # concurrent statements on it: the swarm's worker threads would hit
+        # InterfaceError without this lock.
+        self._lock = threading.Lock()
 
     def get(self, key: str) -> LlmCacheRow | None:
-        row = self._conn.execute("SELECT * FROM llm_cache WHERE key = ?", (key,)).fetchone()
-        if row is None:
-            return None
-        # A row that no longer hashes to its recorded digest is a miss, not a hit.
-        if hashlib.sha256(row["raw_json"].encode("utf-8")).hexdigest() != row["response_sha256"]:
-            return None
-        return LlmCacheRow(
-            raw_json=row["raw_json"],
-            model=row["model"],
-            system_fingerprint=row["system_fingerprint"],
-            prompt_tokens=int(row["prompt_tokens"]),
-            completion_tokens=int(row["completion_tokens"]),
-            response_sha256=row["response_sha256"],
-        )
+        with self._lock:
+            row = self._conn.execute("SELECT * FROM llm_cache WHERE key = ?", (key,)).fetchone()
+            if row is None:
+                return None
+            # A row that no longer hashes to its recorded digest is a miss, not a hit.
+            if hashlib.sha256(row["raw_json"].encode("utf-8")).hexdigest() != row["response_sha256"]:
+                return None
+            return LlmCacheRow(
+                raw_json=row["raw_json"],
+                model=row["model"],
+                system_fingerprint=row["system_fingerprint"],
+                prompt_tokens=int(row["prompt_tokens"]),
+                completion_tokens=int(row["completion_tokens"]),
+                response_sha256=row["response_sha256"],
+            )
 
     def put(self, key: str, row: LlmCacheRow) -> None:
+        with self._lock:
+            self._put(key, row)
+
+    def _put(self, key: str, row: LlmCacheRow) -> None:
         self._conn.execute(
             "INSERT OR REPLACE INTO llm_cache"
             " (key, raw_json, model, system_fingerprint, prompt_tokens,"
@@ -229,7 +239,8 @@ class LlmCache:
         )
 
     def close(self) -> None:
-        self._conn.close()
+        with self._lock:
+            self._conn.close()
 
 
 def _content(data: object) -> str | None:

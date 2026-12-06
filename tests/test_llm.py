@@ -245,6 +245,42 @@ class _TimeoutThenOk:
         return self._response
 
 
+def test_the_shared_cache_survives_concurrent_worker_threads(cache: LlmCache) -> None:
+    """The swarm calls complete() from a thread pool; the cache is shared."""
+    import hashlib
+    import threading
+
+    digest = hashlib.sha256(CONTENT.encode()).hexdigest()
+    errors: list[BaseException] = []
+
+    def worker(worker_id: int) -> None:
+        try:
+            for index in range(50):
+                key = f"{worker_id}-{index}"
+                cache.put(
+                    key,
+                    LlmCacheRow(
+                        raw_json=CONTENT,
+                        model="test-model",
+                        system_fingerprint="",
+                        prompt_tokens=1,
+                        completion_tokens=1,
+                        response_sha256=digest,
+                    ),
+                )
+                assert cache.get(key) is not None
+        except BaseException as exc:  # noqa: BLE001 - the test reports the race
+            errors.append(exc)
+
+    threads = [threading.Thread(target=worker, args=(worker_id,)) for worker_id in range(8)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert errors == [], f"concurrent cache access failed: {errors[:3]}"
+
+
 def test_a_network_timeout_is_retried_before_losing_the_paper() -> None:
     transport = _TimeoutThenOk(_ok())
     sleeps: list[float] = []
