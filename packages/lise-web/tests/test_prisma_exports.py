@@ -70,5 +70,11 @@ def test_run_summary_funnel_matches_prisma(
     demo_client: TestClient, demo_services: WebServices
 ) -> None:
     run_id, summary = complete_run(demo_client, demo_services)
-    prisma = demo_client.get(f"/api/runs/{run_id}/prisma").json()["summary"]
-    assert summary["prisma"]["summary"] == prisma
+    body = demo_client.get(f"/api/runs/{run_id}/prisma").json()
+    prisma = body["summary"]
+    funnel = summary["prisma"]
+    assert funnel["stages"] == {key: prisma[key] for key in funnel["stages"]}
+    for key in ("identified", "screened", "eligible", "included"):
+        assert prisma[key] == funnel[key]
+    assert prisma["excluded"] == max(0, prisma["identified"] - prisma["included"])
+    assert {row["decision"] for row in body["rows"]} <= {"included", "excluded", "screened"}

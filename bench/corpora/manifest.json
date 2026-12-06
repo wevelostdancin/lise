@@ -152,8 +152,8 @@
           "kind": "file"
         }
       ],
-      "inputs_digest": "528ba5e036192cf8c92fc7ffbb1dd9ad78f7aed67c8271f5b88a45e5cadfe0cc",
-      "inputs_files": 116,
+      "inputs_digest": "9ca7e3fbc1c7be091e460e8651ba9aa10b69d13b68c25cd978272859ea0b145c",
+      "inputs_files": 76,
       "expect": {
         "papers": 49,
         "claims": 805,

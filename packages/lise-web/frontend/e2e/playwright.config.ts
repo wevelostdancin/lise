@@ -26,7 +26,7 @@ export default defineConfig({
         timeout: 30_000,
       }
     : {
-        command: 'UV_CACHE_DIR="$PWD/.uv-cache" uv run lise-web demo --host 127.0.0.1 --port 8791 --no-browser --reset',
+        command: 'UV_CACHE_DIR="$PWD/.uv-cache" uv run lise-web demo --host 127.0.0.1 --port 8791 --no-browser --reset --pace-ms 700',
         cwd: '../../..',
         url: 'http://127.0.0.1:8791/api/health',
         reuseExistingServer: true,

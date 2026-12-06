@@ -248,7 +248,8 @@ def create_app(services: WebServices) -> FastAPI:
         svc: WebServices = _SVC,
     ) -> dict[str, Any]:
         record = _run_or_404(registry, run_id)
-        return views.prisma_view(svc, record.swarm_run_id or record.run_id)
+        funnel = registry.summary(record)["prisma"]
+        return views.prisma_view(svc, record.swarm_run_id or record.run_id, funnel=funnel)
 
     @app.get("/api/runs/{run_id}/bio")
     def run_bio(

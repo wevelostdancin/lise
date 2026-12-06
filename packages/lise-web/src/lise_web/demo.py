@@ -60,10 +60,15 @@ def _load_corpus() -> dict[str, Any]:
 class DemoExtractor:
     """Prepared answers keyed by corpus entity id; quotes must match the prompt."""
 
-    def __init__(self, answers: dict[str, dict[str, Any]]) -> None:
+    def __init__(self, answers: dict[str, dict[str, Any]], *, pace_seconds: float = 0.0) -> None:
         self._answers = answers
+        self._pace_seconds = max(0.0, pace_seconds)
 
     def complete(self, prompt: ExtractionPrompt) -> RawExtraction:
+        # A demo-only pace makes wave transitions observable in a browser and in
+        # a Playwright run; a real extractor has its own provider latency.
+        if self._pace_seconds:
+            time.sleep(self._pace_seconds)
         answer = self._answers.get(prompt.paper_id) or _FILLER_CLAIM
         claims: list[dict[str, Any]] = []
         for item in answer.get("claims") or ():
@@ -102,7 +107,12 @@ class DemoExtractor:
 class DemoFalsifier:
     """One deterministic counterexample, limitation and decisive test."""
 
+    def __init__(self, *, pace_seconds: float = 0.0) -> None:
+        self._pace_seconds = max(0.0, pace_seconds)
+
     def complete(self, _prompt: ExtractionPrompt) -> RawExtraction:
+        if self._pace_seconds:
+            time.sleep(self._pace_seconds)
         body = {
             "counterexamples": [
                 {
@@ -133,7 +143,9 @@ def _frontend_dist() -> Path | None:
     return candidate if (candidate / "index.html").is_file() else None
 
 
-def seed_demo_data(workdir: Path, *, store: LiseStore | None = None) -> WebServices:
+def seed_demo_data(
+    workdir: Path, *, store: LiseStore | None = None, pace_seconds: float = 0.0
+) -> WebServices:
     """Seed the corpus and build services; the returned store owns the session."""
     data = _load_corpus()
     workdir.mkdir(parents=True, exist_ok=True)
@@ -179,8 +191,8 @@ def seed_demo_data(workdir: Path, *, store: LiseStore | None = None) -> WebServi
         return ResearchSwarm(
             kernel,
             artifacts,
-            extractor=DemoExtractor(answers),
-            falsifier=DemoFalsifier(),
+            extractor=DemoExtractor(answers, pace_seconds=pace_seconds),
+            falsifier=DemoFalsifier(pace_seconds=pace_seconds),
             session_id="demo",
             topic_id=topic_id,
         )
@@ -233,12 +245,13 @@ def _run_demo(
     workdir: str,
     no_browser: bool,
     reset: bool,
+    pace_ms: int = 0,
 ) -> int:
     del reset  # A demo launch always starts clean; the flag is explicit only.
     if host not in ("127.0.0.1", "localhost", "::1"):
         raise ValueError("the demo stand binds loopback only")
     resolved = _reset_workdir(Path(workdir))
-    services = seed_demo_data(resolved)
+    services = seed_demo_data(resolved, pace_seconds=max(0, pace_ms) / 1000.0)
     app = create_app(services)
 
     config = uvicorn.Config(app, host=host, port=port, log_level="warning", access_log=False)
@@ -277,6 +290,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     demo.add_argument("--workdir", default=_DEMO_NAME)
     demo.add_argument("--no-browser", action="store_true")
     demo.add_argument("--reset", action="store_true")
+    demo.add_argument("--pace-ms", type=int, default=0, help="demo-only delay per model call")
     args = parser.parse_args(argv)
     if args.command != "demo":
         parser.error("only the demo command is available")
@@ -286,6 +300,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         workdir=str(args.workdir),
         no_browser=bool(args.no_browser),
         reset=bool(args.reset),
+        pace_ms=int(args.pace_ms),
     )
 
 

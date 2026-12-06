@@ -2,18 +2,30 @@ import type { PrismaResponse } from '../types';
 import { num } from '../components/Common';
 
 export function PrismaTab({ data, topicId }: { data: PrismaResponse; topicId: string | null }) {
-  const stages = ['identified', 'screened', 'eligible', 'included', 'excluded'];
-  const max = Math.max(1, ...stages.map(s => Number(data.summary[s]) || 0));
+  const stages: Array<[string, string]> = [
+    ['identified', 'найдено'],
+    ['screened', 'отобрано'],
+    ['eligible', 'подходящих'],
+    ['included', 'включено'],
+    ['excluded', 'исключено'],
+  ];
+  const max = Math.max(1, ...stages.map(([key]) => Number(data.summary[key]) || 0));
+  const decisionLabel = (row: PrismaResponse['rows'][number]): string => {
+    if (row.decision === 'included' || row.stage === 'included') return 'включено';
+    if (row.decision === 'excluded' || row.stage === 'excluded') return 'исключено';
+    if (row.decision === 'screened') return 'отобрано';
+    return row.stage;
+  };
   return (
     <div className="tab-content prisma-tab">
       <div className="prisma-top">
         <div className="prisma-funnel" aria-label="Воронка включения">
           <h3 className="block-heading">Воронка включения</h3>
-          {stages.map(stage => (
-            <div className="funnel-row" key={stage}>
-              <span className="funnel-label">{stage}</span>
-              <span className="funnel-track"><span style={{ width: String(((Number(data.summary[stage]) || 0) / max) * 100) + '%' }} /></span>
-              <b>{num(data.summary[stage])}</b>
+          {stages.map(([key, label]) => (
+            <div className="funnel-row" key={key}>
+              <span className="funnel-label">{label}</span>
+              <span className="funnel-track"><span style={{ width: String(((Number(data.summary[key]) || 0) / max) * 100) + '%' }} /></span>
+              <b>{num(data.summary[key])}</b>
             </div>
           ))}
         </div>
@@ -40,7 +52,7 @@ export function PrismaTab({ data, topicId }: { data: PrismaResponse; topicId: st
               <tr key={row.paper_id + row.stage}>
                 <td><span className="paper-title">{row.title}</span><code>{row.paper_id}</code></td>
                 <td>{row.year ?? '—'}</td>
-                <td><span className={'stage-tag ' + row.stage}>{row.stage === 'included' ? 'включено' : row.stage === 'excluded' ? 'исключено' : row.stage}</span></td>
+                <td><span className={'stage-tag ' + (row.decision ?? row.stage)}>{decisionLabel(row)}</span><code className="stage-raw">{row.stage}</code></td>
                 <td>{row.reason}</td>
                 <td className="num">{row.score === null ? '—' : row.score.toFixed(2)}</td>
               </tr>

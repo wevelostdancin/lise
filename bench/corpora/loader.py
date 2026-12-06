@@ -71,7 +71,14 @@ def inputs_digest(inputs: list[dict[str, str]]) -> tuple[str, int]:
         if not path.is_dir():
             raise CorpusError(f"manifest input is missing: {item['path']}")
         for child in sorted(path.rglob("*")):
-            if child.is_file() and "__pycache__" not in child.parts:
+            # Prompts are regenerated from the corpus and are gitignored; hashing
+            # them would make the corpus digest depend on this machine's history
+            # instead of the checked-in inputs.
+            if (
+                child.is_file()
+                and "__pycache__" not in child.parts
+                and not child.name.endswith(".prompt.md")
+            ):
                 lines.append(f"{child.relative_to(ROOT)}\t{sha256_file(child)}")
     return sha256_bytes("\n".join(sorted(lines)).encode("utf-8")), len(lines)
 

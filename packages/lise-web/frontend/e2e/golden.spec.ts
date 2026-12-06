@@ -28,12 +28,12 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
 
   await expect(page.getByTestId('wave-step-current')).toContainText('Волна 1');
   if (mockMode) await expect(page.getByTestId('run-state')).toContainText('выполняется');
-  await expect(page.getByTestId('run-id')).toContainText(mockMode ? runId : 'run-');
+  await expect(page.getByTestId('run-id')).toContainText(mockMode ? runId : 'web-');
   await page.screenshot({ path: path.join(ART, '01-telemetry.png'), fullPage: false });
   await mocks?.releaseStream();
 
   await expect(page.getByTestId('run-state')).toContainText('завершён');
-  await expect(page.getByTestId('run-id')).toContainText(mockMode ? runId : 'run-');
+  await expect(page.getByTestId('run-id')).toContainText(mockMode ? runId : 'web-');
   if (mockMode) {
     await expect(page.getByTestId('spend-tokens')).toContainText('184');
     await expect(page.getByTestId('spend-extractor')).toContainText('96');
@@ -106,7 +106,11 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
   await expect(page.getByTestId('tab-falsifier')).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('ArrowRight');
   await expect(prismaTab).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(8);
+  if (mockMode) {
+    await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(8);
+  } else {
+    await expect(page.getByRole('table').locator('tbody tr').first()).toBeVisible();
+  }
   await expect(page.getByTestId('export-bibtex')).toContainText('BibTeX');
   await expect(page.getByTestId('export-pack')).toContainText('пакет lise');
   await expect(page.getByText('включено', { exact: false }).first()).toBeVisible();

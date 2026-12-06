@@ -280,10 +280,34 @@ def falsification_view(services: WebServices, result: Any) -> dict[str, Any]:
     return {"available": True, **dict(stored)}
 
 
-def prisma_view(services: WebServices, run_id: str) -> dict[str, Any]:
+def _prisma_decision(stage: str) -> str:
+    """The PRISMA decision a raw pipeline stage represents, decided server-side."""
+    if stage.startswith("excluded"):
+        return "excluded"
+    if stage in {"abstract_triage", "deep_read", "section_zoom", "included"}:
+        return "included"
+    return "screened"
+
+
+def prisma_view(
+    services: WebServices,
+    run_id: str,
+    *,
+    funnel: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
     """Full selection log for one run, joined to paper titles and years."""
     ensure_prisma_table(services.store)
     summary = prisma_summary(services.store, run_id)
+    if funnel is not None:
+        # The rail and this tab must agree: same derived funnel, same run.
+        summary = {
+            **summary,
+            **{
+                key: funnel.get(key, 0)
+                for key in ("identified", "screened", "eligible", "included")
+            },
+            "excluded": max(0, int(funnel.get("identified", 0)) - int(funnel.get("included", 0))),
+        }
     with services.store.locked() as conn:
         rows = conn.execute(
             "SELECT l.paper_id, l.stage, l.reason, l.score,"
@@ -300,6 +324,7 @@ def prisma_view(services: WebServices, run_id: str) -> dict[str, Any]:
             "title": str(row["title"] or ""),
             "year": row["year"],
             "stage": str(row["stage"]),
+            "decision": _prisma_decision(str(row["stage"])),
             "reason": str(row["reason"] or ""),
             "score": float(row["score"] or 0.0),
         }

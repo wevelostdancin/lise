@@ -252,6 +252,8 @@ tbody tr:last-child td { border-bottom: 0; }
 .stage-tag { font-family: var(--mono); font-size: 12px; border: 1px solid var(--line); padding: 2px 5px; }
 .stage-tag.included { color: var(--support); border-color: var(--support); }
 .stage-tag.excluded { color: var(--refute); border-color: var(--refute); }
+.stage-tag.screened { color: var(--muted); }
+.stage-raw { margin-left: 6px; color: var(--faint); }
 td.num { font-family: var(--mono); text-align: right; }
 
 /* Drawer */

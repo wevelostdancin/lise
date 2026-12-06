@@ -151,6 +151,7 @@ export interface PrismaRow {
   title: string;
   year: number | null;
   stage: string;
+  decision?: 'included' | 'excluded' | 'screened' | string;
   reason: string;
   score: number | null;
 }
