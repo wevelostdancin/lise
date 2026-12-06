@@ -25,6 +25,7 @@ from lise.decisions import list_decisions
 from lise.ingest.bibtex import import_bibtex
 from lise.ingest.pdf import MAX_PDF_BYTES, PdfImportItem, import_pdf
 from lise.models import FEEDBACK_VERDICTS, MAX_FEEDBACK_NOTE_CHARS, ValidationError
+from lise.questions import get_question, list_questions, question_diff
 from lise.service import list_feedback, record_feedback
 from lise_swarm.models import ResearchQuery, plan_to_dict
 from lise_swarm.planner import QueryPlanner
@@ -611,6 +612,39 @@ def create_app(services: WebServices, settings: SettingsStore | None = None) -> 
         if svc.store.get_run(run_id) is None:
             raise HTTPException(status_code=404, detail=f"unknown run {run_id!r}")
         return list_decisions(svc.store, run_id, stage=stage)
+
+    @app.get("/api/questions")
+    def questions_list(
+        limit: int = 50,
+        svc: WebServices = _SVC,
+    ) -> list[dict[str, Any]]:
+        return list_questions(svc.store, limit=limit)
+
+    @app.get("/api/questions/{question_id}")
+    def questions_show(
+        question_id: str,
+        svc: WebServices = _SVC,
+    ) -> dict[str, Any]:
+        try:
+            return get_question(svc.store, question_id)
+        except ValidationError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.get("/api/questions/{question_id}/diff")
+    def questions_diff(
+        question_id: str,
+        frm: int = Query(1, alias="from", ge=1),
+        to: int = Query(2, ge=1),
+        svc: WebServices = _SVC,
+    ) -> dict[str, Any]:
+        try:
+            get_question(svc.store, question_id)
+        except ValidationError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        try:
+            return question_diff(svc.store, question_id, frm, to)
+        except ValidationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.get("/api/runs/{run_id}/bio")
     def run_bio(

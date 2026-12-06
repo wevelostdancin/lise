@@ -15,13 +15,16 @@ Two rules are enforced here and nowhere else:
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, MutableMapping, Sequence
+from collections.abc import Iterable, Mapping, MutableMapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from typing import Any
 
 from lise.artifacts import ArtifactStore, check_quote, normalize_text, sha256_of
 from lise.kernel import DuplicateKeyError, LiseStore
 from lise.models import (
+    CERTAINTY_LEVELS,
+    CERTAINTY_REASONS,
+    DIRECTIONAL_EVIDENCE_RELATIONS,
     ENTITY_TYPES,
     EVIDENCE_RELATIONS,
     FEEDBACK_VERDICTS,
@@ -1172,13 +1175,19 @@ def add_evidence(
     *,
     relation: str = "supports",
     confidence: float = 1.0,
+    certainty: str = "high",
+    certainty_reasons: Iterable[str] = (),
     reviewer: str = "agent",
     justification: str,
     session_id: str,
     audit: str = "",
     run_id: str | None = None,
 ) -> dict[str, Any]:
-    """Link a claim to a hypothesis; a repeated call appends a link version."""
+    """Link a claim to a hypothesis; a repeated call appends a link version.
+
+    A downgrade from high is only allowed with named GRADE-lite reasons; an
+    unexplained downgrade is a provenance violation, not a lower score.
+    """
     if relation not in EVIDENCE_RELATIONS:
         raise ValidationError(
             f"unknown evidence relation {relation!r}: expected one of {sorted(EVIDENCE_RELATIONS)}"
@@ -1188,6 +1197,23 @@ def add_evidence(
     value = float(confidence)
     if not 0.0 <= value <= 1.0:
         raise ValidationError(f"confidence {confidence!r} is outside 0.0..1.0")
+    if certainty not in CERTAINTY_LEVELS:
+        raise ValidationError(
+            f"unknown certainty {certainty!r}: expected one of {list(CERTAINTY_LEVELS)}"
+        )
+    if isinstance(certainty_reasons, (str, bytes)):
+        raise ValidationError("certainty_reasons must be an iterable of reason codes")
+    reasons = sorted(set(certainty_reasons))
+    for reason_code in reasons:
+        if reason_code not in CERTAINTY_REASONS:
+            raise ValidationError(
+                f"unknown certainty reason {reason_code!r}: "
+                f"expected one of {sorted(CERTAINTY_REASONS)}"
+            )
+    if certainty == "high" and reasons:
+        raise ValidationError("high certainty cannot carry downgrade reasons")
+    if certainty != "high" and not reasons:
+        raise ValidationError(f"certainty {certainty!r} needs at least one reason")
     reason = justification.strip()
     if not reason:
         raise ValidationError("add_evidence needs a justification")
@@ -1220,6 +1246,8 @@ def add_evidence(
             reviewer_id=reviewer,
             run_id=run_id,
             valid_from=published_day(paper.payload),
+            certainty=certainty,
+            certainty_reasons=json.dumps(reasons, ensure_ascii=False),
         )
         store.add_audit(
             "agent",
@@ -1233,6 +1261,8 @@ def add_evidence(
         "claim_id": claim_id,
         "relation": relation,
         "confidence": value,
+        "certainty": certainty,
+        "certainty_reasons": reasons,
         "reviewer": reviewer,
         "justification": reason,
     }
@@ -1347,7 +1377,11 @@ def _evidence_rows(
     queries: the claims and their papers are fetched in two batched reads.
     """
     corpus = _corpus(store)
-    links = [link for link in corpus.links_of(hypothesis_id) if link.rel in EVIDENCE_RELATIONS]
+    links = [
+        link
+        for link in corpus.links_of(hypothesis_id)
+        if link.rel in DIRECTIONAL_EVIDENCE_RELATIONS
+    ]
     if not links:
         return [], {}, {}
     claims = corpus.get_many([link.dst_id for link in links])
@@ -1369,6 +1403,8 @@ def _evidence_rows(
                 "claim_id": link.dst_id,
                 "relation": link.rel,
                 "confidence": link.confidence,
+                "certainty": link.certainty,
+                "certainty_reasons": json.loads(link.certainty_reasons),
                 "reviewer_id": link.reviewer_id,
                 "created_at": link.created_at,
                 "version": link.version,

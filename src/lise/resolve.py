@@ -13,6 +13,7 @@ otherwise; each pair records which of the two decided it as "basis".
 
 from __future__ import annotations
 
+import json
 import re
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
@@ -22,7 +23,7 @@ from typing import Any
 from lise.kernel import LiseStore
 from lise.matching import NameIndex, match_form
 from lise.models import (
-    EVIDENCE_RELATIONS,
+    DIRECTIONAL_EVIDENCE_RELATIONS,
     OUTCOME_CLASSES,
     OUTCOME_POLARITY,
     PROMPT_FACET_KEYS,
@@ -83,6 +84,8 @@ def _claim_entry(link: Link, entity: CorpusEntity, mentions: list[str]) -> dict[
         "paper_id": paper_id if isinstance(paper_id, str) else None,
         "relation": link.rel,
         "confidence": link.confidence,
+        "certainty": link.certainty,
+        "certainty_reasons": json.loads(link.certainty_reasons),
         "valid_from": link.valid_from,
         "valid_to": link.valid_to,
         "facets": facets,
@@ -764,7 +767,11 @@ def contradiction_matrix(store: LiseStore, hypothesis_id: str) -> dict[str, Any]
     if hypothesis.kind != "hypothesis":
         raise ValidationError(f"contradiction_matrix: {hypothesis_id!r} is not a hypothesis")
 
-    evidence = [link for link in corpus.links_of(hypothesis_id) if link.rel in EVIDENCE_RELATIONS]
+    evidence = [
+        link
+        for link in corpus.links_of(hypothesis_id)
+        if link.rel in DIRECTIONAL_EVIDENCE_RELATIONS
+    ]
     entities = corpus.get_many([link.dst_id for link in evidence])
     claims: list[dict[str, Any]] = []
     evidence_claims: list[CorpusEntity] = []

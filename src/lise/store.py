@@ -167,6 +167,8 @@ class Link:
     resolve_method: str | None = None
     valid_from: str | None = None
     valid_to: str | None = None
+    certainty: str = "high"
+    certainty_reasons: str = "[]"
 
 
 def _as_link(row: sqlite3.Row) -> Link:
@@ -185,6 +187,8 @@ def _as_link(row: sqlite3.Row) -> Link:
         resolve_method=row["resolve_method"],
         valid_from=row["valid_from"],
         valid_to=row["valid_to"],
+        certainty=row["certainty"],
+        certainty_reasons=row["certainty_reasons"],
     )
 
 
@@ -278,6 +282,8 @@ class CorpusStore(Protocol):
         resolve_method: str | None = None,
         valid_from: str | None = None,
         valid_to: str | None = None,
+        certainty: str = "high",
+        certainty_reasons: str = "[]",
     ) -> None: ...
 
     def add_supplement(
@@ -975,6 +981,8 @@ class SqliteCorpusStore:
         resolve_method: str | None = None,
         valid_from: str | None = None,
         valid_to: str | None = None,
+        certainty: str = "high",
+        certainty_reasons: str = "[]",
     ) -> None:
         """Append a version of one link when its state changes.
 
@@ -1000,8 +1008,8 @@ class SqliteCorpusStore:
         with self._store.write_transaction() as conn:
             current = conn.execute(
                 "SELECT version, confidence, reviewer_id, run_id,"
-                " justification, source, resolve_method, valid_from, valid_to"
-                " FROM corpus_links"
+                " justification, source, resolve_method, valid_from, valid_to,"
+                " certainty, certainty_reasons FROM corpus_links"
                 " WHERE src_id = ? AND dst_id = ? AND rel = ?"
                 " ORDER BY version DESC LIMIT 1",
                 (src_id, dst_id, rel),
@@ -1016,14 +1024,17 @@ class SqliteCorpusStore:
                 and current["resolve_method"] == resolve_method
                 and current["valid_from"] == valid_from
                 and current["valid_to"] == valid_to
+                and current["certainty"] == certainty
+                and current["certainty_reasons"] == certainty_reasons
             ):
                 return
             version = int(current["version"]) + 1 if current is not None else 1
             conn.execute(
                 "INSERT INTO corpus_links"
                 " (src_id, dst_id, rel, version, confidence, reviewer_id, run_id, created_at,"
-                " justification, source, resolve_method, valid_from, valid_to)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " justification, source, resolve_method, valid_from, valid_to,"
+                " certainty, certainty_reasons)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     src_id,
                     dst_id,
@@ -1038,6 +1049,8 @@ class SqliteCorpusStore:
                     resolve_method,
                     valid_from,
                     valid_to,
+                    certainty,
+                    certainty_reasons,
                 ),
             )
 
@@ -1058,7 +1071,8 @@ class SqliteCorpusStore:
         sql = (
             f"SELECT l.src_id, l.dst_id, l.rel, l.confidence, l.reviewer_id,"
             f" l.created_at, l.version, l.run_id, l.justification, l.source,"
-            f" l.resolve_method, l.valid_from, l.valid_to FROM corpus_links AS l"
+            f" l.resolve_method, l.valid_from, l.valid_to, l.certainty,"
+            f" l.certainty_reasons FROM corpus_links AS l"
             f" WHERE l.dst_id = ? AND {_LATEST_VERSION}"
         )
         params: list[Any] = [entity_id]
@@ -1087,7 +1101,8 @@ class SqliteCorpusStore:
         sql = (
             f"SELECT l.src_id, l.dst_id, l.rel, l.confidence, l.reviewer_id,"
             f" l.created_at, l.version, l.run_id, l.justification, l.source,"
-            f" l.resolve_method, l.valid_from, l.valid_to FROM corpus_links AS l"
+            f" l.resolve_method, l.valid_from, l.valid_to, l.certainty,"
+            f" l.certainty_reasons FROM corpus_links AS l"
             f" WHERE l.src_id = ? AND {_LATEST_VERSION}"
         )
         params: list[Any] = [entity_id]
@@ -1122,7 +1137,8 @@ class SqliteCorpusStore:
             sql = (
                 "SELECT l.src_id, l.dst_id, l.rel, l.confidence, l.reviewer_id,"
                 " l.created_at, l.version, l.run_id, l.justification, l.source,"
-                " l.resolve_method, l.valid_from, l.valid_to FROM corpus_links AS l"
+                " l.resolve_method, l.valid_from, l.valid_to, l.certainty,"
+                " l.certainty_reasons FROM corpus_links AS l"
                 f" WHERE l.src_id IN ({placeholders}) AND {_LATEST_VERSION}"
             )
             params: list[Any] = list(chunk)
@@ -1333,7 +1349,7 @@ class SqliteCorpusStore:
             rows = conn.execute(
                 "SELECT src_id, dst_id, rel, confidence, reviewer_id, created_at,"
                 " version, run_id, justification, source, resolve_method, valid_from,"
-                " valid_to FROM corpus_links"
+                " valid_to, certainty, certainty_reasons FROM corpus_links"
                 " WHERE src_id = ? AND dst_id = ? AND rel = ? ORDER BY version",
                 (src_id, dst_id, rel),
             ).fetchall()

@@ -252,6 +252,8 @@ def test_add_evidence_is_idempotent_and_updates_confidence(kernel: SqliteKernel)
         "claim_id": claim_id,
         "relation": "supports",
         "confidence": pytest.approx(0.9),
+        "certainty": "high",
+        "certainty_reasons": [],
         "reviewer": "reviewer-2",
         "justification": "the claim supports the hypothesis",
     }
@@ -435,6 +437,8 @@ def test_evidence_of_exposes_citation_token_and_paper_title(kernel: SqliteKernel
         "claim_id",
         "relation",
         "confidence",
+        "certainty",
+        "certainty_reasons",
         "reviewer_id",
         "created_at",
         "version",

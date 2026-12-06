@@ -56,6 +56,14 @@ from lise.packbuild import DEFAULT_BASE_URL as PACK_BASE_URL
 from lise.packbuild import build_pack, fetch_pack
 from lise.packs import export_pack, import_pack, verify_pack
 from lise.profiles import PROFILE_NAMES, resolve_profile
+from lise.questions import (
+    append_answer,
+    create_question,
+    get_question,
+    list_questions,
+    list_versions,
+    question_diff,
+)
 from lise.report import evidence_status, investigate, render_markdown
 from lise.resolve import contradiction_matrix, corpus_conflicts
 from lise.score import QUOTE_MATCH_MODES, load_golden, score_case
@@ -199,6 +207,70 @@ def _cmd_decisions(args: argparse.Namespace) -> int:
             f"{row['seq']:>3} {row['stage']:<9} {row['action']:<9} "
             f"{row['reason_code']:<14} {row['subject_id'][:12]:<12} {row['reason']}{token}"
         )
+    return 0
+
+
+def _cmd_question(args: argparse.Namespace) -> int:
+    """Create, inspect and diff research questions and their answer versions."""
+    action = args.question_action
+    try:
+        with SqliteKernel(args.db) as kernel:
+            if action == "create":
+                question_id = create_question(
+                    kernel,
+                    args.text,
+                    domain=args.domain,
+                    topic_id=args.topic_id,
+                    created_by=args.created_by,
+                )
+                body: Any = get_question(kernel, question_id)
+            elif action == "list":
+                body = list_questions(kernel, limit=args.limit)
+            elif action == "show":
+                body = get_question(kernel, args.id)
+                if args.versions:
+                    body = list_versions(kernel, args.id)
+            elif action == "answer":
+                config = json.loads(args.config_state) if args.config_state else None
+                if args.from_run:
+                    run = kernel.get_run(args.from_run)
+                    if run is None:
+                        print(f"unknown run {args.from_run!r}", file=sys.stderr)
+                        return 1
+                    config = config or {
+                        "model": run["model"],
+                        "prompt_version": run["prompt_version"],
+                        "seed": run["seed"],
+                        "temperature": run["payload"].get("temperature", 0.0),
+                    }
+                body = append_answer(
+                    kernel,
+                    args.id,
+                    answer=json.loads(args.answer),
+                    run_id=args.from_run,
+                    cited_tokens=args.cited_token or (),
+                    corpus_state=json.loads(args.corpus_state),
+                    config_state=config or {},
+                    note=args.note,
+                )
+            else:
+                body = question_diff(kernel, args.id, args.from_version, args.to_version)
+    except (ValidationError, json.JSONDecodeError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+
+    if getattr(args, "json", False):
+        print(json.dumps(body, ensure_ascii=False, indent=2, sort_keys=True))
+    elif action == "answer":
+        print(f"version {body}")
+    elif action == "diff":
+        for key, value in body.items():
+            print(f"{key}: {json.dumps(value, ensure_ascii=False, sort_keys=True)}")
+    elif isinstance(body, list):
+        for row in body:
+            print(f"{row['id']}  {row['question_key']}  {row['text']}")
+    else:
+        print(f"{body['id']}  {body['question_key']}  {body['text']}")
     return 0
 
 
@@ -2092,6 +2164,47 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     decisions.add_argument("--json", action="store_true")
+
+    question = commands.add_parser("question", help="research questions and answer versions")
+    question.add_argument("--db", required=True, type=Path)
+    question_actions = question.add_subparsers(dest="question_action", required=True)
+
+    q_create = question_actions.add_parser("create", help="create a question idempotently")
+    q_create.add_argument("--text", required=True)
+    q_create.add_argument("--domain", default="biomed")
+    q_create.add_argument("--topic-id", dest="topic_id", default="")
+    q_create.add_argument("--created-by", dest="created_by", default="agent")
+    q_create.add_argument("--json", action="store_true")
+    q_create.set_defaults(handler=_cmd_question)
+
+    q_list = question_actions.add_parser("list", help="list questions")
+    q_list.add_argument("--limit", type=int, default=50)
+    q_list.add_argument("--json", action="store_true")
+    q_list.set_defaults(handler=_cmd_question)
+
+    q_show = question_actions.add_parser("show", help="show one question")
+    q_show.add_argument("--id", required=True)
+    q_show.add_argument("--versions", action="store_true")
+    q_show.add_argument("--json", action="store_true")
+    q_show.set_defaults(handler=_cmd_question)
+
+    q_answer = question_actions.add_parser("answer", help="append an answer version")
+    q_answer.add_argument("--id", required=True)
+    q_answer.add_argument("--from-run", dest="from_run")
+    q_answer.add_argument("--answer", default="{}")
+    q_answer.add_argument("--cited-token", dest="cited_token", action="append")
+    q_answer.add_argument("--corpus-state", dest="corpus_state", default="[]")
+    q_answer.add_argument("--config-state", dest="config_state")
+    q_answer.add_argument("--note", default="")
+    q_answer.add_argument("--json", action="store_true")
+    q_answer.set_defaults(handler=_cmd_question)
+
+    q_diff = question_actions.add_parser("diff", help="explain one answer change by cause")
+    q_diff.add_argument("--id", required=True)
+    q_diff.add_argument("--from", dest="from_version", type=int, required=True)
+    q_diff.add_argument("--to", dest="to_version", type=int, required=True)
+    q_diff.add_argument("--json", action="store_true")
+    q_diff.set_defaults(handler=_cmd_question)
 
     listing = add("list", _cmd_list)
     listing.add_argument("--topic")

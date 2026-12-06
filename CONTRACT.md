@@ -1,7 +1,7 @@
 # CONTRACT.md — публичный контракт Lise
 
 Версия контракта: **0.20.1** (совпадает с `lise.__version__`).
-Версия схемы БД: **11** (`lise.kernel.SCHEMA_VERSION`).
+Версия схемы БД: **13** (`lise.kernel.SCHEMA_VERSION`).
 
 Lise — независимый open-source пакет: типизированная память исследовательского
 корпуса по научной литературе. Корпус хранит статьи, прочитанные из них
@@ -450,7 +450,7 @@ class FileArtifactStore:
 ## lise.kernel
 
 ```python
-SCHEMA_VERSION = 11
+SCHEMA_VERSION = 13
 
 class SchemaError(RuntimeError): ...
 
@@ -2716,6 +2716,115 @@ def decision_trace(store: LiseStore, citation_token: str) -> list[dict[str, Any]
 - CLI: `lise decisions --db DB --run RUN [--stage S] [--json]` и
   `lise decisions --db DB --citation TOKEN`.
 
+## Schema v12: вопрос как объект (14.A)
+
+Версия схемы `SCHEMA_VERSION = 12`. Миграция `v11 → v12` идемпотентна:
+`CREATE TABLE IF NOT EXISTS`, индексы и триггеры создаются только один раз;
+существующие строки и Foreign Keys не трогаются.
+
+### lise.questions
+
+```python
+CONFIG_KEYS = ("model", "prompt_version", "seed", "temperature")
+QUESTION_DIFF_KEYS = ("new_papers", "removed_papers", "corpus_changes",
+                      "config_changes", "added_tokens", "removed_tokens", "answer_changed")
+
+def question_key_for(text: str, *, domain: str = "biomed",
+                     topic_id: str = "") -> str: ...
+def create_question(store: LiseStore, text: str, *, domain: str = "biomed",
+                    topic_id: str = "", created_by: str = "agent") -> str: ...
+def append_answer(store: LiseStore, question_id: str, *, answer: Mapping[str, Any],
+                  run_id: str | None = None, cited_tokens: Iterable[str] = (),
+                  corpus_state: list[dict[str, Any]], config_state: Mapping[str, Any],
+                  note: str = "") -> int: ...
+def get_question(store: LiseStore, question_id: str) -> dict[str, Any]: ...
+def list_questions(store: LiseStore, *, limit: int = 50) -> list[dict[str, Any]]: ...
+def list_versions(store: LiseStore, question_id: str) -> list[dict[str, Any]]: ...
+def latest_version(store: LiseStore, question_id: str) -> int: ...
+def question_diff(store: LiseStore, question_id: str, from_version: int,
+                  to_version: int) -> dict[str, Any]: ...
+```
+
+- **Политика идентичности.** `question_key = 'q-' + sha256(json([normalized_text, domain, topic_id]))[:32]`,
+  где поля сериализуются каноническим JSON-массивом (без ручного разделителя),
+  `normalized_text = strip(collapse_whitespace(NFC(text).casefold()))`, а
+  `domain/topic = strip().casefold()`. Тот же key —
+  та же сущность: повторный `create_question` возвращает существующий id и
+  не пишет дубль. Переформулировка даёт другой key и **новый вопрос**, а не
+  новую версию старого.
+- `answer` сериализуется канонически (`sort_keys`, разделители без пробелов),
+  укладывается в бюджет 4096 байт; `answer_sha256` — sha256 этой строки.
+  Превышение и не-JSON — `ValidationError` с сообщением про `answer`, а не
+  предупреждение.
+- `cited_tokens` принимаются только если токен уже есть в корпусе (та же
+  проверка, что в `lise.decisions`). `corpus_state` — список
+  `{paper_id, retracted, allowed_use}`, отсортированный по `paper_id`;
+  каждая бумага обязана существовать в корпусе, а `retracted`/`allowed_use`
+  должны совпадать с её payload (отсутствующие поля читаются как false и unknown).
+  Иначе — `ValidationError`. Записанный снимок историчен: последующая смена
+  статуса статьи не переписывает старую версию ответа.
+  `config_state` — ровно `{model, prompt_version, seed, temperature}`.
+- `question_diff` разделяет причины и никогда их не смешивает: новые
+  `paper_id` → `new_papers`, исчезнувшие → `removed_papers`;
+  изменившиеся `retracted/allowed_use` у того же
+  paper → `corpus_changes`; другое `config_state` → `config_changes`;
+  цитаты → `added_tokens/removed_tokens`; другое `answer_sha256` →
+  `answer_changed`. Без изменений все списки пусты и флаг ложен.
+- Триггеры `research_questions_no_update/no_delete/no_replace` и
+  `question_versions_no_update/no_delete/no_replace` запрещают UPDATE,
+  DELETE и INSERT OR REPLACE; `question_versions_version_monotonic` требует
+  `version = COALESCE(MAX(version), 0) + 1` (пропуск номера — отказ);
+  `question_versions_require_answer_sha256` отвергает
+  пустой хэш даже при записи в обход сервиса.
+- CLI: `lise question --db DB create --text ... [--domain ...] [--topic-id ...] [--json]`,
+  `... list [--json]`, `... show --id ID [--versions] [--json]`,
+  `... answer --id ID [--from-run RUN] [--answer JSON] [--corpus-state JSON]
+  [--config-state JSON] [--cited-token TOKEN] [--json]`,
+  `... diff --id ID --from N --to M [--json]`.
+- Web (только чтение): `GET /api/questions`, `GET /api/questions/{id}`,
+  `GET /api/questions/{id}/diff?from=&to=`. Неизвестный id — 404, неверный
+  диапазон версий — 400.
+
+## Schema v13: роли доказательств и уверенность (14.B)
+
+Версия схемы `SCHEMA_VERSION = 13`. Миграция `v12 → v13` добавляет две
+колонки в `corpus_links` без пересборки таблицы и без потери старых рёбер:
+`certainty TEXT NOT NULL DEFAULT 'high' CHECK (certainty IN
+('high','moderate','low','very_low'))}` и
+`certainty_reasons TEXT NOT NULL DEFAULT '[]'` (JSON-массив).
+
+```python
+EVIDENCE_RELATIONS = frozenset({"supports", "refutes", "neutral", "refines", "context"})
+DIRECTIONAL_EVIDENCE_RELATIONS = frozenset({"supports", "refutes", "neutral"})
+CERTAINTY_LEVELS = ("high", "moderate", "low", "very_low")
+CERTAINTY_REASONS = frozenset({"risk_of_bias", "inconsistency", "indirectness",
+                              "imprecision", "publication_bias"})
+
+def add_evidence(store: LiseStore, hypothesis_id: str, claim_id: str, *,
+                 relation: str = "supports", confidence: float = 1.0,
+                 certainty: str = "high", certainty_reasons: Iterable[str] = (),
+                 reviewer: str = "agent", justification: str, session_id: str,
+                 audit: str = "", run_id: str | None = None) -> dict[str, Any]: ...
+```
+
+- `refines` и `context` — полноценные роли ребра, но **не направленное**
+  доказательство: `contradiction_matrix`, `falsify` и eval-сэмплер читают
+  только `DIRECTIONAL_EVIDENCE_RELATIONS`. Добавление рёбер с этими ролями не
+  меняет список вердиктов и пары матрицы. Неизвестная роль по-прежнему
+  `ValidationError`.
+- Certainty — closed vocabulary. `certainty != 'high'` требует непустого
+  списка причин из `CERTAINTY_REASONS`; `high` с причинами, неизвестный
+  уровень или неизвестная причина — `ValidationError`, а не предупреждение.
+  Причины дедуплицируются и сортируются; CHECK и триггер
+  `corpus_links_certainty_rule` отвергают неизвестный уровень, не-JSON,
+  `high` с причинами и понижение без причин даже при записи в обход сервиса.
+  Миграция v13 дополнительно восстанавливает триггер монотонности версий
+  вопроса на базах, пришедших с v12.
+- `report.investigate` возвращает `evidence_certainty` со счётчиками уровней
+  и отсортированным списком причин; `render_markdown` печатает уровень и
+  причины рядом с evidence-строками. Вердикты матрицы и статус гипотезы от
+  уверенности **не зависят**.
+
 ## Пакеты знаний и локальная онтология (Заход 2)
 
 Заход 2 не меняет схему корпуса (`SCHEMA_VERSION = 8`) и не добавляет
@@ -4898,7 +5007,7 @@ def resume_hydration(queue: BookmarkQueue, run_id: str, *, ingestor: Ingestor,
 
 ## Миграция схемы
 
-- `SCHEMA_VERSION = 11`; версия хранится в `schema_meta`.
+- `SCHEMA_VERSION = 13`; версия хранится в `schema_meta`.
 - База версии 1 открывается и мигрирует на месте: добавляются `dedupe_key`,
   `run_id`, `paper_identifiers`, `corpus_artifacts`, `corpus_runs` и колонки
   `run_id` в `audit` и `corpus_hypothesis_versions`.
@@ -4921,6 +5030,15 @@ def resume_hydration(queue: BookmarkQueue, run_id: str, *, ingestor: Ingestor,
 - версия 10 мигрирует в 11 одним проходом: создаётся append-only таблица
   `agent_decisions` с FK к `corpus_runs`, уникальным `seq`, индексами и
   триггерами обязательного объяснения; UPDATE/DELETE отвергаются;
+- версия 12 мигрирует в 13 одним проходом: `corpus_links` получает колонки
+  `certainty` с CHECK закрытого словаря и `certainty_reasons` с JSON-массивом,
+  триггер `corpus_links_certainty_rule`; старые рёбра остаются `high` без
+  причин, пересборки таблицы нет; триггер монотонности версий вопроса
+  восстанавливается в форме `COALESCE(MAX(version), 0) + 1`.
+- версия 11 мигрирует в 12 одним проходом: создаются append-only таблицы
+  `research_questions` и `question_versions` с FK к `corpus_runs`, индексами
+  `(question_id, version)` и `(run_id)`, триггерами запрета UPDATE/DELETE/REPLACE,
+  монотонности версии и обязательного `answer_sha256`; старые данные не меняются.
 - версия 9 мигрирует в 10 одним проходом: `run_selection_log` переходит в ядро
   с FK к `corpus_runs`, колонкой `version`, индексами и триггерами append-only
   и монотонности версий; таблицу пакета пересобирают под четырёхколоночный
