@@ -26,7 +26,7 @@ __all__ = [
     "SqliteKernel",
 ]
 
-SCHEMA_VERSION = 9
+SCHEMA_VERSION = 10
 
 #: One step of a migration: a statement, or Python work the SQL cannot express.
 MigrationStep = str | Callable[[sqlite3.Connection], None]
@@ -615,6 +615,64 @@ END""",
 )
 
 
+# Schema v10 moves the PRISMA selection log into the kernel. A decision is an
+# audit record: a later wave appends a new version instead of rewriting the
+# first, and SQLite itself refuses to update or drop any row of the log.
+_SELECTION_LOG_TABLE = """CREATE TABLE IF NOT EXISTS run_selection_log (
+  run_id TEXT NOT NULL REFERENCES corpus_runs(id),
+  paper_id TEXT NOT NULL,
+  stage TEXT NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  score REAL NOT NULL DEFAULT 0,
+  reason TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (run_id, paper_id, stage, version)
+)"""
+
+
+def _migrate_selection_log(conn: sqlite3.Connection) -> None:
+    """Adopt the PRISMA table the swarm package used to create at runtime.
+
+    A v9 database may already hold decisions without a version column. They
+    all become version 1; a database without the table gets the current one.
+    """
+    existing = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'run_selection_log'"
+    ).fetchone()
+    if existing is None:
+        conn.execute(_SELECTION_LOG_TABLE)
+        return
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(run_selection_log)")}
+    if "version" not in columns:
+        conn.execute("ALTER TABLE run_selection_log ADD COLUMN version INTEGER NOT NULL DEFAULT 1")
+        conn.execute("UPDATE run_selection_log SET version = 1")
+
+
+V10_STATEMENTS: tuple[MigrationStep, ...] = (
+    _migrate_selection_log,
+    "CREATE INDEX IF NOT EXISTS idx_run_selection_log_run ON run_selection_log (run_id)",
+    """CREATE INDEX IF NOT EXISTS idx_run_selection_log_run_stage
+  ON run_selection_log (run_id, stage)""",
+    """CREATE TRIGGER IF NOT EXISTS run_selection_log_no_update
+BEFORE UPDATE ON run_selection_log BEGIN
+  SELECT RAISE(ABORT, 'run_selection_log is append-only: update');
+END""",
+    """CREATE TRIGGER IF NOT EXISTS run_selection_log_no_delete
+BEFORE DELETE ON run_selection_log BEGIN
+  SELECT RAISE(ABORT, 'run_selection_log is append-only: delete');
+END""",
+    """CREATE TRIGGER IF NOT EXISTS run_selection_log_version_monotonic
+BEFORE INSERT ON run_selection_log
+WHEN new.version <= (
+  SELECT MAX(version) FROM run_selection_log
+  WHERE run_id = new.run_id AND paper_id = new.paper_id AND stage = new.stage
+)
+BEGIN
+  SELECT RAISE(ABORT, 'run_selection_log is append-only: version must increase');
+END""",
+)
+
+
 MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {
     1: V1_STATEMENTS,
     2: V2_STATEMENTS,
@@ -625,6 +683,7 @@ MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {
     7: V7_STATEMENTS,
     8: V8_STATEMENTS,
     9: V9_STATEMENTS,
+    10: V10_STATEMENTS,
 }
 
 

@@ -9,12 +9,7 @@ import pytest
 
 from lise.kernel import SqliteKernel
 from lise_swarm.committer import SingleWriterCommitter, SpendLedger
-from lise_swarm.prisma_log import (
-    SelectionEntry,
-    ensure_prisma_table,
-    prisma_summary,
-    record_selection,
-)
+from lise_swarm.prisma_log import SelectionEntry, prisma_summary, record_selection
 
 
 def test_one_hundred_concurrent_writes_never_lock(tmp_path: Path) -> None:
@@ -82,9 +77,9 @@ def test_spend_ledger_sums_calls_and_tokens() -> None:
     assert summary.rejected_claims == 2
 
 
-def test_prisma_log_records_and_summarises(tmp_path: Path) -> None:
+def test_prisma_log_appends_versions_and_summarises_latest(tmp_path: Path) -> None:
     with SqliteKernel(tmp_path / "swarm.db") as kernel:
-        ensure_prisma_table(kernel)
+        kernel.add_run("run-1")
         record_selection(
             kernel,
             "run-1",
@@ -101,6 +96,18 @@ def test_prisma_log_records_and_summarises(tmp_path: Path) -> None:
         assert summary["excluded_retracted"] == 1
         assert summary["abstract_triage"] == 1
         assert prisma_summary(kernel, "missing")["pool"] == 0
+        with kernel.locked() as conn:
+            rows = conn.execute(
+                "SELECT paper_id, stage, version, score FROM run_selection_log"
+                " ORDER BY paper_id, stage, version"
+            ).fetchall()
+        assert [(row["paper_id"], row["stage"], row["version"], row["score"]) for row in rows] == [
+            ("P1", "excluded_retracted", 1, 0.0),
+            ("P1", "pool", 1, 3.0),
+            ("P2", "abstract_triage", 1, 0.0),
+            ("P2", "pool", 1, 1.0),
+            ("P2", "pool", 2, 2.0),
+        ]
 
 
 def test_a_cancelled_submit_does_not_kill_the_writer(tmp_path: Path) -> None:
