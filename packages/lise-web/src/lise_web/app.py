@@ -209,9 +209,9 @@ def _deep_checks(svc: WebServices) -> dict[str, str]:
     return checks
 
 
-def _event_id(header: str | None, query: str | None) -> int:
-    """Header wins; an unparsable value is ignored, never a 500."""
-    for candidate in (header, query):
+def _event_id(header: str | None, *query: str | None) -> int:
+    """Header wins; the first parsable query value is used; garbage is ignored."""
+    for candidate in (header, *query):
         if candidate is None:
             continue
         try:
@@ -361,10 +361,12 @@ def create_app(services: WebServices, settings: SettingsStore | None = None) -> 
         run_id: str,
         registry: RunRegistry = _REG,
         last_event_id_header: str | None = Header(default=None, alias="Last-Event-ID"),
+        # `since` is the public query name; `last_event_id` stays for older tabs.
+        since: str | None = Query(default=None),
         last_event_id: str | None = Query(default=None),
     ) -> StreamingResponse:
         record = _run_or_404(registry, run_id)
-        after = _event_id(last_event_id_header, last_event_id)
+        after = _event_id(last_event_id_header, since, last_event_id)
         return StreamingResponse(
             registry.frames(record, after_seq=after),
             media_type="text/event-stream",
