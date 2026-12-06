@@ -9,12 +9,13 @@ from typing import Any
 from fastapi.testclient import TestClient
 from web_helpers import complete_run
 
-from lise_web.app import create_app
+from lise_web.app import _services, create_app
 from lise_web.services import FakeBioProvider, WebServices
 
 _ANSWER_KEYS = {"format", "markdown", "citations", "counts", "coverage", "generated_at"}
 _COUNT_KEYS = {"confirmed", "conflicts", "nulls", "risks"}
 _CITATION_KEYS = {"claim_id", "paper_id", "locator", "quote_offsets", "quote"}
+_TIERS = ("full_text", "table", "supplement", "abstract")
 _SECTIONS = (
     "## Question",
     "## Verdict",
@@ -25,6 +26,8 @@ _SECTIONS = (
     "## What to read",
     "## Limitations",
 )
+_MARKER = re.compile(r"\[[0-9a-f]{32}\]")
+_NUMBER = re.compile(r"\d+")
 
 
 def _answer(client: TestClient, run_id: str) -> dict[str, Any]:
@@ -49,11 +52,15 @@ def test_answer_shape_and_corpus_citations(
 
     citations = body["citations"]
     assert citations, "a demo answer must quote at least one claim"
+    record = demo_client.app.state.registry.peek(run_id)
+    assert record is not None
     corpus = demo_services.store.corpus()
     for citation in citations:
         assert set(citation) == _CITATION_KEYS
         claim = corpus.get(citation["claim_id"])
         assert claim is not None and claim.kind == "claim"
+        assert claim.payload["paper_id"] == citation["paper_id"]
+        assert citation["paper_id"] in record.paper_ids
         start, end = citation["quote_offsets"]
         assert 0 <= start < end
         excerpt = demo_client.get(
@@ -76,7 +83,29 @@ def test_answer_counts_and_coverage_match_the_read_models(
     expected_risks = len(bio["flags"]) if bio["enabled"] else 0
     assert body["counts"]["risks"] == expected_risks
     assert body["coverage"]["included"] == summary["prisma"]["included"]
-    assert body["coverage"]["abstract_claims"] == matrix["tiers"]["abstract"]
+    assert body["counts"]["conflicts"] == (
+        body["coverage"]["contradictions"] + body["coverage"]["conditional_divergences"]
+    )
+
+
+def test_answer_coverage_counts_unique_claims_by_tier(
+    demo_client: TestClient, demo_services: WebServices
+) -> None:
+    run_id, _ = complete_run(demo_client, demo_services)
+    body = _answer(demo_client, run_id)
+    matrix = demo_client.get(f"/api/runs/{run_id}/matrix").json()
+    by_tier: dict[str, set[str]] = {}
+    for pair in matrix["pairs"]:
+        for side in ("a", "b"):
+            ref = pair[side]
+            by_tier.setdefault(ref["evidence_tier"], set()).add(ref["claim_id"])
+
+    coverage = body["coverage"]
+    for tier in _TIERS:
+        assert coverage[f"{tier}_claims"] == len(by_tier.get(tier, set())), tier
+    assert sum(coverage[f"{tier}_claims"] for tier in _TIERS) == coverage["compared_claims"]
+    assert coverage["contradictions"] == matrix["summary"]["contradiction"]
+    assert coverage["conditional_divergences"] == matrix["summary"]["conditional_divergence"]
 
 
 def test_answer_markdown_is_deterministic(
@@ -98,11 +127,19 @@ def test_answer_markdown_has_all_sections_and_backed_lines(
     markdown = body["markdown"]
     for section in _SECTIONS:
         assert section in markdown, section
-    claim_ids = {citation["claim_id"] for citation in body["citations"]}
+
+    real_numbers = {
+        int(value)
+        for group in (body["counts"], body["coverage"])
+        for value in group.values()
+        if isinstance(value, int) and not isinstance(value, bool)
+    }
     bullets = [line for line in markdown.splitlines() if line.startswith("- ")]
     assert len(bullets) >= len(_SECTIONS)
     for line in bullets:
-        assert re.search(r"\d", line) or any(cid in line for cid in claim_ids), line
+        has_marker = _MARKER.search(line) is not None
+        has_counter = any(int(token) in real_numbers for token in _NUMBER.findall(line))
+        assert has_marker or has_counter, line
 
 
 def test_answer_conflicts_quote_both_sides(
@@ -116,6 +153,24 @@ def test_answer_conflicts_quote_both_sides(
         for side in ("a", "b"):
             assert pair[side]["quote"] in section
             assert pair[side]["claim_id"] in section
+
+
+def test_answer_of_a_single_paper_run_has_no_invented_claims(
+    demo_client: TestClient, demo_services: WebServices
+) -> None:
+    run_id, _ = complete_run(
+        demo_client, demo_services, paper_ids=[demo_services.demo_paper_ids[0]]
+    )
+    response = demo_client.get(f"/api/runs/{run_id}/answer")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["citations"] == []
+    assert body["counts"]["conflicts"] == 0
+    assert all(body["coverage"][f"{tier}_claims"] == 0 for tier in _TIERS)
+    assert all(section in body["markdown"] for section in _SECTIONS)
+    assert not any(value is None for value in body.values())
+    assert "0 conflicts across 0 axis labels." in body["markdown"]
+    assert "0 cited claims." in body["markdown"]
 
 
 def test_answer_md_download(demo_client: TestClient, demo_services: WebServices) -> None:
@@ -155,6 +210,16 @@ def test_answer_needs_no_model_call(demo_client: TestClient, demo_services: WebS
 
     demo_services.swarm_factory = forbidden_factory
     assert demo_client.get(f"/api/runs/{run_id}/answer").status_code == 200
+
+
+def test_answer_uses_injected_services(demo_services: WebServices) -> None:
+    """The answer endpoints honour dependency_overrides, not a closure."""
+    with TestClient(create_app(demo_services)) as client:
+        run_id, _ = complete_run(client, demo_services)
+        overridden = replace(demo_services, bio=FakeBioProvider(enabled=False))
+        client.app.dependency_overrides[_services] = lambda: overridden
+        body = _answer(client, run_id)
+    assert body["counts"]["risks"] == 0
 
 
 def test_answer_without_bio_reports_zero_risks(demo_services: WebServices) -> None:

@@ -266,14 +266,14 @@ def create_app(services: WebServices, settings: SettingsStore | None = None) -> 
         del exc
         return JSONResponse(status_code=500, content={"detail": "internal_error"})
 
-    def _answer_body(record: RunRecord) -> dict[str, Any]:
+    def _answer_body(record: RunRecord, svc: WebServices) -> dict[str, Any]:
         """One deterministic answer built only from the run's verified views."""
         summary = registry.summary(record)
         run_key = record.swarm_run_id or record.run_id
         return answer_view(
             question=record.question,
             matrix=views.matrix_view(
-                services,
+                svc,
                 record.run_id,
                 "all",
                 record.plan,
@@ -281,9 +281,9 @@ def create_app(services: WebServices, settings: SettingsStore | None = None) -> 
                 swarm_run_id=record.swarm_run_id,
             ),
             funnel=summary["prisma"],
-            falsification=views.falsification_view(services, record.result),
-            bio=services.bio.snapshot(paper_ids=record.paper_ids, run_id=run_key).as_dict(
-                target_organism=services.target_organism
+            falsification=views.falsification_view(svc, record.result),
+            bio=svc.bio.snapshot(paper_ids=record.paper_ids, run_id=run_key).as_dict(
+                target_organism=svc.target_organism
             ),
             warnings=summary["warnings"],
         )
@@ -491,18 +491,20 @@ def create_app(services: WebServices, settings: SettingsStore | None = None) -> 
     def run_answer(
         run_id: str,
         registry: RunRegistry = _REG,
+        svc: WebServices = _SVC,
     ) -> dict[str, Any]:
-        return _answer_body(_content_run(registry, run_id))
+        return _answer_body(_content_run(registry, run_id), svc)
 
     @app.get("/api/runs/{run_id}/answer.md")
     def run_answer_md(
         run_id: str,
         registry: RunRegistry = _REG,
+        svc: WebServices = _SVC,
     ) -> Response:
         record = _content_run(registry, run_id)
         stem = _safe_filename(f"lise-answer-{record.run_id}")
         return Response(
-            content=_answer_body(record)["markdown"],
+            content=_answer_body(record, svc)["markdown"],
             media_type="text/markdown; charset=utf-8",
             headers={"Content-Disposition": f'attachment; filename="{stem}.md"'},
         )
@@ -511,12 +513,12 @@ def create_app(services: WebServices, settings: SettingsStore | None = None) -> 
     def search(
         q: str = Query(...),
         kind: Literal["claims", "papers"] = "claims",
-        limit: int = Query(default=20, ge=1, le=50),
+        limit: int = 20,
         svc: WebServices = _SVC,
     ) -> dict[str, Any]:
         if not q.strip():
             raise HTTPException(status_code=422, detail="q must not be blank")
-        return search_view(svc.store, q, kind, limit)
+        return search_view(svc.store, q, kind, min(50, max(1, limit)))
 
     @app.get("/api/papers/{paper_id}/excerpt")
     def paper_excerpt(

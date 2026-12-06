@@ -88,10 +88,18 @@ def answer_view(
 
     Every factual line carries a claim id from the matrix or an explicit count;
     the citations list holds the exact quote spans the markdown refers to.
+    `counts['conflicts']` is the number of contradictory/conditionally divergent
+    pairs, split into `coverage['contradictions']` and
+    `coverage['conditional_divergences']`; tier counts are unique claims, not
+    pair sides.
     """
     pairs = [pair for pair in matrix.get("pairs") or () if isinstance(pair, Mapping)]
     refs = _claim_refs(matrix)
-    tiers = dict(matrix.get("tiers") or {})
+    # matrix.tiers counts pair *sides*; coverage counts unique claims by tier.
+    tier_by_claim = {str(ref["claim_id"]): str(ref.get("evidence_tier") or "") for ref in refs}
+    verdicts = dict(matrix.get("summary") or {})
+    contradictions = int(verdicts.get("contradiction") or 0)
+    divergences = int(verdicts.get("conditional_divergence") or 0)
     nulls = sorted(
         {
             str(ref["claim_id"])
@@ -102,7 +110,9 @@ def answer_view(
     flags = list(bio.get("flags") or ()) if bio is not None and bio.get("enabled") else []
     counts = {
         "confirmed": len(refs) - len(nulls),
-        "conflicts": int((matrix.get("summary") or {}).get("pairs") or len(pairs)),
+        # Total conflict pairs: contradictions + conditional divergences; the
+        # per-verdict split lives in coverage so counts keeps its four keys.
+        "conflicts": contradictions + divergences,
         "nulls": len(nulls),
         "risks": len(flags),
     }
@@ -111,8 +121,12 @@ def answer_view(
         "screened": int(funnel.get("screened") or 0),
         "eligible": int(funnel.get("eligible") or 0),
         "included": int(funnel.get("included") or 0),
-        "full_text_claims": int(tiers.get("full_text") or 0),
-        "abstract_claims": int(tiers.get("abstract") or 0),
+        "full_text_claims": sum(1 for tier in tier_by_claim.values() if tier == "full_text"),
+        "table_claims": sum(1 for tier in tier_by_claim.values() if tier == "table"),
+        "supplement_claims": sum(1 for tier in tier_by_claim.values() if tier == "supplement"),
+        "abstract_claims": sum(1 for tier in tier_by_claim.values() if tier == "abstract"),
+        "contradictions": contradictions,
+        "conditional_divergences": divergences,
         "compared_claims": len(refs),
     }
     citations = []
@@ -181,10 +195,12 @@ def answer_view(
 
     lines.extend(["", "## Transfer and off-target risks", ""])
     if flags:
-        for flag in sorted(flags, key=lambda item: str(item.get("summary") or "")):
+        for index, flag in enumerate(
+            sorted(flags, key=lambda item: str(item.get("summary") or "")), 1
+        ):
             lines.append(
-                f"- {_flat(flag.get('severity'))} {_flat(flag.get('kind'))}: "
-                f"{_flat(flag.get('summary'))} "
+                f"- flag {index}/{counts['risks']}: {_flat(flag.get('severity'))} "
+                f"{_flat(flag.get('kind'))}: {_flat(flag.get('summary'))} "
                 f"({len(flag.get('supporting_claims') or ())} supporting claim(s))."
             )
     else:
@@ -210,7 +226,7 @@ def answer_view(
         for index, item in enumerate(counterexamples, 1):
             lines.append(
                 f"- counterexample {index}/{len(counterexamples)} vs "
-                f"{_flat(item.get('claim_id')) or 'the hypothesis'}: "
+                f"[{_flat(item.get('claim_id'))}]: "
                 f"{_flat(item.get('justification')).rstrip('.')}."
             )
         limitation = _flat(falsification.get("limitation")).rstrip(".")
@@ -218,11 +234,17 @@ def answer_view(
             f"- {int(bool(limitation))} falsifier-declared limitation(s): {limitation or 'none'}."
         )
         decisive = _flat(falsification.get("test")).rstrip(".")
-        lines.append(f"- {int(bool(decisive))} decisive test(s): {decisive or 'none'}.")
+        lines.append(
+            f"- {int(bool(decisive))} decisive test(s) for {counts['conflicts']} "
+            f"conflict pair(s): {decisive or 'none'}."
+        )
     else:
         lines.append("- 0 falsifier counterexamples (falsification unavailable).")
-    for warning in warnings:
-        lines.append(f"- 1 run warning: {_flat(warning.get('message'))}.")
+    for index, warning in enumerate(warnings, 1):
+        lines.append(
+            f"- run warning {index}/{len(warnings)} for {coverage['included']} "
+            f"included paper(s): {_flat(warning.get('message'))}."
+        )
     lines.append(
         f"- {coverage['identified'] - coverage['included']} paper(s) outside the final "
         f"included pool of {coverage['included']}."
@@ -244,7 +266,13 @@ def _match_expression(query: str) -> str:
 
 
 def search_view(store: LiseStore, query: str, kind: str, limit: int) -> dict[str, Any]:
-    """Rank corpus entities by FTS5 bm25; an empty token set matches nothing."""
+    """Rank corpus entities by FTS5 bm25; an empty token set matches nothing.
+
+    This is deliberately not `LiseStore.find_claims/find_papers`: those add
+    corpus synonyms and an AND-then-OR fallback and return entities. The wire
+    search uses a strict AND of the asked words, a stable id tie-break and an
+    explicit score/snippet so the response is deterministic and kind-scoped.
+    """
     expression = _match_expression(query)
     results: list[dict[str, Any]] = []
     if expression:
