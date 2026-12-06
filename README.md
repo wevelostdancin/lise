@@ -229,6 +229,8 @@ and scope differences are not findings and are not reported.
 - [bench/SCORECARD.md](bench/SCORECARD.md) — milestones and measurements;
 - [bench/conflict/README.md](bench/conflict/README.md) — the open conflict corpus
   and its checker;
+- [docs/USER_GUIDE.md](docs/USER_GUIDE.md) — the user workflow for 0.20.0: quick start, setup, first pack, own PDFs, the Answer tab, search, export and language switch;
+- [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — errors by symptom: port, pid, 403/409, SchemaError, keys, provider 401/429, packs, PDF import, empty answer, Docker health;
 - [docs/DOCKER.md](docs/DOCKER.md) — the image, Compose, volumes and healthchecks;
 - [docs/PACKS.md](docs/PACKS.md) — building, publishing and importing corpus packs;
 - [CHANGELOG.md](CHANGELOG.md) — user-visible changes, Keep a Changelog format.

@@ -117,6 +117,9 @@ SHA256SUMS — общий для всех ассетов релиза: допи�
 
 ## Загрузка и офлайн-импорт
 
+Пак в полном пользовательском сценарии — [USER_GUIDE.md](USER_GUIDE.md), раздел 3.
+Ошибки `fetch` и `verify` разобраны по симптомам в [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+
 ```bash
 # из последнего релиза, с проверкой по SHA256SUMS
 lise pack fetch oncology-resistance --out /data/packs

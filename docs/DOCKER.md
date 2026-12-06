@@ -4,6 +4,9 @@ The image runs the real server over a corpus in `/data`: a built React UI,
 FastAPI on port 8765 and a health endpoint. No Python, Node or model key is
 required on the host.
 
+For the whole user workflow see [USER_GUIDE.md](USER_GUIDE.md); symptom-by-symptom
+diagnostics are in [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+
 ## 30-second start
 
 ```bash
@@ -84,3 +87,4 @@ wait for it.
 | "permission denied" writing to `/data` | Prefer the named volume; a bind mount must be owned by uid 10001. |
 | No local Docker daemon | Use the CI `docker` job; it runs the identical `docker build` and smoke checks. |
 | Model calls fail | Confirm the variable named by `--api-key-env` is present in the container environment; the server never echoes it. |
+| Any other symptom | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) — pid, 403/409, keys, provider 401/429, packs, PDF import, empty answer. |
