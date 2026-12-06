@@ -39,3 +39,6 @@ bench/m6/expand/*.prompt.md
 bench/m4/live/*.prompt.md
 bench/m4/live2/*.prompt.md
 bench/m6/expand2/*.prompt.md
+
+# pilot data: real lakes and corpora live outside the commit
+data/
