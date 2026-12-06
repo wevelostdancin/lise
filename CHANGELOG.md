@@ -16,6 +16,7 @@ already exists) and the starter packs are mirrored into every release, so
 
 ### Added
 
+- user documentation for the 0.20.0 surface: [docs/USER_GUIDE.md](docs/USER_GUIDE.md) and [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md), linked from the README, Docker and packs docs;
 - claim feedback (database schema v9): an append-only `claim_feedback` table,
   `record_feedback`/`list_feedback`, `POST /api/claims/{id}/feedback` and
   `GET /api/runs/{id}/feedback`, and a merkle-covered `feedback.jsonl` member
