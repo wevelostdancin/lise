@@ -1,5 +1,5 @@
 [project]
-name = "lise"
+name = "lise-core"
 version = "0.18.0"
 description = "Knowledge carrier: provenance-checked research corpus for multi-agent literature work"
 readme = "README.md"

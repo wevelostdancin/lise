@@ -110,6 +110,9 @@ UV_CACHE_DIR="$PWD/.uv-cache" uv sync --extra dev
 make check
 ```
 
+The core distribution is published as `lise-core` (the PyPI name `lise` belongs
+to another project); the import package and both console scripts stay `lise`.
+
 The core has no runtime dependencies. The optional web package declares its
 FastAPI/uvicorn/httpx dependencies in its own `pyproject.toml`; the core still
 imports nothing outside the standard library.

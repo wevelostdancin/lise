@@ -5,10 +5,10 @@ description = "Local literature lake: hybrid retrieval, citation graph, full-tex
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
-dependencies = ["lise", "lise-ontology"]
+dependencies = ["lise-core", "lise-ontology"]
 
 [tool.uv.sources]
-lise = { workspace = true }
+lise-core = { workspace = true }
 lise-ontology = { workspace = true }
 
 [build-system]

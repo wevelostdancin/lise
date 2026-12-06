@@ -80,6 +80,8 @@ All notable changes to this project are documented here.  The format follows
 
 ### Changed
 
+- distribution renamed to `lise-core` because the PyPI name `lise` is taken;
+  imports stay `lise`;
 - a verdict no longer depends on the evidence edge's relation: only the claims'
   facets decide;
 - a different system is the `population` axis, not a scope difference;
