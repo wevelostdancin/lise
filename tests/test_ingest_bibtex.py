@@ -99,6 +99,7 @@ def test_missing_pdf_never_fails_the_bib_entry(tmp_path: Path) -> None:
             text=BIB,
             session_id="s1",
             pdf_dir=tmp_path,
+            license="CC BY 4.0",
             parser_fn=PdfExternalAdapter().from_grobid_tei,
         )
 
@@ -119,6 +120,66 @@ def test_bibtex_entry_without_doi_and_pdf_is_a_reported_problem(tmp_path: Path) 
         assert items[0].ok is False
         assert "DOI" in (items[0].problem or "")
         assert SqliteCorpusStore(store).by_session("s1") == []
+
+
+METADATA_ONLY = (
+    "@article{meta2024, title = {A Metadata Note}, author = {Doe, Jane}, "
+    "year = {2024}, doi = {10.1000/delta}}"
+)
+
+
+def test_metadata_only_entry_with_non_commercial_license_is_refused(tmp_path: Path) -> None:
+    from lise.kernel import SqliteKernel
+    from lise.store import SqliteCorpusStore
+
+    with SqliteKernel(tmp_path / "corpus.db") as store:
+        items = import_bibtex(
+            store,
+            InMemoryArtifactStore(),
+            text=METADATA_ONLY,
+            session_id="s1",
+            license="CC BY-NC 4.0",
+        )
+        assert items[0].ok is False
+        assert "non-commercial" in (items[0].problem or "")
+        assert SqliteCorpusStore(store).by_session("s1") == []
+
+
+def test_metadata_only_entry_with_empty_license_is_refused(tmp_path: Path) -> None:
+    from lise.kernel import SqliteKernel
+    from lise.store import SqliteCorpusStore
+
+    with SqliteKernel(tmp_path / "corpus.db") as store:
+        items = import_bibtex(
+            store,
+            InMemoryArtifactStore(),
+            text=METADATA_ONLY,
+            session_id="s1",
+            license="",
+        )
+        assert items[0].ok is False
+        assert "license" in (items[0].problem or "").lower()
+        assert SqliteCorpusStore(store).by_session("s1") == []
+
+
+def test_metadata_only_entry_with_open_license_is_attached(tmp_path: Path) -> None:
+    from lise.kernel import SqliteKernel
+    from lise.store import SqliteCorpusStore
+
+    with SqliteKernel(tmp_path / "corpus.db") as store:
+        items = import_bibtex(
+            store,
+            InMemoryArtifactStore(),
+            text=METADATA_ONLY,
+            session_id="s1",
+            license="CC BY 4.0",
+        )
+        papers = SqliteCorpusStore(store).by_session("s1")
+        assert items[0].ok is True
+        assert items[0].paper_id is not None
+        assert len(papers) == 1
+        assert papers[0].payload["allowed_use"] == "open"
+        assert papers[0].payload["license"] == "CC BY 4.0"
 
 
 def test_cli_ingest_bibtex_uses_the_same_pdf_path(

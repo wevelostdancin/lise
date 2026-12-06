@@ -86,9 +86,24 @@ def _parse_multipart(content_type: str, body: bytes) -> list[tuple[str, str | No
 
 async def _import_parts(request: Request) -> tuple[dict[str, str], list[tuple[str, bytes]]]:
     """Split one bounded multipart body into form fields and uploaded files."""
-    body = await request.body()
-    if len(body) > MAX_IMPORT_BYTES + 4 * 1024 * 1024:
-        raise _UploadTooLarge(f"upload exceeds the {MAX_IMPORT_BYTES} byte limit")
+    limit = MAX_IMPORT_BYTES + 4 * 1024 * 1024
+    declared = request.headers.get("content-length")
+    if declared is not None:
+        try:
+            length = int(declared)
+        except ValueError:
+            raise ValueError("invalid Content-Length") from None
+        if length > limit:
+            raise _UploadTooLarge(f"upload exceeds the {MAX_IMPORT_BYTES} byte limit")
+    # A lying or absent Content-Length must not make us buffer an entire body.
+    chunks: list[bytes] = []
+    total = 0
+    async for chunk in request.stream():
+        total += len(chunk)
+        if total > limit:
+            raise _UploadTooLarge(f"upload exceeds the {MAX_IMPORT_BYTES} byte limit")
+        chunks.append(chunk)
+    body = b"".join(chunks)
     parts = _parse_multipart(request.headers.get("content-type", ""), body)
     form = {
         name: payload.decode("utf-8", errors="replace")

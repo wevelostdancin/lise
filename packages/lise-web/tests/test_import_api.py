@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import replace
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
-from lise.ingest.pdf import MAX_PDF_BYTES, PdfRequest
+from lise.ingest.pdf import PdfRequest
 from lise_web.app import create_app
 from lise_web.services import WebServices
 
@@ -27,7 +28,8 @@ BIB = """@article{doe2024,
   year = {2022}, doi = {10.1000/gamma}, journal = {Local Journal}
 }
 """
-ENDPOINT = "http://127.0.0.1:8070"
+# A routable literal: validation never needs DNS and the transport is injected.
+ENDPOINT = "http://93.184.216.34:8070"
 FORM = {
     "license": "CC BY 4.0",
     "parser": "grobid",
@@ -115,7 +117,6 @@ def test_broken_parse_is_a_422_not_a_500(services: WebServices) -> None:
 def test_oversize_upload_is_a_413(services: WebServices, monkeypatch: pytest.MonkeyPatch) -> None:
     import lise_web.app as web_app
 
-    assert MAX_PDF_BYTES == 50 * 1024 * 1024
     monkeypatch.setattr(web_app, "MAX_IMPORT_BYTES", 64)
     patched = replace(services, pdf_transport=_transport())
     with TestClient(create_app(patched), client=("127.0.0.1", 1234)) as client:
@@ -126,6 +127,46 @@ def test_oversize_upload_is_a_413(services: WebServices, monkeypatch: pytest.Mon
         )
     assert response.status_code == 413
     assert "limit" in response.json()["files"][0]["problem"]
+
+
+class _FakeRequest:
+    def __init__(self, chunks: list[bytes], length: int | None = None) -> None:
+        self.headers = {"content-type": "multipart/form-data; boundary=x"}
+        if length is not None:
+            self.headers["content-length"] = str(length)
+        self._chunks = chunks
+        self.consumed = 0
+
+    async def stream(self) -> Any:
+        for chunk in self._chunks:
+            self.consumed += 1
+            yield chunk
+
+
+def test_content_length_over_limit_is_refused_without_reading_the_body(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import lise_web.app as web_app
+
+    monkeypatch.setattr(web_app, "MAX_IMPORT_BYTES", 64)
+    request = _FakeRequest([b"x"], length=10 * 1024 * 1024)
+
+    with pytest.raises(ValueError, match="limit"):
+        asyncio.run(web_app._import_parts(request))
+    assert request.consumed == 0
+
+
+def test_streamed_body_stops_at_the_limit_without_buffering_everything(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import lise_web.app as web_app
+
+    monkeypatch.setattr(web_app, "MAX_IMPORT_BYTES", 64)
+    request = _FakeRequest([b"x" * (4 * 1024 * 1024)] * 4)
+
+    with pytest.raises(ValueError, match="limit"):
+        asyncio.run(web_app._import_parts(request))
+    assert request.consumed == 2
 
 
 def test_bibtex_upload_matches_the_uploaded_pdf(local_client: Any) -> None:

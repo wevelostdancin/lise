@@ -15,8 +15,10 @@ from __future__ import annotations
 import base64
 import hashlib
 import importlib
+import ipaddress
 import json
 import re
+import socket
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -93,13 +95,88 @@ def _safe_filename(filename: str) -> str:
     )
 
 
-def _endpoint_url(endpoint: str, kind: str) -> str:
-    parts = urlsplit(endpoint.strip())
+def _unsafe_address(value: str) -> bool:
+    """Whether a literal host/IP describes an address no parser may reach.
+
+    inet_aton also covers hex, decimal and short numeric forms that urlsplit
+    treats as a hostname but the OS resolves to a loopback or private address.
+    """
+    text = value.strip().strip("[]").rstrip(".")
+    try:
+        address = ipaddress.ip_address(text)
+    except ValueError:
+        try:
+            address = ipaddress.ip_address(socket.inet_aton(text))
+        except (OSError, ValueError):
+            return False
+    return (
+        address.is_loopback
+        or address.is_link_local
+        or address.is_private
+        or address.is_unspecified
+        or address.is_multicast
+    )
+
+
+def _resolve_ips(host: str, port: int) -> tuple[str, ...]:
+    """Resolve a hostname with the system resolver; tests inject a fake one."""
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except OSError:
+        raise PdfImportError("endpoint could not be resolved") from None
+    return tuple(str(info[4][0]) for info in infos)
+
+
+def _validate_endpoint(url: str) -> tuple[str, int | None]:
+    """Check scheme, credentials and every address a request could reach."""
+    parts = urlsplit(url.strip())
     if parts.scheme not in ("http", "https") or not parts.hostname:
         raise PdfImportError("endpoint must be an http(s) URL")
     if parts.username or parts.password:
         raise PdfImportError("endpoint must not carry credentials")
+    try:
+        port = parts.port
+    except ValueError:
+        raise PdfImportError("endpoint has an invalid port") from None
+    host = parts.hostname.lower()
+    if _unsafe_address(host):
+        raise PdfImportError("endpoint address is not routable")
+    try:
+        ipaddress.ip_address(host.strip("[]"))
+    except ValueError:
+        default_port = 443 if parts.scheme == "https" else 80
+        resolved = _resolve_ips(host, port or default_port)
+        if not resolved or any(_unsafe_address(ip) for ip in resolved):
+            raise PdfImportError("endpoint resolves to a non-routable address") from None
+    return host, port
+
+
+def _endpoint_url(endpoint: str, kind: str) -> str:
+    _validate_endpoint(endpoint)
     return endpoint.strip().rstrip("/") + _SUFFIXES[kind]
+
+
+class _SameHostRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Re-check each hop and refuse to leave the validated parser host."""
+
+    max_redirections = 5
+
+    def __init__(self, host: str) -> None:
+        self._host = host
+
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: Any,
+        code: int,
+        msg: str,
+        headers: Any,
+        newurl: str,
+    ) -> urllib.request.Request | None:
+        host, _port = _validate_endpoint(newurl)
+        if host != self._host:
+            raise PdfImportError("parser redirect to another host is refused")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 def default_parser(kind: str) -> FullTextParser:
@@ -115,11 +192,11 @@ def default_parser(kind: str) -> FullTextParser:
 
 
 def urllib_transport(request: PdfRequest, *, timeout: float = _TIMEOUT) -> bytes:
-    """The real transport: stdlib urllib, a bounded body, no URL in any reason."""
+    """The real transport: validated redirects, a bounded body, no URL in reasons."""
+    host, _port = _validate_endpoint(request.url)
+    opener = urllib.request.build_opener(_SameHostRedirectHandler(host))
     try:
-        # B310: _endpoint_url admits only http(s) and rejects userinfo; the
-        # parser endpoint is supplied by the local caller (CLI or loopback API).
-        with urllib.request.urlopen(  # nosec B310
+        with opener.open(
             urllib.request.Request(
                 request.url,
                 data=request.data,
@@ -129,10 +206,13 @@ def urllib_transport(request: PdfRequest, *, timeout: float = _TIMEOUT) -> bytes
             timeout=timeout,
         ) as response:
             body = response.read(MAX_PDF_BYTES + 1)
+    except PdfImportError:
+        raise
     except urllib.error.HTTPError as exc:
         raise PdfImportError(f"parser returned HTTP {exc.code}") from None
-    except (urllib.error.URLError, OSError) as exc:
-        raise PdfImportError(f"parser request failed: {exc}") from None
+    except Exception:
+        # InvalidURL and URLError echo the whole URL, query string and all.
+        raise PdfImportError("parser request failed") from None
     if len(body) > MAX_PDF_BYTES:
         raise PdfImportError("parser response exceeds the 50 MiB limit")
     return body
