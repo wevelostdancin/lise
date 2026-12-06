@@ -4,6 +4,9 @@ export interface Health {
   status: string;
   version: string;
   demo: boolean;
+  model?: string;
+  /** Present on a deep probe: dependency states, never a thrown error. */
+  checks?: Record<string, string>;
 }
 
 export interface DemoInfo {
@@ -27,6 +30,17 @@ export interface RunCreated {
   plan: Record<string, Json>;
 }
 
+export interface UsageTotals {
+  prompt_tokens: number;
+  completion_tokens: number;
+  extractor_calls: number;
+}
+
+export interface RunWarning {
+  code: string;
+  message: string;
+}
+
 export interface RunSummary {
   run_id: string;
   status: string;
@@ -35,18 +49,25 @@ export interface RunSummary {
   created_at: string;
   finished_at: string | null;
   error: string | null;
+  error_message?: string | null;
   prisma: Record<string, Json> & {
     stages?: Record<string, Json>;
     summary?: Record<string, Json>;
   };
   spend: Record<string, Json>;
+  spend_live?: UsageTotals;
   counters: Record<string, Json>;
   topic_id: string | null;
   manifest_sha256: string | null;
+  zoom_status?: 'idle' | 'running' | 'failed';
+  zoom_error?: string | null;
+  warnings?: RunWarning[];
+  restored?: boolean;
 }
 
 export type WaveFrame =
   | { kind: 'wave'; id?: string; stage: string; message: string; counters: Record<string, Json> }
+  | { kind: 'usage' } & UsageTotals
   | { kind: 'done'; status: string; run_id: string }
   | { kind: 'error'; detail: string };
 

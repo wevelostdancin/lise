@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { RunForm } from '../api';
 import type { Phase } from '../hooks/useRun';
-import type { DemoInfo, RunListItem, RunSummary, WaveFrame } from '../types';
+import type { DemoInfo, RunListItem, RunSummary, UsageTotals, WaveFrame } from '../types';
 import { num, plural, runStatusLabel } from './Common';
 
 export interface FormState {
@@ -26,6 +26,8 @@ interface RailProps {
   history: RunListItem[];
   onOpenRun: (runId: string) => void;
   onRetry: () => void;
+  onCancel: () => void;
+  usage: UsageTotals;
   demo: DemoInfo | null;
 }
 
@@ -95,7 +97,7 @@ function localizedWave(frame: WaveFrame | undefined, step: WaveStep | undefined)
   return step.label + ': ' + num(count) + noun + (extra ? ' · ' + extra : '');
 }
 
-export function RunRail({ phase, runId, events, summary, error, form, onFormChange, onSubmit, history, onOpenRun, onRetry, demo }: RailProps) {
+export function RunRail({ phase, runId, events, summary, error, form, onFormChange, onSubmit, history, onOpenRun, onRetry, onCancel, usage, demo }: RailProps) {
   const [validation, setValidation] = useState<string | null>(null);
   const busy = phase === 'connecting' || phase === 'live' || phase === 'reconnecting';
   const latest = events.at(-1);
@@ -188,6 +190,11 @@ export function RunRail({ phase, runId, events, summary, error, form, onFormChan
                 ? (latestStep ? 'Выполняется · ' + latestStep.label : 'Выполняется · ожидание волны')
                 : 'Запустить анализ'}
             </button>
+            {busy && (
+              <button className="stop-button" type="button" data-testid="run-stop" onClick={onCancel}>
+                Остановить запуск
+              </button>
+            )}
             <p className="run-id" data-testid="run-id">{runId ? 'запуск ' + runId : 'запуск не выбран'}</p>
           </form>
         </section>
@@ -239,6 +246,12 @@ export function RunRail({ phase, runId, events, summary, error, form, onFormChan
             <div data-testid="spend-extractor"><dt>Вызовов экстрактора</dt><dd>{num(spend.extractor_calls)}</dd></div>
             <div data-testid="spend-resumed"><dt>Возобновлено статей</dt><dd>{num(spend.resumed_papers)}</dd></div>
             <div data-testid="spend-rejected"><dt>Отклонено утверждений</dt><dd>{num(spend.rejected_claims)}</dd></div>
+            {busy && (
+              <div data-testid="spend-live">
+                <dt>Токены сейчас</dt>
+                <dd>{num(usage.prompt_tokens + usage.completion_tokens)}</dd>
+              </div>
+            )}
           </dl>
         </section>
 

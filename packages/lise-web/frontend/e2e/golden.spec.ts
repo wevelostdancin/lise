@@ -37,12 +37,30 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
 
   await expect(page.getByTestId('wave-step-current')).toContainText('Волна 1');
   if (mockMode) await expect(page.getByTestId('run-state')).toContainText('выполняется');
+  // The live token counter is visible while the run is costing money.
+  await expect(page.getByTestId('spend-live')).toBeVisible();
   await expect(page.getByTestId('run-id')).toContainText(mockMode ? runId : 'web-');
   await capture(page, '01-telemetry.png');
   await mocks?.releaseStream();
 
   await expect(page.getByTestId('run-state')).toContainText('завершён');
   await expect(page.getByTestId('run-id')).toContainText(mockMode ? runId : 'web-');
+  // Before any follow-up zoom the live counter and the manifest spend are the
+  // same number; the zoom below adds calls of its own, and only the counter
+  // can know about them.
+  const runLabel = ((await page.getByTestId('run-id').textContent()) ?? '').replace('запуск', '').trim();
+  if (!mockMode) {
+    const detail = await page.request.get('/api/runs/' + runLabel);
+    const body = (await detail.json()) as {
+      spend: { prompt_tokens: number; completion_tokens: number; extractor_calls: number };
+      spend_live: { prompt_tokens: number; completion_tokens: number; extractor_calls: number };
+      zoom_status: string;
+    };
+    expect(body.spend_live.prompt_tokens).toBe(body.spend.prompt_tokens);
+    expect(body.spend_live.completion_tokens).toBe(body.spend.completion_tokens);
+    expect(body.spend_live.extractor_calls).toBe(body.spend.extractor_calls);
+    expect(body.zoom_status).toBe('idle');
+  }
   if (mockMode) {
     await expect(page.getByTestId('spend-tokens')).toContainText('184');
     await expect(page.getByTestId('spend-extractor')).toContainText('96');
@@ -108,9 +126,7 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
   } else {
     // Real mode: the highlighted span must equal the claim quote the server
     // returned for the same pair, not merely be non-empty.
-    const runLabel = (await page.getByTestId('run-id').textContent()) ?? '';
-    const rid = runLabel.replace('запуск', '').trim();
-    const response = await page.request.get('/api/runs/' + rid + '/matrix');
+    const response = await page.request.get('/api/runs/' + runLabel + '/matrix');
     expect(response.ok()).toBeTruthy();
     const matrix = (await response.json()) as { pairs: Array<{ a: { quote: string } }> };
     expect(await mark.getAttribute('data-quote')).toBe(matrix.pairs[0].a.quote);
@@ -178,6 +194,26 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
   await expect(page.getByTestId('export-pack')).toContainText('пакет lise');
   await expect(page.getByText('включено', { exact: false }).first()).toBeVisible();
   await expect(page.getByText('исключено', { exact: false }).first()).toBeVisible();
+  if (!mockMode) {
+    // The pack and the bibliography come from the run itself: a serve run has
+    // no topic, so a run-scoped endpoint is the only path that can answer.
+    const bibtex = await page.request.get('/api/runs/' + runLabel + '/bibtex');
+    expect(bibtex.status()).toBe(200);
+    expect(await bibtex.text()).toContain('@article');
+    const pack = await page.request.get('/api/runs/' + runLabel + '/pack');
+    expect(pack.status()).toBe(200);
+    expect(pack.headers()['content-type']).toContain('gzip');
+    const detail = await page.request.get('/api/runs/' + runLabel);
+    const summary = (await detail.json()) as {
+      spend: { prompt_tokens: number };
+      spend_live: { prompt_tokens: number };
+      zoom_status: string;
+    };
+    // The follow-up zoom spent real tokens after the manifest was written; the
+    // live counter carries them, the immutable spend does not.
+    expect(summary.spend_live.prompt_tokens).toBeGreaterThanOrEqual(summary.spend.prompt_tokens);
+    expect(summary.zoom_status).toBe('idle');
+  }
   await capture(page, '05-prisma.png', true);
 
   await page.getByTestId('theme-toggle').click();

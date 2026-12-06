@@ -20,23 +20,38 @@ export default function App() {
   const [history, setHistory] = useState<RunListItem[]>([]);
   const [demo, setDemo] = useState<DemoInfo | null>(null);
   const [health, setHealth] = useState<Health | null>(null);
+  const [deepHealth, setDeepHealth] = useState<Health | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
   const [drawer, setDrawer] = useState<{ claim: ClaimRef; proof: ProofRef | null } | null>(null);
-  const { state, startRun, openRun, setEvidence, zoom, retry, stop } = useRun();
+  const { state, startRun, openRun, setEvidence, zoom, cancel, retry, stop } = useRun();
 
   useEffect(() => {
     let active = true;
-    Promise.all([api.health().catch(() => null), api.runs().catch(() => ({ runs: [] })), api.demo().catch(() => null)])
-      .then(([h, r, d]) => {
-        if (!active) return;
-        setHealth(h);
-        setHistory(r.runs);
-        setDemo(d);
-        if (d && document.activeElement?.id !== 'question') setForm(prev => ({ ...prev, question: d.question }));
-        if (!h) setBootError('API недоступен. Проверьте демо-стенд или запустите dev-сервер с VITE_USE_MOCKS=1.');
-      });
+    Promise.all([
+      api.health().catch(() => null),
+      api.runs().catch(() => ({ runs: [] })),
+      api.demo().catch(() => null),
+      api.healthDeep().catch(() => null),
+    ]).then(([h, r, d, deep]) => {
+      if (!active) return;
+      setHealth(h);
+      setHistory(r.runs);
+      setDemo(d);
+      setDeepHealth(deep);
+      if (d && document.activeElement?.id !== 'question') setForm(prev => ({ ...prev, question: d.question }));
+      if (!h) setBootError('API недоступен. Проверьте демо-стенд или запустите dev-сервер с VITE_USE_MOCKS=1.');
+    });
     return () => { active = false; };
   }, []);
+
+  // A finished, cancelled or failed run is history: keep the rail in step
+  // without asking the user to reload the page.
+  useEffect(() => {
+    if (state.phase !== 'completed' && state.phase !== 'cancelled' && state.phase !== 'failed') return;
+    void api.runs().then(r => setHistory(r.runs)).catch(() => undefined);
+  }, [state.phase]);
+
+  const keyMissing = deepHealth !== null && !deepHealth.demo && deepHealth.checks?.model_key === 'missing';
 
   function toggleTheme() {
     const next = theme === 'paper' ? 'void' : 'paper';
@@ -61,6 +76,12 @@ export default function App() {
       <a className="skip-link" href="#workspace">Перейти к доказательствам</a>
       <TopBar theme={theme} onToggleTheme={toggleTheme} phase={state.phase} status={state.status} health={health} onClear={stop} />
       {bootError && <div className="boot-warning" role="status">{bootError}</div>}
+      {keyMissing && (
+        <div className="boot-warning" role="alert" data-testid="key-warning">
+          Ключ модели не настроен: запуски завершатся кодом missing_key. Задайте переменную окружения
+          LISE_LLM_API_KEY (или --api-key-env) и перезапустите lise-web serve.
+        </div>
+      )}
       {state.phase === 'reconnecting' && <div className="stream-warning" role="status">Переподключение к потоку запуска — показана последняя известная телеметрия.</div>}
       {state.phase === 'offline' && <div className="stream-warning" role="alert">Поток недоступен. Нажмите «Повторить подключение» в левой панели.</div>}
       <div className="shell">
@@ -76,6 +97,8 @@ export default function App() {
           history={history}
           onOpenRun={selectRun}
           onRetry={retry}
+          onCancel={() => { void cancel(); }}
+          usage={state.usage}
           demo={demo}
         />
         <Workspace
@@ -84,7 +107,10 @@ export default function App() {
           error={state.error}
           evidence={state.evidence}
           partial={state.partial}
-          zoomBusy={state.zoom === 'running'}
+          runId={state.runId}
+          zoomState={state.zoom}
+          zoomError={state.zoomError}
+          warnings={state.data?.summary.warnings ?? []}
           onEvidence={setEvidence}
           onZoom={focusQuery => { void zoom(focusQuery); }}
           onOpenClaim={(claim, proof) => setDrawer({ claim, proof })}

@@ -7,11 +7,15 @@ function json(route: Route, body: unknown, status = 200) {
 
 function sseBody(): string {
   return fx.events.map((e, i) => {
+    const id = i + 1;
     if (e.kind === 'wave') {
-      return 'id: ' + (i + 1) + '\nevent: wave\ndata: ' + JSON.stringify({ stage: e.stage, message: e.message, counters: e.counters }) + '\n\n';
+      return 'id: ' + id + '\nevent: wave\ndata: ' + JSON.stringify({ stage: e.stage, message: e.message, counters: e.counters }) + '\n\n';
+    }
+    if (e.kind === 'usage') {
+      return 'id: ' + id + '\nevent: usage\ndata: ' + JSON.stringify({ prompt_tokens: e.prompt_tokens, completion_tokens: e.completion_tokens, extractor_calls: e.extractor_calls }) + '\n\n';
     }
     if (e.kind === 'done') {
-      return 'id: 4\nevent: done\ndata: ' + JSON.stringify({ status: e.status, run_id: e.run_id }) + '\n\n';
+      return 'id: ' + id + '\nevent: done\ndata: ' + JSON.stringify({ status: e.status, run_id: e.run_id }) + '\n\n';
     }
     return '';
   }).join('');
@@ -24,26 +28,26 @@ type StreamFrame = {
   counters?: Record<string, number>;
   status?: string;
   run_id?: string;
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  extractor_calls?: number;
 };
 
-/** Test-only EventSource that stays open after Wave 1 so the screenshot shows a live state. */
+/** Test-only EventSource that holds the run live until the test releases it. */
 function installLiveStreamStub(page: Page, frames: StreamFrame[]): void {
   void page.addInitScript((sourceFrames) => {
-    type Frame = { kind: string; stage?: string; message?: string; counters?: Record<string, number>; status?: string; run_id?: string };
+    type Frame = { kind: string; stage?: string; message?: string; counters?: Record<string, number>; status?: string; run_id?: string; prompt_tokens?: number; completion_tokens?: number; extractor_calls?: number };
     class StubEventSource {
       private handlers = new Map<string, Array<(event: { data: string; lastEventId: string }) => void>>();
+      private index = 0;
+      private readonly frames: Frame[];
       constructor() {
-        (window as unknown as { __LISE_RELEASE__: boolean }).__LISE_RELEASE__ = false;
-        let index = 0;
-        const tick = () => {
-          const frame = sourceFrames[index] as Frame | undefined;
-          if (!frame) return;
-          this.emit('wave', { stage: frame.stage, message: frame.message, counters: frame.counters }, String(index + 1));
-          index += 1;
-          if (index < 2) window.setTimeout(tick, 180);
-          else this.waitForRelease(index);
-        };
-        window.setTimeout(tick, 80);
+        this.frames = sourceFrames as Frame[];
+        const win = window as unknown as { __LISE_RELEASE__?: boolean };
+        // A test may release the stream before this instance exists; never
+        // overwrite an earlier release with a fresh hold.
+        if (win.__LISE_RELEASE__ === undefined) win.__LISE_RELEASE__ = false;
+        window.setTimeout(() => this.advance(), 80);
       }
       addEventListener(type: string, fn: (event: { data: string; lastEventId: string }) => void) {
         this.handlers.set(type, [...(this.handlers.get(type) ?? []), fn]);
@@ -52,15 +56,34 @@ function installLiveStreamStub(page: Page, frames: StreamFrame[]): void {
       private emit(type: string, data: unknown, id: string) {
         for (const fn of this.handlers.get(type) ?? []) fn({ data: JSON.stringify(data), lastEventId: id });
       }
-      private waitForRelease(index: number) {
-        if (!(window as unknown as { __LISE_RELEASE__: boolean }).__LISE_RELEASE__) {
-          window.setTimeout(() => this.waitForRelease(index), 40);
+      private emitFrame(frame: Frame | undefined, id: number) {
+        if (!frame) return;
+        if (frame.kind === 'wave') this.emit('wave', { stage: frame.stage, message: frame.message, counters: frame.counters }, String(id));
+        else if (frame.kind === 'usage') this.emit('usage', { prompt_tokens: frame.prompt_tokens, completion_tokens: frame.completion_tokens, extractor_calls: frame.extractor_calls }, String(id));
+        else if (frame.kind === 'done') this.emit('done', { status: frame.status, run_id: frame.run_id }, String(id));
+      }
+      private advance(): void {
+        const frame = this.frames[this.index];
+        if (!frame) return;
+        this.emitFrame(frame, this.index + 1);
+        this.index += 1;
+        // Hold after three frames (Wave 0, the first usage frame and Wave 1):
+        // the screenshot then shows a live run with a non-zero token counter.
+        if (this.index < 3) {
+          window.setTimeout(() => this.advance(), 180);
           return;
         }
-        const frame = sourceFrames[index] as Frame | undefined;
-        if (frame?.kind === 'wave') this.emit('wave', { stage: frame.stage, message: frame.message, counters: frame.counters }, String(index + 1));
-        const done = sourceFrames[index + 1] as Frame | undefined;
-        if (done?.kind === 'done') this.emit('done', { status: done.status, run_id: done.run_id }, String(index + 2));
+        this.waitForRelease();
+      }
+      private waitForRelease(): void {
+        if (!(window as unknown as { __LISE_RELEASE__: boolean }).__LISE_RELEASE__) {
+          window.setTimeout(() => this.waitForRelease(), 40);
+          return;
+        }
+        while (this.index < this.frames.length) {
+          this.emitFrame(this.frames[this.index], this.index + 1);
+          this.index += 1;
+        }
       }
     }
     (window as unknown as { EventSource: unknown }).EventSource = StubEventSource;
@@ -73,12 +96,15 @@ export async function installPageMocks(page: Page, options: { holdWave1?: boolea
     const url = new URL(route.request().url());
     const p = url.pathname;
     const method = route.request().method();
-    if (p === '/api/health') return json(route, fx.health);
+    if (p === '/api/health') return json(route, url.searchParams.get('deep') === '1' ? fx.healthDeep : fx.health);
     if (p === '/api/demo') return json(route, fx.demoInfo);
     if (p === '/api/runs' && method === 'GET') return json(route, { runs: fx.runs });
     if (p === '/api/runs' && method === 'POST') return json(route, fx.runCreated, 201);
     if (p === '/api/runs/' + fx.runId + '/events') {
       return route.fulfill({ status: 200, contentType: 'text/event-stream', headers: { 'cache-control': 'no-cache', 'access-control-allow-origin': '*' }, body: sseBody() });
+    }
+    if (p === '/api/runs/' + fx.runId && method === 'DELETE') {
+      return route.fulfill({ status: 202, contentType: 'application/json', body: JSON.stringify(fx.cancelRun()) });
     }
     if (p === '/api/runs/' + fx.runId) return json(route, fx.summary);
     if (p === '/api/runs/' + fx.runId + '/zoom' && method === 'POST') {
@@ -98,10 +124,10 @@ export async function installPageMocks(page: Page, options: { holdWave1?: boolea
       const excerpt = fx.getExcerpt(paperId, s, e, pad);
       return excerpt ? json(route, excerpt) : json(route, { detail: 'invalid span' }, 400);
     }
-    if (p === '/api/topics/' + fx.demoInfo.topic_id + '/bibtex') {
+    if (p === '/api/runs/' + fx.runId + '/bibtex' || p === '/api/topics/' + fx.demoInfo.topic_id + '/bibtex') {
       return route.fulfill({ status: 200, contentType: 'text/plain; charset=utf-8', body: fx.bibtex });
     }
-    if (p === '/api/topics/' + fx.demoInfo.topic_id + '/pack') {
+    if (p === '/api/runs/' + fx.runId + '/pack' || p === '/api/topics/' + fx.demoInfo.topic_id + '/pack') {
       return route.fulfill({ status: 200, contentType: 'application/gzip', body: Buffer.from(fx.packBytes) });
     }
     return json(route, { detail: 'not found in E2E mocks' }, 404);

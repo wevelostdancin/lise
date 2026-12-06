@@ -9,6 +9,7 @@ const phaseText: Record<Phase, string> = {
   offline: 'не в сети',
   failed: 'ошибка',
   completed: 'завершён',
+  cancelled: 'остановлен',
 };
 
 export function TopBar({ theme, onToggleTheme, phase, health, onClear }: {
@@ -30,7 +31,7 @@ export function TopBar({ theme, onToggleTheme, phase, health, onClear }: {
         <span className="state-dot" aria-hidden="true" />
         {phaseText[phase]}
       </span>
-      {phase === 'completed' && (
+      {(phase === 'completed' || phase === 'cancelled') && (
         <button className="clear-inline" type="button" onClick={onClear}>Очистить результаты</button>
       )}
       <span className="topbar-version" aria-label={'Версия API ' + (health?.version ?? 'неизвестна')}>

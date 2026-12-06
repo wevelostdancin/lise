@@ -1,6 +1,7 @@
 import type {
   BioResponse, ContextsResponse, DemoInfo, ExcerptResponse, FalsificationResponse,
-  Health, Json, MatrixResponse, PrismaResponse, RunCreated, RunListItem, RunSummary, WaveFrame,
+  Health, Json, MatrixResponse, PrismaResponse, RunCreated, RunListItem, RunSummary,
+  UsageTotals, WaveFrame,
 } from './types';
 
 declare const __LISE_MOCKS__: boolean;
@@ -53,6 +54,10 @@ export const api = {
   async health(): Promise<Health> {
     if (USE_MOCKS) return (await import('./mocks/demo')).health;
     return request<Health>('/api/health');
+  },
+  async healthDeep(): Promise<Health> {
+    if (USE_MOCKS) return (await import('./mocks/demo')).healthDeep;
+    return request<Health>('/api/health?deep=1');
   },
   async demo(): Promise<DemoInfo> {
     if (USE_MOCKS) return (await import('./mocks/demo')).demoInfo;
@@ -113,22 +118,31 @@ export const api = {
     const q = new URLSearchParams({ start: String(start), end: String(end), pad: String(pad) });
     return request<ExcerptResponse>('/api/papers/' + encodeURIComponent(paperId) + '/excerpt?' + q);
   },
-  async bibtex(topicId: string): Promise<string> {
+  async bibtex(runId: string): Promise<string> {
     if (USE_MOCKS) return (await import('./mocks/demo')).bibtex;
-    const response = await fetch('/api/topics/' + encodeURIComponent(topicId) + '/bibtex');
+    const response = await fetch('/api/runs/' + encodeURIComponent(runId) + '/bibtex');
     if (!response.ok) throw new ApiError('Экспорт BibTeX недоступен.', response.status);
     return response.text();
   },
-  async pack(topicId: string): Promise<Blob> {
+  async pack(runId: string): Promise<Blob> {
     if (USE_MOCKS) return new Blob([(await import('./mocks/demo')).packBytes], { type: 'application/gzip' });
-    const response = await fetch('/api/topics/' + encodeURIComponent(topicId) + '/pack');
+    const response = await fetch('/api/runs/' + encodeURIComponent(runId) + '/pack');
     if (!response.ok) throw new ApiError('Экспорт пакета недоступен.', response.status);
     return response.blob();
+  },
+  async cancelRun(runId: string): Promise<{ run_id: string; status: string } | null> {
+    if (USE_MOCKS) return (await import('./mocks/demo')).cancelRun();
+    const response = await fetch('/api/runs/' + encodeURIComponent(runId), { method: 'DELETE' });
+    if (response.status === 204) return null;
+    if (!response.ok) throw new ApiError(friendly(response.status, null), response.status);
+    return response.json() as Promise<{ run_id: string; status: string }>;
   },
 };
 
 export interface StreamHandlers {
   onWave(frame: WaveFrame & { kind: 'wave' }, id: string): void;
+  /** Cumulative tokens: the last frame equals the finished run's spend. */
+  onUsage(usage: UsageTotals): void;
   onDone(frame: Extract<WaveFrame, { kind: 'done' }>): void;
   onErrorFrame(detail: string): void;
   onTransportError(): void;
@@ -143,6 +157,7 @@ export function subscribe(runId: string, handlers: StreamHandlers, lastId = ''):
       if (stopped) return;
       timers = fx.events.map((frame, index) => window.setTimeout(() => {
         if (frame.kind === 'wave') handlers.onWave(frame, String(index + 1));
+        else if (frame.kind === 'usage') handlers.onUsage(frame);
         else if (frame.kind === 'done') handlers.onDone(frame);
         else handlers.onErrorFrame(frame.detail);
       }, 120 * (index + 1)));
@@ -161,6 +176,16 @@ export function subscribe(runId: string, handlers: StreamHandlers, lastId = ''):
         message: String(data.message ?? ''),
         counters: (data.counters ?? {}) as Record<string, Json>,
       }, message.lastEventId);
+    } catch { /* a malformed frame is ignored; the stream stays live */ }
+  });
+  source.addEventListener('usage', event => {
+    try {
+      const data = JSON.parse((event as MessageEvent<string>).data) as Record<string, unknown>;
+      handlers.onUsage({
+        prompt_tokens: Number(data.prompt_tokens ?? 0),
+        completion_tokens: Number(data.completion_tokens ?? 0),
+        extractor_calls: Number(data.extractor_calls ?? 0),
+      });
     } catch { /* a malformed frame is ignored; the stream stays live */ }
   });
   source.addEventListener('done', event => {

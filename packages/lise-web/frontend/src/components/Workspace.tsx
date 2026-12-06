@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
-import type { Phase } from '../hooks/useRun';
-import type { ClaimRef, ProofRef, RunData } from '../types';
+import type { Phase, ZoomState } from '../hooks/useRun';
+import type { ClaimRef, ProofRef, RunData, RunWarning } from '../types';
 import { EmptyState, ErrorState, Skeleton } from './Common';
 import { MatrixTab } from '../tabs/MatrixTab';
 import { BioTab } from '../tabs/BioTab';
@@ -24,19 +24,28 @@ const phaseLabels: Record<Phase, string> = {
   offline: 'не в сети · устаревшие данные',
   failed: 'ошибка',
   completed: 'завершён',
+  cancelled: 'остановлен',
 };
 
-export function Workspace({ data, phase, error, evidence, partial, zoomBusy, onEvidence, onZoom, onOpenClaim }: {
+const warningText: Record<string, string> = {
+  no_fulltext: 'Полные тексты не читались: матрица построена только по абстрактам.',
+};
+
+export function Workspace({ data, phase, error, evidence, partial, runId, zoomState, zoomError, warnings, onEvidence, onZoom, onOpenClaim }: {
   data: RunData | null;
   phase: Phase;
   error: string | null;
   evidence: 'all' | 'full_text';
   partial: boolean;
-  zoomBusy: boolean;
+  runId: string | null;
+  zoomState: ZoomState;
+  zoomError: string | null;
+  warnings: RunWarning[];
   onEvidence: (value: 'all' | 'full_text') => void;
   onZoom: (focusQuery: string) => void;
   onOpenClaim: (claim: ClaimRef, proof: ProofRef | null) => void;
 }) {
+  const zoomBusy = zoomState === 'running';
   const [active, setActive] = useState<TabKey>('matrix');
   const [focus, setFocus] = useState('');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -77,6 +86,12 @@ export function Workspace({ data, phase, error, evidence, partial, zoomBusy, onE
           <span> Волна 2 читает полные тексты — матрица обновится сама, как только чтение закончится.</span>
         </div>
       )}
+
+      {warnings.map(warning => (
+        <div className="partial-banner" role="status" data-testid="run-warning" key={warning.code}>
+          {warningText[warning.code] ?? warning.message}
+        </div>
+      ))}
 
       <div className="tabs" role="tablist" aria-label="Представления доказательств">
         {tabs.map((tab, index) => (
@@ -132,6 +147,10 @@ export function Workspace({ data, phase, error, evidence, partial, zoomBusy, onE
         </div>
       )}
 
+      {active === 'matrix' && zoomError && (
+        <p className="field-error" role="alert" data-testid="zoom-error">{zoomError}</p>
+      )}
+
       <div className="tab-panel" id={'panel-' + active} role="tabpanel" aria-labelledby={'tab-' + active} tabIndex={0}>
         {!data && phase !== 'failed' && (phase === 'idle' ? (
           <EmptyState testId="empty-workspace" title="Запуск ещё не выбран">
@@ -149,7 +168,7 @@ export function Workspace({ data, phase, error, evidence, partial, zoomBusy, onE
         {data && active === 'matrix' && <MatrixTab data={data.matrix} onOpen={onOpenClaim} />}
         {data && active === 'bio' && <BioTab bio={data.bio} contexts={data.contexts} />}
         {data && active === 'falsifier' && <FalsifierTab data={data.falsification} />}
-        {data && active === 'prisma' && <PrismaTab data={data.prisma} topicId={data.summary.topic_id} />}
+        {data && active === 'prisma' && <PrismaTab data={data.prisma} runId={runId} />}
       </div>
     </main>
   );

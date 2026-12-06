@@ -6,6 +6,12 @@ import type {
 
 export const health: Health = { status: 'ok', version: '0.1.0', demo: true };
 
+export const healthDeep: Health = {
+  ...health,
+  model: 'demo',
+  checks: { database: 'ok', artifacts: 'ok', frontend: 'ok', model_key: 'demo', lake: 'missing' },
+};
+
 export const demoInfo: DemoInfo = {
   question: 'Переносится ли угнетение MDM2 с мышиной модели на человеческие клетки при той же дозе?',
   topic_id: 'topic-mdm2-transfer',
@@ -33,9 +39,15 @@ export const summary: RunSummary = {
   error: null,
   prisma: { ...prismaSummary, stages: prismaSummary, summary: prismaSummary },
   spend: { prompt_tokens: 184000, completion_tokens: 200, extractor_calls: 96, resumed_papers: 2, rejected_claims: 34 },
+  spend_live: { prompt_tokens: 184000, completion_tokens: 200, extractor_calls: 96 },
   counters: { waves: 3 },
   topic_id: demoInfo.topic_id,
   manifest_sha256: '6f2a9d1c4b8e7305a2f6c9d0e4b7183f5a2c9d6e8b1f4307c5a9d2e6f8b0c134',
+  error_message: null,
+  zoom_status: 'idle',
+  zoom_error: null,
+  warnings: [],
+  restored: false,
 };
 
 export const runs: RunListItem[] = [
@@ -45,7 +57,9 @@ export const runs: RunListItem[] = [
 
 export const events: WaveFrame[] = [
   { kind: 'wave', id: '1', stage: 'wave_0_pool', message: 'Волна 0 · пул', counters: { pool: 8 } },
+  { kind: 'usage', prompt_tokens: 61000, completion_tokens: 60, extractor_calls: 30 },
   { kind: 'wave', id: '2', stage: 'wave_1_abstract_map', message: 'Волна 1 · абстракты', counters: { papers: 8, claims: 7 } },
+  { kind: 'usage', prompt_tokens: 184000, completion_tokens: 200, extractor_calls: 96 },
   { kind: 'wave', id: '3', stage: 'wave_2_deep_delta', message: 'Волна 2 · полные тексты', counters: { papers: 8, claims: 14, contexts: 2, zoom_claims: 3 } },
   { kind: 'done', status: 'completed', run_id: runId },
 ];
@@ -143,6 +157,10 @@ export function enableZoom(): void {
 export function zoom(_focusQuery: string): { run_id: string; status: string } {
   enableZoom();
   return { run_id: runId, status: 'running' };
+}
+
+export function cancelRun(): { run_id: string; status: string } {
+  return { run_id: runId, status: 'cancelled' };
 }
 
 export function matrix(evidence: 'all' | 'full_text'): MatrixResponse {

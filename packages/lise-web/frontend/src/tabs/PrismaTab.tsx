@@ -4,7 +4,7 @@ import { num } from '../components/Common';
 
 type DecisionFilter = 'all' | 'excluded' | 'included';
 
-export function PrismaTab({ data, topicId }: { data: PrismaResponse; topicId: string | null }) {
+export function PrismaTab({ data, runId }: { data: PrismaResponse; runId: string | null }) {
   const [decision, setDecision] = useState<DecisionFilter>('all');
   const stages: Array<[string, string]> = [
     ['identified', 'найдено'],
@@ -86,12 +86,12 @@ export function PrismaTab({ data, topicId }: { data: PrismaResponse; topicId: st
           <h3 className="block-heading">Экспорт корпуса</h3>
           <p className="source-note">Сохраните библиографию и полный пакет доказательств.</p>
           <div className="export-bar">
-            {topicId ? (
+            {runId ? (
               <>
-                <a className="export-link" data-testid="export-bibtex" href={'/api/topics/' + encodeURIComponent(topicId) + '/bibtex'} download>BibTeX</a>
-                <a className="export-link" data-testid="export-pack" href={'/api/topics/' + encodeURIComponent(topicId) + '/pack'} download>пакет lise (.tar.gz)</a>
+                <a className="export-link" data-testid="export-bibtex" href={'/api/runs/' + encodeURIComponent(runId) + '/bibtex'} download>BibTeX</a>
+                <a className="export-link" data-testid="export-pack" href={'/api/runs/' + encodeURIComponent(runId) + '/pack'} download>пакет lise (.tar.gz)</a>
               </>
-            ) : <span className="rail-quiet">Экспорт появится после назначения темы.</span>}
+            ) : <span className="rail-quiet">Экспорт появится после запуска.</span>}
           </div>
         </div>
       </div>
