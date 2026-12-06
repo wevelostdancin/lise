@@ -87,7 +87,7 @@ class Tier1AbstractHarvester:
             ledger.record_call(
                 prompt_tokens=raw.prompt_tokens, completion_tokens=raw.completion_tokens
             )
-        claims, rejected, dropped = claims_from_response(
+        claims, rejected, dropped, normalized = claims_from_response(
             prompt,
             raw,
             evidence_tier="abstract",
@@ -133,7 +133,8 @@ class Tier1AbstractHarvester:
             paper_ids=(paper_id,),
             claims=len(ids),
             claims_rejected=rejected,
-            normalized_facets=normalized_facet_claims(raw),
+            normalized_facets=normalized,
+            flat_shape_claims=normalized_facet_claims(raw),
             dropped_response_keys=dropped,
             calls=1,
             prompt_tokens=raw.prompt_tokens,

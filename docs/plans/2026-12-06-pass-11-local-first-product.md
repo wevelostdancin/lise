@@ -94,9 +94,9 @@
 - `ResearchResult`/манифест: `entities`, `mentions`, `entities_skipped`; SSE-кадр `wave_2_deep_delta` получает эти счётчики.
 
 **Задачи.**
-- [ ] A1. Разделить счётчики отказов в `live_extract_v2` и `HarvestReport`; инвариант-тест: `claims_rejected + arms_refused == старый rejected`; обновить `summary.json` форматом `lise.extract-v2.summary/2` (старый сохранить как `summary-v1.json`).
+- [ ] A1. Разделить счётчики отказов в `live_extract_v2` и `HarvestReport`; инвариант-тест: `claims_rejected + arms_refused == старый rejected`, сумма `rejected_reasons` равна `claims_rejected`; обновить `summary.json` форматом `lise.extract-v2.summary/2` (старый сохранить как `summary-v1.json`).
 - [ ] A2. Нормализация плоских фасетов до `_compile_claim`; `normalized_facets` в batch/receipts/manifest; тесты: плоский ответ принят; `mood` отвергнут; `comparator` внутри `facets` отвергнут; конфликт значений отвергнут; >200 символов отвергнут; парафраз цитаты отвергнут.
-- [ ] A3. `--replay-receipts`: перечитать 5 закоммиченных квитанций, пересчитать accepted/rejected/reasons, сравнить с `summary`; режим становится тестом `tests/test_receipts_replay.py` и гейтом CI (без сети).
+- [ ] A3. `--replay-receipts`: перечитать 5 закоммиченных квитанций, пересчитать accepted/rejected/reasons, сравнить с `summary`; режим становится тестом `tests/test_receipts_replay.py` и гейтом CI (без сети). Причины считаются только по фактическим отказам; форма ответа — отдельный счётчик `flat_shape_claims`.
 - [ ] A4. Новые фикстуры офлайн-гейта: плоский ответ, парафраз цитаты, `comparator` в фасетах, значение >200, неизвестный рукав — каждая с ожидаемым исходом; `_synth_answer` больше не цитирует первую строку промпта как единственный сценарий.
 - [ ] A5. Сущности: `GroundingResult.entity_type` (аддитивно), `attach_run_entities`, run-scoped `ground_corpus`/`ground_run`, `extract_mentions` по пулу через committer; идемпотентность (второй прогон = 0 новых).
 - [ ] A6. `claims_from_response`: явная валидация верхних ключей; `entities`/`mentions` в ответе → `dropped_response_keys` + запись аудита, без записи; тест.
@@ -107,7 +107,7 @@
 
 **Ворота 11.A.**
 1. Контур А: workspace + `bench/audit` — `exit 0`.
-2. `--replay-receipts`: 445 базовых, 599 после нормализации; причины совпадают с разложением (167 плоских, 17 facet-shape, 7 длинных, 8 quote, 2 arm); ни одного «немого» отказа.
+2. `--replay-receipts`: 445 базовых, 599 после нормализации (`normalized_facets=154`, `flat_shape_claims=167`); `claims_rejected=47` раскладывается без остатка: comparator 16, context-facet 1, long 10, quote 10, arm 10; сумма причин равна отказу; ни одного «немого» отказа.
 3. Свежая БД без ручного seed: `run` → `entity >= 1`, `mentions >= 1`, `GET /api/runs/{id}/bio` отдаёт ≥1 CURIE; повторный прогон — 0 новых узлов.
 4. Контур Б N=5 на `golden_8` новым компилятором: квитанции в git, `median [min..max]`, `failed 0`; отчёт v3.
 5. Инварианты: ни одного claim без quote_offsets; ни одной сущности без `curie`; `ambiguous` не превращён в узел.

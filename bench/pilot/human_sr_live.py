@@ -232,6 +232,19 @@ def run_pilot(
         "spend": result.spend_summary.as_dict(),
         "rejected": result.spend_summary.rejected_claims,
     }
+    dominant = max(directions, key=directions.get) if directions else ""
+    report["assessment"] = {
+        "dominant_tumour_direction": dominant,
+        # The review's overall finding is a tumour-growth-delaying effect: a
+        # claim that the ketogenic diet decreased tumour burden agrees with it.
+        "agrees_with_human_overall": dominant == "decrease",
+        "brain_claims": len(brain),
+        "brain_directions": {
+            direction: sum(1 for claim in brain if direction_of(claim) == direction)
+            for direction in {direction_of(claim) for claim in brain}
+        },
+        "conflicts_found": len(pairs),
+    }
     DATA.mkdir(parents=True, exist_ok=True)
     (DATA / "human_sr_report.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8"

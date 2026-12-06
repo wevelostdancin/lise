@@ -2902,8 +2902,11 @@ class SpendLedger:
 `HarvestReport.arms_refused`; `HarvestReport.claims_rejected` — тоже только
 claim'ы, а `HarvestReport.rejected` остаётся вычисляемым свойством
 (`claims_rejected + arms_refused`) для обратной совместимости. В контракте
-батча также есть `normalized_facets` и `dropped_response_keys`; в манифест
-рана пишутся `entities`, `mentions`, `entities_skipped`.
+батча также есть `normalized_facets` и `dropped_response_keys`; у
+`HarvestReport` есть парные счётчики формы: `normalized_facets` (принятые
+плоские claim'ы) и `flat_shape_claims` (все плоские claim'ы, принятые и
+отвергнутые). В манифест рана пишутся `entities`, `mentions`,
+`entities_skipped`.
 
 Все записи волн проходят через коммиттер: сто параллельных корутин не дают
 `database is locked` (стресс-тест). Исключения коммиттера доставляются
@@ -3041,7 +3044,11 @@ lise-swarm replay --db DB --run-id RUN
   причиной `unknown context arm 'X'`; `context_id = None` не присваивается:
   провенанс не ослабляется;
 - `claims_from_response(prompt, raw, *, evidence_tier, session_id, ...)`
-  возвращает `(claims, claims_rejected, dropped_response_keys)`. Верхние ключи
+  возвращает `(claims, claims_rejected, dropped_response_keys, normalized_facets)`.
+  `normalized_facets` — сколько принятых claim'ов было собрано из плоской
+  формы; `HarvestReport.flat_shape_claims` — сколько claim'ов пришли плоскими
+  всего (принятые и отвергнутые), чтобы форма ответа оставалась наблюдаемой.
+  Верхние ключи
   ответа валидируются: вне `claims`/`contexts` (по запросу промпта) допускаются
   только `entities`/`mentions`, которые попадают в `dropped_response_keys` и
   аудит `dropped_response_keys`, а не срезаются молча. Любой другой ключ —
@@ -3049,8 +3056,9 @@ lise-swarm replay --db DB --run-id RUN
 - `bench/platform/live_extract_v2.py --replay-receipts` пересчитывает пять
   закоммиченных квитанций офлайн; `--assert-baseline` требует принятых
   `{1:113, 2:109, 3:126, 4:120, 5:131}` (сумма 599), `claims_rejected=47`,
-  `arms_refused=5` и раскладку причин `{flat:167, comparator:16,
-  context-facet:1, long:7, quote:8, arm:2}`. Сводка квитанций — формат
+  `arms_refused=5`, `normalized_facets=154`, `flat_shape_claims=167` и
+  раскладку причин `{comparator:16, context-facet:1, long:10, quote:10,
+  arm:10}`; сумма причин равна `claims_rejected`. Сводка квитанций — формат
   `lise.extract-v2.summary/2`; прежняя сохраняется как `summary-v1.json`.
 Рукав с недословной цитатой или повторяющимся именем отбрасывается и называется
 в возвращённых причинах; его claim'ы потом отвергает компилятор как неизвестный

@@ -50,7 +50,7 @@ from lise.extractor import (  # noqa: E402
     compile_extract_batch,
 )
 from lise.kernel import SqliteKernel  # noqa: E402
-from lise.models import FACET_KEYS, ValidationError  # noqa: E402
+from lise.models import ValidationError  # noqa: E402
 from lise_swarm.harvesting import (  # noqa: E402
     claims_from_response,
     compile_contexts_salvaging,
@@ -300,34 +300,18 @@ def offline_verify(cache_dir: Path) -> dict[str, Any]:
 def _rejection_reasons(
     raw: RawExtraction, prompt: ExtractionPrompt, context_ids: Mapping[str, str]
 ) -> dict[str, int]:
-    """Classify the answer shapes behind the v2 receipt's rejection counts.
+    """Classify every claim the compiler actually refused.
 
-    Flat claims are counted as "flat" even when the new compiler accepts them:
-    the receipts predate normalization and that shape was the dominant refusal.
-    Every other bucket is a real refusal; taking the reasons from the compiler
-    (rather than reimplementing validation) keeps abbreviation expansion and
-    the 200-character limit honest.
+    The buckets sum to ``claims_rejected``: a flat claim that normalization
+    accepts is not a refusal, and a flat claim that later fails a quote or a
+    length limit is counted under that real reason. Taking the reasons from the
+    compiler (rather than reimplementing validation) keeps abbreviation
+    expansion and the 200-character limit honest; the shape itself is reported
+    separately as ``flat_shape_claims``.
     """
     data = json.loads(raw.raw_json)
     claims = data.get("claims") or ()
     reasons: dict[str, int] = {}
-    flat: list[bool] = []
-    for item in claims:
-        extra = (
-            set(item) - {"text", "quote", "locator", "effect_metric", "context"}
-            if isinstance(item, Mapping)
-            else set()
-        )
-        is_flat = (
-            isinstance(item, Mapping)
-            and "facets" not in item
-            and bool(extra)
-            and extra <= FACET_KEYS
-        )
-        flat.append(is_flat)
-        if is_flat:
-            reasons["flat"] = reasons.get("flat", 0) + 1
-
     batch = compile_extract_batch(
         prompt,
         RawExtraction(raw_json=json.dumps({"claims": claims}), model=raw.model),
@@ -335,8 +319,6 @@ def _rejection_reasons(
         context_ids=context_ids,
     )
     for rejected in batch.rejected:
-        if flat[rejected.index]:
-            continue
         reason = rejected.reason
         if "comparator" in reason:
             key = "comparator"
@@ -373,7 +355,7 @@ def _compile_one(
             "rejected_reasons": {},
         }
     context_ids = {context.name: f"ctx-{index}" for index, context in enumerate(contexts)}
-    claims, rejected, dropped = claims_from_response(
+    claims, rejected, dropped, normalized = claims_from_response(
         prompt,
         raw,
         evidence_tier="full_text",
@@ -390,7 +372,8 @@ def _compile_one(
         "rejected": rejected + len(refused_arms),
         "refused_arms": list(refused_arms),
         "refused_arm_names": list(ref_names),
-        "normalized_facets": normalized_facet_claims(raw),
+        "normalized_facets": normalized,
+        "flat_shape_claims": normalized_facet_claims(raw),
         "dropped_response_keys": list(dropped),
         "rejected_reasons": _rejection_reasons(raw, prompt, context_ids),
         "contexts": len(contexts),
@@ -498,6 +481,7 @@ def _one_run(
         "linked": sum(int(row.get("linked") or 0) for row in receipts),
         "dosage": sum(int(row.get("dosage") or 0) for row in receipts),
         "effect_metric": sum(int(row.get("effect_metric") or 0) for row in receipts),
+        "flat_shape_claims": sum(int(row.get("flat_shape_claims") or 0) for row in receipts),
         "prompt_tokens": sum(int(row.get("prompt_tokens") or 0) for row in receipts),
         "completion_tokens": sum(int(row.get("completion_tokens") or 0) for row in receipts),
     }
@@ -622,12 +606,11 @@ def live_run(args: argparse.Namespace) -> int:
 
 BASELINE_ACCEPTED = {1: 113, 2: 109, 3: 126, 4: 120, 5: 131}
 BASELINE_REASONS = {
-    "flat": 167,
     "comparator": 16,
     "context-facet": 1,
-    "long": 7,
-    "quote": 8,
-    "arm": 2,
+    "long": 10,
+    "quote": 10,
+    "arm": 10,
 }
 
 
@@ -652,6 +635,7 @@ def replay_receipts(cache_dir: Path, receipts_dir: Path | None = None) -> dict[s
         "arms_refused": 0,
         "refused_arm_claim_refs": 0,
         "normalized_facets": 0,
+        "flat_shape_claims": 0,
         "rejected": 0,
         "contexts": 0,
         "linked": 0,
@@ -743,6 +727,12 @@ def baseline_errors(report: Mapping[str, Any]) -> list[str]:
         errors.append(f"claims_rejected {counters['claims_rejected']} != 47")
     if int(counters["arms_refused"]) != 5:
         errors.append(f"arms_refused {counters['arms_refused']} != 5")
+    if int(counters["refused_arm_claim_refs"]) != 10:
+        errors.append(f"refused_arm_claim_refs {counters['refused_arm_claim_refs']} != 10")
+    if int(counters["normalized_facets"]) != 154:
+        errors.append(f"normalized_facets {counters['normalized_facets']} != 154")
+    if int(counters["flat_shape_claims"]) != 167:
+        errors.append(f"flat_shape_claims {counters['flat_shape_claims']} != 167")
     if dict(report["rejected_reasons"]) != BASELINE_REASONS:
         errors.append(f"reasons {dict(report['rejected_reasons'])} != {BASELINE_REASONS}")
     if int(counters["failed"]):

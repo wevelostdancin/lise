@@ -106,7 +106,7 @@ class Tier2FullTextHarvester:
                 artifact_store=self._artifacts,
                 run_id=self._run_id,
             )
-        claims, rejected, dropped = claims_from_response(
+        claims, rejected, dropped, normalized = claims_from_response(
             prompt,
             raw,
             evidence_tier="full_text",
@@ -166,7 +166,8 @@ class Tier2FullTextHarvester:
             contexts=len(context_ids),
             claims_rejected=rejected,
             arms_refused=len(refused_arms),
-            normalized_facets=normalized_facet_claims(raw),
+            normalized_facets=normalized,
+            flat_shape_claims=normalized_facet_claims(raw),
             dropped_response_keys=dropped,
             refused_arm_claim_refs=refs,
             calls=1,

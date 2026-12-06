@@ -31,7 +31,8 @@ def test_replay_recomputes_the_committed_receipts() -> None:
     assert counters["claims_rejected"] == 47
     assert counters["arms_refused"] == 5
     assert counters["refused_arm_claim_refs"] == 10
-    assert counters["normalized_facets"] == 167
+    assert counters["normalized_facets"] == 154
+    assert counters["flat_shape_claims"] == 167
     assert counters["failed"] == 0
     assert {run["run"]: run["counters"]["claims"] for run in report["runs"]} == {
         1: 113,
@@ -41,13 +42,13 @@ def test_replay_recomputes_the_committed_receipts() -> None:
         5: 131,
     }
     assert report["rejected_reasons"] == {
-        "flat": 167,
         "comparator": 16,
         "context-facet": 1,
-        "long": 7,
-        "quote": 8,
-        "arm": 2,
+        "long": 10,
+        "quote": 10,
+        "arm": 10,
     }
+    assert sum(report["rejected_reasons"].values()) == counters["claims_rejected"]
 
 
 def test_summary_v2_keeps_the_old_summary() -> None:

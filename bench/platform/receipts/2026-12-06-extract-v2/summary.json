@@ -1,7 +1,6 @@
 {
   "corpus_id": "golden_8",
   "domain": "biomed",
-  "dropped_response_keys": [],
   "format": "lise.extract-v2.summary/2",
   "metrics": {
     "arms_refused": {
@@ -44,13 +43,18 @@
       "median": 0.0,
       "min": 0.0
     },
+    "flat_shape_claims": {
+      "max": 70.0,
+      "median": 27.0,
+      "min": 16.0
+    },
     "linked": {
       "max": 72.0,
       "median": 48.0,
       "min": 31.0
     },
     "normalized_facets": {
-      "max": 70.0,
+      "max": 62.0,
       "median": 27.0,
       "min": 16.0
     },
@@ -63,22 +67,10 @@
       "max": 5.0,
       "median": 2.0,
       "min": 0.0
-    },
-    "rejected": {
-      "max": 23.0,
-      "median": 9.0,
-      "min": 4.0
     }
   },
   "model": "deepseek/deepseek-v4.1-flash-1017@provider=alibaba",
   "n_papers": 8,
-  "rejected_reasons": {
-    "arm": 2,
-    "comparator": 16,
-    "context-facet": 1,
-    "flat": 167,
-    "long": 7,
-    "quote": 8
-  },
+  "note": "recomputed offline from the committed raw answers with the pass-11A compiler; token distributions are the measured v1 values of the same answers",
   "runs": 5
 }

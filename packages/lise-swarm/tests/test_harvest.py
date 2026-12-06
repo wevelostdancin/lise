@@ -68,10 +68,11 @@ def test_unrequested_contexts_are_dropped_not_refused(kernel, artifacts) -> None
         model="fake",
     )
 
-    claims, rejected, dropped = claims_from_response(
+    claims, rejected, dropped, normalized = claims_from_response(
         prompt, raw, evidence_tier="abstract", session_id="s1"
     )
 
+    assert normalized == 0
     assert len(claims) == 1, "an unrequested key must not erase a verified claim"
     assert rejected == 0
     assert dropped == ("contexts", "entities")

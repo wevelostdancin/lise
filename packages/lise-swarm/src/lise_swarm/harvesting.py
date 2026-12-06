@@ -45,7 +45,10 @@ class HarvestReport:
     contexts: int = 0
     claims_rejected: int = 0
     arms_refused: int = 0
+    #: Flat claims accepted after normalization (ExtractBatch.normalized_facets).
     normalized_facets: int = 0
+    #: Claims whose answer shape was flat, accepted or not (shape observation).
+    flat_shape_claims: int = 0
     dropped_response_keys: tuple[str, ...] = ()
     refused_arm_claim_refs: int = 0
     calls: int = 0
@@ -66,6 +69,7 @@ class HarvestReport:
             claims_rejected=self.claims_rejected + other.claims_rejected,
             arms_refused=self.arms_refused + other.arms_refused,
             normalized_facets=self.normalized_facets + other.normalized_facets,
+            flat_shape_claims=self.flat_shape_claims + other.flat_shape_claims,
             dropped_response_keys=self.dropped_response_keys + other.dropped_response_keys,
             refused_arm_claim_refs=(self.refused_arm_claim_refs + other.refused_arm_claim_refs),
             calls=self.calls + other.calls,
@@ -139,7 +143,7 @@ def claims_from_response(
     topic_id: str | None = None,
     run_id: str | None = None,
     context_ids: Mapping[str, str] | None = None,
-) -> tuple[list[dict[str, Any]], int, tuple[str, ...]]:
+) -> tuple[list[dict[str, Any]], int, tuple[str, ...], int]:
     """Compile the claims of one response and stamp their evidence layer.
 
     Only the keys the prompt asked for are valid; entities/mentions are named
@@ -178,7 +182,7 @@ def claims_from_response(
         context_ids=context_ids,
     )
     stamped = [{**payload, "evidence_tier": evidence_tier} for payload in batch.claims]
-    return stamped, len(batch.rejected), dropped
+    return stamped, len(batch.rejected), dropped, batch.normalized_facets
 
 
 def write_claims(
