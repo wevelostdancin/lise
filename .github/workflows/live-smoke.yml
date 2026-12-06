@@ -1,0 +1,129 @@
+name: Live smoke
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+# Nightly Contour B: one real model call over golden_8, without touching the
+# committed replay fixtures. Forks and pull requests never get the secret.
+permissions:
+  contents: read
+
+concurrency:
+  group: live-smoke-${{ github.workflow }}-${{ github.ref }}
+  # A nightly run spends real tokens; a manual dispatch must not cancel it.
+  cancel-in-progress: false
+
+jobs:
+  live-smoke:
+    name: golden_8 live extraction (N=1)
+    if: github.event_name != 'pull_request' && github.repository == 'wevelostdancin/lise'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      UV_FROZEN: "1"
+      RECEIPTS_DIR: bench/platform/receipts/live-smoke
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: install the workspace
+        run: uv sync --frozen --extra dev
+
+      - name: detect the model key
+        id: key
+        env:
+          LISE_LLM_API_KEY: ${{ secrets.LISE_LLM_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${LISE_LLM_API_KEY:-}" ]; then
+            echo "::notice::LISE_LLM_API_KEY is not configured — the live smoke is explicitly skipped"
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Cheap, offline and key-free: a moved replay baseline fails the job
+      # before a single token is spent.
+      - name: receipt baseline (offline, no key)
+        if: steps.key.outputs.present == 'true'
+        run: uv run python -m bench.platform.live_extract_v2 --replay-receipts --assert-baseline
+
+      - name: live extraction (golden_8, N=1)
+        if: steps.key.outputs.present == 'true'
+        env:
+          LISE_LLM_API_KEY: ${{ secrets.LISE_LLM_API_KEY }}
+        run: |
+          uv run python -m bench.platform.live_extract_v2 --live --runs 1 \
+            --out-dir "$RECEIPTS_DIR"
+
+      - name: assert counters and write the short summary
+        if: steps.key.outputs.present == 'true'
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          out = Path(os.environ["RECEIPTS_DIR"])
+          receipt = json.loads((out / "run-1.json").read_text(encoding="utf-8"))
+          summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+          if receipt.get("format") != "lise.extract-v2.receipt/1":
+              raise SystemExit(f"bad receipt format: {receipt.get('format')!r}")
+          if summary.get("format") != "lise.extract-v2.summary/2":
+              raise SystemExit(f"bad summary format: {summary.get('format')!r}")
+
+          metrics = summary.get("metrics", {})
+          failed = metrics["failed"]["median"]
+          claims = metrics["claims"]["median"]
+          lines = [
+              "# Live smoke summary",
+              "",
+              f"- corpus: {summary.get('corpus_id')} (N={summary.get('runs')})",
+              f"- model: {summary.get('model')}",
+              f"- papers: {summary.get('n_papers')}",
+              f"- failed: {failed:g}, claims: {claims:g}",
+              "- committed receipts: `--replay-receipts --assert-baseline` passed",
+              f"- receipt format: {receipt['format']}, summary format: {summary['format']}",
+          ]
+          report = Path(os.environ["RUNNER_TEMP"]) / "live-smoke-summary.md"
+          report.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          if failed:
+              raise SystemExit(f"live smoke: {failed:g} failed paper(s); see the receipts")
+          if claims <= 0:
+              raise SystemExit("live smoke: no claim compiled; see the receipts")
+          print("live smoke ok: failed=0, claims>0")
+          PY
+
+      - name: write the skip summary
+        if: steps.key.outputs.present != 'true'
+        run: |
+          printf '%s\n' \
+            '# Live smoke summary' \
+            '' \
+            '- status: skipped explicitly (exit 0)' \
+            '- reason: LISE_LLM_API_KEY is not configured' \
+            > "$RUNNER_TEMP/live-smoke-summary.md"
+
+      - name: upload receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: live-smoke-receipts
+          path: bench/platform/receipts/live-smoke/**
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: upload summary
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: live-smoke-summary
+          path: ${{ runner.temp }}/live-smoke-summary.md
+          if-no-files-found: ignore
+          retention-days: 14
