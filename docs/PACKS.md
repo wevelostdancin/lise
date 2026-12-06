@@ -7,6 +7,30 @@ lise pack verify, импорт офлайн — lise pack import. Сетевой
 
 В репозитории НЕТ готовых паков на 1–5 тысяч статей: такой объём не может лежать в git.
 В bench/packs/ лежат только рецепты — данные для сборки из вашего локального озера.
+Готовые стартовые паки выложены ассетами релиза packs-v1 (см. ниже).
+
+## Опубликованные стартовые паки (release packs-v1)
+
+Три набора собраны из открытого доступа Europe PMC и опубликованы ассетами
+релиза `packs-v1` (в git их нет — это данные):
+
+| пак | статей | полных текстов | размер | sha256 |
+|---|---|---|---|---|
+| oncology-resistance | 210 | 208 | 3.8 MB | `48755c91d8a62c05a496625aa399e06d959816973d39160ec927295a5aa20ce4` |
+| crispr | 240 | 239 | 4.7 MB | `66e3aabe7ef8d30c20233853947326368c7fbada6b849cbf76eae92dd7a0e93b` |
+| aging-metabolism | 259 | 253 | 4.9 MB | `dd6afcc823b6c06287e50aae6d2b98d4d7b7afee05af871a5235e5e2f65376fd` |
+
+Как собраны: DOI из Europe PMC по запросу домена (`OPEN_ACCESS:Y AND HAS_FT:Y`),
+затем `lise ingest` с полным текстом, затем `lise pack export`. Лицензионная
+политика по умолчанию отбросила все non-commercial работы (105, 78 и 58 записей)
+и несколько неразрешимых — в паках только CC0/CC-BY/CC-BY-SA, claim'ы не
+выдумывались: в наборах статьи и тексты, без единого синтетического claim.
+
+```bash
+lise pack fetch oncology-resistance --out /data/packs
+lise pack verify /data/packs/oncology-resistance.pack
+lise pack import --db /data/corpus.db --artifacts /data/artifacts /data/packs/oncology-resistance.pack
+```
 
 ## Сборка из своего озера
 

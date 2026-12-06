@@ -97,6 +97,19 @@ All notable changes to this project are documented here.  The format follows
 - `tests/test_quickstart.py`: the runnable tour of the provenance core, linked
   from the README and executed by the suite, so it cannot go stale.
 
+- `lise ingest-pdf` and `lise ingest-bibtex`: the researcher's own PDFs go
+  through GROBID or Docling and a BibTeX library becomes papers, with a licence
+  required before any request, a 50 MiB limit and a per-file report; the same two
+  paths are exposed as loopback-only `POST /api/import/pdf` and
+  `/api/import/bibtex`;
+- the deterministic answer: `GET /api/runs/{id}/answer` (markdown, citations with
+  offsets, counts, coverage, no model call), `answer.md`, `GET /api/search` over
+  the FTS5 tables, resumable SSE via `?since=`, and the Answer tab, corpus search
+  and a background-completion badge in the workspace;
+- three real starter corpus packs published as the `packs-v1` release
+  (oncology resistance 210 papers, CRISPR 240, ageing and metabolism 259; open
+  licences only, no invented claims) with sha256 sums in [docs/PACKS.md](docs/PACKS.md);
+
 ### Changed
 
 - distribution renamed to `lise-core` because the PyPI name `lise` is taken;
