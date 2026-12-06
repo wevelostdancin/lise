@@ -19,9 +19,11 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from lise.models import ValidationError
 from lise_swarm.models import ResearchQuery, plan_to_dict
 from lise_swarm.planner import QueryPlanner
+from lise_web import settings as settings_api
 from lise_web import views
 from lise_web.runs import RunRecord, RunRegistry
 from lise_web.services import WebServices
+from lise_web.settings import SettingsStore
 
 __all__ = ["create_app"]
 
@@ -109,10 +111,24 @@ def _registry(request: Request) -> RunRegistry:
     return request.app.state.registry
 
 
+def _settings(request: Request) -> SettingsStore:
+    return request.app.state.settings
+
+
+def _require_loopback(request: Request) -> None:
+    """Settings and first-run import are local-only, even behind a reverse proxy."""
+    client = request.client
+    if client is None or client.host in ("127.0.0.1", "::1"):
+        return
+    raise HTTPException(status_code=403, detail="settings are available on loopback only")
+
+
 # Module-level singletons keep FastAPI's dependency injection while avoiding
 # a call in an argument default (ruff B008).
 _SVC = Depends(_services)
 _REG = Depends(_registry)
+_SETTINGS = Depends(_settings)
+_LOCAL = Depends(_require_loopback)
 _BODY = Body(...)
 
 
@@ -186,9 +202,10 @@ def _event_id(header: str | None, query: str | None) -> int:
     return -1
 
 
-def create_app(services: WebServices) -> FastAPI:
+def create_app(services: WebServices, settings: SettingsStore | None = None) -> FastAPI:
     """Build one app for a set of injected services."""
     registry = RunRegistry(services)
+    settings_store = settings if settings is not None else SettingsStore.from_disk()
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -203,6 +220,7 @@ def create_app(services: WebServices) -> FastAPI:
     app = FastAPI(title="lise-web", version="0.1.0", lifespan=lifespan)
     app.state.services = services
     app.state.registry = registry
+    app.state.settings = settings_store
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(_ALLOWED_ORIGINS),
@@ -489,6 +507,58 @@ def create_app(services: WebServices) -> FastAPI:
                 )
             },
         )
+
+    @app.get("/api/settings")
+    def get_settings(
+        store: SettingsStore = _SETTINGS,
+        _local: None = _LOCAL,
+    ) -> dict[str, Any]:
+        """Public settings only: the API key value is never part of this body."""
+        return store.snapshot()
+
+    @app.put("/api/settings")
+    def put_settings(
+        body: Any = _BODY,
+        store: SettingsStore = _SETTINGS,
+        _local: None = _LOCAL,
+    ) -> dict[str, Any]:
+        """Validate and persist settings; api_key is write-only (never stored)."""
+        try:
+            store.update(body)
+        except (ValidationError, OSError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return store.snapshot()
+
+    @app.post("/api/settings/test")
+    def test_settings(
+        store: SettingsStore = _SETTINGS,
+        _local: None = _LOCAL,
+    ) -> dict[str, Any]:
+        """One max_tokens=1 model call; the report contains no key material."""
+        return store.test_connection()
+
+    @app.get("/api/setup/status")
+    def setup_status(
+        svc: WebServices = _SVC,
+        store: SettingsStore = _SETTINGS,
+        _local: None = _LOCAL,
+    ) -> dict[str, Any]:
+        """What the first-run wizard still needs; all counts come from the store."""
+        return settings_api.setup_status(svc.store, store)
+
+    @app.post("/api/setup/import")
+    def setup_import(
+        body: Any = _BODY,
+        svc: WebServices = _SVC,
+        _local: None = _LOCAL,
+    ) -> dict[str, Any]:
+        """Import a pack from an absolute existing file; refusals are 422."""
+        if not isinstance(body, dict) or "path" not in body:
+            raise HTTPException(status_code=422, detail="body must contain a path")
+        try:
+            return settings_api.import_pack_path(body["path"], svc.store, svc.artifacts)
+        except ValidationError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @app.get("/{full_path:path}")
     def spa_fallback(full_path: str, svc: WebServices = _SVC) -> Response:

@@ -18,6 +18,7 @@ from lise import __version__
 from lise.artifacts import FileArtifactStore
 from lise.bibtex import export_bibtex
 from lise.claimcheck import check_paper, check_paper_batch
+from lise.config import default_config_path, resolve_config, save_config
 from lise.eval import (
     arena,
     citation_fidelity,
@@ -41,7 +42,13 @@ from lise.ingest.pipeline import Ingestor, IngestReport
 from lise.ingest.retraction import RetractionWatcher
 from lise.ingest.sources.base import SourceAdapter
 from lise.kernel import SqliteKernel
-from lise.llm import DEFAULT_BASE_URL, LlmCache, LlmConfig, OpenAiCompatibleClient
+from lise.llm import (
+    DEFAULT_BASE_URL,
+    LlmCache,
+    LlmConfig,
+    OpenAiCompatibleClient,
+    UrllibTransport,
+)
 from lise.models import Lineage, ValidationError
 from lise.novelty import judge_novelty
 from lise.packs import export_pack, import_pack, verify_pack
@@ -69,6 +76,109 @@ def _cmd_init(args: argparse.Namespace) -> int:
     """Create or migrate the schema and report the version."""
     with SqliteKernel(args.db) as kernel:
         print(f"lise {__version__}: {args.db} (schema v{kernel.schema_version})")
+    return 0
+
+
+def _check_model_connection(base_url: str, model: str, api_key: str) -> None:
+    """Make one max_tokens=1 chat call; raise without ever printing the key."""
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = "Bearer " + api_key
+    payload = {
+        "model": model,
+        "messages": [{"role": "user", "content": "ping"}],
+        "max_tokens": 1,
+    }
+    url = base_url.rstrip("/") + "/chat/completions"
+    try:
+        status, _, _ = UrllibTransport().post(
+            url,
+            headers=headers,
+            body=json.dumps(payload).encode("utf-8"),
+            timeout=10.0,
+        )
+    except Exception as exc:
+        message = str(exc)
+        raise RuntimeError(message.replace(api_key, "[redacted]") if api_key else message) from exc
+    if status != 200:
+        raise RuntimeError(f"model check returned HTTP {status}")
+
+
+def _cmd_setup(args: argparse.Namespace) -> int:
+    """Create a local data directory, write config and report the next step.
+
+    Non-interactive and idempotent. A model check is opt-in; it uses one cheap
+    call and only ever reports the provider's name, never the key or its value.
+    """
+    key = ""
+    try:
+        cfg = resolve_config(
+            {
+                "data_dir": args.data_dir,
+                "model": args.model,
+                "base_url": args.base_url,
+                "api_key_env": args.api_key_env,
+                "lang": args.lang,
+            }
+        )
+        data_dir = cfg.data_dir
+        data_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        data_dir.chmod(0o700)
+        artifacts = data_dir / "artifacts"
+        artifacts.mkdir(mode=0o700, exist_ok=True)
+        artifacts.chmod(0o700)
+        db = data_dir / "corpus.db"
+        with SqliteKernel(db):
+            pass
+        config_path = default_config_path()
+        save_config(cfg, config_path)
+        key = os.environ.get(cfg.api_key_env, "")
+        model_check = "skipped"
+        if args.check_model:
+            if not cfg.model.strip():
+                raise ValidationError("model not configured")
+            if not key:
+                raise ValidationError(f"API key is not set in {cfg.api_key_env}")
+            _check_model_connection(cfg.base_url, cfg.model, key)
+            model_check = "ok"
+        imported: dict[str, int] = {}
+        if args.pack is not None:
+            with SqliteKernel(db) as kernel:
+                report = import_pack(kernel, args.pack, artifact_store=FileArtifactStore(artifacts))
+            imported = dict(report.imported)
+    except (ValidationError, OSError, RuntimeError) as exc:
+        message = str(exc)
+        print(f"setup: {message.replace(key, '[redacted]') if key else message}", file=sys.stderr)
+        return 2
+
+    url = "http://127.0.0.1:8765"
+    next_step = f"lise-web serve --data-dir {data_dir}"
+    result: dict[str, Any] = {
+        "config": str(config_path),
+        "data_dir": str(data_dir),
+        "db": str(db),
+        "artifacts": str(artifacts),
+        "model": cfg.model,
+        "base_url": cfg.base_url,
+        "api_key_env": cfg.api_key_env,
+        "lang": cfg.lang,
+        "model_check": model_check,
+        "pack": str(args.pack) if args.pack is not None else None,
+        "imported": imported,
+        "url": url,
+        "next_step": next_step,
+    }
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+    else:
+        print(f"lise setup: {data_dir}")
+        print(f"  db: {db}")
+        print(f"  artifacts: {artifacts}")
+        print(f"  config: {config_path} (0600)")
+        print(f"  model: {cfg.model or '(not configured)'}")
+        print(f"  model check: {model_check}")
+        print(f"open {url}")
+        print(f"next: {next_step}")
     return 0
 
 
@@ -1820,6 +1930,20 @@ def build_parser() -> argparse.ArgumentParser:
         return command
 
     add("init", _cmd_init)
+
+    setup = commands.add_parser("setup", help="prepare a local data directory and config")
+    setup.add_argument("--data-dir", type=Path, dest="data_dir")
+    setup.add_argument("--model")
+    setup.add_argument("--base-url", dest="base_url")
+    setup.add_argument("--api-key-env", dest="api_key_env")
+    setup.add_argument("--lang", choices=("ru", "en"))
+    setup.add_argument("--pack", type=Path)
+    checks = setup.add_mutually_exclusive_group()
+    checks.add_argument("--check-model", action="store_true", dest="check_model", default=False)
+    checks.add_argument("--no-check-model", action="store_false", dest="check_model")
+    setup.add_argument("--json", action="store_true")
+    setup.set_defaults(handler=_cmd_setup)
+
     add("topics", _cmd_topics)
 
     listing = add("list", _cmd_list)
