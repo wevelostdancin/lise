@@ -19,6 +19,7 @@ from lise.artifacts import FileArtifactStore
 from lise.bibtex import export_bibtex
 from lise.claimcheck import check_paper, check_paper_batch
 from lise.config import default_config_path, resolve_config, save_config
+from lise.decisions import decision_trace, list_decisions
 from lise.eval import (
     arena,
     citation_fidelity,
@@ -173,6 +174,31 @@ def _cmd_topics(args: argparse.Namespace) -> int:
                 f"{plural}={topic[plural]}" for plural in _COUNT_FIELDS.values() if topic[plural]
             ]
             print(f"{topic['id'][:12]}  {topic['title']}  ({' '.join(parts)})")
+    return 0
+
+
+def _cmd_decisions(args: argparse.Namespace) -> int:
+    """Print one run's decision journal, or every decision about one citation."""
+    with SqliteKernel(args.db) as kernel:
+        if args.citation:
+            rows = decision_trace(kernel, args.citation)
+        else:
+            if kernel.get_run(args.run) is None:
+                print(f"unknown run {args.run!r}", file=sys.stderr)
+                return 1
+            rows = list_decisions(kernel, args.run, stage=args.stage)
+    if args.json:
+        print(json.dumps(rows, ensure_ascii=False, indent=2))
+        return 0
+    if not rows:
+        print("no decisions")
+        return 0
+    for row in rows:
+        token = f" [{row['citation_token']}]" if row["citation_token"] else ""
+        print(
+            f"{row['seq']:>3} {row['stage']:<9} {row['action']:<9} "
+            f"{row['reason_code']:<14} {row['subject_id'][:12]:<12} {row['reason']}{token}"
+        )
     return 0
 
 
@@ -2049,6 +2075,23 @@ def build_parser() -> argparse.ArgumentParser:
     setup.set_defaults(handler=_cmd_setup)
 
     add("topics", _cmd_topics)
+
+    decisions = add("decisions", _cmd_decisions)
+    target = decisions.add_mutually_exclusive_group()
+    target.add_argument("--run", help="run whose journal to print")
+    target.add_argument("--citation", help="trace every decision about one citation token")
+    decisions.add_argument(
+        "--stage",
+        choices=(
+            "retrieve",
+            "screen",
+            "rank",
+            "extract",
+            "verify",
+            "select",
+        ),
+    )
+    decisions.add_argument("--json", action="store_true")
 
     listing = add("list", _cmd_list)
     listing.add_argument("--topic")

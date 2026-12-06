@@ -357,7 +357,7 @@ def _compile_one(
             "rejected_reasons": {},
         }
     context_ids = {context.name: f"ctx-{index}" for index, context in enumerate(contexts)}
-    claims, rejected, dropped, normalized = claims_from_response(
+    claims, rejected, dropped, _reasons, normalized = claims_from_response(
         prompt,
         raw,
         evidence_tier="full_text",

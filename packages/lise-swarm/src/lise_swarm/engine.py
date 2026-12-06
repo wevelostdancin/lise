@@ -16,11 +16,14 @@ from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from lise.artifacts import ArtifactStore
-from lise.extractor import ExtractorClient
+from lise.decisions import decision_digest, record_decision
+from lise.extractor import PROMPT_VERSION, ExtractorClient
 from lise.falsify import FalsifierClient, falsify
 from lise.kernel import LiseStore
+from lise.llm import LlmConfig
 from lise.models import ValidationError
 from lise.resolve import CONFLICT_VERDICTS, corpus_conflicts
 from lise.service import create_hypothesis, paper_text
@@ -47,25 +50,40 @@ from lise_swarm.prisma_log import SelectionEntry, prisma_summary, record_selecti
 from lise_swarm.verdict_proof import build_verdict_proofs
 from lise_swarm.zoom_in import Tier3ZoomInExtractor
 
-__all__ = ["MANIFEST_FORMAT", "EmptyPoolError", "ResearchSwarm", "verify_manifest"]
+__all__ = [
+    "LEGACY_MANIFEST_FORMAT",
+    "MANIFEST_FORMAT",
+    "EmptyPoolError",
+    "ResearchSwarm",
+    "verify_manifest",
+]
 
 _LOG = logging.getLogger("lise_swarm.engine")
 
-MANIFEST_FORMAT = "lise.swarm/1"
+MANIFEST_FORMAT = "lise.swarm/2"
+LEGACY_MANIFEST_FORMAT = "lise.swarm/1"
 
 
-def verify_manifest(payload: Mapping[str, Any], run_id: str) -> None:
-    """Validate one stored manifest's format and digest without replaying it.
+def verify_manifest(
+    payload: Mapping[str, Any], run_id: str, store: LiseStore | None = None
+) -> None:
+    """Validate a stored manifest in audit-replay mode; never re-run the model.
 
-    Hydration calls this once per manifest, so the history never lists a run
-    whose stored payload no longer matches its digest. Replay calls it too and
-    then rebuilds the result from the same verified payload.
+    Format /2 pins the decision journal: the recorded decisions_sha256 must
+    match the rows in the database. Legacy /1 predates pinning, stays readable
+    and is reported as unpinned rather than silently trusted.
     """
-    if payload.get("format") != MANIFEST_FORMAT:
+    fmt = payload.get("format")
+    if fmt not in (MANIFEST_FORMAT, LEGACY_MANIFEST_FORMAT):
         raise ValidationError(f"run {run_id} has an unknown manifest format")
     body = {key: value for key, value in payload.items() if key != "manifest_sha256"}
     if _sha256(_canonical(body)) != payload.get("manifest_sha256"):
         raise ValidationError(f"run {run_id} manifest digest does not match")
+    if store is not None and fmt == MANIFEST_FORMAT:
+        context = payload.get("call_context") or {}
+        count, digest = decision_digest(store, run_id)
+        if context.get("decisions_count") != count or context.get("decisions_sha256") != digest:
+            raise ValidationError(f"run {run_id} decisions do not match the pinned digest")
 
 
 class EmptyPoolError(ValidationError):
@@ -149,6 +167,7 @@ class ResearchSwarm:
         session_id: str = "swarm",
         topic_id: str | None = None,
         fulltext_root: Path | None = None,
+        llm_config: LlmConfig | None = None,
     ) -> None:
         self._store = store
         self._artifacts = artifacts
@@ -160,6 +179,7 @@ class ResearchSwarm:
         self._topic_id = topic_id
         #: Where an open body named by the lake's `oa_body_uri` can be read.
         self._fulltext_root = Path(fulltext_root) if fulltext_root is not None else None
+        self._llm_config = llm_config or getattr(extractor, "config", None)
 
     # -- run ---------------------------------------------------------------
 
@@ -364,7 +384,17 @@ class ResearchSwarm:
             # The log has a foreign key to corpus_runs: register the run and
             # write the whole selection in the same writer, after the waves.
             # A cancelled run therefore leaves neither a manifest nor a log.
-            await committer.submit(self._store.add_run, run_id, model="swarm")
+            config = self._llm_config
+            await committer.submit(
+                self._store.add_run,
+                run_id,
+                model=config.model if config is not None else "swarm",
+                prompt_version=PROMPT_VERSION,
+                seed="" if config is None or config.seed is None else str(config.seed),
+                spend_usd=ledger.spend_usd,
+            )
+            for decision in ledger.decisions:
+                await committer.submit(record_decision, self._store, run_id, **decision)
             await committer.submit(record_selection, self._store, run_id, decisions)
         self._emit(
             on_event,
@@ -390,9 +420,21 @@ class ResearchSwarm:
         if self._falsifier is not None:
             falsification = await asyncio.to_thread(self._falsify, plan, run_id, pool)
         spend = ledger.summary()
+        decisions_count, decisions_sha256 = decision_digest(self._store, run_id)
+        config = self._llm_config
         body: dict[str, Any] = {
             "format": MANIFEST_FORMAT,
             "run_id": run_id,
+            "call_context": {
+                "model": config.model if config is not None else "",
+                "provider": urlsplit(config.base_url).netloc if config is not None else "",
+                "prompt_version": PROMPT_VERSION,
+                "seed": config.seed if config is not None else None,
+                "temperature": config.temperature if config is not None else 0.0,
+                "system_fingerprint": "",
+                "decisions_count": decisions_count,
+                "decisions_sha256": decisions_sha256,
+            },
             "plan": plan_to_dict(plan),
             "prisma": prisma,
             "delta_summary": dict(delta.get("summary") or {}),
@@ -431,16 +473,25 @@ class ResearchSwarm:
     # -- replay ------------------------------------------------------------
 
     def verify_run(self, run_id: str) -> dict[str, Any]:
-        """The stored manifest of one run, after its digest was verified."""
+        """The stored manifest of one run after audit-replay verification.
+
+        Format /2 is pinned to the decision journal; a legacy /1 manifest stays
+        readable and is marked unpinned.
+        """
         run = self._store.get_run(run_id)
         if run is None:
             raise ValidationError(f"unknown run {run_id!r}")
         payload = dict(run["payload"])
-        verify_manifest(payload, run_id)
+        verify_manifest(payload, run_id, self._store)
+        payload["pinned"] = payload.get("format") == MANIFEST_FORMAT
         return payload
 
     def replay(self, run_id: str) -> ResearchResult:
-        """Rebuild one run's result from its manifest; no extractor is called."""
+        """Audit replay: rebuild the recorded result; the model is never called.
+
+        A /2 manifest pins decisions_sha256 and the call digests, and this
+        verifies them against the journal. /1 works as before but is unpinned.
+        """
         payload = self.verify_run(run_id)
         proofs = tuple(
             VerdictProof(
@@ -476,6 +527,7 @@ class ResearchSwarm:
             entities=int(payload.get("entities") or 0),
             mentions=int(payload.get("mentions") or 0),
             entities_skipped=int(payload.get("entities_skipped") or 0),
+            pinned=bool(payload.get("pinned", False)),
         )
 
     # -- follow-up zoom ----------------------------------------------------

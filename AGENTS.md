@@ -84,7 +84,7 @@ uv run detect-secrets-hook --baseline .secrets.baseline $(git ls-files -co --exc
   paper+locator+quote_offsets, evidence не-claim или с неизвестным relation,
   blocked без blocked_reason, перезапись версии гипотезы — всё это отказ,
   а не предупреждение. Тест на каждое правило обязателен.
-- **Миграции идемпотентны и версионируются.** SCHEMA_VERSION = 10; новая колонка
+- **Миграции идемпотентны и версионируются.** SCHEMA_VERSION = 11; новая колонка
   — новая версия схемы; несовместимые БД отвергаются `SchemaError`.
 - **Границы пакетов — в AST-тесте.** `src/lise` не импортирует `packages/*`;
   зависимости пакетов объявлены таблицей в тесте (слой DAG:

@@ -24,6 +24,7 @@ from lise_swarm.harvesting import (
     complete,
     normalized_facet_claims,
     record_coverage,
+    record_extraction,
     schema_sha256,
     write_claims,
 )
@@ -60,6 +61,7 @@ class Tier3ZoomInExtractor:
         self._store = store
         self._artifacts = artifacts
         self._extractor = extractor
+        self._config = getattr(extractor, "config", None)
         self._committer = committer
         self._session_id = session_id
         self._topic_id = topic_id
@@ -122,7 +124,7 @@ class Tier3ZoomInExtractor:
         # indexes its cells as "table-row", and calling that full text would
         # silently upgrade a cell into article prose.
         evidence_tier = "table" if kind.startswith("table") else "full_text"
-        claims, rejected, dropped, normalized = claims_from_response(
+        claims, rejected, dropped, reasons, normalized = claims_from_response(
             prompt,
             raw,
             evidence_tier=evidence_tier,
@@ -132,6 +134,15 @@ class Tier3ZoomInExtractor:
         )
         if ledger is not None:
             ledger.record_rejections(rejected)
+        record_extraction(
+            ledger,
+            paper_id=paper_id,
+            prompt=prompt,
+            raw=raw,
+            config=self._config,
+            reasons=reasons,
+            evidence_tier="table",
+        )
         if dropped:
             await self._committer.submit(
                 self._store.add_audit,

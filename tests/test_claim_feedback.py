@@ -104,8 +104,8 @@ def test_v8_database_migrates_to_v9_with_data_intact(tmp_path: Path) -> None:
     _v8_database(path)
 
     with SqliteKernel(path) as upgraded:
-        assert SCHEMA_VERSION == 10
-        assert upgraded.schema_version == 10
+        assert SCHEMA_VERSION == 11
+        assert upgraded.schema_version == 11
         with upgraded.locked() as conn:
             tables = {
                 row["name"]
@@ -128,7 +128,7 @@ def test_v8_database_migrates_to_v9_with_data_intact(tmp_path: Path) -> None:
         first = record_feedback(upgraded, "c8", "wrong", note="legacy claim").id
 
     with SqliteKernel(path) as reopened:
-        assert reopened.schema_version == 10
+        assert reopened.schema_version == 11
         rows = list_feedback(reopened, claim_id="c8")
     assert len(rows) == 1
     assert rows[0].id == first
@@ -141,7 +141,7 @@ def test_migration_is_idempotent_on_reopen(tmp_path: Path) -> None:
         artifacts = InMemoryArtifactStore()
         claim_id = _claim(kernel, artifacts, run_id="r1")
     with SqliteKernel(path) as kernel:
-        assert kernel.schema_version == 10
+        assert kernel.schema_version == 11
         assert list_feedback(kernel, claim_id=claim_id) == []
 
 

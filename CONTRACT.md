@@ -1,7 +1,7 @@
 # CONTRACT.md — публичный контракт Lise
 
 Версия контракта: **0.20.1** (совпадает с `lise.__version__`).
-Версия схемы БД: **10** (`lise.kernel.SCHEMA_VERSION`).
+Версия схемы БД: **11** (`lise.kernel.SCHEMA_VERSION`).
 
 Lise — независимый open-source пакет: типизированная память исследовательского
 корпуса по научной литературе. Корпус хранит статьи, прочитанные из них
@@ -210,7 +210,8 @@ def canonical_entity_names(payload: Mapping[str, Any]) -> tuple[str, ...]: ...
 
 `canonical_payload` — единственная точка проверки формы, правил провенанса и
 размера payload. Возвращает канонический JSON-совместимый dict; при нарушении
-правил или превышении бюджета бросает `ValidationError`.
+правил или превышении бюджета бросает `ValidationError`. Псевдо-вид "decision"
+проверяет только канонический бюджет 4 KiB (у решения нет формы сущности).
 
 `published_day(body)` возвращает день из `published_at` payload в форме
 `YYYY-MM-DD` (время суток отбрасывается) или `None`, если даты нет или она не
@@ -449,7 +450,7 @@ class FileArtifactStore:
 ## lise.kernel
 
 ```python
-SCHEMA_VERSION = 10
+SCHEMA_VERSION = 11
 
 class SchemaError(RuntimeError): ...
 
@@ -1377,6 +1378,8 @@ class LlmCacheRow:
     completion_tokens: int
     response_sha256: str
 
+def call_digest(config: LlmConfig, prompt: ExtractionPrompt) -> str: ...
+
 class LlmCache:  # потокобезопасен: lock вокруг get/put/close
     def __init__(self, path: Path) -> None: ...
     def get(self, key: str) -> LlmCacheRow | None: ...
@@ -1388,6 +1391,8 @@ class OpenAiCompatibleClient:
                  cache: LlmCache | None = None,
                  sleep: Callable[[float], None] = time.sleep,
                  offline: bool = False) -> None: ...
+    @property
+    def config(self) -> LlmConfig: ...
     def complete(self, prompt: ExtractionPrompt) -> RawExtraction: ...
 ```
 
@@ -2655,6 +2660,62 @@ list_feedback(store, run_id=None, claim_id=None) -> list[Feedback]
   после волн (требование FK); отменённый ран не оставляет ни манифеста, ни
   журнала. Подписанный манифест записывается один раз в конце рана.
 
+## Schema v11: журнал решений (13.A)
+
+Версия схемы `SCHEMA_VERSION = 11`. Миграция `v10 → v11` идемпотентна:
+таблица, индексы и триггеры создаются `IF NOT EXISTS`; существующие строки и
+Foreign Keys не трогаются. Новый публичный API описан ниже и входит в тот же
+коммит, что и миграция.
+
+### lise.decisions
+
+```python
+DECISION_STAGES = ("retrieve", "screen", "rank", "extract", "verify", "select")
+DECISION_ACTIONS = ("candidate", "selected", "rejected", "ranked", "verified")
+DECISION_SUBJECT_KINDS = ("paper", "claim", "hypothesis", "query")
+RETRIEVAL_REASONS = frozenset({
+    "year_cutoff", "license", "retracted", "covered", "no_identifier",
+    "no_artifact", "cap", "duplicate", "low_score",
+})
+DECISION_REASONS = frozenset({"no_quote", "bad_offsets", "below_threshold"})
+REASON_CODES = RETRIEVAL_REASONS | DECISION_REASONS
+
+def record_decision(store: LiseStore, run_id: str, *, stage: str,
+    subject_kind: str, subject_id: str = "", action: str, reason: str,
+    reason_code: str = "", citation_token: str = "", call_digest: str = "",
+    response_digest: str = "", model: str = "", system_fingerprint: str = "",
+    cached: bool = False, prompt_tokens: int = 0, completion_tokens: int = 0,
+    payload: Mapping[str, Any] | None = None) -> str: ...
+def list_decisions(store: LiseStore, run_id: str, *, stage: str | None = None,
+                   limit: int = 500) -> list[dict[str, Any]]: ...
+def decision_trace(store: LiseStore, citation_token: str) -> list[dict[str, Any]]: ...
+```
+
+- `agent_decisions`: `id` детерминирован (`d` + первые 16 hex
+  `sha256(run_id|seq|stage|subject_id|action)`), `UNIQUE (run_id, seq)`, FK
+  к `corpus_runs(id)`; индексы `(run_id, seq)`, `(run_id, stage)`,
+  `(citation_token)`. `seq` присваивается внутри транзакции, повтор того же
+  `(run_id, seq)` — отказ.
+- reason обязателен и непуст после полного trim (пробелы, tab, CR, LF);
+  `stage`, `subject_kind`, `action` — закрытые словари; `payload` ≤ 4096 байт.
+  Нарушение — `ValidationError` в сервисе и `RAISE(ABORT)` триггера
+  `agent_decisions_require_reason`, то есть и запись в обход сервиса не проходит.
+  Непустой `reason_code` сверяется со словарём только сервисом: БД гарантирует
+  лишь NOT NULL колонки, словарь в SQL не дублируется.
+- `citation_token` принимается только если он уже есть в `corpus_entities`;
+  `payload` проходит через `canonical_payload("decision", ...)` и укладывается
+  в тот же бюджет 4 KiB. Нарушение — `ValidationError`, не предупреждение.
+- Триггеры `agent_decisions_no_update`, `agent_decisions_no_delete` и
+  `agent_decisions_no_replace` запрещают UPDATE, DELETE и `INSERT OR REPLACE`
+  с существующим id или `(run_id, seq)`: объяснение не может исчезнуть или
+  молча замениться после проверки.
+- `list_decisions` возвращает строки в порядке `seq` (с разкодированным
+  `payload` и булевым `cached`), `decision_trace` — все решения по цитате в
+  порядке `created_at, run_id, seq`, а не по seq между разными ранами.
+  Оба ответа на вопрос «почему эта статья» не вызывают модель.
+- CLI: `lise decisions --db DB --run RUN [--stage S] [--json]` и
+  `lise decisions --db DB --citation TOKEN`.
+
 ## Пакеты знаний и локальная онтология (Заход 2)
 
 Заход 2 не меняет схему корпуса (`SCHEMA_VERSION = 8`) и не добавляет
@@ -3137,13 +3198,41 @@ Tier0Selector(corpus).split(paper_ids, *, domain="biomed", year_from=None,
 ### Движок и CLI
 ```python
 ResearchSwarm(store, artifacts, *, extractor=None, retriever=None,
-              grounder=None, falsifier=None, session_id="swarm", topic_id=None)
+              grounder=None, falsifier=None, session_id="swarm", topic_id=None,
+              llm_config: LlmConfig | None = None)
 .run(query, *, on_event=None, paper_ids=None) -> Awaitable[ResearchResult]
+.verify_run(run_id) -> dict[str, Any]
 .replay(run_id) -> ResearchResult
 ```
 `run` без экстрактора выполняет оффлайн-часть (план, пул, PRISMA, манифест) —
-это Контур А. Манифест (`lise.swarm/1`) хранится в `corpus_runs` и в
-`ArtifactStore`; `replay` пересчитывает дайджест и падает при расхождении.
+это Контур А. Манифест (`lise.swarm/2`) хранится в `corpus_runs` и в
+`ArtifactStore`. `verify_manifest(payload, run_id, store=None)` сверяет подпись
+и, для /2, `decisions_sha256` с журналом;legacy `lise.swarm/1` читается и
+помечается `pinned=False`.
+
+### Replay semantics
+- **audit replay** — проверка, что записанный вывод следует из записанных
+  решений и сохранённых ответов модели. Это то, что Lise гарантирует: модель
+  не вызывается, сверяются `decisions_sha256`, `call_digest` и подпись манифеста.
+- **re-execution** — повторный вызов модели. Lise его НЕ обещает и не проверяет:
+  провайдеры меняют модель под тем же именем, сэмплирование недетерминировано.
+Формулировка «replay воспроизводит прогон» не используется.
+
+### Манифест /2 и честные метаданные (13.B)
+- `call_context = {model, provider, prompt_version, seed, temperature,
+  system_fingerprint, decisions_count, decisions_sha256}`. Значения берутся из
+  `LlmConfig` клиента и промпта; неизвестное остаётся пустым, а не выдуманным.
+  `spend_usd` из `SpendLedger` равен 0, пока нет таблицы цен.
+- `decisions_sha256` — sha256 канонической JSON-строки всех решений прогона в
+  порядке `seq`; подмена любой строки ломает `verify_manifest` и audit replay.
+- Запись решений в рое: одна строка `stage="extract"` на успешный вызов с
+  `call_digest` из `lise.llm.call_digest`, `response_digest`, моделью,
+  `system_fingerprint`, `cached` и токенами; по строке на отвергнутый claim с
+  `action="rejected"` и кодом из `RejectedClaim.reason`. PRISMA-стадии не
+  дублируются.
+- `GET /api/runs/{run_id}/decisions?stage=...` — журнал одного рана; неизвестный
+  `run_id` даёт 404.
+- `ResearchResult.pinned` отражает тип манифеста: `False` для /1, `True` для /2.
 
 ```text
 lise-swarm plan --question Q [--domain D] [--year-from Y] [--year-to Y]
@@ -4809,7 +4898,7 @@ def resume_hydration(queue: BookmarkQueue, run_id: str, *, ingestor: Ingestor,
 
 ## Миграция схемы
 
-- `SCHEMA_VERSION = 10`; версия хранится в `schema_meta`.
+- `SCHEMA_VERSION = 11`; версия хранится в `schema_meta`.
 - База версии 1 открывается и мигрирует на месте: добавляются `dedupe_key`,
   `run_id`, `paper_identifiers`, `corpus_artifacts`, `corpus_runs` и колонки
   `run_id` в `audit` и `corpus_hypothesis_versions`.
@@ -4829,6 +4918,9 @@ def resume_hydration(queue: BookmarkQueue, run_id: str, *, ingestor: Ingestor,
 - версия 8 мигрирует в 9 одним проходом: создаётся append-only таблица
   `claim_feedback` с индексами по `claim_id`/`run_id` и триггерами, запрещающими
   `UPDATE`/`DELETE`; данные claim'ов не перезаписываются.
+- версия 10 мигрирует в 11 одним проходом: создаётся append-only таблица
+  `agent_decisions` с FK к `corpus_runs`, уникальным `seq`, индексами и
+  триггерами обязательного объяснения; UPDATE/DELETE отвергаются;
 - версия 9 мигрирует в 10 одним проходом: `run_selection_log` переходит в ядро
   с FK к `corpus_runs`, колонкой `version`, индексами и триггерами append-only
   и монотонности версий; таблицу пакета пересобирают под четырёхколоночный

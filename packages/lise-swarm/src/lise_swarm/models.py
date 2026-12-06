@@ -134,6 +134,8 @@ class ResearchResult:
     entities: int = 0
     mentions: int = 0
     entities_skipped: int = 0
+    #: /2 pins the decision journal; a legacy /1 manifest is unpinned.
+    pinned: bool = True
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -149,6 +151,7 @@ class ResearchResult:
             "entities": self.entities,
             "mentions": self.mentions,
             "entities_skipped": self.entities_skipped,
+            "pinned": self.pinned,
         }
 
 
