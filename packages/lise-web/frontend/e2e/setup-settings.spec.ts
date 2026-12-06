@@ -133,10 +133,35 @@ test.describe('setup wizard and settings (mock mode)', () => {
       data_dir: '/data/lise',
     });
     expect(puts[0]).not.toHaveProperty('api_key');
-    await expect(page.getByTestId('settings-save-result')).toContainText('Сохранено');
+    // The language has already switched to en by the time the save result renders.
+    await expect(page.getByTestId('settings-save-result')).toContainText(/Сохранено|Saved/);
 
     await page.getByTestId('settings-test').click();
     await expect(page.getByTestId('settings-test-result')).toContainText('42');
+  });
+
+  test('switching to English updates workspace and settings without a reload', async ({ page }) => {
+    const puts = await stand(page, { ...stubStatus, needs_setup: false });
+    await page.goto('/');
+    await page.getByTestId('settings-toggle').click();
+    await expect(page.getByRole('heading', { name: 'Настройки' })).toBeVisible();
+
+    await page.getByTestId('settings-lang').selectOption('en');
+    await page.getByTestId('settings-save').click();
+    await expect.poll(() => puts.length).toBe(1);
+    expect(puts[0].lang).toBe('en');
+    // Settings switches in place, with no navigation or reload.
+    await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+    await expect(page.getByLabel('Interface language')).toBeVisible();
+
+    await page.getByTestId('settings-close').click();
+    await expect(page.getByTestId('empty-workspace')).toContainText('No run selected yet');
+    await expect(page.getByTestId('tab-answer')).toHaveText('Answer');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+    await page.getByTestId('settings-toggle').click();
+    await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+    await expect(page.getByTestId('settings-close')).toHaveText('Back to workspace');
   });
 
   test('wizard traps focus, wraps on shift+Tab and restores focus on Escape', async ({ page }) => {

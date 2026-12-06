@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, errorText } from '../api';
 import type { ImportReport, Settings, SettingsTest, SetupStatus } from '../types';
+import { useI18n, type Key } from '../i18n';
 
-const stepNames = ['Модель', 'Данные', 'Готово'];
+const stepKeys: Key[] = ['wizard.step.model', 'wizard.step.data', 'wizard.step.done'];
 
 function importedTotal(report: ImportReport): number {
   return Object.values(report.imported).reduce((sum, count) => sum + count, 0);
@@ -15,6 +16,7 @@ export function SetupWizard({ status, settings, onClose, onFinished }: {
   onClose: () => void;
   onFinished: () => void;
 }) {
+  const { t } = useI18n();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [test, setTest] = useState<SettingsTest | null>(null);
   const [packPath, setPackPath] = useState('');
@@ -95,40 +97,39 @@ export function SetupWizard({ status, settings, onClose, onFinished }: {
     <div className="wizard-backdrop">
       <div className="wizard-dialog" ref={dialogRef} role="dialog" aria-modal="true"
         aria-labelledby="wizard-title" data-testid="setup-wizard">
-        <h1 id="wizard-title">Первый запуск</h1>
+        <h1 id="wizard-title">{t('wizard.title')}</h1>
         <ol className="wizard-steps">
-          {stepNames.map((name, index) => (
-            <li key={name} aria-current={step === index + 1 ? 'step' : undefined}>
-              {index + 1}. {name}
+          {stepKeys.map((key, index) => (
+            <li key={key} aria-current={step === index + 1 ? 'step' : undefined}>
+              {index + 1}. {t(key)}
             </li>
           ))}
         </ol>
 
         {step === 1 && (
           <div className="wizard-step" data-testid="wizard-step-model">
-            <h2>Модель и соединение</h2>
+            <h2>{t('wizard.model.title')}</h2>
             <dl className="wizard-readout">
-              <dt>Модель</dt>
-              <dd data-testid="wizard-model">{settings?.model ?? 'не загружена'}</dd>
-              <dt>Base URL</dt>
-              <dd data-testid="wizard-base-url">{settings?.base_url ?? 'не загружен'}</dd>
-              <dt>Переменная ключа</dt>
-              <dd data-testid="wizard-key-env">{settings?.api_key_env ?? 'не загружена'}</dd>
-              <dt>Ключ</dt>
-              <dd data-testid="wizard-key-status">{settings?.key_configured ? 'настроен' : 'не задан'}</dd>
+              <dt>{t('settings.model')}</dt>
+              <dd data-testid="wizard-model">{settings?.model ?? t('wizard.model.not.loaded')}</dd>
+              <dt>{t('settings.base.url')}</dt>
+              <dd data-testid="wizard-base-url">{settings?.base_url ?? t('wizard.base.url.not.loaded')}</dd>
+              <dt>{t('settings.key.env')}</dt>
+              <dd data-testid="wizard-key-env">{settings?.api_key_env ?? t('wizard.key.env.not.loaded')}</dd>
+              <dt>{t('wizard.key')}</dt>
+              <dd data-testid="wizard-key-status">{settings?.key_configured ? t('settings.key.configured') : t('settings.key.missing')}</dd>
             </dl>
             <p className="wizard-hint">
-              Значение ключа не показывается и не хранится в интерфейсе.
-              Задайте переменную окружения {settings?.api_key_env ?? 'LISE_LLM_API_KEY'} на машине с lise.
+              {t('wizard.hint', { env: settings?.api_key_env ?? 'LISE_LLM_API_KEY' })}
             </p>
             <button type="button" data-testid="wizard-test" onClick={() => void check()} disabled={busy}>
-              Проверить соединение
+              {t('settings.test')}
             </button>
             {test && (
               <p className="wizard-result" data-testid="wizard-test-result">
                 {test.ok
-                  ? `Соединение установлено: ${test.latency_ms} мс, модель ${test.model}`
-                  : (test.error ?? 'Проверка соединения не удалась.')}
+                  ? t('settings.test.ok', { ms: test.latency_ms, model: test.model })
+                  : (test.error ?? t('settings.test.failed'))}
               </p>
             )}
           </div>
@@ -136,30 +137,30 @@ export function SetupWizard({ status, settings, onClose, onFinished }: {
 
         {step === 2 && (
           <div className="wizard-step" data-testid="wizard-step-data">
-            <h2>Данные</h2>
+            <h2>{t('wizard.data.title')}</h2>
             <dl className="wizard-readout">
-              <dt>Каталог данных</dt>
+              <dt>{t('settings.data.dir')}</dt>
               <dd data-testid="wizard-data-dir">{status.data_dir}</dd>
-              <dt>Конфиг</dt>
+              <dt>{t('wizard.config')}</dt>
               <dd data-testid="wizard-config-path">{status.config_path}</dd>
-              <dt>Статей сейчас</dt>
+              <dt>{t('wizard.papers')}</dt>
               <dd data-testid="wizard-papers">{status.papers}</dd>
             </dl>
-            <p className="wizard-hint">Каталог данных создан и доступен только для чтения в этом окне.</p>
-            <label className="field-label" htmlFor="wizard-pack">Путь к файлу .pack</label>
+            <p className="wizard-hint">{t('wizard.data.hint')}</p>
+            <label className="field-label" htmlFor="wizard-pack">{t('wizard.pack.label')}</label>
             <input id="wizard-pack" className="wizard-input" data-testid="wizard-pack-path"
               value={packPath} onChange={event => setPackPath(event.target.value)}
               placeholder="/data/packs/corpus.pack" autoComplete="off" />
             <button type="button" data-testid="wizard-import" onClick={() => void importPack()}
               disabled={busy || packPath.trim().length === 0}>
-              Импортировать пак
+              {t('wizard.import')}
             </button>
             {report && (
               <>
                 <p className={`wizard-result${report.ok ? '' : ' bad'}`} data-testid="wizard-import-result">
                   {report.ok
-                    ? `Импортировано записей: ${importedTotal(report)}. Связей: ${report.links}. Артефактов: ${report.artifacts}. Проверено цитат: ${report.quotes_checked}.`
-                    : `Импорт отклонён: ${report.path}`}
+                    ? t('wizard.import.ok', { total: importedTotal(report), links: report.links, artifacts: report.artifacts, quotes: report.quotes_checked })
+                    : t('wizard.import.bad', { path: report.path })}
                 </p>
                 {report.ok && (
                   <ul className="wizard-import-kinds" data-testid="wizard-import-kinds">
@@ -175,16 +176,16 @@ export function SetupWizard({ status, settings, onClose, onFinished }: {
 
         {step === 3 && (
           <div className="wizard-step" data-testid="wizard-step-done">
-            <h2>Готово</h2>
-            <p>Модель и данные готовы. Нажмите «Начать работу», чтобы загрузить рабочее место.</p>
+            <h2>{t('wizard.done.title')}</h2>
+            <p>{t('wizard.done.body', { action: t('wizard.finish') })}</p>
             <dl className="wizard-readout">
-              <dt>Модель</dt>
-              <dd data-testid="wizard-done-model">{settings?.model ?? 'не загружена'}</dd>
-              <dt>Статей импортировано</dt>
+              <dt>{t('settings.model')}</dt>
+              <dd data-testid="wizard-done-model">{settings?.model ?? t('wizard.model.not.loaded')}</dd>
+              <dt>{t('wizard.done.imported')}</dt>
               <dd data-testid="wizard-done-imported">{report ? importedTotal(report) : 0}</dd>
             </dl>
             <button type="button" className="primary" data-testid="wizard-finish" onClick={onFinished}>
-              Начать работу
+              {t('wizard.finish')}
             </button>
           </div>
         )}
@@ -192,15 +193,15 @@ export function SetupWizard({ status, settings, onClose, onFinished }: {
         {error && <p className="settings-error" role="alert" data-testid="wizard-error">{error}</p>}
 
         <div className="wizard-actions">
-          <button type="button" data-testid="wizard-close" onClick={onClose}>Пропустить</button>
+          <button type="button" data-testid="wizard-close" onClick={onClose}>{t('wizard.skip')}</button>
           {step > 1 && (
             <button type="button" data-testid="wizard-back" onClick={() => { setStep(s => (s - 1) as 1 | 2); setError(null); }}>
-              Назад
+              {t('wizard.back')}
             </button>
           )}
           {step < 3 && (
             <button type="button" className="primary" data-testid="wizard-next" onClick={() => setStep(s => (s + 1) as 2 | 3)}>
-              Далее
+              {t('wizard.next')}
             </button>
           )}
         </div>

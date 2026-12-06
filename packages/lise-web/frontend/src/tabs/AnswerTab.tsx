@@ -2,26 +2,27 @@ import { Fragment, type ReactNode } from 'react';
 import type { Phase } from '../hooks/useRun';
 import type { AnswerCitation, AnswerCounts, AnswerResponse } from '../types';
 import { num } from '../components/Common';
+import { currentLang, useI18n, type I18nValue, type Key } from '../i18n';
 
-const counterLabels: Array<[keyof AnswerCounts, string]> = [
-  ['confirmed', 'подтверждено'],
-  ['conflicts', 'конфликты'],
-  ['nulls', 'нулевые'],
-  ['risks', 'риски'],
+const counterLabels: Array<[keyof AnswerCounts, Key]> = [
+  ['confirmed', 'answer.counter.confirmed'],
+  ['conflicts', 'answer.counter.conflicts'],
+  ['nulls', 'answer.counter.nulls'],
+  ['risks', 'answer.counter.risks'],
 ];
 
-const coverageLabels: Record<string, string> = {
-  identified: 'найдено',
-  screened: 'отобрано',
-  eligible: 'подходящих',
-  included: 'включено',
-  full_text_claims: 'утверждений из полных текстов',
-  abstract_claims: 'утверждений из абстрактов',
-  table_claims: 'утверждений из таблиц',
-  supplement_claims: 'утверждений из сапплементов',
-  compared_claims: 'сравнено',
-  contradictions: 'противоречий',
-  conditional_divergences: 'условных расхождений',
+const coverageKeys: Record<string, Key> = {
+  identified: 'answer.coverage.identified',
+  screened: 'answer.coverage.screened',
+  eligible: 'answer.coverage.eligible',
+  included: 'answer.coverage.included',
+  full_text_claims: 'answer.coverage.full_text_claims',
+  abstract_claims: 'answer.coverage.abstract_claims',
+  table_claims: 'answer.coverage.table_claims',
+  supplement_claims: 'answer.coverage.supplement_claims',
+  compared_claims: 'answer.coverage.compared_claims',
+  contradictions: 'answer.coverage.contradictions',
+  conditional_divergences: 'answer.coverage.conditional_divergences',
 };
 
 function escapeRegExp(value: string): string {
@@ -172,18 +173,18 @@ function parseBlocks(markdown: string): Block[] {
   return blocks;
 }
 
-function verdictOf(markdown: string): string {
+function verdictOf(markdown: string, t: I18nValue['t']): string {
   const lines = markdown.replace(/\r\n/g, '\n').split('\n');
   const verdictAt = lines.findIndex(line => /^##\s+Verdict/i.test(line.trim()));
   const candidates = verdictAt >= 0 ? lines.slice(verdictAt + 1) : lines;
   const first = candidates.find(line => line.trim() && !/^#/.test(line.trim())) ?? '';
   return first.replace(/\*\*/g, '').replace(/\s*\[[^\]]+\]/g, '').trim()
-    || 'Ответ пока не сформирован.';
+    || t('answer.missing');
 }
 
 function generatedAt(value: string): string {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('ru-RU');
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(currentLang() === 'ru' ? 'ru-RU' : 'en-US');
 }
 
 export function AnswerTab({ answer, error, phase, runId, onCitation }: {
@@ -193,12 +194,13 @@ export function AnswerTab({ answer, error, phase, runId, onCitation }: {
   runId: string | null;
   onCitation: (claimId: string) => void;
 }) {
+  const { t } = useI18n();
   if (!answer && phase === 'failed') {
     return (
       <div className="tab-content">
         <div className="error-state" role="alert" data-testid="answer-error">
-          <p className="error-title">Запуск завершился ошибкой. Ответ не собран.</p>
-          <p>{error ?? 'Проверьте ошибку запуска и начните новый.'}</p>
+          <p className="error-title">{t('answer.failed.title')}</p>
+          <p>{error ?? t('answer.failed.body')}</p>
         </div>
       </div>
     );
@@ -208,9 +210,9 @@ export function AnswerTab({ answer, error, phase, runId, onCitation }: {
     return (
       <div className="tab-content">
         <div className="error-state" role="alert" data-testid="answer-error">
-          <p className="error-title">Провенанс недоступен. Ответ не показан.</p>
+          <p className="error-title">{t('answer.provenance.title')}</p>
           <p>{error}</p>
-          <p className="next-action">Перезапустите операцию или откройте другой завершённый запуск.</p>
+          <p className="next-action">{t('answer.provenance.next')}</p>
         </div>
       </div>
     );
@@ -219,7 +221,7 @@ export function AnswerTab({ answer, error, phase, runId, onCitation }: {
   if (!answer) {
     return (
       <div className="tab-content">
-        <p className="rail-quiet" role="status">Ответ готовится вместе с запуском. Пока идут волны, смотрите доказательства в соседних вкладках.</p>
+        <p className="rail-quiet" role="status">{t('answer.pending')}</p>
       </div>
     );
   }
@@ -232,8 +234,8 @@ export function AnswerTab({ answer, error, phase, runId, onCitation }: {
     <div className="tab-content answer-tab">
       <div className="answer-head">
         <div>
-          <p className="answer-eyebrow">детерминированный ответ · без LLM-синтеза</p>
-          <p className="answer-verdict" data-testid="answer-verdict">{verdictOf(answer.markdown)}</p>
+          <p className="answer-eyebrow">{t('answer.eyebrow')}</p>
+          <p className="answer-verdict" data-testid="answer-verdict">{verdictOf(answer.markdown, t)}</p>
         </div>
         <div className="answer-download-wrap">
           {runId && (
@@ -243,32 +245,32 @@ export function AnswerTab({ answer, error, phase, runId, onCitation }: {
               href={'/api/runs/' + encodeURIComponent(runId) + '/answer.md'}
               download={'lise-answer-' + runId + '.md'}
             >
-              Скачать .md
+              {t('answer.download')}
             </a>
           )}
-          <span className="source-note">сформирован {generatedAt(answer.generated_at)}</span>
+          <span className="source-note">{t('answer.generated', { at: generatedAt(answer.generated_at) })}</span>
         </div>
       </div>
 
-      <div className="answer-counters" aria-label="Счётчики ответа">
+      <div className="answer-counters" aria-label={t('answer.counters.aria')}>
         {counterLabels.map(([key, label]) => (
           <span className={'answer-count ' + key} key={key}>
             <b data-testid={'answer-count-' + key}>{num(answer.counts[key] ?? 0)}</b>
-            <span>{label}</span>
+            <span>{t(label)}</span>
           </span>
         ))}
       </div>
 
-      <div className="answer-coverage" aria-label="Покрытие корпуса">
+      <div className="answer-coverage" aria-label={t('answer.coverage.aria')}>
         {Object.entries(answer.coverage).map(([key, value]) => (
-          <span key={key}>{coverageLabels[key] ?? key}: <b>{num(value)}</b></span>
+          <span key={key}>{coverageKeys[key] ? t(coverageKeys[key]) : key}: <b>{num(value)}</b></span>
         ))}
       </div>
 
       {empty && (
         <div className="empty-state" data-testid="answer-empty">
-          <p className="empty-title">Ответ пуст: в корпусе нет утверждений с проверенными смещениями.</p>
-          <p>Цитат и счётчиков нет — это честный результат, а не сбой. Проверьте фильтры запуска или задайте более узкий вопрос.</p>
+          <p className="empty-title">{t('answer.empty.title')}</p>
+          <p>{t('answer.empty.body')}</p>
         </div>
       )}
 
@@ -289,7 +291,7 @@ export function AnswerTab({ answer, error, phase, runId, onCitation }: {
             }
             case 'table':
               return (
-                <div className="table-wrap" tabIndex={0} role="region" aria-label="Таблица ответа" key={index}>
+                <div className="table-wrap" tabIndex={0} role="region" aria-label={t('answer.table.aria')} key={index}>
                   <table>
                     <thead><tr>{block.header.map((cell, i) => <th scope="col" key={i}>{inline(cell, answer.citations, onCitation)}</th>)}</tr></thead>
                     <tbody>

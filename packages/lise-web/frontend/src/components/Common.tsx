@@ -1,9 +1,14 @@
 import type { ReactNode } from 'react';
+import { currentLang, pluralOf, t, type Key } from '../i18n';
+
+const verdictKeys: Record<string, Key> = {
+  contradiction: 'verdict.contradiction',
+  conditional_divergence: 'verdict.conditional_divergence',
+};
 
 export function verdictWord(verdict: string): string {
-  if (verdict === 'contradiction') return 'противоречие';
-  if (verdict === 'conditional_divergence') return 'условное расхождение';
-  return verdict;
+  const key = verdictKeys[verdict];
+  return key ? t(key) : verdict;
 }
 
 export function verdictClass(verdict: string): string {
@@ -12,59 +17,57 @@ export function verdictClass(verdict: string): string {
   return 'neutral';
 }
 
-const flagTitles: Record<string, string> = {
-  ortholog_site_mismatch: 'Неконсервативный сайт ортолога',
-  ortholog_domain_divergence: 'Расхождение функционального домена',
-  off_target_activity: 'Off-target активность в рабочей дозе',
-  unreachable_localization: 'Недостижимая локализация',
-  low_structure_confidence: 'Низкая уверенность структуры',
-  no_experimental_structure: 'Только модель AlphaFold',
-  ortholog_missing: 'Ортолог не найден',
-  dosage_not_comparable: 'Доза не сопоставима с концентрацией',
+const flagKeys: Record<string, Key> = {
+  ortholog_site_mismatch: 'flag.ortholog_site_mismatch',
+  ortholog_domain_divergence: 'flag.ortholog_domain_divergence',
+  off_target_activity: 'flag.off_target_activity',
+  unreachable_localization: 'flag.unreachable_localization',
+  low_structure_confidence: 'flag.low_structure_confidence',
+  no_experimental_structure: 'flag.no_experimental_structure',
+  ortholog_missing: 'flag.ortholog_missing',
+  dosage_not_comparable: 'flag.dosage_not_comparable',
 };
 
 export function flagTitle(kind: string): string {
-  return flagTitles[kind] ?? kind;
+  const key = flagKeys[kind];
+  return key ? t(key) : kind;
 }
 
-const axisTitles: Record<string, string> = {
-  dosage: 'дозировка', timepoint: 'время', population: 'популяция',
-  study_type: 'тип исследования', outcome: 'исход', system: 'система',
+const axisKeys: Record<string, Key> = {
+  dosage: 'axis.dosage', timepoint: 'axis.timepoint', population: 'axis.population',
+  study_type: 'axis.study_type', outcome: 'axis.outcome', system: 'axis.system',
 };
 
 export function axisLabel(axis: string): string {
-  return axisTitles[axis] ?? axis;
+  const key = axisKeys[axis];
+  return key ? t(key) : axis;
 }
 
-const runStatusText: Record<string, string> = {
-  running: 'выполняется',
-  completed: 'завершён',
-  failed: 'ошибка',
-  cancelled: 'остановлен',
+const runStatusKeys: Record<string, Key> = {
+  running: 'status.running',
+  completed: 'status.completed',
+  failed: 'status.failed',
+  cancelled: 'status.cancelled',
 };
 
 export function runStatusLabel(status: string): string {
-  return runStatusText[status] ?? status;
+  const key = runStatusKeys[status];
+  return key ? t(key) : status;
 }
 
 export function plural(value: number, forms: [string, string, string]): string {
-  const n = Math.abs(value) % 100;
-  const last = n % 10;
-  if (n > 10 && n < 20) return forms[2];
-  if (last === 1) return forms[0];
-  if (last >= 2 && last <= 4) return forms[1];
-  return forms[2];
+  return pluralOf(currentLang(), value, forms);
 }
 
 export function num(value: unknown): string {
-  return typeof value === 'number' ? value.toLocaleString('ru-RU') : '—';
+  return typeof value === 'number' ? value.toLocaleString(currentLang() === 'ru' ? 'ru-RU' : 'en-US') : '—';
 }
 
 export function Skeleton({ rows = 3, label }: { rows?: number; label: string }) {
   return (
     <div className="skeleton" role="status" aria-label={label}>
       {Array.from({ length: rows }, (_, i) => <span key={i} className="skeleton-line" style={{ width: String(92 - i * 13) + '%' }} />)}
-      <span className="sr-only">Загрузка: {label}</span>
+      <span className="sr-only">{t('common.loading', { label })}</span>
     </div>
   );
 }
@@ -82,7 +85,7 @@ export function EmptyState({ title, action, children, testId }: { title: string;
 export function ErrorState({ message, action }: { message: string; action?: ReactNode }) {
   return (
     <div className="error-state" role="alert">
-      <p className="error-title">Представление не удалось загрузить</p>
+      <p className="error-title">{t('common.error.title')}</p>
       <p>{message}</p>
       {action}
     </div>

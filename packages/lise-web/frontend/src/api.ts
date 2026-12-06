@@ -3,6 +3,7 @@ import type {
   Health, ImportReport, Json, MatrixResponse, PrismaResponse, RunCreated, RunListItem,
   RunSummary, SearchKind, SearchResponse, Settings, SettingsPatch, SettingsTest, SetupStatus, UsageTotals, WaveFrame,
 } from './types';
+import { t } from './i18n';
 
 declare const __LISE_MOCKS__: boolean;
 
@@ -20,16 +21,17 @@ export class ApiError extends Error {
 export function errorText(error: unknown): string {
   return error instanceof ApiError
     ? error.message
-    : 'Сервер недоступен. Проверьте соединение и повторите попытку.';
+    : t('error.server');
 }
 
 function friendly(status: number, detail: unknown): string {
   const text = typeof detail === 'string' && detail.trim() ? detail : '';
-  if (status === 404) return text || 'Запрошенный ресурс не найден.';
-  if (status === 409) return 'Хранилище артефакта не совпадает с контрольной суммой. Провенанс недоступен.';
-  if (status === 422) return text || 'Пустой запрос: введите слово или фразу.';
-  if (status >= 500) return 'Сервер не смог выполнить запрос. Повторите попытку.';
-  return text || 'Запрос отклонён. Проверьте форму и попробуйте снова.';
+  if (status === 404) return text || t('error.404');
+  if (status === 403) return t('error.403');
+  if (status === 409) return t('error.409');
+  if (status === 422) return text || t('error.422');
+  if (status >= 500) return t('error.500');
+  return text || t('error.generic');
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -37,7 +39,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     response = await fetch(path, init);
   } catch {
-    throw new ApiError('Сервер недоступен. Проверьте соединение и повторите попытку.', 0);
+    throw new ApiError(t('error.server'), 0);
   }
   if (!response.ok) {
     let detail: unknown = null;
@@ -113,8 +115,8 @@ export const api = {
   },
   async search(query: string, kind: SearchKind, limit = 20): Promise<SearchResponse> {
     const trimmed = query.trim();
-    if (!trimmed) throw new ApiError('Введите слово или фразу для поиска.', 422);
-    if (kind !== 'claims' && kind !== 'papers') throw new ApiError('Выберите вид поиска: утверждения или статьи.', 422);
+    if (!trimmed) throw new ApiError(t('error.search.empty'), 422);
+    if (kind !== 'claims' && kind !== 'papers') throw new ApiError(t('error.search.kind'), 422);
     if (USE_MOCKS) return (await import('./mocks/demo')).search(trimmed, kind, limit);
     const params = new URLSearchParams({ q: trimmed, kind, limit: String(limit) });
     return request<SearchResponse>('/api/search?' + params.toString());
@@ -133,7 +135,7 @@ export const api = {
   async excerpt(paperId: string, start: number, end: number, pad = 160): Promise<ExcerptResponse> {
     if (USE_MOCKS) {
       const value = (await import('./mocks/demo')).getExcerpt(paperId, start, end, pad);
-      return value ? value : Promise.reject(new ApiError('Провенанс недоступен для этого фрагмента.', 400));
+      return value ? value : Promise.reject(new ApiError(t('error.excerpt'), 400));
     }
     const q = new URLSearchParams({ start: String(start), end: String(end), pad: String(pad) });
     return request<ExcerptResponse>('/api/papers/' + encodeURIComponent(paperId) + '/excerpt?' + q);
@@ -141,13 +143,13 @@ export const api = {
   async bibtex(runId: string): Promise<string> {
     if (USE_MOCKS) return (await import('./mocks/demo')).bibtex;
     const response = await fetch('/api/runs/' + encodeURIComponent(runId) + '/bibtex');
-    if (!response.ok) throw new ApiError('Экспорт BibTeX недоступен.', response.status);
+    if (!response.ok) throw new ApiError(t('error.bibtex'), response.status);
     return response.text();
   },
   async pack(runId: string): Promise<Blob> {
     if (USE_MOCKS) return new Blob([(await import('./mocks/demo')).packBytes], { type: 'application/gzip' });
     const response = await fetch('/api/runs/' + encodeURIComponent(runId) + '/pack');
-    if (!response.ok) throw new ApiError('Экспорт пакета недоступен.', response.status);
+    if (!response.ok) throw new ApiError(t('error.pack'), response.status);
     return response.blob();
   },
   async settings(): Promise<Settings> {
@@ -238,14 +240,14 @@ export function subscribe(runId: string, handlers: StreamHandlers, lastId = ''):
   });
   source.addEventListener('done', event => {
     try { handlers.onDone(JSON.parse((event as MessageEvent<string>).data) as Extract<WaveFrame, { kind: 'done' }>); }
-    catch { handlers.onErrorFrame('Запуск завершился с нечитаемым статусом. Перезагрузите запуск.'); }
+    catch { handlers.onErrorFrame(t('run.error.unreadable')); }
   });
   source.addEventListener('error', event => {
     if ('data' in event && typeof (event as MessageEvent<string>).data === 'string') {
       try {
         const data = JSON.parse((event as MessageEvent<string>).data) as { detail?: string; message?: string };
-        handlers.onErrorFrame(data.detail ?? data.message ?? 'Запуск завершился ошибкой. Начните новый запуск.');
-      } catch { handlers.onErrorFrame('Запуск завершился ошибкой. Начните новый запуск.'); }
+        handlers.onErrorFrame(data.detail ?? data.message ?? t('run.error.default'));
+      } catch { handlers.onErrorFrame(t('run.error.default')); }
       return;
     }
     handlers.onTransportError();

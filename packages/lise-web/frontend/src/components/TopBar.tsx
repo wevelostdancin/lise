@@ -1,16 +1,17 @@
 import type { Health } from '../types';
 import type { Phase } from '../hooks/useRun';
 import { CorpusSearch } from './CorpusSearch';
+import { useI18n, type Key } from '../i18n';
 
-const phaseText: Record<Phase, string> = {
-  idle: 'запуска нет',
-  connecting: 'подключение',
-  live: 'выполняется',
-  reconnecting: 'переподключение',
-  offline: 'не в сети',
-  failed: 'ошибка',
-  completed: 'завершён',
-  cancelled: 'остановлен',
+const phaseKeys: Record<Phase, Key> = {
+  idle: 'phase.idle',
+  connecting: 'phase.connecting',
+  live: 'phase.live',
+  reconnecting: 'phase.reconnecting',
+  offline: 'phase.offline',
+  failed: 'phase.failed',
+  completed: 'phase.completed',
+  cancelled: 'phase.cancelled',
 };
 
 export function TopBar({ theme, onToggleTheme, phase, health, onClear, onOpenSettings, settingsOpen, showSettings, onOpenClaim }: {
@@ -24,46 +25,47 @@ export function TopBar({ theme, onToggleTheme, phase, health, onClear, onOpenSet
   showSettings: boolean;
   onOpenClaim: (claimId: string) => void;
 }) {
+  const { t } = useI18n();
   return (
     <header className="topbar" role="banner">
-      <a className="wordmark" href="/" aria-label="lise — главная">lise</a>
+      <a className="wordmark" href="/" aria-label={t('topbar.home')}>lise</a>
       <span className="topbar-rule" aria-hidden="true" />
-      <span className="topbar-context">исследовательское рабочее место</span>
-      {health?.demo && <span className="demo-badge" data-testid="demo-badge">демонстрационный корпус</span>}
+      <span className="topbar-context">{t('topbar.context')}</span>
+      {health?.demo && <span className="demo-badge" data-testid="demo-badge">{t('topbar.demo')}</span>}
       <CorpusSearch onOpenClaim={onOpenClaim} />
       <div className="topbar-spacer" />
-      <span className="run-state" role="status" aria-label="состояние запуска" data-testid="run-state" data-phase={phase}>
+      <span className="run-state" role="status" aria-label={t('topbar.run.state')} data-testid="run-state" data-phase={phase}>
         <span className="state-dot" aria-hidden="true" />
-        {phaseText[phase]}
+        {t(phaseKeys[phase])}
       </span>
       {(phase === 'completed' || phase === 'cancelled') && (
-        <button className="clear-inline" type="button" onClick={onClear}>Очистить результаты</button>
+        <button className="clear-inline" type="button" onClick={onClear}>{t('topbar.clear')}</button>
       )}
-      <span className="topbar-version" aria-label={'Версия API ' + (health?.version ?? 'неизвестна')}>
-        {health ? 'v' + health.version : 'подключение'}
+      <span className="topbar-version" aria-label={t('topbar.version', { version: health?.version ?? t('topbar.version.unknown') })}>
+        {health ? 'v' + health.version : t('phase.connecting')}
       </span>
       <button
         className="theme-toggle"
         type="button"
         data-testid="theme-toggle"
         aria-pressed={theme === 'void'}
-        aria-label={'Тема: ' + (theme === 'paper' ? 'Бумага' : 'Void')}
+        aria-label={t('topbar.theme', { theme: t(theme === 'paper' ? 'topbar.theme.paper' : 'topbar.theme.void') })}
         onClick={onToggleTheme}
       >
         <span className="theme-icon" aria-hidden="true">{theme === 'paper' ? '◐' : '◑'}</span>
-        {'Тема: ' + (theme === 'paper' ? 'Бумага' : 'Void')}
+        {t('topbar.theme', { theme: t(theme === 'paper' ? 'topbar.theme.paper' : 'topbar.theme.void') })}
       </button>
       {showSettings && (
         <button
           className="gear-toggle"
           type="button"
           data-testid="settings-toggle"
-          aria-label="Настройки"
+          aria-label={t('topbar.settings')}
           aria-pressed={settingsOpen}
           onClick={onOpenSettings}
         >
           <span className="gear-icon" aria-hidden="true">⚙</span>
-          <span className="sr-only">Настройки</span>
+          <span className="sr-only">{t('topbar.settings')}</span>
         </button>
       )}
     </header>

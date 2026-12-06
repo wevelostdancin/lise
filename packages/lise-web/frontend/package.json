@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "contrast": "node scripts/contrast-check.mjs",
+    "i18n": "node scripts/i18n-check.mjs",
     "test:e2e": "playwright test --config=e2e/playwright.config.ts"
   },
   "dependencies": {

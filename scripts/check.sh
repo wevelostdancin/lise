@@ -59,6 +59,7 @@ frontend_steps() {
   run_step "tsc" tsc_step
   run_step "frontend build" build_step
   run_step "contrast" node packages/lise-web/frontend/scripts/contrast-check.mjs
+  run_step "i18n" node packages/lise-web/frontend/scripts/i18n-check.mjs
 }
 
 e2e_steps() {

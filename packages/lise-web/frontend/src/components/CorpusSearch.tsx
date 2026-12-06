@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ApiError, api, errorText } from '../api';
 import type { SearchKind, SearchResult } from '../types';
+import { useI18n } from '../i18n';
 
 const LIMIT = 20;
 const DEBOUNCE_MS = 250;
 
 export function CorpusSearch({ onOpenClaim }: { onOpenClaim: (claimId: string) => void }) {
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<SearchKind>('claims');
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -41,7 +43,7 @@ export function CorpusSearch({ onOpenClaim }: { onOpenClaim: (claimId: string) =
         if (generation !== generationRef.current) return;
         setLoading(false);
         setError(reason instanceof ApiError && reason.status === 422
-          ? 'Запрос пустой или слишком короткий. Введите слово или фразу для поиска.'
+          ? t('search.error.422')
           : errorText(reason));
       });
     }, DEBOUNCE_MS);
@@ -94,14 +96,14 @@ export function CorpusSearch({ onOpenClaim }: { onOpenClaim: (claimId: string) =
 
   return (
     <div className="corpus-search" ref={containerRef} role="search">
-      <label className="sr-only" htmlFor="corpus-search-input">Поиск по корпусу</label>
+      <label className="sr-only" htmlFor="corpus-search-input">{t('search.aria')}</label>
       <input
         id="corpus-search-input"
         data-testid="search-input"
         type="search"
         autoComplete="off"
         maxLength={200}
-        placeholder="Поиск по корпусу"
+        placeholder={t('search.aria')}
         value={query}
         onChange={event => setQuery(event.target.value)}
         onKeyDown={onKeyDown}
@@ -109,7 +111,7 @@ export function CorpusSearch({ onOpenClaim }: { onOpenClaim: (claimId: string) =
         aria-expanded={open}
         aria-controls="corpus-search-panel"
       />
-      <div className="search-kinds" role="group" aria-label="Вид поиска">
+      <div className="search-kinds" role="group" aria-label={t('search.kinds.aria')}>
         {(['claims', 'papers'] as const).map(value => (
           <button
             key={value}
@@ -119,31 +121,31 @@ export function CorpusSearch({ onOpenClaim }: { onOpenClaim: (claimId: string) =
             className={kind === value ? 'search-kind on' : 'search-kind'}
             onClick={() => setKind(value)}
           >
-            {value === 'claims' ? 'утверждения' : 'статьи'}
+            {t(value === 'claims' ? 'search.kind.claims' : 'search.kind.papers')}
           </button>
         ))}
       </div>
       {open && (
-        <div className="search-panel" id="corpus-search-panel" data-testid="search-panel" role="region" aria-label="Результаты поиска">
+        <div className="search-panel" id="corpus-search-panel" data-testid="search-panel" role="region" aria-label={t('search.panel.aria')}>
           {loading ? (
-            <p className="rail-quiet" role="status">Ищу по корпусу…</p>
+            <p className="rail-quiet" role="status">{t('search.loading')}</p>
           ) : error ? (
             <p className="search-error" role="alert" data-testid="search-error">{error}</p>
           ) : paper ? (
             <div className="paper-panel" data-testid="paper-panel">
               <p className="paper-panel-title">{paper.title}</p>
               <p className="paper-panel-snippet">{paper.snippet}</p>
-              <p className="source-note">статья · {paper.id} · релевантность {paper.score.toFixed(2)}</p>
+              <p className="source-note">{t('search.paper.note', { id: paper.id, score: paper.score.toFixed(2) })}</p>
               <button
                 type="button"
                 className="filter"
                 onClick={() => { setQuery(paper.title); setKind('claims'); setPaper(null); }}
               >
-                Найти утверждения по названию
+                {t('search.paper.find')}
               </button>
             </div>
           ) : results.length === 0 ? (
-            <p className="rail-quiet" data-testid="search-empty">Ничего не найдено. Попробуйте другой термин или смените вид поиска.</p>
+            <p className="rail-quiet" data-testid="search-empty">{t('search.empty')}</p>
           ) : (
             <ul className="search-results">
               {results.map((result, index) => (
@@ -158,7 +160,7 @@ export function CorpusSearch({ onOpenClaim }: { onOpenClaim: (claimId: string) =
                     <span className="search-result-title">{result.title}</span>
                     <span className="search-result-snippet">{result.snippet}</span>
                     <span className="search-result-meta">
-                      {result.kind === 'claim' ? 'утверждение' : 'статья'} · {result.score.toFixed(2)} · {result.id}
+                      {result.kind === 'claim' ? t('search.result.claim') : t('search.result.paper')} · {result.score.toFixed(2)} · {result.id}
                     </span>
                   </button>
                 </li>

@@ -1,24 +1,27 @@
 import type { ClaimRef, MatrixPair, MatrixResponse, ProofRef } from '../types';
-import { plural, verdictClass, verdictWord } from '../components/Common';
+import { verdictClass, verdictWord } from '../components/Common';
+import { useI18n, type Key } from '../i18n';
 
 export function MatrixTab({ data, onOpen }: {
   data: MatrixResponse;
   onOpen: (claim: ClaimRef, proof: ProofRef | null) => void;
 }) {
+  const { t, p } = useI18n();
   const groups = new Map<string, MatrixPair[]>();
   for (const pair of data.pairs) {
     const key = pair.group ?? [pair.a.facets.system, pair.a.facets.outcome, pair.a.facets.study_type].join(' · ');
     groups.set(key, [...(groups.get(key) ?? []), pair]);
   }
-  const tierWords: Record<string, [string, string, string]> = {
-    full_text: ['полный текст', 'полных текста', 'полных текстов'],
-    table: ['таблица', 'таблицы', 'таблиц'],
-    supplement: ['сапплемент', 'сапплемента', 'сапплементов'],
-    abstract: ['абстракт', 'абстракта', 'абстрактов'],
+  const tierKeys: Record<string, [Key, Key, Key]> = {
+    full_text: ['plural.full_text.one', 'plural.full_text.few', 'plural.full_text.many'],
+    table: ['plural.table.one', 'plural.table.few', 'plural.table.many'],
+    supplement: ['plural.supplement.one', 'plural.supplement.few', 'plural.supplement.many'],
+    abstract: ['plural.abstract.one', 'plural.abstract.few', 'plural.abstract.many'],
   };
   const tierLabel = (tier: string, count?: number) => {
-    const words = tierWords[tier] ?? [tier, tier, tier];
-    return count === undefined ? words[0] : count + ' ' + plural(count, words);
+    const keys = tierKeys[tier];
+    if (!keys) return tier;
+    return count === undefined ? t(keys[0]) : count + ' ' + p(count, ...keys);
   };
   const pairsCount = data.summary.pairs ?? data.pairs.length;
   const contradiction = data.summary.contradiction ?? 0;
@@ -27,30 +30,30 @@ export function MatrixTab({ data, onOpen }: {
   return (
     <div className="tab-content">
       <div className="tab-toolbar">
-        <div className="verdict-counts" aria-label="Счётчики вердиктов">
+        <div className="verdict-counts" aria-label={t('matrix.verdicts.aria')}>
           <span className="count contradiction">
             <b data-testid="count-contradiction">{contradiction}</b>
-            <span data-testid="count-contradiction-label">{plural(contradiction, ['противоречие', 'противоречия', 'противоречий'])}</span>
+            <span data-testid="count-contradiction-label">{p(contradiction, 'plural.contradiction.one', 'plural.contradiction.few', 'plural.contradiction.many')}</span>
           </span>
           <span className="count conditional_divergence">
             <b data-testid="count-conditional_divergence">{conditional}</b>
-            <span data-testid="count-conditional-label">{plural(conditional, ['условное расхождение', 'условных расхождения', 'условных расхождений'])}</span>
+            <span data-testid="count-conditional-label">{p(conditional, 'plural.conditional.one', 'plural.conditional.few', 'plural.conditional.many')}</span>
           </span>
-          <span className="count tiers" title="Уровни перечислены по двум утверждениям каждой пары">
-            <span className="tier-group"><b data-testid="count-pairs">{pairsCount}</b> {plural(pairsCount, ['пара', 'пары', 'пар'])}</span>
-            <span className="tier-group tier-prefix">по сторонам:</span>
-            <span className="tier-group"><b data-testid="tier-full_text">{data.tiers.full_text}</b> {plural(data.tiers.full_text, tierWords.full_text)}</span>
-            <span className="tier-group"><b data-testid="tier-table">{data.tiers.table}</b> {plural(data.tiers.table, tierWords.table)}</span>
-            <span className="tier-group"><b data-testid="tier-supplement">{data.tiers.supplement}</b> {plural(data.tiers.supplement, tierWords.supplement)}</span>
-            <span className="tier-group"><b data-testid="tier-abstract">{data.tiers.abstract}</b> {plural(data.tiers.abstract, tierWords.abstract)}</span>
+          <span className="count tiers" title={t('matrix.tiers.title')}>
+            <span className="tier-group"><b data-testid="count-pairs">{pairsCount}</b> {p(pairsCount, 'plural.pair.one', 'plural.pair.few', 'plural.pair.many')}</span>
+            <span className="tier-group tier-prefix">{t('common.by.sides')}</span>
+            <span className="tier-group"><b data-testid="tier-full_text">{data.tiers.full_text}</b> {p(data.tiers.full_text, ...tierKeys.full_text)}</span>
+            <span className="tier-group"><b data-testid="tier-table">{data.tiers.table}</b> {p(data.tiers.table, ...tierKeys.table)}</span>
+            <span className="tier-group"><b data-testid="tier-supplement">{data.tiers.supplement}</b> {p(data.tiers.supplement, ...tierKeys.supplement)}</span>
+            <span className="tier-group"><b data-testid="tier-abstract">{data.tiers.abstract}</b> {p(data.tiers.abstract, ...tierKeys.abstract)}</span>
           </span>
         </div>
       </div>
 
       {data.pairs.length === 0 ? (
         <div className="empty-state">
-          <p className="empty-title">Для этого фильтра расхождений не найдено.</p>
-          <p>Сервер не вернул пар на этом уровне. Покажите все уровни, чтобы увидеть утверждения из абстрактов.</p>
+          <p className="empty-title">{t('matrix.empty.title')}</p>
+          <p>{t('matrix.empty.body')}</p>
         </div>
       ) : (
         <div className="matrix-groups">
@@ -70,12 +73,12 @@ export function MatrixTab({ data, onOpen }: {
                       pair.b.evidence_tier === 'table' ? pair.b : pair.a,
                       pair.proof,
                     )}
-                    aria-label={'Открыть провенанс: ' + verdictWord(pair.verdict) + '. ' + pair.a.text}
+                    aria-label={t('common.open.provenance', { verdict: verdictWord(pair.verdict), text: pair.a.text })}
                   >
                     <span className="verdict-cell"><span className="verdict-rule" aria-hidden="true" /><b>{verdictWord(pair.verdict)}</b></span>
                     <span className="claim-cell">
                       <span className="claim-main">{pair.a.text}</span>
-                      <span className="claim-sub">против: {pair.b.text}</span>
+                      <span className="claim-sub">{t('common.against', { text: pair.b.text })}</span>
                       <span className="claim-reason">{pair.reason}</span>
                     </span>
                     <span className="meta-cell">
@@ -86,7 +89,7 @@ export function MatrixTab({ data, onOpen }: {
                         B: <span className={'tier-badge ' + pair.b.evidence_tier}>{tierLabel(pair.b.evidence_tier)}</span>
                       </span>
                       {(pair.a.paper.is_retracted || pair.b.paper.is_retracted) && (
-                        <span className="retracted-badge" data-testid="retracted-badge">отозвана</span>
+                        <span className="retracted-badge" data-testid="retracted-badge">{t('drawer.retracted')}</span>
                       )}
                       <span className="paper-line">{pair.a.paper.year ?? '—'} · {pair.a.paper.title}</span>
                     </span>

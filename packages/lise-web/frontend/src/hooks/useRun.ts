@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { api, subscribe, type RunForm, type StreamHandlers } from '../api';
 import type { BioResponse, ContextsResponse, FalsificationResponse, MatrixResponse, PrismaResponse, RunData, RunSummary, UsageTotals, WaveFrame } from '../types';
+import { t } from '../i18n';
 
 export type Phase = 'idle' | 'connecting' | 'live' | 'reconnecting' | 'offline' | 'failed' | 'completed' | 'cancelled';
 
@@ -76,8 +77,8 @@ const emptyMatrix: MatrixResponse = {
 const emptyContexts: ContextsResponse = { contexts: [] };
 const emptyPrisma: PrismaResponse = { summary: {}, rows: [] };
 
-const ZOOM_FAILED_MESSAGE = 'Уточнение не удалось: сервер вернул ошибку. Матрица оставлена прежней.';
-const ZOOM_UNKNOWN_MESSAGE = 'Не удалось получить статус уточнения. Матрица не выдаётся за новую.';
+const zoomFailedMessage = () => t('zoom.failed');
+const zoomUnknownMessage = () => t('zoom.unknown');
 
 export function useRun() {
   const [state, dispatch] = useReducer(reducer, initial);
@@ -165,7 +166,7 @@ export function useRun() {
       onErrorFrame(detail) {
         if (generation !== generationRef.current) return;
         disconnect();
-        dispatch({ type: 'error', message: detail || 'Запуск завершился ошибкой. Начните новый запуск.' });
+        dispatch({ type: 'error', message: detail || t('run.error.default') });
       },
       onTransportError: scheduleRetry,
     };
@@ -191,14 +192,14 @@ export function useRun() {
       misses = 0;
       if (summary.zoom_status === 'running') continue;
       if (summary.zoom_status === 'failed') {
-        dispatch({ type: 'zoomFailed', message: ZOOM_FAILED_MESSAGE });
+        dispatch({ type: 'zoomFailed', message: zoomFailedMessage() });
         return false;
       }
       await loadData(runId, generation, evidenceRef.current, false);
       dispatch({ type: 'zoom', zoom: 'idle' });
       return true;
     }
-    dispatch({ type: 'zoomFailed', message: ZOOM_UNKNOWN_MESSAGE });
+    dispatch({ type: 'zoomFailed', message: zoomUnknownMessage() });
     return false;
   }, [loadData]);
 
@@ -217,7 +218,7 @@ export function useRun() {
       connect(created.run_id, generation);
     } catch (error) {
       if (generation !== generationRef.current) return;
-      dispatch({ type: 'error', message: error instanceof Error ? error.message : 'Не удалось начать запуск.' });
+      dispatch({ type: 'error', message: error instanceof Error ? error.message : t('run.start.failed') });
     }
   }, [connect, disconnect]);
 
@@ -245,7 +246,7 @@ export function useRun() {
         dispatch({ type: 'cancelled' });
         void loadData(runId, generation, evidenceRef.current);
       } else if (summary.status === 'failed') {
-        dispatch({ type: 'error', message: summary.error_message || summary.error || 'Запуск завершился ошибкой. Начните новый запуск.' });
+        dispatch({ type: 'error', message: summary.error_message || summary.error || t('run.error.default') });
         // A failed run still has a pool, a PRISMA log and its bibliography:
         // the tabs and the export stay available next to the error.
         void loadData(runId, generation, evidenceRef.current);
@@ -254,7 +255,7 @@ export function useRun() {
       }
     } catch (error) {
       if (generation !== generationRef.current) return;
-      dispatch({ type: 'error', message: error instanceof Error ? error.message : 'Не удалось загрузить запуск.' });
+      dispatch({ type: 'error', message: error instanceof Error ? error.message : t('run.load.failed') });
     }
   }, [connect, disconnect, loadData, pollZoom]);
 
@@ -279,7 +280,7 @@ export function useRun() {
       await api.zoom(runId, focused);
     } catch (error) {
       if (generation !== generationRef.current) return false;
-      dispatch({ type: 'zoomFailed', message: error instanceof Error ? error.message : ZOOM_FAILED_MESSAGE });
+      dispatch({ type: 'zoomFailed', message: error instanceof Error ? error.message : zoomFailedMessage() });
       return false;
     }
     return pollZoom(runId, generation);
@@ -294,7 +295,7 @@ export function useRun() {
       answer = await api.cancelRun(runId);
     } catch (error) {
       if (generation !== generationRef.current) return;
-      dispatch({ type: 'error', message: error instanceof Error ? error.message : 'Не удалось остановить запуск.' });
+      dispatch({ type: 'error', message: error instanceof Error ? error.message : t('run.stop.failed') });
       return;
     }
     if (generation !== generationRef.current) return;
@@ -305,7 +306,7 @@ export function useRun() {
     if (generation !== generationRef.current) return;
     if (status === 'cancelled') dispatch({ type: 'cancelled' });
     else if (status === 'completed') dispatch({ type: 'phase', phase: 'completed' });
-    else if (status === 'failed') dispatch({ type: 'error', message: 'Запуск завершился ошибкой.' });
+    else if (status === 'failed') dispatch({ type: 'error', message: t('run.error.short') });
     void loadData(runId, generation, evidenceRef.current, false);
   }, [loadData]);
 

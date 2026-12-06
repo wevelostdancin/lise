@@ -1,4 +1,5 @@
 /** External reference links: only built from server values, never fetched. */
+import { t, type Key } from './i18n';
 
 export function doiUrl(doi: string | null | undefined): string | null {
   if (!doi) return null;
@@ -32,9 +33,14 @@ export function curieUrl(curie: string): string | null {
   return null;
 }
 
-export const TIER_LABELS: Record<string, string> = {
-  full_text: 'полный текст',
-  table: 'таблица',
-  supplement: 'сапплемент',
-  abstract: 'абстракт',
+const tierKeys: Record<string, Key> = {
+  full_text: 'tier.full_text',
+  table: 'tier.table',
+  supplement: 'tier.supplement',
+  abstract: 'tier.abstract',
 };
+
+export function tierLabel(tier: string): string {
+  const key = tierKeys[tier];
+  return key ? t(key) : tier;
+}
