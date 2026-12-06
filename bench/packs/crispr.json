@@ -1,0 +1,25 @@
+{
+  "name": "crispr",
+  "domain": "genome-editing",
+  "query": "CRISPR Cas9 genome editing off-target",
+  "terms": [
+    "CRISPR",
+    "Cas9",
+    "Cpf1",
+    "base editing",
+    "off-target effects",
+    "guide RNA"
+  ],
+  "sources": [
+    "openalex",
+    "pmc",
+    "europepmc"
+  ],
+  "limit": 1000,
+  "license_allow": [
+    "cc0",
+    "cc-by",
+    "cc-by-sa"
+  ],
+  "notes": "Рецепт сборки из локального озера, не готовый пак. Синонимы Cas9/Cpf1 можно загрузить в офлайн-онтологию и передать через --ontology. Никакие claim'ы не выдумываются: пак несёт только метаданные статей и открытые тексты."
+}
