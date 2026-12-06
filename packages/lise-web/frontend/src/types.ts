@@ -243,3 +243,51 @@ export interface RunData {
   prisma: PrismaResponse;
   bio: BioResponse;
 }
+
+/** The API key itself is never part of this object — only its env var name. */
+export interface Settings {
+  model: string;
+  base_url: string;
+  api_key_env: string;
+  key_configured: boolean;
+  lang: 'ru' | 'en';
+  data_dir: string;
+  config_path: string;
+  version: string;
+}
+
+export interface SettingsPatch {
+  model?: string;
+  base_url?: string;
+  lang?: 'ru' | 'en';
+  data_dir?: string;
+  api_key?: string;
+}
+
+export interface SettingsTest {
+  ok: boolean;
+  model: string;
+  latency_ms: number;
+  error: string | null;
+}
+
+export interface SetupStatus {
+  needs_setup: boolean;
+  data_dir: string;
+  config_path: string;
+  papers: number;
+  model_configured: boolean;
+  key_configured: boolean;
+  lang: 'ru' | 'en';
+  version: string;
+}
+
+/** Mirrors lise_web.settings.import_pack_path; there is no "valid" field. */
+export interface ImportReport {
+  ok: boolean;
+  path: string;
+  imported: Record<string, number>;
+  links: number;
+  artifacts: number;
+  quotes_checked: number;
+}

@@ -12,12 +12,15 @@ const phaseText: Record<Phase, string> = {
   cancelled: 'остановлен',
 };
 
-export function TopBar({ theme, onToggleTheme, phase, health, onClear }: {
+export function TopBar({ theme, onToggleTheme, phase, health, onClear, onOpenSettings, settingsOpen, showSettings }: {
   theme: 'paper' | 'void';
   onToggleTheme: () => void;
   phase: Phase;
   health: Health | null;
   onClear: () => void;
+  onOpenSettings: () => void;
+  settingsOpen: boolean;
+  showSettings: boolean;
 }) {
   return (
     <header className="topbar" role="banner">
@@ -47,6 +50,19 @@ export function TopBar({ theme, onToggleTheme, phase, health, onClear }: {
         <span className="theme-icon" aria-hidden="true">{theme === 'paper' ? '◐' : '◑'}</span>
         {'Тема: ' + (theme === 'paper' ? 'Бумага' : 'Void')}
       </button>
+      {showSettings && (
+        <button
+          className="gear-toggle"
+          type="button"
+          data-testid="settings-toggle"
+          aria-label="Настройки"
+          aria-pressed={settingsOpen}
+          onClick={onOpenSettings}
+        >
+          <span className="gear-icon" aria-hidden="true">⚙</span>
+          <span className="sr-only">Настройки</span>
+        </button>
+      )}
     </header>
   );
 }
