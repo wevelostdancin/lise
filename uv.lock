@@ -717,7 +717,7 @@ requires-dist = [{ name = "lise-core", editable = "." }]
 
 [[package]]
 name = "lise-core"
-version = "0.20.0"
+version = "0.20.1"
 source = { editable = "." }
 
 [package.optional-dependencies]

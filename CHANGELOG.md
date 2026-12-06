@@ -4,6 +4,14 @@ All notable changes to this project are documented here.  The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.20.1] - 2026-12-06
+
+### Fixed
+
+- the release job is idempotent (it uploads assets when the GitHub release
+already exists) and the starter packs are mirrored into every release, so
+`lise pack fetch` keeps resolving from `releases/latest/download`;
+
 ## [0.20.0] - 2026-12-06
 
 ### Added
