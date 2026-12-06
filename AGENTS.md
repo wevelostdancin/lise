@@ -9,37 +9,71 @@
 - Зависимости: `uv sync --extra dev`; ядро и субстратные пакеты без runtime-зависимостей, у `lise-web` свои FastAPI/uvicorn/httpx.
 - Глобальный `pip install` запрещён; `.venv` не коммитится.
 - В песочнице: `UV_CACHE_DIR="$PWD/.uv-cache" uv sync --extra dev`.
+- Перед первым прогоном в свежем клоне: `UV_CACHE_DIR="$PWD/.uv-cache" uv sync --extra dev`
+  и `git config core.hooksPath .githooks` (хуки живут в `.git/config` и не клонируются).
 
 ## Проверки перед «готово»
 
+**Один гейт — тот же, что в CI.**
+
 ```bash
+make check    # полный локальный CI: линт, типы, тесты+coverage, quickstart,
+              # bench/audit, офлайн/replay-гейты, bandit, pip-audit,
+              # detect-secrets, tsc/build/contrast, E2E mock и real (~2 мин)
+make fast     # цикл перед коммитом: ruff, format, mypy, pytest, секреты
+make fix      # явная автофиксация ruff/format
+```
+
+Шаги `make check` живут в `scripts/check.sh` и вызываются job'ами GitHub
+Actions напрямую, поэтому локальный и удалённый гейты не расходятся. Без сети
+допустимо `SKIP_NETWORK=1 make check` — пропускается только `pip-audit`, с
+явным сообщением. Остальные шаги не ослабляются.
+
+Расшифровка python-части (если скрипт недоступен):
+
+```bash
+uv lock --check
 uv run ruff check src tests packages
 uv run ruff format --check src tests packages
-uv run mypy src
-uv run mypy packages/lise-ontology/src
-uv run mypy packages/lise-lake/src
-uv run mypy packages/lise-swarm/src
-uv run mypy packages/lise-bio/src
-uv run mypy packages/lise-web/src
-uv run pytest tests/ packages/lise-ontology/tests packages/lise-lake/tests packages/lise-swarm/tests packages/lise-bio/tests packages/lise-web/tests -q
+uv run mypy src packages/lise-ontology/src packages/lise-lake/src \
+  packages/lise-swarm/src packages/lise-bio/src packages/lise-web/src
+uv run pytest tests/ packages/lise-ontology/tests packages/lise-lake/tests \
+  packages/lise-swarm/tests packages/lise-bio/tests packages/lise-web/tests \
+  -q --cov=src --cov-report=term-missing
+uv run python examples/quickstart.py
+uv run pytest bench/audit -q
+uv run python -m bench.platform.live_extract_v2 --offline-verify
+uv run python -m bench.platform.live_extract_v2 --replay-receipts --assert-baseline
+uv run bandit -q -r src -c pyproject.toml --severity-level medium
+uv run pip-audit --skip-editable --cache-dir .pip-audit-cache
+uv run detect-secrets-hook --baseline .secrets.baseline $(git ls-files -co --exclude-standard)
 ```
 
-Фронтенд Захода 6 проверяется отдельно из `packages/lise-web/frontend/`:
-
-```bash
-npm_config_cache=/tmp/lise-npm-cache npm ci
-npx tsc --noEmit
-npm run build
-node scripts/contrast-check.mjs
-npm run test:e2e                 # real demo stand on :8791, no LLM key
-LISE_E2E_MOCKS=1 npm run test:e2e
-```
+Фронтенд (режим `make frontend`): из `packages/lise-web/frontend/` —
+`npm ci` один раз, затем `npx tsc --noEmit`, `npm run build`,
+`node scripts/contrast-check.mjs`, `npm run test:e2e` (реальный стенд на :8791)
+и `LISE_E2E_MOCKS=1 npm run test:e2e`. Mock-E2E гоняется по **обычному**
+`npm run build`: сборка с `VITE_USE_MOCKS=1` запекает демо-модуль и обходит
+сетевые моки.
 
 Живой стенд вручную: `UV_CACHE_DIR="$PWD/.uv-cache" uv run lise-web demo --port 8799`
 (loopback only; `--pace-ms` замедляет только demo-извлекатель).
 
-Перед первым прогоном в свежем клоне: `UV_CACHE_DIR="$PWD/.uv-cache" uv sync --extra dev`
-(ставит и ядро, и пакеты workspace).
+## Инфобезопасность
+
+- `bandit` (SAST) и `pip-audit` (зависимости) гейтятся на medium+ и «0 известных
+  уязвимостей»; `detect-secrets` сверяется с закоммиченным `.secrets.baseline`.
+  Новый секрето-подобный тестовый литерал требует ручного аудита baseline:
+  `uv run detect-secrets audit .secrets.baseline`.
+- Секреты — только в env (`LISE_LLM_API_KEY` по умолчанию) или в `.env`
+  (gitignored; `.env.example` — заглушки). Ключ не попадает в БД, манифест,
+  пак, лог и образ; в тестах — только заведомо фиктивные значения.
+- Известные и принятые классы: SQL собирается из внутренних идентификаторов с
+  bind-параметрами (bandit B608), stdlib-XML парсится после экранирования DTD и
+  лимита `MAX_XML_BYTES` (B405/B314) — подробности в [SECURITY.md](SECURITY.md).
+- Actions в CI запинены по SHA, `permissions: contents: read`, без
+  `persist-credentials`. Ветка `main` защищена required-checks (`check`,
+  `frontend`, `package`); force-push запрещён.
 
 ## Правила
 
@@ -61,4 +95,10 @@ LISE_E2E_MOCKS=1 npm run test:e2e
   разрешён только `lise`.
 - **Bulk data — в артефакты.** Payload ≤ 4 KiB, проверяется в
   `canonical_payload`.
+- **Репозиторий — только про lise.** Локальные клоны чужих репозиториев,
+  датасеты, дизайн-черновики и собранные артефакты живут вне git (`data/`,
+  `examples/repos/`, `dist/` — в `.gitignore`); в коммит попадает код, тесты,
+  документация и lock-файлы.
 - **Коммиты** — conventional commits, английский язык: `feat(service): …`.
+- **Обход хуков** `--no-verify` без причины запрещён: это снимает единственную
+  локальную гарантию перед push.

@@ -59,7 +59,23 @@ All notable changes to this project are documented here.  The format follows
   workbench whose provenance drawer highlights the exact server-provided span;
 - an offline one-command demo stand (`lise-web demo`) with a deterministic
   corpus, in-process extractor/falsifier and real bio fixtures, requiring no
-  model key and no network.
+  model key and no network;
+- honest extraction: flat facet keys are normalised before validation, accepted
+  claims are counted separately from refused arms (`claims_rejected`,
+  `arms_refused`, `normalized_facets`, `flat_shape_claims`,
+  `dropped_response_keys`), committed live receipts replay offline, and a
+  fresh database grows `EntityNode`/`mentions` rows from matched facets;
+- run memory in the web server: history hydrates from `corpus_runs`, an old run
+  replays its manifest lazily and refuses to open when the digest no longer
+  matches, a run can be stopped (`DELETE /api/runs/{id}`) with the spent tokens
+  kept, run-scoped BibTeX/pack export works without a topic, `zoom_status`
+  reports a failed follow-up zoom instead of showing a stale matrix, and a live
+  `usage` frame streams prompt/completion/call counts while a run works
+  (no prices, no ETA);
+- one local gate (`make check`, `scripts/check.sh`) that CI calls directly,
+  with `bandit`, `pip-audit` and `detect-secrets` in the gate, CodeQL,
+  dependency review, OpenSSF Scorecard, Dependabot and SHA-pinned Actions;
+- `examples/quickstart.py`: a runnable, CI-checked tour of the provenance core.
 
 ### Changed
 
@@ -72,7 +88,14 @@ All notable changes to this project are documented here.  The format follows
   fragmenting one condition into several;
 - `corpus_conflicts` and `contradiction_matrix` precompute a claim's facet
   matches once per claim instead of rescanning the name index for every pair.
-- `lise investigate` renders conditional divergences in its Markdown report.
+- `lise investigate` renders conditional divergences in its Markdown report;
+- the run registry serves everything a run produced through one verified path:
+  summary, matrix, contexts, PRISMA, falsification, bio and exports answer 409
+  for a manifest that cannot be verified, and the history never lists it as
+  completed;
+- error codes on the wire are specific (`missing_key`, `rate_limited`,
+  `upstream_timeout`, `empty_pool`, `cancelled`, `manifest_mismatch`, ...)
+  with a human hint; the raw exception text stays in the server log.
 
 ### Fixed
 
@@ -87,7 +110,15 @@ All notable changes to this project are documented here.  The format follows
   files, so the conflict corpus rebuilds from a clean clone;
 - an SSE client that reconnects after the terminal frame still receives
   `done`, and the provenance drawer closes on Escape even if focus left the
-  dialog.
+  dialog;
+- an unavailable falsification stores a fixed code and hint instead of the raw
+  exception text, and cannot leak a parser message to a client;
+- a cancelled or failed run keeps its swarm run id from the first event, so its
+  pack exports the claims it already wrote instead of an empty lineage;
+- a finished run whose follow-up zoom is stopped keeps its completed status and
+  reports `zoom_status="cancelled"` instead of a silent success;
+- assertions that guarded ingestion invariants became explicit `ValidationError`
+  raises, so optimised bytecode cannot skip them.
 
 ## [0.18.0] - 2026-11-29
 

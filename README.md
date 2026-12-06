@@ -3,13 +3,14 @@
 **Typed memory for a scientific corpus. Nothing enters the corpus without the evidence it came from.**
 
 [![CI](https://github.com/wevelostdancin/lise/actions/workflows/ci.yml/badge.svg)](https://github.com/wevelostdancin/lise/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/wevelostdancin/lise/actions/workflows/codeql.yml/badge.svg)](https://github.com/wevelostdancin/lise/actions/workflows/codeql.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 
 Lise stores papers, the claims read out of them, the entities they mention and
-the hypotheses built on top — together with the proof.  A month after a session
+the hypotheses built on top — together with the proof. A month after a session
 you can still answer *where did this come from?* and *which sentence supports
-it?* by byte offset, not by memory.
+it?*, by character offset, not by memory.
 
 The long-term goal is a **question-driven delta engine**: for a research
 question, produce the map of what has been replicated, what has not (negative
@@ -18,13 +19,12 @@ back to the paper, the verbatim passage and the reason for the verdict.
 
 ## Why it is different
 
-Most literature tools cite a DOI.  Lise checks a quote against the text:
+Most literature tools cite a DOI. Lise checks a quote against the text:
 
 - **exact offsets** — `quote_offsets` satisfy `end - start == len(quote)` on the
   stored artifact; a substituted text of the same length is rejected;
 - **content-addressed artifacts** — full texts live outside the database in a
-  sha256 store (`FileArtifactStore`, `InMemoryArtifactStore`); the database keeps
-  metadata and the digest;
+  sha256 store; the database keeps metadata and the digest;
 - **deterministic citation tokens** — computed from paper, offsets and quote, so
   a hallucinated identifier cannot reach a report;
 - **retraction is three-valued** — `retracted` / `clean` / `unknown`; a failing
@@ -33,19 +33,38 @@ Most literature tools cite a DOI.  Lise checks a quote against the text:
   evidence edges carry `justification` and `source` (enforced by triggers);
 - **licence gate** — non-commercial and unknown licences are refused unless the
   caller explicitly opts in;
+- **local-first and private by default** — data and keys stay on the machine,
+  there is no telemetry, and the only network calls are the model provider and
+  explicit open-database requests;
 - **no runtime dependencies** — Python 3.11+ standard library and SQLite only.
 
-## Status
+## Quick start (30 seconds)
 
-Version 0.18.0, database schema v8.  The measured baseline (tests, corpora,
-benchmarks) is generated into [bench/SCORECARD.md](bench/SCORECARD.md);
-`uv run pytest tests/ -q` prints the current test count.  The mature part is the
-bottom of the stack: deterministic ingestion (L0) and the provenance store (L1).
-The claim graph, contradiction matrix, offline evaluation and the platform
-packages are implemented; the external live model gate (Contour B) is not run
-in CI and is not implied by the offline evidence.
+Deterministic offline stand — no model key, no network:
 
-What is implemented today:
+```bash
+git clone https://github.com/wevelostdancin/lise.git && cd lise
+UV_CACHE_DIR="$PWD/.uv-cache" uv sync --extra dev
+UV_CACHE_DIR="$PWD/.uv-cache" uv run lise-web demo
+```
+
+The command prints the loopback URL, seeds a small provenance-complete corpus
+and serves the split-view workspace: waves, the delta matrix, the PRISMA log,
+the wet-lab flags and the provenance drawer.
+
+The core in ten lines — every quote is checked, the forged one is refused:
+
+```bash
+UV_CACHE_DIR="$PWD/.uv-cache" uv run python examples/quickstart.py
+```
+
+See [examples/quickstart.py](examples/quickstart.py) for the full runnable
+script (stdlib plus `lise` only).
+
+## What is implemented today
+
+Version 0.18.0, database schema v8. The measured baseline (tests, corpora,
+benchmarks) is generated into [bench/SCORECARD.md](bench/SCORECARD.md).
 
 - deterministic ingestion from PubMed, Europe PMC, OpenAlex, Crossref, arXiv and
   bioRxiv/medRxiv, plus bulk PMC Open Access through S3, with per-host pacing,
@@ -54,8 +73,8 @@ What is implemented today:
 - papers, claims, methods, hypotheses and canonical entities with identifier
   deduplication;
 - facets on every claim (`system`, `intervention`, `outcome`,
-  `outcome_class`, `direction`, `study_type`, `sample_size`, and the
-  optional `analysis_scope` and `timepoint`);
+  `outcome_class`, `direction`, `study_type`, `sample_size`, and the optional
+  `analysis_scope` and `timepoint`);
 - a read-only contradiction matrix over one hypothesis and a corpus-wide scan
   (`lise deltas`) that names cross-paper disagreements and the axis that
   explains them (`population`, `timepoint`, `analysis_scope`,
@@ -65,7 +84,10 @@ What is implemented today:
 - novelty against earlier claims in the same condition cluster;
 - adversarial falsification and Markdown investigation reports;
 - offline evaluation: citation fidelity, retraction-free rate, temporal leakage,
-  facet scoring and an A/B arena.
+  facet scoring and an A/B arena;
+- run memory that survives a restart: the history is read from the database, an
+  old run replays its manifest and refuses to open if the digest no longer
+  matches; a run can be stopped, and the tokens it already spent are kept.
 
 ## Platform packages
 
@@ -77,67 +99,62 @@ The research workbench is a small workspace around the core:
 - [`packages/lise-bio`](packages/lise-bio) — licence-gated UniProt/PDB-AlphaFold/Ensembl/ChEMBL bus and `PreWetLabAuditor`;
 - [`packages/lise-web`](packages/lise-web) — FastAPI SSE server, split-view React workspace and provenance drawer.
 
-One command runs the deterministic offline stand (no model key, no network):
-
-```bash
-UV_CACHE_DIR="$PWD/.uv-cache" uv run lise-web demo
-```
-
-## Install
+## Install for development
 
 ```bash
 git clone https://github.com/wevelostdancin/lise.git
 cd lise
-uv sync --extra dev
-uv run pytest tests/ -q
+UV_CACHE_DIR="$PWD/.uv-cache" uv sync --extra dev
+make check
 ```
 
-The core has no runtime dependencies.  The optional web package declares its
+The core has no runtime dependencies. The optional web package declares its
 FastAPI/uvicorn/httpx dependencies in its own `pyproject.toml`; the core still
 imports nothing outside the standard library.
 
-## Quick start
+## Checks and CI
 
-```python
-import tempfile
-from pathlib import Path
+One local gate, the same one CI runs:
 
-from lise.artifacts import FileArtifactStore
-from lise.kernel import SqliteKernel
-from lise.models import Claim, Paper, ValidationError
-from lise.service import add_evidence, attach_claim, attach_paper, citecheck, create_hypothesis
-
-TEXT = "ROCK inhibition raised phagocytosis in RPE cells. The effect was dose dependent."
-QUOTE = TEXT[:35]
-
-with tempfile.TemporaryDirectory(prefix="lise-") as tmp:
-    artifacts = FileArtifactStore(Path(tmp) / "artifacts")
-    with SqliteKernel(Path(tmp) / "research.db") as store:
-        paper_id = attach_paper(
-            store,
-            Paper("ROCK inhibition in the retinal pigment epithelium", ("Doe J",), 2026,
-                  doi="10.1000/rock"),
-            session_id="s1", artifact_store=artifacts, artifact_text=TEXT,
-        )
-        claim = Claim("ROCK inhibition raises phagocytosis", paper_id, "p.3:fig2",
-                      QUOTE, (0, len(QUOTE)))
-        claim_id = attach_claim(store, claim, session_id="s1", artifact_store=artifacts)
-
-        try:  # same length, different text: rejected, not stored
-            attach_claim(store, Claim(claim.text, paper_id, "p.3:fig2",
-                                      "ROCK inhibition RAISED phagocytosis", (0, len(QUOTE))),
-                         session_id="s1", artifact_store=artifacts)
-        except ValidationError:
-            pass
-
-        hypothesis = create_hypothesis(store, "ROCK inhibition helps RPE", session_id="s1")
-        add_evidence(store, hypothesis, claim_id, relation="supports", session_id="s1",
-                     justification="ROCK inhibition raised phagocytosis")
-        print(citecheck(store, hypothesis, artifact_store=artifacts).as_dict())
+```bash
+make check    # full gate: ~2 minutes
+make fast     # pre-commit loop: ruff, format, mypy, pytest, secrets
+make fix      # explicit ruff/format autofix
 ```
 
-The full scenario, with an assertion at every step, lives in
-`tests/test_service.py` and `tests/test_provenance.py`.
+`make check` runs `scripts/check.sh`:
+
+1. `uv lock --check`, ruff check and format check;
+2. mypy over the core and all five packages;
+3. the whole pytest workspace with coverage (`fail_under = 90`, branch coverage);
+4. the runnable `examples/quickstart.py`;
+5. `bench/audit` and the two offline extraction gates
+   (`--offline-verify`, `--replay-receipts --assert-baseline`);
+6. `bandit` (SAST), `pip-audit` (dependency vulnerabilities), `detect-secrets`
+   against the committed baseline, `git diff --check`;
+7. the frontend: `tsc`, production build, WCAG contrast check, Playwright E2E in
+   mock and real modes.
+
+Git hooks use the same script: `.githooks/pre-commit` runs `make fast`,
+`.githooks/pre-push` runs `make check`. Enable them once after cloning:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+GitHub Actions ([ci.yml](.github/workflows/ci.yml)) splits the same script into
+jobs: `check` (python + security, for Python 3.13), `test-matrix` (3.11 and
+3.12), `frontend` (types, build, contrast, E2E with uploaded evidence) and
+`package` (all wheels, smoke-installed in a clean venv). Security workflows run
+on every pull request and on a schedule: [CodeQL](.github/workflows/codeql.yml),
+[Dependency review](.github/workflows/dependency-review.yml) and the
+[OpenSSF Scorecard](.github/workflows/scorecard.yml); Dependabot keeps
+`uv.lock`, npm dependencies and Actions current. Actions are pinned by commit
+SHA and every job starts from `permissions: contents: read`.
+
+For the maintainer: make `check`, `frontend` and `package` required status
+checks on `main`, require the branch to be up to date, and disable force-pushes
+and branch deletion. Branch protection is a repository setting, not a file.
 
 ## Command line
 
@@ -151,22 +168,27 @@ lise deltas --db research.db --format json          # cross-paper conflicts, no 
 lise investigate --db research.db --hypothesis H --out report.md
 lise eval corpus --db research.db --session s1 --cutoff 2024-01-01
 lise sources
+lise-web demo                                        # deterministic offline stand
+lise-web serve --db research.db --artifacts artifacts/ [--lake lake.db]
 ```
 
 `lise deltas` is the product seam: it groups claims by arm, outcome and study
 type, pairs only different papers, and returns `contradiction` or
-`conditional_divergence` with the axes that explain the difference.  Agreement
+`conditional_divergence` with the axes that explain the difference. Agreement
 and scope differences are not findings and are not reported.
 
 ## Documentation
 
 - [CONTRACT.md](CONTRACT.md) — the public surface and every invariant, versioned
   in the same commits as the code;
-- [docs/plans/PLAN.md](docs/plans/PLAN.md) — living plan, measured state and the
-  increment queue;
+- [docs/plans/PLATFORM_ROADMAP.md](docs/plans/PLATFORM_ROADMAP.md) — statusboard,
+  architectural rules, gates and the execution journal;
+- [docs/plans/2026-12-06-pass-11-local-first-product.md](docs/plans/2026-12-06-pass-11-local-first-product.md)
+  — the current pass: honest extraction, memory, delivery, the answer screen;
 - [bench/SCORECARD.md](bench/SCORECARD.md) — milestones and measurements;
 - [bench/conflict/README.md](bench/conflict/README.md) — the open conflict corpus
-  and its checker.
+  and its checker;
+- [CHANGELOG.md](CHANGELOG.md) — user-visible changes, Keep a Changelog format.
 
 ## Design rules
 
@@ -186,21 +208,29 @@ and scope differences are not findings and are not reported.
 ## Repository layout
 
 ```
-src/lise/            the package (ingest/, resolve.py, novelty.py, cli.py, ...)
-tests/               offline unit suite, no network
-bench/               measurements, golden sets, audit and the conflict corpus
-docs/                plans and reports written with each increment
-examples/            the historical specification
+src/lise/            the core package (stdlib-only; ingest/, resolve.py, cli.py, ...)
+packages/            workspace packages (ontology, lake, swarm, bio, web)
+tests/               offline unit suite for the core, no network
+bench/               measurements, golden sets, audit, corpora and receipts
+docs/                plans, reports and the archived historical spec
+examples/            runnable quickstart, checked by make check
+scripts/             check.sh — the one gate used locally and in CI
+.githooks/           pre-commit (fast) and pre-push (full) hooks
 ```
 
 ## Contributing
 
 Bug reports and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
-Security issues: [SECURITY.md](SECURITY.md).  By participating you agree to the
-[Code of Conduct](CODE_OF_CONDUCT.md).
+Security issues: [SECURITY.md](SECURITY.md). Questions: [SUPPORT.md](SUPPORT.md).
+By participating you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Citation
+
+If lise contributes to a publication, cite it via [CITATION.cff](CITATION.cff)
+(GitHub's “Cite this repository”).
 
 ## License
 
-Apache-2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE).  Lise is an independent
+Apache-2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Lise is an independent
 project and is not part of Loom; the corpus schema and the provenance discipline
 grew out of Loom's Apache-2.0 explore layer, and the code here was rewritten.

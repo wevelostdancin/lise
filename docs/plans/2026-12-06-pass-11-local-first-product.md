@@ -1,6 +1,6 @@
 # Заход 11 — локальный first продукт: честное извлечение, память, доставка и экран ответа
 
-**Статус:** 11.A и 11.B закрыты; 11.C–11.E впереди.
+**Статус:** 11.A и 11.B закрыты; 11.C, 11.D, 11.F и 11.E впереди.
 **Дата:** 2026-12-06.
 **Предусловия:** Заходы 0–10 закрыты; на дереве `1775 passed` + `31 passed` в `bench/audit`; `ruff`/`format`/`mypy` чисто; `live_extract_v2.py --offline-verify` — ok; `main` впереди `origin/main` на 94 коммита.
 **Решение о развилке:** **локальный first**. Хостинг, аккаунты и multi-user в этот заход не входят (см. §8). Продукт ставится на машину учёного (Docker — основной путь), данные и ключи остаются у него, сеть — только к провайдеру модели и к открытым БД по явному запросу.
@@ -12,7 +12,7 @@
 
 Продукт уже умеет главное и редкое: провенанс, PRISMA, replay, pack, лицензионные гейты. Он не умеет **быть продуктом**: его нельзя поставить без терминала, он не приносит данных из коробки, не принимает PDF, теряет историю при рестарте, не отдаёт экспорт в `serve`, не умеет отменять запуск, не показывает расход токенов в реальном времени и не отвечает на вопрос — только показывает матрицу.
 
-Заход 11 закрывает это пятью стадиями. Каждая стадия — отдельная серия коммитов с собственными воротами; заход считается закрытым только когда выполнены **и** ворота стадий, **и** продуктовый Definition of Done (§4), **и** пилот на 3–5 учёных (§11.E).
+Заход 11 закрывает это шестью стадиями. Каждая стадия — отдельная серия коммитов с собственными воротами; заход считается закрытым только когда выполнены **и** ворота стадий, **и** продуктовый Definition of Done (§4), **и** пилот на 3–5 учёных (§11.E).
 
 | стадия | тема | дней | критический путь |
 |---|---|---|---|
@@ -20,7 +20,8 @@
 | **11.B** | Память, отмена, экспорт, статусы | 4 | да |
 | **11.C** | Доставка и данные: Docker, setup, packs, визард | 8 | да |
 | **11.D** | Научная поверхность: PDF, ответ, поиск, i18n, фон | 9 | после A |
-| **11.E** | Доверие и релиз: feedback, CI, docs, пилот | 6 + пилот | после C |
+| **11.F** | Инженерный CI, инфобезопасность и open-source поверхность | 3 | параллельно C/D |
+| **11.E** | Доверие и релиз: feedback, live CI, docs, пилот | 6 + пилот | после C и F |
 
 Итого ≈ 31 рабочий день; 11.B и 11.D можно вести параллельно после 11.A.
 
@@ -238,6 +239,99 @@
 
 ---
 
+### 11.F. Инженерный CI, инфобезопасность и open-source поверхность (3 дня)
+
+**Цель.** Один локальный гейт — ровно то же, что гоняет CI; CI покрывает
+python-матрицу, фронтенд, docker и безопасность; репозиторий выглядит и ведёт
+себя как профессиональный open-source проект (README, SECURITY, CONTRIBUTING,
+CoC, шаблоны issue/PR, CODEOWNERS, CITATION, CHANGELOG, dependabot, CodeQL,
+dependency review, release notes).
+
+**Стандарт — `newproj agent`** (не выдумываем свой): `Makefile` с
+`check|fast|fix` → `scripts/check.sh`; `.githooks` через `core.hooksPath`
+(pre-commit = fast, pre-push = check); `detect-secrets` с закоммиченным
+baseline; `bandit`; `pip-audit`; CodeQL; dependabot; actions запинены по SHA;
+`permissions: contents: read` по умолчанию; concurrency group;
+`persist-credentials: false`.
+
+**Объём и файлы.**
+- `Makefile`, `scripts/check.sh`, `.githooks/{pre-commit,pre-push}`,
+  `.secrets.baseline`, `.editorconfig`, `.gitattributes`, `.gitignore`;
+- `.github/workflows/{ci,codeql,dependency-review,scorecard,docker,release,live-smoke}.yml`,
+  `.github/dependabot.yml`, `.github/release.yml`, `.github/CODEOWNERS`,
+  `.github/ISSUE_TEMPLATE/*`, `.github/PULL_REQUEST_TEMPLATE.md`;
+- `README.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`,
+  `SUPPORT.md`, `CITATION.cff`, `CHANGELOG.md`, `AGENTS.md`;
+- dev-зависимости: `bandit`, `pip-audit`, `detect-secrets` в `--extra dev`.
+
+**Контракты.**
+- `make check` — единственный локальный гейт готовности, тот же, что CI:
+  `uv lock --check`; ruff + format; mypy src и 5 пакетов; pytest workspace;
+  `bench/audit`; `live_extract_v2 --offline-verify`; `--replay-receipts --assert-baseline`;
+  `tsc --noEmit`, `npm run build`, contrast; `detect-secrets-hook --baseline`;
+  `bandit`; `pip-audit` (`SKIP_NETWORK=1` пропускает шаг с явным сообщением);
+  `git diff HEAD --check`.
+- `make fast` — внутренний цикл перед коммитом: ruff/format/mypy/pytest +
+  detect-secrets по изменённым файлам + `git diff --cached --check`;
+  `make fix` — явная автофиксация; `make e2e` — Playwright mock+real;
+  `make docker-smoke` — build + health + импорт пака (внешний блокер без демона).
+- Git-хуки: `.githooks/pre-commit` → `check.sh fast`, `pre-push` → `check.sh`;
+  обход `--no-verify` без причины запрещён; `core.hooksPath` настраивается
+  документированной командой (в `.git/config`, не клонируется).
+- GitHub Actions: job `check` (3.13, `UV_FROZEN=1`, тот же скрипт — required),
+  `test-matrix` (3.11/3.12/3.13, pytest), `frontend` (npm ci, tsc, build,
+  contrast, e2e mock), `docker` (build + smoke, после 11.C), `package`
+  (`uv build` всех пакетов + `uvx` demo в чистом окружении), `codeql`,
+  `dependency-review` (PR), `scorecard` (weekly, non-blocking),
+  `release` (тег → артефакты + SBOM + cosign), `live-smoke` (nightly,
+  ключ из секрета, fork-PR skip).
+- Инфобезопасность: `bandit` (0 high), `pip-audit` (0 известных уязвимостей
+  или запись CVE + план), `npm audit --omit=dev` для фронтенда,
+  `detect-secrets` baseline проверен вручную и закоммичен; ключ модели только
+  из env/секрета, никогда в логах, бейджах, README и образе; SBOM (CycloneDX)
+  и checksums публикуются с релизом.
+- Репозиторий: README (бейджи, 30-секундный старт через docker/uvx, что это,
+  гарантии провенанса, скриншоты, архитектура, ссылки на docs), SECURITY
+  (поддерживаемые версии, private advisory, scope, работа с секретами),
+  CONTRIBUTING (dev setup, `make check`, conventional commits, PR, review),
+  Contributor Covenant 2.1, SUPPORT, CITATION.cff, CHANGELOG
+  (keep-a-changelog), CODEOWNERS, issue forms (bug/feature/question),
+  PR template, release-note categories, dependabot (uv, npm, actions).
+
+**Задачи.**
+- [x] F1. `Makefile` + `scripts/check.sh` (check/fast/fix/frontend) +
+  `.githooks` + `core.hooksPath`; `AGENTS.md` и README описывают один гейт.
+- [x] F2. Инфобезопасность локально: bandit, pip-audit, detect-secrets + baseline
+  (2737 находок аудированы как не-секреты), `SKIP_NETWORK` для офлайна;
+  исключения B608/B105/B405/B314 обоснованы в `pyproject.toml` и SECURITY.md.
+- [x] F3. GitHub Actions: ci (check/test-matrix/frontend/package), dependabot,
+  dependency-review, CodeQL по стандарту newproj, scorecard; права, пины, concurrency.
+- [ ] F4. `docker`, `release`, `live-smoke` workflows (после 11.C/11.E):
+  SBOM, cosign, checksums, fork-skip.
+- [ ] F5. Open-source поверхность: README, SECURITY, CONTRIBUTING, CoC, SUPPORT,
+  CITATION, CHANGELOG, CODEOWNERS, issue/PR шаблоны, release.yml.
+- [ ] F6. Защита ветки: документированные required checks (`check`, `frontend`,
+  `docker`), запрет force-push и удаления; готовые `gh`-команды (выполняются
+  владельцем, не агентом без доступа).
+
+**Запрещено.** Секреты в логах, README, бейджах и образе; unpinned actions;
+`permissions: write-all`; обход хуков `--no-verify` без причины; ослаблять
+тесты ради coverage или гейта; публиковать релиз без checksums и SBOM.
+
+**Ворота 11.F.**
+1. `make check` — exit 0 на чистом клоне; офлайн — `SKIP_NETWORK=1` с явным
+   пропуском `pip-audit`, гейт не ослаблен в остальном.
+2. GitHub Actions: все job на PR зелёные (или внешний блокер записан).
+3. `detect-secrets` — 0 находок после ручного `audit` baseline; `bandit` —
+   0 high; `pip-audit` — 0 известных уязвимостей (или запись CVE + план).
+4. Frontend: tsc/build/contrast/e2e mock зелёные в CI.
+5. Docker job собирает образ и проходит smoke (или явный внешний блокер: нет
+   демона — запись и готовая команда для владельца).
+6. Чеклист репозитория: 30-секундный старт, security policy, лицензия,
+   citation, issue/PR шаблоны, dependabot, release notes категории.
+
+---
+
 ## 4. Definition of Done (продуктовый гейт)
 
 Сценарий «первый день учёного» должен проходиться **на чистой машине, без терминала после установки Docker**:
@@ -277,8 +371,9 @@
 - 11.B — 4 дня (после 11.A).
 - 11.C — 8 дней (после 11.A; Docker можно начинать параллельно с 11.B).
 - 11.D — 9 дней (после 11.B; PDF и ответ — параллельно внутри стадии).
+- 11.F — 3 дня (локальный гейт и security — сразу; docker/release job — после 11.C).
 - 11.E — 6 дней + 2 недели пилота.
-- Критический путь: 11.A → 11.B → 11.C → 11.E.
+- Критический путь: 11.A → 11.B → 11.C → 11.F → 11.E.
 
 Первый коммит захода — **A1** (раздельные счётчики + replay-гейт): он маленький, немедленно повышает честность и делает все следующие числа проверяемыми.
 

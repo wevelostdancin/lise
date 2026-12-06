@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use lise in research, please cite this repository."
+title: "lise: provenance-checked memory for a scientific literature corpus"
+abstract: >-
+  Lise is an independent, local-first research workbench for scientific
+  literature. Every claim carries a paper, a locator, a verbatim quote and
+  exact character offsets; full texts are content-addressed artifacts; a
+  retraction is three-valued; licences are gated; every run leaves a manifest
+  that replays deterministically. The core is Python standard library plus
+  SQLite; the web workspace, the literature lake, the swarm engine and the
+  biological database bus are separate workspace packages.
+authors:
+  - family-names: "Pesnev"
+    given-names: "Vitaly"
+type: software
+license: Apache-2.0
+repository-code: "https://github.com/wevelostdancin/lise"
+url: "https://github.com/wevelostdancin/lise"
+version: "0.18.0"
+date-released: "2026-12-06"
+keywords:
+  - scientific literature
+  - provenance
+  - research agents
+  - reproducibility
+  - local-first
+  - sqlite
