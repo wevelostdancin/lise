@@ -147,8 +147,9 @@ Minimum fixture set for the gate scenario (mouse → human transfer):
 sha256 not 64 lowercase hex; unknown `source_db`/`facet_kind`; licence not in
 `LICENSE_ALLOWLIST`; non-JSON-serialisable `structured_data`; payload over
 4 KiB when canonicalised (bulk data stays in the artifact store, not in the
-fact). Allowed licences: at minimum `CC0-1.0`, `CC-BY-4.0`, `CC-BY-SA-4.0`,
-`Public Domain`; `unknown`, `proprietary`, `CC-BY-NC-*` are refused with
+fact). Allowed licences: at minimum `CC0-1.0`, `CC-BY-4.0`, `CC-BY-SA-3.0`,
+`CC-BY-SA-4.0`, `Public Domain`, `Ensembl-No-Restriction`; `unknown`,
+`proprietary`, `CC-BY-NC-*` are refused with
 `LicenseError`. The gate runs in `BioDbBus.enrich_entities` **before** any
 fact is returned, and the negative tests feed a closed licence and a broken
 digest through the bus.
@@ -240,6 +241,11 @@ All errors are JSON `{"detail": ...}`; `404` for unknown run/paper/topic,
 - `GET /api/runs` → `{"runs":[{run_id,question,status,created_at}]}`, newest first.
 - `GET /api/runs/{run_id}` → run summary: `run_id,status,question,plan,
   created_at,finished_at,error,prisma,spend,counters,topic_id,manifest_sha256`.
+  `prisma` carries the derived funnel `identified,screened,eligible,included`
+  (server-derived from run_selection_log: identified = pool size, screened =
+  identified minus retracted/year exclusions, eligible = abstract_triage +
+  deep_read + section_zoom, included = papers with at least one claim) plus
+  `stages` = raw `{stage: count}` map and `summary` = same raw counts.
 - `GET /api/runs/{run_id}/events` → `text/event-stream`; frames:
   `id: <seq>` + `event: wave` + `data: {"stage":...,"message":...,"counters":{...}}`
   for Wave 0/1/2, then `event: done` with `{"status":"completed","run_id":...}`
@@ -250,7 +256,13 @@ All errors are JSON `{"detail": ...}`; `404` for unknown run/paper/topic,
   "summary":{verdict:count},"pairs":[{verdict,axes:[str],reason,
   "a":ClaimRef,"b":ClaimRef,"proof":ProofRef|null}]}`.
   `ClaimRef = {claim_id,citation_token,quote,quote_offsets:[start,end],text,
-  locator,evidence_tier,facets,context_id,paper:{paper_id,title,year,doi,pmid,pmcid}}`.
+  locator,evidence_tier,facets,context_id,
+  paper:{paper_id,title,year,doi,pmid,pmcid,is_retracted}}`.
+  `summary` keys are the actual conflict verdicts (`contradiction`,
+  `conditional_divergence`) plus `"pairs"` (total); each pair also carries an
+  optional `group` string computed on the server (system · outcome · study
+  type). `proof` is exactly `{a_citation,b_citation,verdict,axes:{axis:"a | b"},
+  chain:[[axisSide,kind,curie],...],evidence_tiers:[...]}` or null.
   Filtering by `full_text` keeps pairs where both tiers are full text; the
   filtering happens on the server.
 - `GET /api/runs/{run_id}/contexts` → `{"contexts":[StudyContextRef]}` with
@@ -309,7 +321,9 @@ UV_CACHE_DIR="$PWD/.uv-cache" uv run lise-web demo --host 127.0.0.1 --port 8765 
 
 ### 2.4. Frontend (Vite + React + TS)
 
-- No UI framework, no router, no state library, no fetch wrapper dependency:
+- UI copy is Russian (the product language); scientific identifiers, DOIs,
+  gene/protein names and standard assay terms stay in English. No UI
+  framework, no router, no state library, no fetch wrapper dependency:
   React + TS + plain CSS + `@playwright/test` (dev only). `strict` TS.
 - Layout: top bar (lowercase `lise` wordmark, run state, paper/void theme
   toggle); left rail 320–360 px with the question form, wave telemetry, PRISMA
