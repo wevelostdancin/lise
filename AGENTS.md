@@ -39,11 +39,11 @@ uv run mypy src packages/lise-ontology/src packages/lise-lake/src \
   packages/lise-swarm/src packages/lise-bio/src packages/lise-web/src
 uv run pytest tests/ packages/lise-ontology/tests packages/lise-lake/tests \
   packages/lise-swarm/tests packages/lise-bio/tests packages/lise-web/tests \
-  -q --cov=src --cov-report=term-missing
+  -q --cov=src --cov=packages --cov-report=term-missing
 uv run pytest bench/audit -q
 uv run python -m bench.platform.live_extract_v2 --offline-verify
 uv run python -m bench.platform.live_extract_v2 --replay-receipts --assert-baseline
-uv run bandit -q -r src -c pyproject.toml --severity-level medium
+uv run bandit -q -r src packages -c pyproject.toml --severity-level medium
 uv run pip-audit --skip-editable --cache-dir .pip-audit-cache
 uv run detect-secrets-hook --baseline .secrets.baseline $(git ls-files -co --exclude-standard)
 ```

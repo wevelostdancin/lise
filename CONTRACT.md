@@ -449,7 +449,7 @@ class FileArtifactStore:
 ## lise.kernel
 
 ```python
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 9
 
 class SchemaError(RuntimeError): ...
 
@@ -2768,7 +2768,7 @@ def fetch_pack(name: str, *, out_dir: Path | None = None,
 
 ### packages/lise-ontology
 ~~~python
-SCHEMA_VERSION = 1                      # версия файла ontology.db
+SCHEMA_VERSION = 1                      # версия файла ontology.db; contract:schema-other: lise-ontology
 
 @dataclass(frozen=True)
 class BuildReport:
@@ -2852,7 +2852,7 @@ lise-ontology ground --db ontology.db NAME [--entity-type T] [--organism O]
 
 ### LakeStore
 ```python
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 1  # contract:schema-other: lise-lake
 
 class LakeStore:
     def __init__(self, path: str | Path) -> None

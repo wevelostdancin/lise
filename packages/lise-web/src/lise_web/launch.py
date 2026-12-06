@@ -187,7 +187,7 @@ def default_data_dir() -> Path:
 
 
 def _base_url(host: str, port: int) -> str:
-    shown = "127.0.0.1" if host in ("0.0.0.0", "::") else host
+    shown = "127.0.0.1" if host in ("0.0.0.0", "::") else host  # nosec B104
     if ":" in shown and not shown.startswith("["):
         shown = f"[{shown}]"
     return f"http://{shown}:{port}"
@@ -199,7 +199,7 @@ def probe_health(url: str, *, timeout: float = 1.5) -> bool:
     import urllib.request
 
     try:
-        with urllib.request.urlopen(url + _HEALTH_PATH, timeout=timeout) as response:
+        with urllib.request.urlopen(url + _HEALTH_PATH, timeout=timeout) as response:  # nosec B310
             return int(response.status) == 200
     except (urllib.error.URLError, OSError, ValueError):
         return False
@@ -216,7 +216,7 @@ def _health_identity(url: str, *, timeout: float = 0.75) -> int | None:
     import urllib.request
 
     try:
-        with urllib.request.urlopen(url + _HEALTH_PATH, timeout=timeout) as response:
+        with urllib.request.urlopen(url + _HEALTH_PATH, timeout=timeout) as response:  # nosec B310
             payload = json.loads(response.read().decode("utf-8"))
     except Exception:  # a missing server is a fact, not an error
         return None

@@ -77,14 +77,15 @@ secrets() {
 
 python_gate() {
   run_step "uv lock --check" uv lock --check
+  run_step "contract sync" uv run python scripts/check_contract.py
   run_step "ruff check" uv run ruff check src tests packages
   run_step "ruff format --check" uv run ruff format --check src tests packages
   run_step "mypy" uv run mypy "${MYPY_TARGETS[@]}"
-  run_step "pytest --cov" uv run pytest "${PYTEST_TARGETS[@]}" -q --cov=src --cov-report=term-missing
+  run_step "pytest --cov" uv run pytest "${PYTEST_TARGETS[@]}" -q --cov=src --cov=packages --cov-report=term-missing
   run_step "bench/audit" uv run pytest bench/audit -q
   run_step "offline extract gate" uv run python -m bench.platform.live_extract_v2 --offline-verify
   run_step "receipts replay gate" uv run python -m bench.platform.live_extract_v2 --replay-receipts --assert-baseline
-  run_step "bandit" uv run bandit -q -r src -c pyproject.toml --severity-level medium
+  run_step "bandit" uv run bandit -q -r src packages -c pyproject.toml --severity-level medium
   if [ "${SKIP_NETWORK:-0}" = "1" ]; then
     echo "== pip-audit (SKIPPED: SKIP_NETWORK=1)"
   else
@@ -98,6 +99,7 @@ case "$mode" in
     run_step "ruff format" uv run ruff format src tests packages
     ;;
   fast)
+    run_step "contract sync" uv run python scripts/check_contract.py
     run_step "ruff check" uv run ruff check src tests packages
     run_step "ruff format --check" uv run ruff format --check src tests packages
     run_step "mypy" uv run mypy "${MYPY_TARGETS[@]}"

@@ -112,7 +112,7 @@ warn_unused_ignores = true
 no_implicit_optional = true
 
 [tool.coverage.run]
-source = ["src"]
+source = ["src", "packages"]
 branch = true
 
 [tool.coverage.report]
@@ -127,5 +127,5 @@ fail_under = 90
 # B405/B314: the stdlib-only core parses open-access XML; parse_xml screens
 #       DTD/entity declarations and caps the input at MAX_XML_BYTES.
 [tool.bandit]
-exclude_dirs = ["tests", "bench", ".venv", "packages"]
+exclude_dirs = ["tests", "bench", ".venv"]
 skips = ["B608", "B105", "B314", "B405"]
