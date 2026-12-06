@@ -24,8 +24,15 @@ class AdapterBase(ABC):
         self._release = release
 
     def claims(self, curie: str) -> bool:
-        """Whether this adapter owns the CURIE."""
-        return curie.split(":", 1)[0] in self.curie_prefixes
+        """Whether this adapter owns the CURIE.
+
+        The comparison is case-insensitive because the core canonicalises a
+        CURIE prefix to upper case ("UNIPROT:Q00987") while databases spell it
+        in their own case; an exact match would make every corpus CURIE
+        unclaimable and the bus silently empty.
+        """
+        prefix = curie.split(":", 1)[0].casefold()
+        return prefix in {item.casefold() for item in self.curie_prefixes}
 
     def record(self, curie: str) -> RawRecord:
         """Fetch one record and verify its envelope and digest."""

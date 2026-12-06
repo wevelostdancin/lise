@@ -195,3 +195,35 @@ def test_raw_bytes_are_stored_before_the_cache_is_written(tmp_path: Path) -> Non
 
     BioDbBus(cache_dir=tmp_path, artifact_store=OrderedStore()).enrich_entities(["UniProt:Q00987"])
     assert (tmp_path / "uniprot" / "UniProt_Q00987.json").exists()
+
+
+def test_an_uppercase_corpus_curie_is_claimed(tmp_path) -> None:
+    """The core stores "UNIPROT:Q00987"; the bus must still route it."""
+    import json
+
+    from lise_bio.bus import BioDbBus
+
+    class _Transport:
+        def fetch(self, source_db: str, curie: str) -> bytes:
+            return json.dumps(
+                {
+                    "source_db": source_db,
+                    "source_release": "UniProt 2026_01",
+                    "license": "CC-BY-4.0",
+                    "record_uri": f"https://example.test/{curie}",
+                    "fetched_at": "2026-01-02T00:00:00Z",
+                    "upstream_sha256": "0" * 64,
+                    "payload": {
+                        "primaryAccession": "Q00987",
+                        "entryVersion": 1,
+                        "features": [],
+                        "organism": {"taxonId": 9606},
+                        "sequence": {"length": 491},
+                        "uniProtKBCrossReferences": [],
+                    },
+                }
+            ).encode("utf-8")
+
+    facts = BioDbBus(transport=_Transport()).enrich_entities(["UNIPROT:Q00987"])
+    assert facts
+    assert facts[0].subject_curie == "UniProt:Q00987"

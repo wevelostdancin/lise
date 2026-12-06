@@ -553,6 +553,8 @@ dependencies = [
     { name = "httpx" },
     { name = "lise" },
     { name = "lise-bio" },
+    { name = "lise-lake" },
+    { name = "lise-ontology" },
     { name = "lise-swarm" },
     { name = "uvicorn" },
 ]
@@ -563,6 +565,8 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28,<1" },
     { name = "lise", editable = "." },
     { name = "lise-bio", editable = "packages/lise-bio" },
+    { name = "lise-lake", editable = "packages/lise-lake" },
+    { name = "lise-ontology", editable = "packages/lise-ontology" },
     { name = "lise-swarm", editable = "packages/lise-swarm" },
     { name = "uvicorn", specifier = ">=0.34,<1" },
 ]

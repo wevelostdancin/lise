@@ -297,8 +297,11 @@ def create_app(services: WebServices) -> FastAPI:
         registry: RunRegistry = _REG,
         svc: WebServices = _SVC,
     ) -> dict[str, Any]:
-        _run_or_404(registry, run_id)
-        return svc.bio.snapshot().as_dict(target_organism=svc.target_organism)
+        record = _run_or_404(registry, run_id)
+        return svc.bio.snapshot(
+            paper_ids=record.paper_ids,
+            run_id=record.swarm_run_id or record.run_id,
+        ).as_dict(target_organism=svc.target_organism)
 
     @app.get("/api/papers/{paper_id}/excerpt")
     def paper_excerpt(

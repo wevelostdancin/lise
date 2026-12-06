@@ -3137,6 +3137,81 @@ lise-swarm run --db DB [--lake LAKE] [--artifacts DIR] --question Q
 - без `--model` команда остаётся оффлайн-путём (план, пул, PRISMA, манифест).
 
 ---
+## Живые источники и боевой сервер (Заход 9)
+
+### `lise_bio.live.CachedHttpBioTransport`
+```python
+class CachedHttpBioTransport:
+    def __init__(self, cache_dir: Path | str, *,
+                 http_client: HttpClient | None = None,
+                 fallback: BioTransport | None = None,
+                 now: Callable[[], str] = ...) -> None: ...
+    def fetch(self, source_db: str, curie: str) -> bytes: ...
+    def supports(self, curie: str) -> bool: ...
+```
+- белый список хостов ровно из контракта (`rest.uniprot.org`, `alphafold.ebi.ac.uk`,
+  `data.rcsb.org`, `rest.ensembl.org`, `www.ebi.ac.uk`); клиент —
+  `lise.ingest.http.HttpClient` с этими политиками;
+- `fetch` возвращает байты **конверта** (source_db, source_release, license,
+  record_uri, fetched_at, upstream_sha256, payload); конверт проверяется
+  `parse_envelope`, а на диск пишется `cache_bytes(record)` с его целостностным
+  дайджестом. Второй вызов по тому же CURIE читает диск и делает **0** HTTP-
+  запросов; подмена байтов кэша отвергается `RecordIntegrityError`;
+- поддержаны источники, чей upstream-payload адаптер читает как есть:
+  `uniprot` (JSON UniProtKB), `pdb_alphafold` для `PDB:` (RCSB entry,
+  нормализованный в поля адаптера), `chembl` (molecule + activity + target,
+  нормализованные в `activities`/`targets`);
+- `AlphaFold:` и `Ensembl:` **отказывают** с `ValidationError`: адаптеры
+  читают поля, которых в upstream нет (по-остаточный pLDDT-профиль, сшитая
+  ортологическая пара), и pass-through выдал бы факт, который адаптер не может
+  прочитать. `fallback` (например, фикстуры) обслуживает такие CURIE;
+- CURIE чужой БД отвергается до любого запроса; префиксы сравниваются
+  без учёта регистра (ядро канонизирует их в верхний регистр).
+
+### `lise_bio`: регистр префикса и скоуп аудитора
+- `AdapterBase.claims` и `BioSource.claims` сравнивают префикс CURIE
+  без учёта регистра. Раньше `UNIPROT:Q00987` (как его хранит ядро) не
+  принадлежал ни одному адаптеру, и шина молча возвращала пустой список фактов;
+- `PreWetLabAuditor.audit(store, *, topic_id=None, target_organism=..., db_facts,`: `paper_ids` сужает аудит до
+  пула рана; claim/context чужой статьи не поднимает флаг по этой гипотезе.
+  Узлы-`entity` не несут paper_id и остаются в скоупе, если их упоминает
+  оставленный claim.
+
+### `lise_web`: динамические CURIE и `lise-web serve`
+```python
+class DynamicBioProvider:
+    def __init__(self, store, artifacts, *, transport=None,
+                 target_organism="NCBITaxon:9606") -> None: ...
+    def curies_for(self, paper_ids, run_id=None) -> tuple[str, ...]: ...
+    def snapshot(self, *, paper_ids=(), run_id=None) -> BioSnapshot: ...
+```
+- CURIE берутся из claim'ов пула рана по рёбрам `mentions` (плюс статьи,
+  чьи claim'ы несут `lineage.run_id` рана), а не из статического списка;
+- обогащение идёт по группам префиксов: смерть одного источника не роняет
+  снимок, а попадает в `BioSnapshot.skipped` (`{curie, reason}`);
+- `PreWetLabAuditor` вызывается с `paper_ids` рана;
+- `BioSnapshot` получает `skipped`; протокол `BioProvider.snapshot`
+  принимает `paper_ids` и `run_id` (демо-провайдер их игнорирует).
+
+Единый CLI: `lise-web = "lise_web.cli:main"`.
+```text
+lise-web demo  [--host H] [--port P] [--workdir DIR] [--no-browser] [--reset] [--pace-ms MS]
+lise-web serve --db DB --artifacts DIR [--lake LAKE] [--ontology ONTOLOGY]
+               [--bio-cache DIR] [--model MODEL] [--base-url URL]
+               [--api-key-env ENV] [--llm-cache PATH] [--timeout S]
+               [--fulltext-root DIR] [--frontend-dist DIR]
+               [--target-organism TAXON] [--host H] [--port P]
+```
+- `demo` сохраняет 100% прежнего поведения (те же флаги, тот же стенд);
+- `serve` собирает `WebServices` над реальными БД: `ResearchSwarm` с
+  ретривером/граундером/живым клиентом, `DynamicBioProvider` и `grounder` в
+  матрице; без `--model` сервер остаётся оффлайн-читалкой;
+- `lise_web` — корень композиции: таблица слоёв в
+  `tests/test_architecture_boundaries.py` разрешает импорт `lise_ontology` и
+  `lise_lake`, а `packages/lise-web/pyproject.toml` объявляет их
+  workspace-зависимостями.
+
+---
 ## Шина биологических БД lise-bio (Заход 5)
 
 Пакет `packages/lise-bio` соединяет литературное доказательство с открытыми

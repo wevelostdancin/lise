@@ -26,7 +26,14 @@ def test_public_signatures_match_the_contract() -> None:
     enrich = inspect.signature(BioDbBus.enrich_entities)
     assert list(enrich.parameters) == ["self", "curies"]
     audit = inspect.signature(PreWetLabAuditor.audit)
-    assert list(audit.parameters) == ["self", "store", "topic_id", "target_organism", "db_facts"]
+    assert list(audit.parameters) == [
+        "self",
+        "store",
+        "topic_id",
+        "target_organism",
+        "db_facts",
+        "paper_ids",
+    ]
     assert audit.parameters["target_organism"].default == "NCBITaxon:9606"
 
 

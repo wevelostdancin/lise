@@ -8,14 +8,15 @@ lise_web must not crash when the bio package is still a scaffold (parallel
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, field
 from typing import Any
 
 from lise.artifacts import ArtifactStore
 from lise.kernel import LiseStore
 from lise_web.services import BioSnapshot
 
-__all__ = ["RealBioProvider"]
+__all__ = ["DynamicBioProvider", "RealBioProvider"]
 
 _LOG = logging.getLogger("lise_web.bio")
 
@@ -68,7 +69,8 @@ class RealBioProvider:
         self._transport = _load_bio()
         self._bus: Any = None
 
-    def snapshot(self) -> BioSnapshot:
+    def snapshot(self, *, paper_ids: Sequence[str] = (), run_id: str | None = None) -> BioSnapshot:
+        del paper_ids, run_id
         transport = self._transport
         if transport is None:
             return BioSnapshot(enabled=False, curies=self._curies)
@@ -97,3 +99,114 @@ class RealBioProvider:
         except Exception:
             _LOG.exception("lise_bio enrichment failed; serving disabled state")
             return BioSnapshot(enabled=False, curies=self._curies)
+
+
+@dataclass
+class DynamicBioProvider:
+    """Facts and flags for the CURIEs a run actually mentions.
+
+    The demo provider answers a fixed list; this one reads the run's claims,
+    follows their "mentions" edges to the entity nodes, and enriches only the
+    CURIEs it finds. A source that cannot answer one CURIE (unsupported live
+    database, upstream timeout, bad record) is reported in skipped instead of
+    failing the whole snapshot: the literary matrix must survive a dead
+    external database.
+    """
+
+    store: LiseStore
+    artifacts: ArtifactStore
+    transport: Any = None
+    target_organism: str = "NCBITaxon:9606"
+    _bus: Any = field(default=None, repr=False)
+    _bio: Any = field(default=None, repr=False)
+
+    def _load(self) -> Any:
+        if self._bio is None:
+            self._bio = _load_bio()
+        return self._bio
+
+    def _bus_or_none(self) -> Any:
+        if self._bus is not None:
+            return self._bus
+        bio = self._load()
+        if bio is None:
+            return None
+        transport = self.transport
+        if transport is None:
+            transport = bio.transport_factory(bio.root_factory())
+        self._bus = bio.bus_factory(transport=transport, artifact_store=self.artifacts)
+        return self._bus
+
+    def _pool(self, paper_ids: Sequence[str], run_id: str | None) -> tuple[str, ...]:
+        """The run's papers: its explicit pool plus the papers its claims name."""
+        ids = list(paper_ids)
+        if run_id:
+            with self.store.locked() as conn:
+                rows = conn.execute(
+                    "SELECT DISTINCT json_extract(payload, '$.paper_id') AS paper_id"
+                    " FROM corpus_entities WHERE kind = 'claim'"
+                    " AND json_extract(payload, '$.lineage.run_id') = ?",
+                    (run_id,),
+                ).fetchall()
+            ids.extend(str(row["paper_id"]) for row in rows if row["paper_id"])
+        return tuple(dict.fromkeys(str(paper_id) for paper_id in ids))
+
+    def curies_for(self, paper_ids: Sequence[str], run_id: str | None = None) -> tuple[str, ...]:
+        """Every CURIE a claim of the pool mentions, in first-seen order."""
+        corpus = self.store.corpus()
+        found: list[str] = []
+        for paper_id in self._pool(paper_ids, run_id):
+            for claim in corpus.claims_of(paper_id, limit=200):
+                for link in corpus.links_of(claim.id, rel="mentions"):
+                    entity = corpus.get(link.dst_id)
+                    if entity is None:
+                        continue
+                    curie = str(entity.payload.get("curie") or "")
+                    if curie and curie not in found:
+                        found.append(curie)
+        return tuple(found)
+
+    def snapshot(self, *, paper_ids: Sequence[str] = (), run_id: str | None = None) -> BioSnapshot:
+        curies = self.curies_for(paper_ids, run_id)
+        if not curies:
+            return BioSnapshot(enabled=True, curies=())
+        bio = self._load()
+        bus = self._bus_or_none()
+        if bio is None or bus is None:
+            return BioSnapshot(enabled=False, curies=curies)
+        supports = getattr(self.transport, "supports", None)
+        facts: list[Any] = []
+        skipped: list[dict[str, Any]] = []
+        groups: dict[str, list[str]] = {}
+        for curie in curies:
+            if callable(supports) and not supports(curie):
+                skipped.append({"curie": curie, "reason": "unsupported_source"})
+                continue
+            groups.setdefault(curie.split(":", 1)[0], []).append(curie)
+        for prefix, group in groups.items():
+            try:
+                facts.extend(bus.enrich_entities(group))
+            except Exception as exc:  # one dead source must not kill the snapshot
+                _LOG.warning("bio enrichment failed for %s: %s", prefix, exc)
+                skipped.extend({"curie": curie, "reason": type(exc).__name__} for curie in group)
+        flags: tuple[Any, ...] = ()
+        try:
+            auditor = bio.auditor_factory()
+            flags = tuple(
+                auditor.audit(
+                    self.store,
+                    target_organism=self.target_organism,
+                    db_facts=tuple(facts),
+                    paper_ids=paper_ids or None,
+                )
+            )
+        except Exception:
+            _LOG.exception("wet-lab audit failed; serving facts without flags")
+        served = tuple(c for c in curies if c not in {item["curie"] for item in skipped})
+        return BioSnapshot(
+            enabled=True,
+            curies=served,
+            facts=tuple(dict(fact.as_dict()) for fact in facts),
+            flags=tuple(dict(flag.as_dict()) for flag in flags),
+            skipped=tuple(skipped),
+        )

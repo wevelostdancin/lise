@@ -27,7 +27,7 @@ _PACKAGE_DEPS: dict[str, set[str]] = {
     "lise_bio": {"lise"},
     # The web server is the top of the DAG: it may read the swarm result and
     # the bio bus, but the substrate never reaches up into HTTP or the UI.
-    "lise_web": {"lise", "lise_swarm", "lise_bio"},
+    "lise_web": {"lise", "lise_ontology", "lise_lake", "lise_swarm", "lise_bio"},
 }
 
 
@@ -194,12 +194,17 @@ def test_a_package_may_import_the_ontology_substrate(tmp_path: Path) -> None:
     ]
 
 
-def test_web_may_import_swarm_and_bio_but_not_lake(tmp_path: Path) -> None:
-    """The top of the DAG reads results; the substrate never imports upward."""
+def test_web_is_the_composition_root(tmp_path: Path) -> None:
+    """The server wires every substrate layer; the substrate never imports it."""
     source = tmp_path / "lise_web"
-    _write(source, "ok.py", "import lise_swarm.engine\nimport lise_bio.bus\n")
-    _write(source, "bad.py", "from lise_lake import store\n")
-    assert scan_violations(source, "lise_web") == ["bad.py: imports lise_lake"]
+    _write(
+        source,
+        "ok.py",
+        "import lise_swarm.engine\nimport lise_bio.bus\n"
+        "from lise_lake import store\nfrom lise_ontology import grounder\n",
+    )
+    _write(source, "bad.py", "import requests\n")
+    assert scan_violations(source, "lise_web") == ["bad.py: imports requests"]
 
 
 def test_declared_third_party_dependency_is_allowed(tmp_path: Path) -> None:
@@ -218,15 +223,15 @@ def test_declared_third_party_dependency_is_allowed(tmp_path: Path) -> None:
 
 def test_declared_workspace_layer_still_needs_the_table(tmp_path: Path) -> None:
     """A pyproject dependency cannot grant a workspace layer the DAG denies."""
-    package = tmp_path / "lise-web"
+    package = tmp_path / "lise-lake"
     source = package / "src"
     _write(
         package,
         "pyproject.toml",
-        '[project]\nname = "lise-web"\ndependencies = ["lise-lake"]\n',
+        '[project]\nname = "lise-lake"\ndependencies = ["lise-web"]\n',
     )
-    _write(source, "bad.py", "import lise_lake.store\n")
-    assert scan_violations(source, "lise_web") == ["bad.py: imports lise_lake.store"]
+    _write(source, "bad.py", "import lise_web.app\n")
+    assert scan_violations(source, "lise_lake") == ["bad.py: imports lise_web.app"]
 
 
 def test_relative_imports_are_not_boundary_crossings(tmp_path: Path) -> None:

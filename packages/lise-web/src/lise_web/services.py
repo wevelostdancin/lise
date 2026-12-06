@@ -7,7 +7,7 @@ facts and risk flags. Everything here is injectable so the tests run offline.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
@@ -32,6 +32,9 @@ class BioSnapshot:
     curies: tuple[str, ...] = ()
     facts: tuple[dict[str, Any], ...] = ()
     flags: tuple[dict[str, Any], ...] = ()
+    #: CURIEs an external source could not answer for, with the reason. A dead
+    #: upstream must show as an honest status, never as "no risk found".
+    skipped: tuple[dict[str, Any], ...] = ()
 
     def as_dict(self, *, target_organism: str) -> dict[str, Any]:
         return {
@@ -40,13 +43,16 @@ class BioSnapshot:
             "curies": list(self.curies),
             "facts": [dict(item) for item in self.facts],
             "flags": [dict(item) for item in self.flags],
+            "skipped": [dict(item) for item in self.skipped],
         }
 
 
 class BioProvider(Protocol):
     """A source of biological facts and wet-lab risk flags for a run."""
 
-    def snapshot(self) -> BioSnapshot: ...
+    def snapshot(
+        self, *, paper_ids: Sequence[str] = (), run_id: str | None = None
+    ) -> BioSnapshot: ...
 
 
 @dataclass(frozen=True)
@@ -57,13 +63,16 @@ class FakeBioProvider:
     curies: tuple[str, ...] = ()
     facts: tuple[dict[str, Any], ...] = ()
     flags: tuple[dict[str, Any], ...] = ()
+    skipped: tuple[dict[str, Any], ...] = ()
 
-    def snapshot(self) -> BioSnapshot:
+    def snapshot(self, *, paper_ids: Sequence[str] = (), run_id: str | None = None) -> BioSnapshot:
+        del paper_ids, run_id
         return BioSnapshot(
             enabled=self.enabled,
             curies=self.curies,
             facts=self.facts,
             flags=self.flags,
+            skipped=self.skipped,
         )
 
 

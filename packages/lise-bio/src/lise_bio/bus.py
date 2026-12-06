@@ -40,8 +40,9 @@ class BioSource:
     adapter: AdapterBase
 
     def claims(self, curie: str) -> bool:
-        """Whether this source owns the CURIE."""
-        return curie.split(":", 1)[0] in self.curie_prefixes
+        """Whether this source owns the CURIE, whatever the prefix's case."""
+        prefix = curie.split(":", 1)[0].casefold()
+        return prefix in {item.casefold() for item in self.curie_prefixes}
 
 
 class BioDbBus:

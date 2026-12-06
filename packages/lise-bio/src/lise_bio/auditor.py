@@ -88,19 +88,37 @@ def _tokens(text: str) -> frozenset[str]:
     )
 
 
-def _read_corpus(store: LiseStore, topic_id: str | None) -> list[CorpusEntity]:
-    """Read the requested scope once; pagination walks every row when unscoped."""
+def _read_corpus(
+    store: LiseStore,
+    topic_id: str | None,
+    paper_ids: Sequence[str] | None = None,
+) -> list[CorpusEntity]:
+    """Read the requested scope once; pagination walks every row when unscoped.
+
+    `paper_ids` narrows the audit to one run's pool: a claim or a context of a
+    paper the run never read must not raise a flag about this hypothesis. Entity
+    nodes carry no paper, so the ones a kept claim mentions stay in scope.
+    """
     corpus = store.corpus()
     if topic_id is not None:
-        return list(corpus.by_topic(topic_id))
-    rows: list[CorpusEntity] = []
-    before: str | None = None
-    while True:
-        page = corpus.page(limit=500, before_id=before)
-        if not page:
-            return rows
-        rows.extend(page)
-        before = page[-1].id
+        rows = list(corpus.by_topic(topic_id))
+    else:
+        rows = []
+        before: str | None = None
+        while True:
+            page = corpus.page(limit=500, before_id=before)
+            if not page:
+                break
+            rows.extend(page)
+            before = page[-1].id
+    if paper_ids is not None:
+        allowed = {str(paper_id) for paper_id in paper_ids}
+        rows = [
+            entity
+            for entity in rows
+            if entity.kind == "entity" or str(entity.payload.get("paper_id", "")) in allowed
+        ]
+    return rows
 
 
 class PreWetLabAuditor:
@@ -113,8 +131,9 @@ class PreWetLabAuditor:
         topic_id: str | None = None,
         target_organism: str = "NCBITaxon:9606",
         db_facts: Sequence[DbFact],
+        paper_ids: Sequence[str] | None = None,
     ) -> tuple[WetLabRiskFlag, ...]:
-        entities = _read_corpus(store, topic_id)
+        entities = _read_corpus(store, topic_id, paper_ids)
         contexts = [entity for entity in entities if entity.kind == "context"]
         context_index = {entity.id: entity for entity in contexts}
         claims = [entity for entity in entities if entity.kind == "claim"]

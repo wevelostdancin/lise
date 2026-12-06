@@ -72,7 +72,7 @@
 | **6** | Веб-платформа исследователя `packages/lise-web`: FastAPI SSE + Split-View UI + `Provenance Drawer` | done | 2026-12-06 | 000df22 | 76 backend-тестов; workspace 1697 passed; реальный и mock Playwright E2E зелёные; живой стенд 8 статей/5 пар/6 DbFact/2 флага; два ревью PASS; UI/UX принят vision-ревью |
 | **7** | Согласованность швов, промпт `v2` (`DomainPack + StudyContext + dosage`) и закрытие хвостов Контура А | done | 2026-12-06 | этот коммит | 1720 passed; `bench/audit` 31 passed офлайн без `/tmp`; v2 связал **39 [20..55]** claim'ов с рукавами, `failed 0 [0..0]` в 5 живых прогонах; дефолтный `PROMPT_VERSION 8b69546a1417` не тронут |
 | **8** | Мост материализации `LakeStore → CorpusStore`, эмбеддер запроса и боевой CLI `lise-swarm run` | done | 2026-12-06 | этот коммит | 1744 passed; 0 статей + озеро 50 работ → 48 бумаг, 44 abstract + 4 deep read, второй прогон 0 вызовов и 0 дублей; CLI с живым клиентом доходит до манифеста и replay |
-| **9** | Кэширующий `CachedHttpBioTransport`, динамические `CURIE` рана и боевой сервер `lise-web serve` | pending | — | — | — |
+| **9** | Кэширующий `CachedHttpBioTransport`, динамические `CURIE` рана и боевой сервер `lise-web serve` | done | 2026-12-06 | этот коммит | 1756 passed; транспорт: конверт + диск-кэш (0 запросов на второй вызов), запрет чужого CURIE и неподдержанных источников; `lise-web serve` над corpus.db+lake.db+ontology.db отдаёт матрицу, контексты и `BioSnapshot` с фактами по CURIE рана |
 | **10** | Прогрессивный рендер `Wave 1`, полировка научного UI и итеративный `Zoom-In` (`POST /api/runs/{id}/zoom`) | pending | — | — | — |
 
 Допустимые статусы: `pending` → `in_progress` → `done` | `blocked` (только при объективном внешнем блокере с записью в §6; «сложно» или «долго» блокером не является).
@@ -724,6 +724,43 @@
 
 ---
 
+### 6.10. Зафиксированные решения Захода 9 (2026-12-06)
+
+1. **Живой транспорт поддерживает три источника из четырёх, и это названо.**
+   `UniProt` (JSON как есть), `PDB` (RCSB entry, нормализованный в поля
+   адаптера) и `ChEMBL` (molecule+activity+target) обслуживаются; `AlphaFold` и
+   `Ensembl` отказывают с `ValidationError`, потому что их адаптеры читают
+   поля, которых в upstream-payload нет (по-остаточный pLDDT-профиль, сшитая
+   ортологическая пара с UniProt-последовательностями). Pass-through выдал бы
+   факт, который адаптер не может прочитать. Фолбэк (фикстуры) покрывает такие
+   CURIE; это записано в CONTRACT и в тесте `test_a_source_the_adapter_cannot_read_is_refused`.
+2. **Регистр префикса CURIE — найденный межслойный дефект.** Ядро канонизирует
+   префикс в верхний регистр (`UNIPROT:Q00987`), а адаптеры сравнивали его
+   точно, поэтому шина никогда не признавала корпусный CURIE своим и молча
+   возвращала пустой список фактов. Исправлено в `AdapterBase.claims` и
+   `BioSource.claims` (case-insensitive); тест —
+   `test_an_uppercase_corpus_curie_is_claimed`.
+3. **Транспорт кэширует конверт, а не ответ.** На диск пишется
+   `cache_bytes(record)`, `fetch` возвращает байты конверта; подмена
+   кэша отвергается целостностным дайджестом. Второй вызов — 0 HTTP-запросов,
+   проверено тестом с транспортом, который падает при любом запросе.
+4. **Аудит ограничен пулом рана.** `PreWetLabAuditor.audit(..., paper_ids=...)`
+   фильтрует claim'ы и контексты по статьям; узлы-`entity` остаются, если их
+   упоминает оставленный claim. Иначе второй топик в той же БД поднимал бы
+   флаги по гипотезе, которую ран не читал.
+5. **`lise_web` стал корнем композиции по факту, а не по названию.**
+   Таблица слоёв разрешает `lise_ontology` и `lise_lake`, а
+   `packages/lise-web/pyproject.toml` объявляет их workspace-зависимостями;
+   два синтетических теста границ переписаны под новое правило (обратный
+   импорт `lise_lake → lise_web` по-прежнему запрещён).
+6. **Живой `lise-web serve` не запускался с сетью.** Ворота 3 проверены
+   TestClient'ом над временными `corpus.db + lake.db + ontology.db` с
+   фикстурным bio-транспортом: запрос проходит от пула до матрицы, контекстов
+   и `BioSnapshot` с фактами. Живой HTTP-маршрут транспорта проверен
+   фейковым `HttpClient` (без сокета), как и требует Контур А.
+
+---
+
 ## 7. Журнал исполнения заходов
 
 | дата | заход | контур | что сделано / измерено | команда | результат | commit |
@@ -762,6 +799,12 @@
 | 2026-12-06 | 8 | А | Пустая БД + озеро 50 работ → 48 бумаг; второй прогон 0 вызовов; Zoom-In по материализованным текстам и память секций | `pytest packages/lise-swarm/tests/test_engine.py -q` | 48 papers; 44 abstract + 4 deep read; zoom claim с уровнем `table` | этот коммит |
 | 2026-12-06 | 8 | А | Боевой CLI с живым клиентом, `LlmCache` и `OntologyGrounder` + replay | `pytest packages/lise-swarm/tests/test_swarm_cli.py -q` | 4 passed; манифест и replay совпадают | этот коммит |
 | 2026-12-06 | 8 | А | Контур А после захода | `ruff/mypy/pytest workspace` | 1744 passed; ruff/format/mypy чисто | этот коммит |
+| 2026-12-06 | 9 | А | Старт: факты (1744 collected, HEAD c9e18cd) | `uv run pytest tests -q --collect-only` | 1744 collected | c9e18cd |
+| 2026-12-06 | 9 | А | `CachedHttpBioTransport`: конверт, диск-кэш, белый список хостов, отказ чужого CURIE и неподдержанных источников | `pytest packages/lise-bio/tests/test_live_transport.py -q` | 8 passed; второй вызов 0 запросов | этот коммит |
+| 2026-12-06 | 9 | А | Найден и исправлен межслойный дефект: регистр префикса CURIE в `AdapterBase.claims`/`BioSource.claims`; аудит scoped по `paper_ids` | `pytest packages/lise-bio/tests -q` | 131 passed | этот коммит |
+| 2026-12-06 | 9 | А | `DynamicBioProvider` (CURIE рана, skipped-статус), `BioSnapshot.skipped`, разделение CLI на `demo`/`serve`, таблица слоёв и pyproject | `pytest packages/lise-web/tests -q` | 81 passed | этот коммит |
+| 2026-12-06 | 9 | А | `lise-web serve` через TestClient над corpus.db+lake.db+ontology.db: матрица, контексты, BioSnapshot с фактами | `pytest packages/lise-web/tests/test_serve_cli.py -q` | 3 passed; `UNIPROT:Q00987` обогащён, facts непусты | этот коммит |
+| 2026-12-06 | 9 | А | Контур А после захода | `ruff/format/mypy/pytest workspace` | 1756 passed; ruff/format/mypy чисто | этот коммит |
 
 ---
 
