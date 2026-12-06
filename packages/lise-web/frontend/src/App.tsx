@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, errorText, type RunForm } from './api';
-import type { AnswerResponse, Health, DemoInfo, RunListItem, ClaimRef, ProofRef, Settings, SetupStatus } from './types';
+import type { AnswerResponse, Health, DemoInfo, RunListItem, ClaimAnchor, ClaimRef, ProofRef, Settings, SetupStatus } from './types';
 import { useRun } from './hooks/useRun';
 import { TopBar } from './components/TopBar';
 import { RunRail, type FormState } from './components/RunRail';
@@ -15,6 +15,8 @@ const defaultForm: FormState = {
   max_abstracts: '300', max_fulltexts: '40', token_budget: '500000',
 };
 
+type FinishNotice = { runId: string; question: string; status: string };
+
 function AppContent({ onLangChange }: { onLangChange: (lang: Lang) => void }) {
   const { t } = useI18n();
   const [theme, setTheme] = useState<'paper' | 'void'>(
@@ -26,13 +28,15 @@ function AppContent({ onLangChange }: { onLangChange: (lang: Lang) => void }) {
   const [health, setHealth] = useState<Health | null>(null);
   const [deepHealth, setDeepHealth] = useState<Health | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
-  const [drawer, setDrawer] = useState<{ claim: ClaimRef; proof: ProofRef | null } | null>(null);
+  const [drawer, setDrawer] = useState<{ claim: ClaimRef | ClaimAnchor; proof: ProofRef | null } | null>(null);
   const [answer, setAnswer] = useState<AnswerResponse | null>(null);
   const [answerError, setAnswerError] = useState<string | null>(null);
   const [citationNotice, setCitationNotice] = useState<string | null>(null);
-  const [finishNotice, setFinishNotice] = useState<{ runId: string; question: string; status: string } | null>(null);
-  const historyRef = useRef<RunListItem[]>([]);
-  const noticeTimerRef = useRef<number | null>(null);
+  const [finishQueue, setFinishQueue] = useState<FinishNotice[]>([]);
+  // Only the focus/visibility read may mark a status as seen: a background
+  // history fetch must not steal the toast of a run that finished off-screen.
+  const seenStatusRef = useRef<Map<string, string>>(new Map());
+  const refreshTimerRef = useRef<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [setup, setSetup] = useState<SetupStatus | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -49,6 +53,7 @@ function AppContent({ onLangChange }: { onLangChange: (lang: Lang) => void }) {
       if (!active) return;
       setHealth(h);
       setHistory(r.runs);
+      seenStatusRef.current = new Map(r.runs.map(item => [item.run_id, item.status]));
       setDemo(d);
       setDeepHealth(deep);
       if (d && document.activeElement?.id !== 'question') setForm(prev => ({ ...prev, question: d.question }));
@@ -81,8 +86,6 @@ function AppContent({ onLangChange }: { onLangChange: (lang: Lang) => void }) {
     void api.runs().then(r => setHistory(r.runs)).catch(() => undefined);
   }, [state.phase]);
 
-  useEffect(() => { historyRef.current = history; }, [history]);
-
   // The answer is a separate read: a slow or failing answer endpoint never
   // blocks the proofs that are already on screen.
   useEffect(() => {
@@ -104,35 +107,57 @@ function AppContent({ onLangChange }: { onLangChange: (lang: Lang) => void }) {
   }, [state.runId, state.phase]);
 
   // A tab that was away gets one history read on focus/visibility — no
-  // polling, no websocket. Only a running run that became final is announced.
+  // polling, no websocket. Both events fire together, so the read is coalesced
+  // into one call; each run that became final while away gets its own toast.
   useEffect(() => {
     function refresh() {
       void api.runs().then(reply => {
-        const previous = new Map(historyRef.current.map(item => [item.run_id, item.status]));
+        const seen = seenStatusRef.current;
+        const finished: FinishNotice[] = reply.runs
+          .filter(item => {
+            const was = seen.get(item.run_id);
+            return (was === 'running' || was === 'queued')
+              && (item.status === 'completed' || item.status === 'cancelled')
+              && item.run_id !== state.runId;
+          })
+          .map(item => ({ runId: item.run_id, question: item.question, status: item.status }));
+        seenStatusRef.current = new Map(reply.runs.map(item => [item.run_id, item.status]));
         setHistory(reply.runs);
-        const fresh = reply.runs.find(item => {
-          const was = previous.get(item.run_id);
-          return (was === 'running' || was === 'queued')
-            && (item.status === 'completed' || item.status === 'cancelled')
-            && item.run_id !== state.runId;
-        });
-        if (!fresh) return;
-        setFinishNotice({ runId: fresh.run_id, question: fresh.question, status: fresh.status });
-        if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
-        noticeTimerRef.current = window.setTimeout(() => setFinishNotice(null), 10000);
+        if (finished.length) setFinishQueue(prev => [...prev, ...finished]);
       }).catch(() => undefined);
     }
-    function onVisibility() { if (document.visibilityState === 'visible') refresh(); }
-    window.addEventListener('focus', refresh);
+    function schedule() {
+      if (refreshTimerRef.current !== null) return;
+      refreshTimerRef.current = window.setTimeout(() => {
+        refreshTimerRef.current = null;
+        refresh();
+      }, 1000);
+    }
+    function onVisibility() { if (document.visibilityState === 'visible') schedule(); }
+    window.addEventListener('focus', schedule);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
-      window.removeEventListener('focus', refresh);
+      window.removeEventListener('focus', schedule);
       document.removeEventListener('visibilitychange', onVisibility);
-      if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
+      if (refreshTimerRef.current !== null) {
+        window.clearTimeout(refreshTimerRef.current);
+        refreshTimerRef.current = null;
+      }
     };
   }, [state.runId]);
 
+  // Each notice owns its ten seconds; a second finish is never swallowed by
+  // the toast already on screen.
+  useEffect(() => {
+    if (!finishQueue.length) return;
+    const timers = finishQueue.map(notice => window.setTimeout(
+      () => setFinishQueue(prev => prev.filter(item => item.runId !== notice.runId)), 10000));
+    return () => timers.forEach(timer => window.clearTimeout(timer));
+  }, [finishQueue]);
+
   const keyMissing = deepHealth !== null && !deepHealth.demo && deepHealth.checks?.model_key === 'missing';
+
+  function dismissNotice(runId: string) { setFinishQueue(prev => prev.filter(item => item.runId !== runId)); }
 
   function toggleTheme() {
     const next = theme === 'paper' ? 'void' : 'paper';
@@ -160,22 +185,18 @@ function AppContent({ onLangChange }: { onLangChange: (lang: Lang) => void }) {
     }
     const citation = answer?.citations.find(item => item.claim_id === claimId);
     if (citation) {
-      const minimal: ClaimRef = {
-        claim_id: citation.claim_id,
-        citation_token: citation.claim_id,
-        quote: citation.quote,
-        quote_offsets: citation.quote_offsets,
-        text: citation.quote,
-        locator: citation.locator,
-        evidence_tier: 'full_text',
-        facets: {},
-        context_id: null,
-        paper: {
-          paper_id: citation.paper_id, title: '', year: null, doi: null,
-          pmid: null, pmcid: null, is_retracted: false,
+      // Outside the matrix only the citation itself is verified. The drawer
+      // gets exactly those fields — no invented token, tier or claim text.
+      setDrawer({
+        claim: {
+          claim_id: citation.claim_id,
+          locator: citation.locator,
+          quote: citation.quote,
+          quote_offsets: citation.quote_offsets,
+          paper: { paper_id: citation.paper_id },
         },
-      };
-      setDrawer({ claim: minimal, proof: null });
+        proof: null,
+      });
       return;
     }
     setCitationNotice(t('app.citation.notice'));
@@ -207,18 +228,22 @@ function AppContent({ onLangChange }: { onLangChange: (lang: Lang) => void }) {
           <button type="button" className="notice-close" onClick={() => setCitationNotice(null)} aria-label={t('app.notice.hide.hint')}>×</button>
         </div>
       )}
-      {finishNotice && (
-        <div className="finish-toast" role="status" data-testid="background-finish-toast">
-          <span className="finish-mark" aria-hidden="true">✓</span>
-          <span className="finish-copy">
-            <b>{t('app.finish.title', { status: t(finishNotice.status === 'cancelled' ? 'app.finish.cancelled' : 'app.finish.completed') })}</b>
-            <span>{finishNotice.question}</span>
-          </span>
-          <button type="button" className="filter" onClick={() => {
-            setFinishNotice(null);
-            selectRun(finishNotice.runId);
-          }}>{t('app.finish.open')}</button>
-          <button type="button" className="notice-close" aria-label={t('app.notice.hide.toast')} onClick={() => setFinishNotice(null)}>×</button>
+      {finishQueue.length > 0 && (
+        <div className="finish-toasts">
+          {finishQueue.map(notice => (
+            <div className="finish-toast" role="status" data-testid="background-finish-toast" key={notice.runId}>
+              <span className="finish-mark" aria-hidden="true">✓</span>
+              <span className="finish-copy">
+                <b>{t('app.finish.title', { status: t(notice.status === 'cancelled' ? 'app.finish.cancelled' : 'app.finish.completed') })}</b>
+                <span>{notice.question}</span>
+              </span>
+              <button type="button" className="filter" onClick={() => {
+                dismissNotice(notice.runId);
+                selectRun(notice.runId);
+              }}>{t('app.finish.open')}</button>
+              <button type="button" className="notice-close" aria-label={t('app.notice.hide.toast')} onClick={() => dismissNotice(notice.runId)}>×</button>
+            </div>
+          ))}
         </div>
       )}
       {settingsOpen ? (

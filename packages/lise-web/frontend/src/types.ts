@@ -96,6 +96,15 @@ export interface ClaimRef {
   paper: PaperRef;
 }
 
+/** An answer citation is not a matrix claim: only these fields are verified. */
+export interface ClaimAnchor {
+  claim_id: string;
+  locator: string;
+  quote: string;
+  quote_offsets: [number, number];
+  paper: { paper_id: string };
+}
+
 export interface ProofRef {
   a_citation: string;
   b_citation: string;

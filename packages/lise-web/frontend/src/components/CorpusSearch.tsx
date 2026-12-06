@@ -94,12 +94,16 @@ export function CorpusSearch({ onOpenClaim }: { onOpenClaim: (claimId: string) =
     }
   }
 
+  const showOptions = open && !loading && !error && !paper && results.length > 0;
+  const activeId = showOptions && active >= 0 ? 'corpus-search-option-' + active : undefined;
+
   return (
     <div className="corpus-search" ref={containerRef} role="search">
       <label className="sr-only" htmlFor="corpus-search-input">{t('search.aria')}</label>
       <input
         id="corpus-search-input"
         data-testid="search-input"
+        role="combobox"
         type="search"
         autoComplete="off"
         maxLength={200}
@@ -110,6 +114,7 @@ export function CorpusSearch({ onOpenClaim }: { onOpenClaim: (claimId: string) =
         onFocus={() => { if (query.trim()) setOpen(true); }}
         aria-expanded={open}
         aria-controls="corpus-search-panel"
+        aria-activedescendant={activeId}
       />
       <div className="search-kinds" role="group" aria-label={t('search.kinds.aria')}>
         {(['claims', 'papers'] as const).map(value => (
@@ -126,7 +131,8 @@ export function CorpusSearch({ onOpenClaim }: { onOpenClaim: (claimId: string) =
         ))}
       </div>
       {open && (
-        <div className="search-panel" id="corpus-search-panel" data-testid="search-panel" role="region" aria-label={t('search.panel.aria')}>
+        <div className="search-panel" id="corpus-search-panel" data-testid="search-panel"
+          role={showOptions ? 'listbox' : 'region'} aria-label={t('search.panel.aria')}>
           {loading ? (
             <p className="rail-quiet" role="status">{t('search.loading')}</p>
           ) : error ? (
@@ -147,14 +153,16 @@ export function CorpusSearch({ onOpenClaim }: { onOpenClaim: (claimId: string) =
           ) : results.length === 0 ? (
             <p className="rail-quiet" data-testid="search-empty">{t('search.empty')}</p>
           ) : (
-            <ul className="search-results">
+            <ul className="search-results" role="presentation">
               {results.map((result, index) => (
-                <li key={result.kind + result.id}>
+                <li key={result.kind + result.id} role="presentation">
                   <button
                     type="button"
+                    role="option"
+                    id={'corpus-search-option-' + index}
+                    aria-selected={index === active}
                     className={index === active ? 'search-result on' : 'search-result'}
                     data-testid="search-result"
-                    aria-current={index === active ? 'true' : undefined}
                     onClick={() => choose(result)}
                   >
                     <span className="search-result-title">{result.title}</span>

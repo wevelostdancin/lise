@@ -7,6 +7,7 @@ export const en: Record<keyof typeof ru, string> = {
   'tier.table': 'table',
   'tier.supplement': 'supplement',
   'tier.abstract': 'abstract',
+  'tier.unknown': 'tier unknown',
   'verdict.contradiction': 'contradiction',
   'verdict.conditional_divergence': 'conditional divergence',
   'status.running': 'running',

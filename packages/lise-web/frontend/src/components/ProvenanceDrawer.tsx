@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { api } from '../api';
-import type { ClaimRef, ContextsResponse, ExcerptResponse, ProofRef } from '../types';
+import type { ClaimAnchor, ClaimRef, ContextsResponse, ExcerptResponse, ProofRef } from '../types';
 import { doiUrl, pmcUrl, pubmedUrl, tierLabel } from '../links';
 import { axisLabel, ShortSha, verdictWord } from './Common';
 import { useI18n } from '../i18n';
 
 interface DrawerProps {
-  claim: ClaimRef;
+  claim: ClaimRef | ClaimAnchor;
   proof: ProofRef | null;
   contexts: ContextsResponse;
   onClose: () => void;
@@ -26,6 +26,12 @@ export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProp
   const closeRef = useRef<HTMLButtonElement>(null);
   const returnRef = useRef<HTMLElement | null>(null);
   const [start, end] = claim.quote_offsets;
+  // A citation opened from the answer has no matrix row: never invent a tier,
+  // token, claim text or context for it.
+  const token = 'citation_token' in claim ? claim.citation_token : null;
+  const tier = 'evidence_tier' in claim ? claim.evidence_tier : null;
+  const claimText = 'text' in claim ? claim.text : null;
+  const contextId = 'context_id' in claim ? claim.context_id : null;
 
   useEffect(() => {
     returnRef.current = document.activeElement as HTMLElement | null;
@@ -73,7 +79,7 @@ export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProp
   }, [claim, start, end]);
 
   async function copyCitation() {
-    const text = '«' + claim.quote + '»\n' + claim.citation_token;
+    const text = '«' + claim.quote + '»' + (token ? '\n' + token : '');
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -98,7 +104,7 @@ export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProp
     }
   }
 
-  const context = contexts.contexts.find(c => c.context_id === claim.context_id) ?? null;
+  const context = contexts.contexts.find(c => c.context_id === contextId) ?? null;
   const from = excerpt ? excerpt.start - excerpt.context_start : 0;
   const to = excerpt ? excerpt.end - excerpt.context_start : 0;
   const chainGroups = new Map<string, Array<[string, string]>>();
@@ -156,19 +162,21 @@ export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProp
               <section className="drawer-section" aria-label={t('drawer.claim')}>
                 <div className="drawer-section-head">
                   <h3>{t('drawer.claim')}</h3>
-                  <span className={'tier-badge ' + claim.evidence_tier} data-testid="claim-tier">
-                    {tierLabel(claim.evidence_tier)}
-                  </span>
+                  {tier ? (
+                    <span className={'tier-badge ' + tier} data-testid="claim-tier">{tierLabel(tier)}</span>
+                  ) : (
+                    <span className="rail-quiet" data-testid="tier-unknown">{t('tier.unknown')}</span>
+                  )}
                 </div>
                 <p className="claim-quote">«{claim.quote}»</p>
-                <p className="claim-text">{claim.text}</p>
+                {claimText && <p className="claim-text">{claimText}</p>}
                 <div className="drawer-actions">
                   <button type="button" className="filter" data-testid="copy-citation" onClick={() => void copyCitation()}>
                     {copied ? t('drawer.copied') : t('drawer.copy')}
                   </button>
                 </div>
                 <dl className="drawer-meta">
-                  <div><dt>{t('drawer.token')}</dt><dd><code>{claim.citation_token}</code></dd></div>
+                  {token && <div><dt>{t('drawer.token')}</dt><dd><code>{token}</code></dd></div>}
                   <div><dt>{t('drawer.id')}</dt><dd><code>{claim.claim_id}</code></dd></div>
                   <div><dt>{t('drawer.locator')}</dt><dd>{claim.locator}</dd></div>
                   <div><dt>{t('drawer.offsets.short')}</dt><dd>{start}–{end}</dd></div>
