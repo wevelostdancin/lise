@@ -118,14 +118,9 @@ class LakeMaterializer:
             if not identifiers:
                 skipped.append(MaterializeSkipped(candidate.work_id, "no identifier"))
                 continue
-            existing = self._store.corpus().resolve_paper(identifiers)
-            if existing is not None:
-                papers[candidate.work_id] = existing
-                if self._enrich(existing, candidate, fulltext_allowed=budget > 0):
-                    enriched += 1
-                    if budget > 0:
-                        budget -= 1
-                continue
+            # The licence and the year are decided before the existing-paper
+            # branch: enrichment writes text too, and a closed record must not
+            # become citable just because its DOI is already in the corpus.
             year = self._year(candidate)
             if year is None:
                 skipped.append(MaterializeSkipped(candidate.work_id, "no publication year"))
@@ -133,6 +128,20 @@ class LakeMaterializer:
             allowed_use, refusal = self._policy.decide(candidate.license)
             if refusal is not None:
                 skipped.append(MaterializeSkipped(candidate.work_id, refusal))
+                continue
+            existing = self._store.corpus().resolve_paper(identifiers)
+            if existing is not None:
+                papers[candidate.work_id] = existing
+                attached = self._enrich(
+                    existing, candidate, year, allowed_use, fulltext_allowed=budget > 0
+                )
+                if attached is not None:
+                    enriched += 1
+                    if attached == "fulltext":
+                        fulltexts += 1
+                        budget -= 1
+                    else:
+                        abstracts += 1
                 continue
             body = self._fulltext(candidate) if budget > 0 else None
             abstract = candidate.abstract.strip()
@@ -201,11 +210,24 @@ class LakeMaterializer:
             return int(day[:4])
         return None
 
-    def _enrich(self, paper_id: str, candidate: CandidateWork, *, fulltext_allowed: bool) -> bool:
-        """Attach text to a paper that has none; never replace what it has."""
+    def _enrich(
+        self,
+        paper_id: str,
+        candidate: CandidateWork,
+        year: int,
+        allowed_use: str,
+        *,
+        fulltext_allowed: bool,
+    ) -> str | None:
+        """Attach text to a paper that has none; never replace what it has.
+
+        `year` is the candidate's own, validated field: a missing year is a skip
+        before this call, never a substituted constant. Returns what was attached
+        ("fulltext", "abstract") so the report's counters match the writes.
+        """
         entity = self._store.corpus().get(paper_id)
         if entity is None or entity.payload.get("artifact_sha256"):
-            return False
+            return None
         if fulltext_allowed:
             body = self._fulltext(candidate)
             if body is not None:
@@ -213,24 +235,24 @@ class LakeMaterializer:
                 self._attach(
                     candidate,
                     self._identifiers(candidate),
-                    self._year(candidate) or int(entity.payload.get("year") or 2000),
-                    str(entity.payload.get("allowed_use") or "unknown"),
+                    year,
+                    allowed_use,
                     artifact_text=text,
                     artifact_map=offset_map,
                 )
-                return True
+                return "fulltext"
         abstract = candidate.abstract.strip()
         if abstract:
             self._attach(
                 candidate,
                 self._identifiers(candidate),
-                self._year(candidate) or int(entity.payload.get("year") or 2000),
-                str(entity.payload.get("allowed_use") or "unknown"),
+                year,
+                allowed_use,
                 artifact_text=abstract,
                 artifact_map=None,
             )
-            return True
-        return False
+            return "abstract"
+        return None
 
     def _attach(
         self,

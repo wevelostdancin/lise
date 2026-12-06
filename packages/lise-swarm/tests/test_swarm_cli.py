@@ -158,7 +158,8 @@ def test_the_run_command_drives_a_live_client_and_replays(
         ]
     )
     transport = _FakeCompletionTransport()
-    monkeypatch.setenv("LISE_LLM_API_KEY", "test-key")
+    monkeypatch.setenv("LISE_TEST_KEY", "test-key")
+    monkeypatch.delenv("LISE_LLM_API_KEY", raising=False)
     monkeypatch.setattr("lise.llm.UrllibTransport", lambda: transport)
 
     db = tmp_path / "swarm.db"
@@ -180,13 +181,23 @@ def test_the_run_command_drives_a_live_client_and_replays(
         str(tmp_path / "llm-cache.db"),
         "--ontology",
         str(ontology_db),
+        "--api-key-env",
+        "LISE_TEST_KEY",
+        "--fulltext-root",
+        str(tmp_path / "bodies"),
+        "--reasoning-effort",
+        "low",
+        "--timeout",
+        "30",
     ]
     assert main(argv) == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["run_id"]
     assert len(payload["manifest_sha256"]) == 64
-    assert payload["spend_summary"]["extractor_calls"] >= 1
+    assert payload["spend_summary"]["extractor_calls"] == 1
     assert transport.calls >= 1
+    # The ontology reaches the plan: the term is grounded to a CURIE.
+    assert any(str(curie).startswith("TST:") for curie in payload["plan"]["entities"])
 
     assert main(["replay", "--db", str(db), "--run-id", payload["run_id"]]) == 0
     replayed = json.loads(capsys.readouterr().out)

@@ -139,3 +139,63 @@ def test_a_second_pass_writes_nothing_and_returns_the_same_paper(kernel, artifac
     assert second.papers["W8"] == first.papers["W8"]
     assert second.created == 0
     assert kernel.corpus().count(kind="paper") == 1
+
+
+def test_a_closed_licence_cannot_enrich_an_existing_paper(kernel, artifacts) -> None:
+    from lise.models import Paper
+    from lise.service import attach_paper
+
+    paper_id = attach_paper(
+        kernel,
+        Paper(title="Known, no text", authors=("A",), year=2020, doi="10.1000/w9"),
+        session_id="s1",
+        artifact_store=artifacts,
+    )
+    report = LakeMaterializer(kernel, artifacts).materialize_candidates(
+        [_candidate("W9", license="all rights reserved", is_oa=False)]
+    )
+
+    assert report.papers == {}
+    assert report.skipped and "license" in report.skipped[0].reason
+    entity = kernel.corpus().get(paper_id)
+    assert entity is not None
+    assert not entity.payload.get("artifact_sha256"), "a closed work must not become text"
+
+
+def test_enrichment_never_invents_a_year(kernel, artifacts) -> None:
+    from lise.models import Paper
+    from lise.service import attach_paper
+
+    paper_id = attach_paper(
+        kernel,
+        Paper(title="Known, no text", authors=("A",), year=2017, doi="10.1000/w10"),
+        session_id="s1",
+        artifact_store=artifacts,
+    )
+    report = LakeMaterializer(kernel, artifacts).materialize_candidates(
+        [_candidate("W10", year=None, published_day="")]
+    )
+
+    assert report.papers == {}
+    assert report.skipped[0].reason == "no publication year"
+    entity = kernel.corpus().get(paper_id)
+    assert entity is not None
+    assert not entity.payload.get("artifact_sha256")
+    assert entity.payload["year"] == 2017
+
+
+def test_enrichment_counts_what_it_attached(kernel, artifacts) -> None:
+    from lise.models import Paper
+    from lise.service import attach_paper
+
+    attach_paper(
+        kernel,
+        Paper(title="Known, no text", authors=("A",), year=2020, doi="10.1000/w11"),
+        session_id="s1",
+        artifact_store=artifacts,
+    )
+    report = LakeMaterializer(kernel, artifacts).materialize_candidates([_candidate("W11")])
+
+    assert report.enriched == 1
+    assert report.abstracts == 1
+    assert report.fulltexts == 0

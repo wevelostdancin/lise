@@ -67,6 +67,22 @@ def _sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+#: Why the materializer refused a candidate, mapped to the stage PRISMA shows.
+_SKIP_STAGES = {
+    "no identifier": "excluded_no_identifier",
+    "no publication year": "excluded_no_year",
+}
+
+
+def _skip_stage(reason: str) -> str:
+    """The stage for a refused candidate; the reason itself stays the message."""
+    if reason in _SKIP_STAGES:
+        return _SKIP_STAGES[reason]
+    if "license" in reason:
+        return "excluded_license"
+    return "excluded_no_artifact"
+
+
 def _scope_delta(delta: Mapping[str, Any], pool: Sequence[str]) -> dict[str, Any]:
     """Keep only the pairs whose two claims come from this run's papers.
 
@@ -561,8 +577,9 @@ class ResearchSwarm:
             for work_id in report.retracted:
                 entries.append(SelectionEntry(work_id, "excluded_retracted", reason="retracted"))
             for skip in report.skipped:
-                stage = "excluded_license" if "license" in skip.reason else "excluded_no_artifact"
-                entries.append(SelectionEntry(skip.work_id, stage, reason=skip.reason))
+                entries.append(
+                    SelectionEntry(skip.work_id, _skip_stage(skip.reason), reason=skip.reason)
+                )
         pool: list[str] = []
         for candidate in result.candidates:
             paper_id = corpus.resolve_paper(candidate.identifiers) or resolved.get(

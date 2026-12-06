@@ -527,6 +527,37 @@ def _empty_corpus_lake(tmp_path: Path) -> LakeStore:
                 "oa_body_uri": f"https://example.test/oa/{name}",
             }
         )
+    rows.append(
+        {
+            "work_id": "W_NOID",
+            "title": "ketogenic diet tumour without any identifier",
+            "abstract": "The ketogenic diet reduced tumour volume.",
+            "year": 2016,
+            "is_oa": True,
+            "license": "cc-by",
+        }
+    )
+    rows.append(
+        {
+            "work_id": "W_NOYEAR",
+            "doi": "10.2000/w-noyear",
+            "title": "ketogenic diet tumour without a year",
+            "abstract": "The ketogenic diet reduced tumour volume.",
+            "is_oa": True,
+            "license": "cc-by",
+        }
+    )
+    rows.append(
+        {
+            "work_id": "W_CLOSED",
+            "doi": "10.2000/w-closed",
+            "title": "ketogenic diet tumour behind a closed licence",
+            "abstract": "The ketogenic diet reduced tumour volume.",
+            "year": 2015,
+            "is_oa": False,
+            "license": "all rights reserved",
+        }
+    )
     for index in range(2):
         rows.append(
             {
@@ -580,6 +611,11 @@ def test_an_empty_corpus_is_materialized_from_the_lake_and_never_read_twice(
     assert len(extractor.calls) == calls_after_first, "no document may be read twice"
     assert second.spend_summary.extractor_calls == 0
     assert kernel.corpus().count(kind="paper") == 48, "no duplicate paper"
+    # Every refusal is a logged decision, not a silent drop.
+    assert first.prisma_summary["excluded_retracted"] == 2
+    assert first.prisma_summary["excluded_no_identifier"] == 1
+    assert first.prisma_summary["excluded_no_year"] == 1
+    assert first.prisma_summary["excluded_license"] == 1
 
     zoomed = asyncio.run(engine.run(ResearchQuery("exact dose 0.42 mg"), paper_ids=fulltext_papers))
     assert zoomed.prisma_summary["section_zoom"] >= 1
