@@ -365,7 +365,10 @@ def prisma_view(
             " json_extract(e.payload, '$.year') AS year"
             " FROM run_selection_log l"
             " LEFT JOIN corpus_entities e ON e.id = l.paper_id AND e.kind = 'paper'"
-            " WHERE l.run_id = ? ORDER BY l.stage, l.paper_id",
+            " WHERE l.run_id = ? AND l.version = ("
+            "   SELECT MAX(v.version) FROM run_selection_log AS v"
+            "   WHERE v.run_id = l.run_id AND v.paper_id = l.paper_id AND v.stage = l.stage"
+            " ) ORDER BY l.stage, l.paper_id",
             (run_id,),
         ).fetchall()
     rendered = [
