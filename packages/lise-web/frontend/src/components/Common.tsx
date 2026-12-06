@@ -4,6 +4,9 @@ import { currentLang, pluralOf, t, type Key } from '../i18n';
 const verdictKeys: Record<string, Key> = {
   contradiction: 'verdict.contradiction',
   conditional_divergence: 'verdict.conditional_divergence',
+  wrong: 'feedback.verdict.wrong',
+  quote_mismatch: 'feedback.verdict.quote_mismatch',
+  ok: 'feedback.verdict.ok',
 };
 
 export function verdictWord(verdict: string): string {

@@ -298,6 +298,7 @@ function AppContent({ onLangChange }: { onLangChange: (lang: Lang) => void }) {
           claim={drawer.claim}
           proof={drawer.proof}
           contexts={state.data?.contexts ?? { contexts: [] }}
+          runId={state.runId}
           onClose={() => setDrawer(null)}
         />
       )}

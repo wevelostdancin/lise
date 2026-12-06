@@ -96,6 +96,22 @@ export interface ClaimRef {
   paper: PaperRef;
 }
 
+export type FeedbackVerdict = 'wrong' | 'quote_mismatch' | 'ok';
+
+/** Append-only audit row written by POST /api/claims/{claim_id}/feedback. */
+export interface FeedbackRecord {
+  id: string;
+  claim_id: string;
+  verdict: FeedbackVerdict;
+  note: string | null;
+  run_id: string | null;
+  created_at: string;
+}
+
+export interface FeedbackList {
+  feedback: FeedbackRecord[];
+}
+
 /** An answer citation is not a matrix claim: only these fields are verified. */
 export interface ClaimAnchor {
   claim_id: string;

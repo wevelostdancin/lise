@@ -1,7 +1,8 @@
 import type {
   BioResponse, ClaimRef, ContextsResponse, DemoInfo, ExcerptResponse, FalsificationResponse,
-  AnswerResponse, Health, ImportReport, MatrixPair, MatrixResponse, PrismaResponse, RunCreated, RunListItem,
-  RunSummary, SearchKind, SearchResponse, Settings, SettingsPatch, SettingsTest, SetupStatus, UsageTotals, WaveFrame, RunData, PaperRef, ProofRef,
+  AnswerResponse, FeedbackList, FeedbackRecord, FeedbackVerdict, Health, ImportReport, MatrixPair, MatrixResponse,
+  PrismaResponse, RunCreated, RunListItem, RunSummary, SearchKind, SearchResponse, Settings, SettingsPatch,
+  SettingsTest, SetupStatus, UsageTotals, WaveFrame, RunData, PaperRef, ProofRef,
 } from '../types';
 
 export const health: Health = { status: 'ok', version: '0.1.0', demo: true };
@@ -178,6 +179,36 @@ export function cancelRun(): { run_id: string; status: string; stopped: string }
   return { run_id: runId, status: 'cancelled', stopped: 'run' };
 }
 
+//: Append-only verdicts of this one stand. The run id is inherited from the
+//: claim, exactly as the backend record_feedback does.
+let feedbackRows: FeedbackRecord[] = [];
+const feedbackClaims = [claimA, claimB, claimC, claimD, claimRetracted, claimTable];
+const feedbackVerdicts: FeedbackVerdict[] = ['wrong', 'quote_mismatch', 'ok'];
+
+export function sendFeedback(claimId: string, verdict: FeedbackVerdict, note?: string): FeedbackRecord {
+  if (!feedbackVerdicts.includes(verdict)) {
+    throw new Error('verdict must be one of wrong, quote_mismatch, ok');
+  }
+  if (note !== undefined && (typeof note !== 'string' || note.length > 2000)) {
+    throw new Error('note must be a string of at most 2000 characters');
+  }
+  if (!feedbackClaims.some(claim => claim.claim_id === claimId)) throw new Error('unknown claim ' + claimId);
+  const row: FeedbackRecord = {
+    id: 'feedback-' + String(feedbackRows.length + 1),
+    claim_id: claimId,
+    verdict,
+    note: note ?? null,
+    run_id: runId,
+    created_at: '2026-12-06T03:00:00Z',
+  };
+  feedbackRows = [...feedbackRows, row];
+  return row;
+}
+
+export function runFeedback(runIdValue: string): FeedbackList {
+  return { feedback: feedbackRows.filter(row => row.run_id === runIdValue) };
+}
+
 /** Reset the mutable stand state between E2E tests. */
 export function resetDemo(): void {
   summary.status = 'completed';
@@ -187,6 +218,7 @@ export function resetDemo(): void {
   summary.spend_live = { ...baseSpendLive };
   for (const item of runs) item.status = 'completed';
   zoomed = false;
+  feedbackRows = [];
 }
 
 export function matrix(evidence: 'all' | 'full_text'): MatrixResponse {
