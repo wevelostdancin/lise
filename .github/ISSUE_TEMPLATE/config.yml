@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Security report
+  - name: Security vulnerability
     url: https://github.com/wevelostdancin/lise/security/advisories/new
-    about: Please report vulnerabilities privately, not as a public issue.
-  - name: Contract and design
-    url: https://github.com/wevelostdancin/lise/blob/main/CONTRACT.md
-    about: The public surface and the invariants every change must keep.
+    about: Report privately; never open a public issue for a vulnerability.
+  - name: Question or discussion
+    url: https://github.com/wevelostdancin/lise/discussions
+    about: Ask how to use lise or discuss a design decision.

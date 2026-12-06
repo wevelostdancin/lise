@@ -1,0 +1,16 @@
+name: Question
+description: How do I use lise for this task?
+title: "[question] "
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: What you tried
+      description: Commands, the corpus size, the model/provider you use.

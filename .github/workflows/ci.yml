@@ -6,46 +6,122 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Минимальные права по умолчанию; повышение — только в нужной job.
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  lint:
+  check:
+    name: check (python + security gate)
+    # Это имя сделать required status check для main (strict).
     runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      UV_FROZEN: "1"
+      SKIP_FRONTEND: "1"
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: "3.11"
-      - run: uv sync --extra dev
-      - run: uv run ruff check src tests bench
-      - run: uv run ruff format --check src tests bench
-      - run: uv run mypy src
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv lock --check
+      - run: uv sync --frozen --extra dev
+      - run: ./scripts/check.sh check
 
-  test:
+  test-matrix:
+    name: pytest ${{ matrix.python-version }}
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        python-version: ["3.11", "3.12"]
+    env:
+      UV_FROZEN: "1"
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
           python-version: ${{ matrix.python-version }}
-      - run: uv sync --extra dev
-      - run: uv run pytest tests/ -q
+      - run: uv sync --frozen --extra dev
+      - run: uv run pytest tests packages/*/tests -q
+
+  frontend:
+    name: frontend (types, build, e2e)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      UV_FROZEN: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: packages/lise-web/frontend/package-lock.json
+      - name: install the python workspace
+        run: uv sync --frozen --extra dev
+      - name: install frontend dependencies
+        working-directory: packages/lise-web/frontend
+        run: npm ci
+      - name: install the chromium browser
+        working-directory: packages/lise-web/frontend
+        run: npx playwright install --with-deps chromium
+      - name: frontend gate (tsc, build, contrast, e2e)
+        run: ./scripts/check.sh frontend
+      - name: upload e2e evidence
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: e2e-artifacts
+          path: |
+            packages/lise-web/frontend/e2e/artifacts
+            packages/lise-web/frontend/test-results
+          if-no-files-found: ignore
+          retention-days: 14
 
   package:
+    name: package (wheels)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      UV_FROZEN: "1"
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: "3.11"
-      - run: uv build
-      - run: uv run --isolated --no-project --with dist/*.whl lise --version
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --frozen --extra dev
+      - run: uv build --all-packages --out-dir dist
+      - name: smoke-install the wheels in a clean venv
+        run: |
+          uv venv .pkg-venv
+          . .pkg-venv/bin/activate
+          uv pip install dist/*.whl
+          lise --version
+          lise-web --help >/dev/null
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: wheels
+          path: dist/*.whl
+          retention-days: 14

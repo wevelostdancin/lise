@@ -1,33 +1,40 @@
 name: Feature request
-description: Propose a capability or a change in behaviour.
-labels: ["enhancement"]
+description: Propose a capability or a design change
+title: "[feature] "
+labels: ["enhancement", "triage"]
 body:
-  - type: markdown
-    attributes:
-      value: |
-        Lise is deliberately small: standard library only, no runtime dependencies,
-        provenance first.  Proposals that add a dependency need a strong reason.
   - type: textarea
     id: problem
     attributes:
       label: The problem
-      description: What can a researcher not do today?
+      description: What a researcher cannot do today, and why it matters.
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Proposed change
-      description: What should Lise do, and which invariant or contract section does it touch?
-    validations:
-      required: true
+      label: Proposed solution
+      description: The smallest change that solves the problem.
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternatives considered
-      description: Including doing nothing.
-  - type: textarea
-    id: evidence
+      label: Alternatives you considered
+  - type: dropdown
+    id: area
     attributes:
-      label: How would we know it works?
-      description: A measurement, a test, or a falsification.
+      label: Area
+      options:
+        - Provenance and evidence
+        - Extraction and swarm
+        - Web UI
+        - Data, lake and packs
+        - Delivery (Docker, setup, CLI)
+        - Documentation
+        - Other
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Project constraints
+      options:
+        - label: This keeps provenance rules intact (quotes, offsets, licences, retraction).
+          required: true

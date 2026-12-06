@@ -1,0 +1,21 @@
+# Категории автоматических release notes (GitHub Releases).
+changelog:
+  categories:
+    - title: Product
+      labels: ["area:product"]
+    - title: Provenance and evidence
+      labels: ["area:provenance"]
+    - title: Web and UI
+      labels: ["area:web"]
+    - title: Data and corpus
+      labels: ["area:data"]
+    - title: Security
+      labels: ["area:security"]
+    - title: CI and tooling
+      labels: ["area:ci"]
+    - title: Documentation
+      labels: ["area:docs"]
+    - title: Other changes
+      labels: ["*"]
+  exclude:
+    labels: ["skip-changelog"]
