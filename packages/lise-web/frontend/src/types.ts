@@ -282,7 +282,12 @@ export interface SetupStatus {
   version: string;
 }
 
+/** Mirrors lise_web.settings.import_pack_path; there is no "valid" field. */
 export interface ImportReport {
-  imported: number;
-  valid: boolean;
+  ok: boolean;
+  path: string;
+  imported: Record<string, number>;
+  links: number;
+  artifacts: number;
+  quotes_checked: number;
 }

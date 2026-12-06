@@ -4,6 +4,10 @@ import type { ImportReport, Settings, SettingsTest, SetupStatus } from '../types
 
 const stepNames = ['Модель', 'Данные', 'Готово'];
 
+function importedTotal(report: ImportReport): number {
+  return Object.values(report.imported).reduce((sum, count) => sum + count, 0);
+}
+
 /** First-run overlay. Esc closes it; Tab is trapped inside until it closes. */
 export function SetupWizard({ status, settings, onClose, onFinished }: {
   status: SetupStatus;
@@ -27,8 +31,9 @@ export function SetupWizard({ status, settings, onClose, onFinished }: {
     const dialog = node;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const focusables = () => Array.from(dialog.querySelectorAll<HTMLElement>(
-      'button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]',
-    ));
+      'button:not(:disabled):not([hidden]), input:not(:disabled):not([hidden]),'
+      + ' select:not(:disabled):not([hidden]), a[href]:not([hidden])',
+    )).filter(element => element.getClientRects().length > 0);
     focusables()[0]?.focus();
     function onKey(event: KeyboardEvent): void {
       if (event.key === 'Escape') {
@@ -49,13 +54,14 @@ export function SetupWizard({ status, settings, onClose, onFinished }: {
         first.focus();
       } else if (!dialog.contains(document.activeElement)) {
         event.preventDefault();
-        first.focus();
+        (event.shiftKey ? last : first).focus();
       }
     }
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
-      previous?.focus();
+      const gear = document.querySelector<HTMLElement>('[data-testid="settings-toggle"]');
+      (gear ?? previous)?.focus();
     };
   }, []);
 
@@ -149,11 +155,20 @@ export function SetupWizard({ status, settings, onClose, onFinished }: {
               Импортировать пак
             </button>
             {report && (
-              <p className={`wizard-result${report.valid ? '' : ' bad'}`} data-testid="wizard-import-result">
-                {report.valid
-                  ? `Импортировано статей: ${report.imported}. Проверка пакета пройдена.`
-                  : 'Пакет не прошёл проверку. Импорт отклонён.'}
-              </p>
+              <>
+                <p className={`wizard-result${report.ok ? '' : ' bad'}`} data-testid="wizard-import-result">
+                  {report.ok
+                    ? `Импортировано записей: ${importedTotal(report)}. Связей: ${report.links}. Артефактов: ${report.artifacts}. Проверено цитат: ${report.quotes_checked}.`
+                    : `Импорт отклонён: ${report.path}`}
+                </p>
+                {report.ok && (
+                  <ul className="wizard-import-kinds" data-testid="wizard-import-kinds">
+                    {Object.entries(report.imported).map(([kind, count]) => (
+                      <li key={kind}>{kind}: {count}</li>
+                    ))}
+                  </ul>
+                )}
+              </>
             )}
           </div>
         )}
@@ -166,7 +181,7 @@ export function SetupWizard({ status, settings, onClose, onFinished }: {
               <dt>Модель</dt>
               <dd data-testid="wizard-done-model">{settings?.model ?? 'не загружена'}</dd>
               <dt>Статей импортировано</dt>
-              <dd data-testid="wizard-done-imported">{report?.imported ?? 0}</dd>
+              <dd data-testid="wizard-done-imported">{report ? importedTotal(report) : 0}</dd>
             </dl>
             <button type="button" className="primary" data-testid="wizard-finish" onClick={onFinished}>
               Начать работу

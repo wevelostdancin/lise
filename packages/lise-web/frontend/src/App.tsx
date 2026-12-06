@@ -102,7 +102,8 @@ export default function App() {
     <>
       <a className="skip-link" href="#workspace">Перейти к доказательствам</a>
       <TopBar theme={theme} onToggleTheme={toggleTheme} phase={state.phase} health={health} onClear={stop}
-        onOpenSettings={() => setSettingsOpen(true)} settingsOpen={settingsOpen} />
+        onOpenSettings={() => setSettingsOpen(true)} settingsOpen={settingsOpen}
+        showSettings={!!health && !health.demo} />
       {bootError && <div className="boot-warning" role="status">{bootError}</div>}
       {keyMissing && (
         <div className="boot-warning" role="alert" data-testid="key-warning">

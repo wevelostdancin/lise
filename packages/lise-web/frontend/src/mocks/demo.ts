@@ -366,6 +366,6 @@ export function saveSettings(patch: SettingsPatch): Settings {
   };
 }
 
-export function importPack(_path: string): ImportReport {
-  return { imported: 3, valid: true };
+export function importPack(path: string): ImportReport {
+  return { ok: true, path, imported: { paper: 3 }, links: 2, artifacts: 3, quotes_checked: 12 };
 }
