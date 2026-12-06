@@ -449,7 +449,7 @@ class FileArtifactStore:
 ## lise.kernel
 
 ```python
-SCHEMA_VERSION = 9
+SCHEMA_VERSION = 10
 
 class SchemaError(RuntimeError): ...
 

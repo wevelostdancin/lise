@@ -235,6 +235,11 @@ def test_C23_disk_and_duplicate_growth(tmp_path, expect):
     # The UPDATE above fires the FTS trigger and rewrites the index: on the
     # current corpus it grew the database by 278 KB, and the growth assertion
     # below charged that to the repeated ingest. Measure after it, not before.
+    # Opening the kernel applies the pending migrations. Schema v10 creates the
+    # selection-log table with two indexes and three triggers, which is a
+    # one-time schema cost, not duplicate ingest; pay it before measuring.
+    with SqliteKernel(copy):
+        pass
     files_before = sum(1 for _ in arts.rglob("*.gz"))
     con = sqlite3.connect(copy)
     entities_before = con.execute("SELECT count(*) FROM corpus_entities").fetchone()[0]
