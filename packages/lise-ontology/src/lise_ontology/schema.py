@@ -35,8 +35,15 @@ def _readonly_uri(path: Path) -> str:
 
 
 def connect_ontology(path: Path) -> sqlite3.Connection:
-    """Open an existing index read-only; the grounder must never write it."""
-    connection = sqlite3.connect(_readonly_uri(path), uri=True)
+    """Open an existing index read-only; the grounder must never write it.
+
+    The connection is opened with `check_same_thread=False` because the grounder
+    is shared across the threads that need it: the web layer runs its handlers in
+    a threadpool and the swarm calls `build_verdict_proofs` through
+    `asyncio.to_thread`. The access stays read-only and serialized by the GIL
+    around one statement at a time, so no writer can interleave.
+    """
+    connection = sqlite3.connect(_readonly_uri(path), uri=True, check_same_thread=False)
     connection.row_factory = sqlite3.Row
     return connection
 

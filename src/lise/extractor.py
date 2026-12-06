@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from lise.artifacts import ArtifactStore
+from lise.domains import DEFAULT_DOMAIN, DomainPack, get_domain_pack
 from lise.extract import ExtractBatch, RejectedClaim
 from lise.ingest.offsets import Block, OffsetMap
 from lise.kernel import LiseStore
@@ -23,6 +24,7 @@ from lise.models import (
     ANALYSIS_SCOPES,
     EFFECT_DIRECTIONS,
     EXTRACTION_FACETS,
+    FACET_KEYS,
     OUTCOME_CLASSES,
     PROMPT_FACET_KEYS,
     STUDY_TYPES,
@@ -188,6 +190,154 @@ SCHEMA_SHA256 = hashlib.sha256(_SCHEMA_MATERIAL.encode("utf-8")).hexdigest()[:12
 #: A prompt carries the text the model actually saw; long papers get a prefix.
 MAX_PROMPT_CHARS = 40_000
 
+#: The facets the domain-aware prompt asks for: every closed facet, "dosage"
+#: included. The historical prompt keeps its own subset in PROMPT_FACET_KEYS,
+#: because changing its text would change PROMPT_VERSION without a live gate.
+PROMPT_V2_FACET_KEYS = FACET_KEYS
+
+#: The answer shape of the domain-aware prompt. The claim-side shape is the same
+#: whether or not arms are asked for; the contexts shape is what a full-text read
+#: adds. Both are fixed text, so they hash into the prompt version.
+_V2_CLAIMS_SHAPE = (
+    '{"claims": [{"text": "...", "quote": "...", "locator": "...", '
+    '"context": "arm_1", "effect_metric": "...", "facets": {...}}]}'
+)
+_V2_CONTEXTS_SHAPE = (
+    '{"claims": [...], "contexts": [{"name": "arm_1", "system": "...", '
+    '"study_type": "...", "intervention": "...", "comparator": "...", '
+    '"dosage_regime": "...", "assay_method": "...", "sample_size": "...", '
+    '"locator": "Methods", "quote": "...", "pitfalls": ["..."]}]}'
+)
+
+
+def _v2_system_prompt(pack: DomainPack, include_contexts: bool) -> str:
+    """The domain-aware instruction, built only from the pack and fixed text.
+
+    Every list is sorted and every value comes from the pack, so two calls with
+    the same pack produce the same string and therefore the same digest.
+    """
+    parts: list[str] = [
+        "Extract the paper's main findings as atomic claims. Return exactly one JSON object shaped "
+        "like "
+        + (_V2_CONTEXTS_SHAPE if include_contexts else _V2_CLAIMS_SHAPE)
+        + ". Each claim has a short assertion (text), the exact sentence or passage it was read "
+        "from (quote), a citable locator, closed facets and an optional effect_metric."
+    ]
+    if include_contexts:
+        parts.append(
+            "When the paper reports one or more experimental arms, describe each arm once in the "
+            '"contexts" array: a short local name ("name": "arm_1", never a sentence), the system, '
+            "study_type, intervention, comparator, dosage_regime, assay_method, sample_size, a "
+            "locator and the verbatim quote it was read from, plus any methodological pitfall the "
+            'authors state. A claim read in one of those arms names it in its "context" field; a '
+            "claim that belongs to no single arm omits the field. Never invent an arm name."
+        )
+    parts.append(
+        "Report at most "
+        + str(PROMPT_CLAIM_BUDGET)
+        + " claims. A claim is one distinct empirical finding the paper reports: a quantitative "
+        "measurement, a cohort incidence or frequency, or a specific mechanism or qualitative "
+        "finding, including a reported null. Quote the sentence the authors use to state it. When "
+        "the same finding appears more than once (abstract, results, discussion), quote it once, in "
+        "the most complete sentence, and never as two claims. Do not use background or the paper's "
+        "overall conclusion in place of results. Skip methods mechanics, statistics procedure, "
+        "funding and administrative detail, and do not pad the list."
+    )
+    parts.append(
+        "The quote must be a verbatim substring of the text: copy it character for character, with "
+        "no paraphrase, ellipsis, normalization or invented offsets. You must never return "
+        "character offsets."
+    )
+    parts.append(
+        "Every claim carries closed facets: "
+        + ", ".join(sorted(PROMPT_V2_FACET_KEYS))
+        + ". "
+        + ", ".join(sorted(EXTRACTION_FACETS))
+        + " are required; the rest are optional, and a facet the text does not state is omitted "
+        "rather than guessed. Every facet value must be a non-empty string (for example, "
+        '"sample_size": "24 rats", never a bare number). A finding you cannot place in all required '
+        "facets is not a claim: leave it out rather than invent a value, because the comparison "
+        "matrix cannot use it. Copy a facet value in the words of the text rather than rewording "
+        "it. Name the actual system, not its class: the species or strain and the model or tissue, "
+        "the intervention arm and its comparator, and the quantity measured."
+    )
+    parts.append(
+        "The dosage facet is the dose, schedule and route the experiment used, in the words of the "
+        'text (for example "10 mg/kg daily by oral gavage"). The effect_metric field is the size of '
+        'the effect with the unit the authors report (for example "2.4-fold over vehicle" or '
+        '"-3.1 mmHg [95% CI -4.6..-1.7]"); it is the reported number, never your own calculation.'
+    )
+    parts.append(
+        "The direction facet names how the outcome moved (no_effect only when the text reports no "
+        "difference, unclear when it does not say) and must be one of: "
+        + ", ".join(sorted(EFFECT_DIRECTIONS))
+        + "."
+    )
+    parts.append(
+        "The outcome_class facet says what kind of quantity the outcome is, from this closed list: "
+        + ", ".join(sorted(pack.outcome_classes))
+        + ". Choose the class the claim's direction refers to when one sentence mixes endpoints; "
+        "other is a quantity the list does not name, and the free-text outcome still says what it is."
+    )
+    parts.append(
+        "The study_type facet classifies how the data were produced; use one of: "
+        + ", ".join(sorted(pack.study_types))
+        + "."
+    )
+    parts.append(
+        "The analysis_scope facet is optional: say which analysis the claim reports, from this "
+        "closed list: "
+        + ", ".join(sorted(ANALYSIS_SCOPES))
+        + ". The timepoint facet is optional free text naming when the outcome was measured. Omit a "
+        "facet when the paper does not say."
+    )
+    if pack.extraction_guidance:
+        parts.append("Discipline guidance: " + pack.extraction_guidance)
+    parts.append("Answer with JSON only, with no prose before or after it.")
+    return "\n".join(parts)
+
+
+def _v2_versions(pack: DomainPack, include_contexts: bool) -> tuple[str, str]:
+    """The prompt and schema digests of one domain-aware prompt.
+
+    Both hash the fixed template *and* the canonical pack, so editing a pack is a
+    prompt change that a receipt can see instead of a silent drift.
+    """
+    material = json.dumps(
+        {
+            "include_contexts": include_contexts,
+            "pack": {
+                "id": pack.id,
+                "outcome_classes": sorted(pack.outcome_classes),
+                "study_types": sorted(pack.study_types),
+                "version": pack.version,
+                "guidance": pack.extraction_guidance,
+            },
+            "response_format": dict(RESPONSE_FORMAT),
+            "system": _v2_system_prompt(pack, include_contexts),
+            "user": EXTRACTION_USER_TEMPLATE,
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    schema = json.dumps(
+        {
+            "analysis_scopes": sorted(ANALYSIS_SCOPES),
+            "domain": pack.id,
+            "domain_version": pack.version,
+            "effect_directions": sorted(EFFECT_DIRECTIONS),
+            "facet_keys": sorted(PROMPT_V2_FACET_KEYS),
+            "outcome_classes": sorted(pack.outcome_classes),
+            "study_types": sorted(pack.study_types),
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return (
+        hashlib.sha256(material.encode("utf-8")).hexdigest()[:12],
+        hashlib.sha256(schema.encode("utf-8")).hexdigest()[:12],
+    )
+
 
 @dataclass(frozen=True)
 class ExtractionPrompt:
@@ -209,6 +359,10 @@ class ExtractionPrompt:
     #: Short forms this article defines, (short, long), so a facet value can be
     #: expanded to the authors' own words without another model call.
     abbreviations: tuple[tuple[str, str], ...] = ()
+    #: The domain pack this prompt was built from; a receipt records it.
+    domain: str = DEFAULT_DOMAIN
+    #: Whether the prompt asked for the arms array and the claim's arm reference.
+    include_contexts: bool = False
 
     def source_offsets(self, start: int, end: int) -> tuple[int, int]:
         """Translate excerpt offsets to artifact offsets, refusing a gap."""
@@ -246,6 +400,8 @@ def build_extraction_prompt(
     *,
     artifact_store: ArtifactStore | None,
     max_chars: int = MAX_PROMPT_CHARS,
+    domain: str = DEFAULT_DOMAIN,
+    include_contexts: bool = False,
 ) -> ExtractionPrompt:
     """Build the prompt for one non-retracted paper with a verified artifact.
 
@@ -253,6 +409,12 @@ def build_extraction_prompt(
     returned by the model can be resolved to offsets without re-reading the
     artifact. Long papers are truncated to a prefix, at a line boundary when
     that keeps most of the budget, and the flag says so.
+
+    The default call keeps the historical prompt bit for bit: its text, its
+    `PROMPT_VERSION` and its `SCHEMA_SHA256` are the ones receipts and the
+    regression corpus were recorded with. A domain pack or the arms array is
+    opt-in, and both change the prompt version because they change what the
+    model is told.
     """
     paper = store.corpus().get(paper_id)
     if paper is None:
@@ -292,14 +454,26 @@ def build_extraction_prompt(
     user_message = (
         EXTRACTION_USER_TEMPLATE.replace("{year}", year).replace("{title}", title) + excerpt
     )
+    system_prompt = EXTRACTION_SYSTEM_PROMPT
+    prompt_version = PROMPT_VERSION
+    schema_sha256 = SCHEMA_SHA256
+    prompt_domain = DEFAULT_DOMAIN
+    if domain != DEFAULT_DOMAIN or include_contexts:
+        try:
+            pack = get_domain_pack(domain)
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
+        system_prompt = _v2_system_prompt(pack, include_contexts)
+        prompt_version, schema_sha256 = _v2_versions(pack, include_contexts)
+        prompt_domain = pack.id
     return ExtractionPrompt(
         paper_id=paper_id,
         artifact_sha256=sha,
-        prompt_version=PROMPT_VERSION,
-        schema_sha256=SCHEMA_SHA256,
+        prompt_version=prompt_version,
+        schema_sha256=schema_sha256,
         text=excerpt,
         messages=(
-            {"role": "system", "content": EXTRACTION_SYSTEM_PROMPT},
+            {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_message},
         ),
         response_format=dict(RESPONSE_FORMAT),
@@ -307,6 +481,8 @@ def build_extraction_prompt(
         segments=segments,
         omitted=omitted,
         abbreviations=abbreviations,
+        domain=prompt_domain,
+        include_contexts=include_contexts,
     )
 
 
@@ -443,7 +619,10 @@ def resolve_quote_offsets(text: str, quote: str) -> tuple[int, int]:
     return start, start + len(stripped)
 
 
-_CLAIM_KEYS = frozenset({"text", "quote", "locator", "facets"})
+#: The claim keys the compiler accepts. "context" and "effect_metric" are part of
+#: the domain-aware prompt; the default prompt never asks for them, and a claim
+#: that names an arm the prompt did not ask for is a refusal, not a silent drop.
+_CLAIM_KEYS = frozenset({"text", "quote", "locator", "facets", "effect_metric", "context"})
 #: The model returns claims only: an LLM entity pass is a later decision, and a
 #: free-form entity body could smuggle a lineage past the run manifest.
 _RESPONSE_KEYS = frozenset({"claims"})
@@ -455,7 +634,35 @@ def _required(value: object, field: str) -> str:
     return value.strip()
 
 
-def _compile_claim(item: object, prompt: ExtractionPrompt) -> dict[str, Any]:
+def _context_id(
+    item: Mapping[str, Any], prompt: ExtractionPrompt, context_ids: Mapping[str, str] | None
+) -> str | None:
+    """Resolve the arm a claim was read in, or refuse the claim.
+
+    An arm name the response never defined is a rejected claim, never a silent
+    None: a claim that believed it was read in arm 2 but is stored as a paper-wide
+    finding would be compared against the wrong conditions.
+    """
+    arm = item.get("context")
+    if arm is None:
+        return None
+    if not prompt.include_contexts:
+        raise ValidationError(
+            "this claim names a context arm, but the prompt did not ask for contexts"
+        )
+    if not isinstance(arm, str) or not arm.strip():
+        raise ValidationError("context must be the non-empty name of an arm")
+    name = arm.strip()
+    if context_ids is None or name not in context_ids:
+        raise ValidationError(f"unknown context arm {name!r}: the response did not define it")
+    return context_ids[name]
+
+
+def _compile_claim(
+    item: object,
+    prompt: ExtractionPrompt,
+    context_ids: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
     if not isinstance(item, Mapping):
         raise ValidationError("claim must be an object")
     unknown = set(item) - _CLAIM_KEYS
@@ -464,17 +671,24 @@ def _compile_claim(item: object, prompt: ExtractionPrompt) -> dict[str, Any]:
     text = _required(item.get("text"), "text")
     raw_quote = _required(item.get("quote"), "quote")
     locator = _required(item.get("locator"), "locator")
+    effect_metric = item.get("effect_metric", "")
+    if not isinstance(effect_metric, str):
+        raise ValidationError("effect_metric must be a string")
+    context_id = _context_id(item, prompt, context_ids)
     start, end = resolve_quote_offsets(prompt.text, raw_quote)
     start, end = prompt.source_offsets(start, end)
     quote = raw_quote.strip()
-    body = {
+    body: dict[str, Any] = {
         "text": text,
         "paper_id": prompt.paper_id,
         "locator": locator,
         "quote": quote,
         "quote_offsets": [start, end],
         "facets": item.get("facets"),
+        "effect_metric": effect_metric.strip(),
     }
+    if context_id is not None:
+        body["context_id"] = context_id
     claim = canonical_payload("claim", body)
     missing = sorted(EXTRACTION_FACETS - set(claim.get("facets") or {}))
     if missing:
@@ -516,6 +730,7 @@ def compile_extract_batch(
     run_id: str | None = None,
     lineage: Lineage | None = None,
     salvage: bool = True,
+    context_ids: Mapping[str, str] | None = None,
 ) -> ExtractBatch:
     """Turn one model response into a validated batch.
 
@@ -543,7 +758,9 @@ def compile_extract_batch(
     rejected: list[RejectedClaim] = []
     for index, item in enumerate(raw_claims):
         try:
-            claims.append(_expand_local_terms(_compile_claim(item, prompt), prompt.abbreviations))
+            claims.append(
+                _expand_local_terms(_compile_claim(item, prompt, context_ids), prompt.abbreviations)
+            )
         except ValidationError as exc:
             if not salvage:
                 raise ValidationError(f"claim[{index}]: {exc}") from exc

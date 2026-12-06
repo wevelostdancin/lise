@@ -79,6 +79,7 @@ class Tier1AbstractHarvester:
             paper_id,
             artifact_store=self._artifacts,
             max_chars=ABSTRACT_MAX_CHARS,
+            domain=self._domain,
         )
         raw = await complete(self._extractor, prompt)
         if ledger is not None:

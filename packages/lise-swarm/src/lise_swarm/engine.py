@@ -63,6 +63,32 @@ def _sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+_CONFLICT_VERDICTS = ("contradiction", "conditional_divergence")
+
+
+def _scope_delta(delta: Mapping[str, Any], pool: Sequence[str]) -> dict[str, Any]:
+    """Keep only the pairs whose two claims come from this run's papers.
+
+    The scan itself stays corpus-wide, because a pair is computed from the whole
+    corpus and slicing it before the comparison would drop a real disagreement
+    between two papers of the pool. What a run *reports* is its own pool: a
+    second topic in the same database is not evidence about this question.
+    """
+    allowed = {str(paper_id) for paper_id in pool}
+    pairs = [
+        pair
+        for pair in delta.get("pairs") or ()
+        if isinstance(pair, Mapping)
+        and all(str(paper_id) in allowed for paper_id in pair.get("papers") or ())
+    ]
+    summary = {verdict: 0 for verdict in _CONFLICT_VERDICTS}
+    for pair in pairs:
+        verdict = str(pair.get("verdict") or "")
+        if verdict in summary:
+            summary[verdict] += 1
+    return {**delta, "pairs": pairs, "summary": summary}
+
+
 class ResearchSwarm:
     """Run one research question over the local corpus, wave by wave."""
 
@@ -280,11 +306,11 @@ class ResearchSwarm:
             ),
         )
         delta, claims, proofs, prisma, contexts = await asyncio.to_thread(
-            self._analyse, run_id, plan, ledger
+            self._analyse, run_id, plan, ledger, pool
         )
         falsification: Mapping[str, Any] | None = None
         if self._falsifier is not None:
-            falsification = await asyncio.to_thread(self._falsify, plan, run_id)
+            falsification = await asyncio.to_thread(self._falsify, plan, run_id, pool)
         spend = ledger.summary()
         body: dict[str, Any] = {
             "format": MANIFEST_FORMAT,
@@ -438,6 +464,7 @@ class ResearchSwarm:
         run_id: str,
         plan: ResearchPlan,
         ledger: SpendLedger,
+        pool: Sequence[str],
     ) -> tuple[
         dict[str, Any],
         dict[str, dict[str, Any]],
@@ -446,7 +473,10 @@ class ResearchSwarm:
         tuple[str, ...],
     ]:
         del ledger
-        delta = corpus_conflicts(self._store, domain=plan.domain)
+        # The scan is corpus-wide by construction; the matrix of a run is not.
+        # Keeping only the pairs whose two claims live in this run's pool is what
+        # stops a second topic in the same database from appearing in the result.
+        delta = _scope_delta(corpus_conflicts(self._store, domain=plan.domain), pool)
         corpora = self._store.corpus()
         ids = [str(pair.get(side)) for pair in delta.get("pairs") or () for side in ("a", "b")]
         claims = {
@@ -464,7 +494,9 @@ class ResearchSwarm:
         contexts = tuple(str(row["id"]) for row in rows)
         return delta, claims, proofs, prisma_summary(self._store, run_id), contexts
 
-    def _falsify(self, plan: ResearchPlan, run_id: str) -> Mapping[str, Any] | None:
+    def _falsify(
+        self, plan: ResearchPlan, run_id: str, pool: Sequence[str]
+    ) -> Mapping[str, Any] | None:
         if self._falsifier is None:
             return None
         hypothesis = create_hypothesis(
@@ -475,7 +507,7 @@ class ResearchSwarm:
             run_id=run_id,
         )
         try:
-            return dict(falsify(self._store, hypothesis, self._falsifier))
+            return dict(falsify(self._store, hypothesis, self._falsifier, paper_ids=pool))
         except ValidationError as exc:
             # "no claims to falsify" is a normal empty state, not a failed run:
             # the run keeps its claims and manifest and the report says so.

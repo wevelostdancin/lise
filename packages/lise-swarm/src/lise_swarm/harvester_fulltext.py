@@ -12,7 +12,7 @@ from lise_swarm.committer import SingleWriterCommitter, SpendLedger
 from lise_swarm.harvesting import (
     HarvestReport,
     claims_from_response,
-    compile_contexts,
+    compile_contexts_salvaging,
     complete,
     record_coverage,
     write_claims,
@@ -79,11 +79,30 @@ class Tier2FullTextHarvester:
             paper_id,
             artifact_store=self._artifacts,
             max_chars=FULLTEXT_MAX_CHARS,
+            domain=self._domain,
+            include_contexts=True,
         )
         raw = await complete(self._extractor, prompt)
         if ledger is not None:
             ledger.record_call(
                 prompt_tokens=raw.prompt_tokens, completion_tokens=raw.completion_tokens
+            )
+        # Arms are written before the claims that name them: a claim stores the
+        # arm's id, and an id that does not exist yet cannot be attached. A claim
+        # naming an arm outside this mapping is rejected by the compiler.
+        # A bad arm costs the arm, not the paper: the refused arms are counted
+        # with the refused claims, and claims that name no arm still compile.
+        contexts, refused_arms = compile_contexts_salvaging(prompt, raw)
+        context_ids: dict[str, str] = {}
+        for context in contexts:
+            context_ids[context.name] = await self._committer.submit(
+                attach_context,
+                self._store,
+                context,
+                session_id=self._session_id,
+                topic_id=self._topic_id,
+                artifact_store=self._artifacts,
+                run_id=self._run_id,
             )
         claims, rejected = claims_from_response(
             prompt,
@@ -92,7 +111,9 @@ class Tier2FullTextHarvester:
             session_id=self._session_id,
             topic_id=self._topic_id,
             run_id=self._run_id,
+            context_ids=context_ids,
         )
+        rejected += len(refused_arms)
         if ledger is not None:
             ledger.record_rejections(rejected)
         ids = await self._committer.submit(
@@ -104,20 +125,6 @@ class Tier2FullTextHarvester:
             topic_id=self._topic_id,
             run_id=self._run_id,
         )
-        contexts = compile_contexts(prompt, raw)
-        context_ids: list[str] = []
-        for context in contexts:
-            context_ids.append(
-                await self._committer.submit(
-                    attach_context,
-                    self._store,
-                    context,
-                    session_id=self._session_id,
-                    topic_id=self._topic_id,
-                    artifact_store=self._artifacts,
-                    run_id=self._run_id,
-                )
-            )
         await self._committer.submit(
             record_coverage,
             self._store,

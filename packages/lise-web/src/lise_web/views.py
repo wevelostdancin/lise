@@ -15,7 +15,7 @@ from typing import Any
 
 from lise.bibtex import export_bibtex
 from lise.kernel import LiseStore
-from lise.models import CorpusEntity, ValidationError
+from lise.models import EVIDENCE_TIERS, CorpusEntity, ValidationError
 from lise.packs import export_pack
 from lise.service import paper_text
 from lise.topics import get_topic
@@ -78,7 +78,10 @@ def _claim_ref(entity: CorpusEntity, paper: CorpusEntity | None) -> dict[str, An
     if not isinstance(offsets, (list, tuple)) or len(offsets) != 2:
         raise ConflictError(f"claim {entity.id} has no verified quote offsets")
     tier = str(payload.get("evidence_tier") or "")
-    if tier not in {"full_text", "abstract"}:
+    # All four canonical layers are readable evidence. A table or supplement
+    # claim is not a weaker *conflict*: it is a different place in the article,
+    # and refusing it here turned a real finding into a 409.
+    if tier not in EVIDENCE_TIERS:
         raise ConflictError(f"claim {entity.id} has no evidence tier")
     return {
         "claim_id": entity.id,
@@ -92,6 +95,11 @@ def _claim_ref(entity: CorpusEntity, paper: CorpusEntity | None) -> dict[str, An
         "context_id": payload.get("context_id"),
         "paper": _paper_meta(paper) if paper is not None else {"paper_id": payload.get("paper_id")},
     }
+
+
+#: What "deep evidence only" means: everything read inside the article body.
+#: An abstract claim is a triage note, and the filter exists to keep it out.
+_DEEP_TIERS = frozenset({"full_text", "table", "supplement"})
 
 
 def _domain_of(plan: Mapping[str, Any]) -> str:
@@ -159,7 +167,7 @@ def matrix_view(
         for entity_id, entity in entities.items()
         if entity.kind == "claim"
     }
-    proofs = build_verdict_proofs(delta, claims, None)
+    proofs = build_verdict_proofs(delta, claims, services.grounder)
 
     rendered: list[dict[str, Any]] = []
     for index, pair in enumerate(pairs):
@@ -172,7 +180,7 @@ def matrix_view(
         a_ref = _claim_ref(a_entity, papers.get(a_id))
         b_ref = _claim_ref(b_entity, papers.get(b_id))
         if evidence == "full_text" and (
-            a_ref["evidence_tier"] != "full_text" or b_ref["evidence_tier"] != "full_text"
+            a_ref["evidence_tier"] not in _DEEP_TIERS or b_ref["evidence_tier"] not in _DEEP_TIERS
         ):
             continue
         facets = dict(a_ref["facets"])
@@ -194,7 +202,7 @@ def matrix_view(
             }
         )
 
-    tiers = {"full_text": 0, "abstract": 0}
+    tiers = {"full_text": 0, "table": 0, "supplement": 0, "abstract": 0}
     summary: dict[str, int] = {"contradiction": 0, "conditional_divergence": 0}
     for pair in rendered:
         for side in ("a", "b"):

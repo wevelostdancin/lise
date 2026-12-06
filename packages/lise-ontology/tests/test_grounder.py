@@ -25,6 +25,26 @@ def test_synonyms_and_labels_resolve(grounder: OntologyGrounder) -> None:
     assert grounder.ground("Hep G2").curie == "Cellosaurus:CVCL_0027"
 
 
+def test_the_index_is_readable_from_another_thread(grounder: OntologyGrounder) -> None:
+    """The web threadpool and the swarm's to_thread share one grounder."""
+    import threading
+
+    seen: list[str] = []
+    errors: list[BaseException] = []
+
+    def resolve() -> None:
+        try:
+            seen.append(grounder.ground("beta-hydroxybutyrate").curie or "")
+        except BaseException as exc:
+            errors.append(exc)
+
+    worker = threading.Thread(target=resolve)
+    worker.start()
+    worker.join(timeout=10)
+    assert errors == []
+    assert seen == ["CHEBI:17066"]
+
+
 def test_homonyms_never_merge(grounder: OntologyGrounder) -> None:
     il6 = grounder.ground("IL-6", entity_type="gene")
     il6r = grounder.ground("IL-6R", entity_type="gene")

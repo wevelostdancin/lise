@@ -61,15 +61,20 @@ class FakeExtractor:
                 }
             )
         payload: dict[str, object] = {"claims": claims}
-        if self.with_context:
+        # The transport answers what the prompt asked for: only a prompt with the
+        # arms array gets arms and a claim-side reference back. That is what makes
+        # the abstract wave (no arms) and the full-text wave (arms) one harness.
+        if prompt.include_contexts:
             context_line = next((line for line in lines if "mice received" in line.lower()), "")
             if context_line:
+                claims[0]["context"] = "arm_kd"
                 payload["contexts"] = [
                     {
                         "name": "arm_kd",
                         "system": "mouse",
                         "study_type": "in_vivo",
                         "intervention": "ketogenic diet",
+                        "dosage_regime": "6:1 ketogenic diet",
                         "locator": "Methods",
                         "quote": context_line,
                     }

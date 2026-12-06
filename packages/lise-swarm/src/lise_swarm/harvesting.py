@@ -26,6 +26,7 @@ __all__ = [
     "HarvestReport",
     "claims_from_response",
     "compile_contexts",
+    "compile_contexts_salvaging",
     "complete",
     "record_coverage",
     "write_claims",
@@ -81,8 +82,14 @@ def claims_from_response(
     session_id: str,
     topic_id: str | None = None,
     run_id: str | None = None,
+    context_ids: Mapping[str, str] | None = None,
 ) -> tuple[list[dict[str, Any]], int]:
-    """Compile the claims of one response and stamp their evidence layer."""
+    """Compile the claims of one response and stamp their evidence layer.
+
+    `context_ids` is the arm mapping the caller already wrote: a claim that
+    names an arm outside it is a rejected claim, never a claim with a null
+    context that would be compared against the wrong conditions.
+    """
     data = _response_object(raw)
     claims_only = json.dumps({"claims": data.get("claims", [])})
     batch = compile_extract_batch(
@@ -98,6 +105,7 @@ def claims_from_response(
         session_id=session_id,
         topic_id=topic_id,
         run_id=run_id,
+        context_ids=context_ids,
     )
     stamped = [{**payload, "evidence_tier": evidence_tier} for payload in batch.claims]
     return stamped, len(batch.rejected)
@@ -160,36 +168,78 @@ def record_coverage(
     )
 
 
-def compile_contexts(prompt: ExtractionPrompt, raw: RawExtraction) -> list[StudyContext]:
-    """Turn the contexts of one response into validated StudyContext records."""
+def _context_from_item(
+    prompt: ExtractionPrompt, item: Mapping[str, Any], index: int, names: set[str]
+) -> StudyContext:
+    """Validate one arm; the caller decides whether a refusal is fatal."""
+    name = str(item.get("name") or f"arm_{index}").strip()
+    if not name:
+        raise ValidationError(f"contexts[{index}] has an empty arm name")
+    if name in names:
+        raise ValidationError(f"duplicate context arm name {name!r}")
+    quote = str(item.get("quote") or "").strip()
+    start, end = resolve_quote_offsets(prompt.text, quote)
+    start, end = prompt.source_offsets(start, end)
+    return StudyContext(
+        paper_id=prompt.paper_id,
+        name=name,
+        system=str(item.get("system") or ""),
+        study_type=str(item.get("study_type") or ""),
+        intervention=str(item.get("intervention") or ""),
+        locator=str(item.get("locator") or "Methods"),
+        quote=quote,
+        quote_offsets=(start, end),
+        comparator=str(item.get("comparator") or ""),
+        dosage_regime=str(item.get("dosage_regime") or ""),
+        assay_method=str(item.get("assay_method") or ""),
+        sample_size=str(item.get("sample_size") or ""),
+        pitfalls=tuple(str(value) for value in item.get("pitfalls") or ()),
+    )
+
+
+def compile_contexts_salvaging(
+    prompt: ExtractionPrompt, raw: RawExtraction
+) -> tuple[list[StudyContext], tuple[str, ...]]:
+    """Validate every arm on its own; a bad arm costs the arm, not the paper.
+
+    A context quote the model paraphrased is a refused arm: it is named in the
+    returned reasons and its claims are refused later by the arm compiler, so
+    nothing is attached to conditions nobody verified. One bad arm must not
+    erase the paper's claims, because the claims that name no arm are still
+    valid evidence.
+    """
     data = _response_object(raw)
     items = data.get("contexts") or []
     if not isinstance(items, list):
         raise ValidationError("contexts must be a list")
     contexts: list[StudyContext] = []
+    rejected: list[str] = []
+    names: set[str] = set()
     for index, item in enumerate(items):
         if not isinstance(item, Mapping):
-            raise ValidationError(f"contexts[{index}] must be an object")
-        quote = str(item.get("quote") or "").strip()
-        start, end = resolve_quote_offsets(prompt.text, quote)
-        start, end = prompt.source_offsets(start, end)
-        contexts.append(
-            StudyContext(
-                paper_id=prompt.paper_id,
-                name=str(item.get("name") or f"arm_{index}"),
-                system=str(item.get("system") or ""),
-                study_type=str(item.get("study_type") or ""),
-                intervention=str(item.get("intervention") or ""),
-                locator=str(item.get("locator") or "Methods"),
-                quote=quote,
-                quote_offsets=(start, end),
-                comparator=str(item.get("comparator") or ""),
-                dosage_regime=str(item.get("dosage_regime") or ""),
-                assay_method=str(item.get("assay_method") or ""),
-                sample_size=str(item.get("sample_size") or ""),
-                pitfalls=tuple(str(value) for value in item.get("pitfalls") or ()),
-            )
-        )
+            rejected.append(f"contexts[{index}]: not an object")
+            continue
+        try:
+            context = _context_from_item(prompt, item, index, names)
+        except ValidationError as exc:
+            rejected.append(f"contexts[{index}]: {exc}")
+            continue
+        names.add(context.name)
+        contexts.append(context)
+    return contexts, tuple(rejected)
+
+
+def compile_contexts(prompt: ExtractionPrompt, raw: RawExtraction) -> list[StudyContext]:
+    """Turn the contexts of one response into validated StudyContext records.
+
+    Arm names are the keys a claim uses to point at one experiment, so a blank or
+    repeated name is refused: a mapping that silently keeps the last arm would
+    attach a claim to the wrong conditions. This is the all-or-nothing form; the
+    harvester uses the salvaging one so one bad arm cannot erase a paper.
+    """
+    contexts, rejected = compile_contexts_salvaging(prompt, raw)
+    if rejected:
+        raise ValidationError(rejected[0])
     return contexts
 
 

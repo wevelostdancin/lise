@@ -233,14 +233,23 @@ class FalsificationCall:
 
 
 def prepare_falsification(
-    store: LiseStore, hypothesis_id: str, *, candidates: int = 20
+    store: LiseStore,
+    hypothesis_id: str,
+    *,
+    candidates: int = 20,
+    paper_ids: Sequence[str] | None = None,
 ) -> FalsificationCall:
     """Build the claim pool and the prompt; no model call, no write.
 
     The pool is the hypothesis's current evidence plus the claims a lexical
     search of its text brings up, so the answer can name a claim the evidence
     step skipped. It is sorted by claim id, so the prompt is reproducible.
+
+    `paper_ids` restricts the pool to one run's papers. A multi-topic database
+    would otherwise answer one question with another topic's claims, and the
+    falsifier would name a counterexample the run never read.
     """
+    allowed = None if paper_ids is None else {str(paper_id) for paper_id in paper_ids}
     corpus = store.corpus()
     hypothesis = corpus.get(hypothesis_id)
     if hypothesis is None:
@@ -257,10 +266,14 @@ def prepare_falsification(
     pool: dict[str, Any] = {
         claim_id: entity
         for claim_id, entity in evidence.items()
-        if entity is not None and entity.kind == "claim"
+        if entity is not None
+        and entity.kind == "claim"
+        and (allowed is None or str(entity.payload.get("paper_id")) in allowed)
     }
     for entity in corpus.find_claims(question, limit=max(0, candidates)):
-        if entity.kind == "claim":
+        if entity.kind == "claim" and (
+            allowed is None or str(entity.payload.get("paper_id")) in allowed
+        ):
             pool.setdefault(entity.id, entity)
     claims = [_claim_entry(entity, by_claim) for _, entity in sorted(pool.items())]
     if not claims:
@@ -307,9 +320,10 @@ def falsify(
     client: FalsifierClient,
     *,
     candidates: int = 20,
+    paper_ids: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     """Ask the model to falsify one hypothesis; never write to the corpus."""
-    call = prepare_falsification(store, hypothesis_id, candidates=candidates)
+    call = prepare_falsification(store, hypothesis_id, candidates=candidates, paper_ids=paper_ids)
     return report_falsification(call, client.complete(call.prompt))
 
 

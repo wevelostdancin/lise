@@ -1191,6 +1191,9 @@ class ExtractionPrompt:
     truncated: bool = False
     segments: tuple[tuple[int, int, int], ...] = ()  # (excerpt_start, source_start, length)
     omitted: tuple[str, ...] = ()                    # локаторы выброшенных блоков
+    abbreviations: tuple[tuple[str, str], ...] = ()
+    domain: str = "biomed"          # пакет, из которого собран промпт
+    include_contexts: bool = False  # спросил ли промпт массив рукавов
     def source_offsets(self, start: int, end: int) -> tuple[int, int]: ...
 
 @dataclass(frozen=True)
@@ -1208,13 +1211,16 @@ class ExtractorClient(Protocol):
 
 def build_extraction_prompt(store, paper_id: str, *,
                             artifact_store: ArtifactStore | None,
-                            max_chars: int = MAX_PROMPT_CHARS) -> ExtractionPrompt: ...
+                            max_chars: int = MAX_PROMPT_CHARS,
+                            domain: str = "biomed",
+                            include_contexts: bool = False) -> ExtractionPrompt: ...
 def resolve_quote_offsets(text: str, quote: str) -> tuple[int, int]: ...
 def compile_extract_batch(prompt: ExtractionPrompt, raw: RawExtraction, *,
                           session_id: str, topic_id: str | None = None,
                           run_id: str | None = None,
                           lineage: Lineage | None = None,
-                          salvage: bool = True) -> ExtractBatch: ...
+                          salvage: bool = True,
+                          context_ids: Mapping[str, str] | None = None) -> ExtractBatch: ...
 ```
 
 Правила шва:
@@ -1679,9 +1685,11 @@ def build_falsifier_prompt(hypothesis, claims) -> ExtractionPrompt: ...
 def parse_falsification(raw_json, claims) -> Falsification: ...
 @dataclass(frozen=True)
 class FalsificationCall: hypothesis_id, hypothesis, claims, prompt
-def prepare_falsification(store, hypothesis_id, *, candidates=20) -> FalsificationCall: ...
+def prepare_falsification(store, hypothesis_id, *, candidates=20,
+                          paper_ids: Sequence[str] | None = None) -> FalsificationCall: ...
 def report_falsification(call, raw) -> dict: ...
-def falsify(store, hypothesis_id, client, *, candidates=20) -> dict: ...
+def falsify(store, hypothesis_id, client, *, candidates=20,
+            paper_ids: Sequence[str] | None = None) -> dict: ...
 def record_falsification(store, artifacts, report, *, session_id=None,
                          run_id=None) -> dict: ...
 def attempts(store, hypothesis_id, *, artifacts=None, limit=50) -> dict: ...
@@ -1692,7 +1700,8 @@ def attempts(store, hypothesis_id, *, artifacts=None, limit=50) -> dict: ...
 - **пул**: текущие evidence-claim'ы гипотезы + до `candidates` claim'ов из
   `find_claims(hypothesis)`; порядок — по id claim'а, поэтому промпт
   воспроизводим; `relation` в промпт не печатается — модель судит по тексту и
-  фасетам, а не по уже стоящей метке;
+  фасетам, а не по уже стоящей метке; `paper_ids` сужает пул до статей одного
+  рана (без него вопрос в многотопиковой БД получает контрпример из чужой темы);
 - **ответ строгий**: `counterexamples[].index` из показанного списка, без
   дублей, обоснование непустое; `test` обязателен, `limitation` — строка или
   null; неизвестный ключ, пустой тест, выдуманный индекс — `ValidationError`;
@@ -2881,9 +2890,11 @@ Tier0Selector(corpus).split(paper_ids, *, domain="biomed", year_from=None,
 
 ### Волны
 - `Tier1AbstractHarvester`: параллельные вызовы экстрактора по абстрактам
-  (`abstract_triage`), `evidence_tier="abstract"`.
-- `Tier2FullTextHarvester`: полный текст, `StudyContext` + claims,
-  `canonical_fulltext`.
+  (`abstract_triage`), `evidence_tier="abstract"`, `domain=` домен плана.
+- `Tier2FullTextHarvester`: полный текст, `domain=` домен плана,
+  `include_contexts=True`; сначала пишутся рукава `StudyContext` (уникальные
+  имена), затем claims с уже известным `context_id` и ребром `in_context`
+  (`canonical_fulltext`).
 - `Tier3ZoomInExtractor`: один блок ≤ 1 500 символов, смещения пересчитываются
   через `ExtractionPrompt.source_offsets`, `evidence_tier="table"` для таблиц,
   `section_zoom` в покрытии.
@@ -2924,6 +2935,103 @@ lise-swarm replay --db DB --run-id RUN
 - Оффлайн human_sr_v1: pool recall 7/7 для статей с текстом (8 кандидатов),
   7/12 по всем строкам; `replay_matches=true`, отчёт —
   docs/reports/2026-12-06-z4-swarm-human-sr.md.
+
+## Согласованность швов и промпт v2 (Заход 7)
+
+Заход 7 закрывает пять межслойных дефектов, найденных после Захода 6, и делает
+экстрактор доменно-осознанным. Новых runtime-зависимостей нет; схема БД не
+менялась (`SCHEMA_VERSION = 8`).
+
+### Промпт v2: `domain` и `include_contexts`
+
+`build_extraction_prompt(..., domain="biomed", include_contexts=False)`
+сохраняет **побайтово** исторический промпт: тот же
+`EXTRACTION_SYSTEM_PROMPT`, `PROMPT_VERSION = "8b69546a1417"` и
+`SCHEMA_SHA256 = "81c2cbbbbbec"`. Это проверяется тестом и оффлайн-воротами
+`bench/platform/live_extract_v2.py --offline-verify`.
+
+При `include_contexts=True` или `domain != "biomed"` промпт собирается из
+`get_domain_pack(domain)`:
+
+- закрытые словари `study_types` и `outcome_classes` берутся из пакета,
+  `extraction_guidance` пакета печатается отдельной строкой;
+- фасеты перечисляются полным `PROMPT_V2_FACET_KEYS = FACET_KEYS` (включая
+  `dosage`); `dosage` и опциональное поле claim'а `effect_metric` описаны
+  явно;
+- при `include_contexts=True` промпт просит массив `contexts` (локальное имя
+  рукава, system, study_type, intervention, comparator, dosage_regime,
+  assay_method, sample_size, locator, дословная quote, pitfalls) и поле
+  `"context": "arm_1"` у claim'а;
+- `prompt_version` и `schema_sha256` — sha256 от шаблона **вместе с
+  каноническим пакетом** (id, version, отсортированные словари, guidance,
+  `include_contexts`), поэтому правка JSON-пакета — видимая смена версии
+  промпта, а не тихий дрейф. Версии для текущих пакетов: biomed+contexts
+  `753736e4392a`, molecular_biology+contexts `867a7ad5c841`,
+  chemistry_materials+contexts `237b5f2c4ee8`,
+  general_science+contexts `1d305f5b4dfb`.
+
+### Привязка `Claim ↔ StudyContext`
+
+`compile_extract_batch(..., context_ids: Mapping[str, str] | None)`:
+
+- claim с полем `context` получает `context_id` из отображения
+  `имя рукава -> id уже записанного StudyContext`; поле `context` в payload
+  не попадает;
+- **неизвестное имя рукава — `RejectedClaim`**, а не тихий `None`: claim,
+  считавший, что прочитан в рукаве 2, не должен сравниваться с условиями всей
+  статьи;
+- claim с `context`, когда промпт контекстов не просил (`include_contexts
+  is False`), — тоже `RejectedClaim`;
+- `effect_metric` принимается строкой (не строка — `RejectedClaim`) и
+  сохраняется в payload; ограничение длины — `MAX_EFFECT_METRIC_CHARS`.
+
+`lise_swarm.harvesting.compile_contexts` отказывает пустое и повторяющееся имя
+рукава (`ValidationError`): отображение «последний победил» привязало бы claim
+к чужим условиям. `Tier2FullTextHarvester` пишет рукава **до** claim'ов.
+
+`compile_contexts_salvaging(prompt, raw) -> tuple[list[StudyContext], tuple[str, ...]]`
+— форма, которой пользуется волна: **плохой рукав стоит рукава, а не статьи.**
+Рукав с недословной цитатой или повторяющимся именем отбрасывается и называется
+в возвращённых причинах; его claim'ы потом отвергает компилятор как неизвестный
+рукав, а claim'ы без рукава остаются доказательством. Отказы рукавов прибавляются
+к `HarvestReport.rejected` и к `spend_summary.rejected_claims`.
+
+### Границы рана в `ResearchSwarm`
+
+- `delta_matrix` рана содержит только пары, оба claim'а которых лежат в пуле
+  статей этого рана. Сам скан остаётся корпусным (пара считается по корпусу),
+  но результат рана — его пул: вторая тема в той же SQLite-базе не появляется
+  ни в матрице, ни в вебе.
+- пул кандидатов фальсификатора ограничен теми же статьями
+  (`falsify(..., paper_ids=pool)`).
+
+### Веб-чтение: четыре уровня доказательности
+
+- `lise_web.views._claim_ref` принимает все `EVIDENCE_TIERS`
+  (`full_text | table | supplement | abstract`); факт из таблицы или
+  сапплемента — доказательство, а не `409 Conflict`.
+- фильтр «только глубокие доказательства» (`?evidence=full_text`) оставляет
+  `{"full_text", "table", "supplement"}`; счётчики `tiers` в ответе
+  `/matrix` содержат все четыре ключа.
+- `matrix_view` передаёт `services.grounder` в `build_verdict_proofs`;
+  `WebServices.grounder` — необязательное поле (по умолчанию `None`), так что
+  демо-стенд без онтологии работает как раньше, а сервер с онтологией отдаёт шаг
+  `curie:` в `proof.chain`.
+
+### `lise_ontology`: чтение из нескольких потоков
+
+`connect_ontology` открывает индекс с `check_same_thread=False`. Один
+`OntologyGrounder` совместно используется потоком веб-обработчика (FastAPI
+запускает синхронные хендлеры в threadpool) и `asyncio.to_thread` в рое;
+доступ остаётся read-only. Тест — в `packages/lise-ontology/tests/test_grounder.py`.
+
+### `bench/audit`: без `/tmp/lise-real`
+
+`bench/audit/conftest.py` собирает корпуса аудита офлайн из закоммиченных
+байтов через `bench.corpora.loader.ensure_corpus`; `pytest bench/audit -q`
+проходит при отсутствующем `/tmp/lise-real` и без сети.
+
+---
 
 ## Шина биологических БД lise-bio (Заход 5)
 

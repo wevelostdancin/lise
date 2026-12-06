@@ -82,3 +82,8 @@ class WebServices:
     target_organism: str = "NCBITaxon:9606"
     frontend_dist: Path | None = None
     bio: BioProvider = field(default_factory=lambda: FakeBioProvider(enabled=False))
+    #: The deployment's ontology grounder, if it has one. The matrix passes it to
+    #: `build_verdict_proofs` so the provenance drawer can show the CURIE a facet
+    #: resolved to. Typed loosely on purpose: `lise_web` joins `lise_ontology` in
+    #: the dependency table when `lise-web serve` lands, not before.
+    grounder: Any = None

@@ -173,3 +173,193 @@ def test_zoom_in_respects_the_token_budget(kernel, artifacts) -> None:
     report = asyncio.run(scenario())
     assert report.claims == 0
     assert extractor.calls == []
+
+
+def test_a_fulltext_claim_is_linked_to_its_arm(kernel, artifacts) -> None:
+    extractor = FakeExtractor()
+    paper = make_paper(kernel, artifacts, doi="10.1/arm-link")
+
+    async def scenario():
+        async with SingleWriterCommitter(kernel) as committer:
+            harvester = Tier2FullTextHarvester(
+                kernel, artifacts, extractor, committer, session_id="s1", run_id="run-arm"
+            )
+            return await harvester.harvest([paper])
+
+    report = asyncio.run(scenario())
+    assert report.claims == 1
+    assert report.contexts == 1
+    claim = kernel.corpus().claims_of(paper)[0]
+    context_id = claim.payload["context_id"]
+    assert context_id, "a claim read in an arm must name it"
+    context = kernel.corpus().get(context_id)
+    assert context is not None and context.kind == "context"
+    assert context.payload["dosage_regime"] == "6:1 ketogenic diet"
+    edges = kernel.corpus().links_of(claim.id)
+    assert any(link.rel == "in_context" and link.dst_id == context_id for link in edges)
+
+
+def test_an_unknown_arm_rejects_the_claim(kernel, artifacts) -> None:
+    import json
+
+    from lise.extractor import RawExtraction
+
+    class BadArm(FakeExtractor):
+        def complete(self, prompt):
+            raw = super().complete(prompt)
+            payload = json.loads(raw.raw_json)
+            payload["claims"][0]["context"] = "arm_missing"
+            return RawExtraction(raw_json=json.dumps(payload), model="fake")
+
+    extractor = BadArm()
+    paper = make_paper(kernel, artifacts, doi="10.1/bad-arm")
+
+    async def scenario():
+        async with SingleWriterCommitter(kernel) as committer:
+            harvester = Tier2FullTextHarvester(
+                kernel, artifacts, extractor, committer, session_id="s1", run_id="run-bad"
+            )
+            return await harvester.harvest([paper])
+
+    report = asyncio.run(scenario())
+    assert report.claims == 0
+    assert report.rejected == 1
+    assert kernel.corpus().claims_of(paper) == []
+
+
+def test_compile_contexts_refuses_a_duplicate_arm(kernel, artifacts) -> None:
+    import json
+
+    import pytest
+
+    from lise.extractor import RawExtraction, build_extraction_prompt
+    from lise.models import ValidationError
+    from lise_swarm.harvesting import compile_contexts
+
+    paper = make_paper(kernel, artifacts, doi="10.1/dup-strict")
+    prompt = build_extraction_prompt(kernel, paper, artifact_store=artifacts, include_contexts=True)
+    raw = FakeExtractor().complete(prompt)
+    payload = json.loads(raw.raw_json)
+    payload["contexts"].append(dict(payload["contexts"][0]))
+    with pytest.raises(ValidationError, match="duplicate context arm"):
+        compile_contexts(prompt, RawExtraction(raw_json=json.dumps(payload), model="fake"))
+
+
+def test_a_duplicate_arm_is_dropped_not_written(kernel, artifacts) -> None:
+    import json
+
+    from lise.extractor import RawExtraction
+
+    class DupArms(FakeExtractor):
+        def complete(self, prompt):
+            raw = super().complete(prompt)
+            payload = json.loads(raw.raw_json)
+            payload["contexts"].append(dict(payload["contexts"][0]))
+            return RawExtraction(raw_json=json.dumps(payload), model="fake")
+
+    extractor = DupArms()
+    paper = make_paper(kernel, artifacts, doi="10.1/dup-arm")
+
+    async def scenario():
+        async with SingleWriterCommitter(kernel) as committer:
+            harvester = Tier2FullTextHarvester(
+                kernel, artifacts, extractor, committer, session_id="s1", run_id="run-dup"
+            )
+            return await harvester.harvest([paper])
+
+    report = asyncio.run(scenario())
+    assert report.contexts == 1
+    assert report.rejected >= 1
+    assert len(kernel.corpus().page(kind="context")) == 1
+
+
+def test_the_deep_read_asks_for_its_domain_pack(kernel, artifacts) -> None:
+    extractor = FakeExtractor()
+    paper = make_paper(kernel, artifacts, doi="10.1/domain-full")
+
+    async def scenario():
+        async with SingleWriterCommitter(kernel) as committer:
+            harvester = Tier2FullTextHarvester(
+                kernel,
+                artifacts,
+                extractor,
+                committer,
+                session_id="s1",
+                domain="molecular_biology",
+            )
+            return await harvester.harvest([paper])
+
+    asyncio.run(scenario())
+    prompt = extractor.calls[0]
+    assert prompt.domain == "molecular_biology"
+    assert prompt.include_contexts is True
+    assert prompt.prompt_version != "8b69546a1417"
+
+
+def test_a_harvested_claim_passes_claimcheck_with_its_context(kernel, artifacts) -> None:
+    import json
+
+    from lise.claimcheck import check_claim
+    from lise.extractor import RawExtraction
+
+    class FakeChecker:
+        def __init__(self) -> None:
+            self.prompts = []
+
+        def complete(self, prompt):
+            self.prompts.append(prompt)
+            return RawExtraction(raw_json=json.dumps({"verdict": "follows", "reason": ""}))
+
+    extractor = FakeExtractor()
+    paper = make_paper(kernel, artifacts, doi="10.1/claimcheck-context")
+
+    async def scenario():
+        async with SingleWriterCommitter(kernel) as committer:
+            harvester = Tier2FullTextHarvester(
+                kernel, artifacts, extractor, committer, session_id="s1", run_id="run-cc"
+            )
+            return await harvester.harvest([paper])
+
+    asyncio.run(scenario())
+    claim = kernel.corpus().claims_of(paper)[0]
+    context = kernel.corpus().get(claim.payload["context_id"])
+    assert context is not None
+    checker = FakeChecker()
+    result = check_claim(kernel, claim.id, checker, context=context.payload)
+    assert result["verdict"] == "follows"
+    prompt_text = checker.prompts[0].text
+    assert "dosage_regime: 6:1 ketogenic diet" in prompt_text
+    assert "intervention: ketogenic diet" in prompt_text
+
+
+def test_a_bad_arm_costs_the_arm_not_the_paper(kernel, artifacts) -> None:
+    import json
+
+    from lise.extractor import RawExtraction
+
+    class BadArmQuote(FakeExtractor):
+        def complete(self, prompt):
+            raw = super().complete(prompt)
+            payload = json.loads(raw.raw_json)
+            # The arm is paraphrased, so it cannot be verified; the claim
+            # itself quotes a real line and names no arm.
+            payload["contexts"][0]["quote"] = "a sentence nobody wrote"
+            payload["claims"][0].pop("context", None)
+            return RawExtraction(raw_json=json.dumps(payload), model="fake")
+
+    extractor = BadArmQuote()
+    paper = make_paper(kernel, artifacts, doi="10.1/salvage-arm")
+
+    async def scenario():
+        async with SingleWriterCommitter(kernel) as committer:
+            harvester = Tier2FullTextHarvester(
+                kernel, artifacts, extractor, committer, session_id="s1", run_id="run-salvage"
+            )
+            return await harvester.harvest([paper])
+
+    report = asyncio.run(scenario())
+    assert report.claims == 1, "a paraphrased arm must not erase the paper's claim"
+    assert report.contexts == 0
+    assert report.rejected == 1
+    claim = kernel.corpus().claims_of(paper)[0]
+    assert claim.payload["context_id"] is None

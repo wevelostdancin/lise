@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 from conftest import complete_run
 from fastapi.testclient import TestClient
 
 from lise.models import Claim, Paper
 from lise.service import attach_claim, attach_paper
+from lise_ontology.builder import build_ontology
+from lise_ontology.grounder import OntologyGrounder
 from lise_web.services import WebServices
 
 _CLAIM_KEYS = {
@@ -31,7 +36,7 @@ def test_matrix_shape_and_claim_refs(demo_client: TestClient, demo_services: Web
     assert body["run_id"] == run_id
     assert body["evidence"] == "all"
     assert set(body["summary"]) == {"contradiction", "conditional_divergence", "pairs"}
-    assert set(body["tiers"]) == {"full_text", "abstract"}
+    assert set(body["tiers"]) == {"full_text", "table", "supplement", "abstract"}
     assert body["pairs"]
     for pair in body["pairs"]:
         assert {"verdict", "axes", "reason", "group", "a", "b", "proof"} <= set(pair)
@@ -78,7 +83,12 @@ def test_full_text_filter_changes_pairs_and_counts(
     full_view = demo_client.get(f"/api/runs/{run_id}/matrix?evidence=full_text").json()
     assert len(full_view["pairs"]) < len(all_view["pairs"])
     assert full_view["summary"]["pairs"] == len(full_view["pairs"])
-    assert full_view["tiers"] == {"full_text": 2 * len(full_view["pairs"]), "abstract": 0}
+    assert full_view["tiers"] == {
+        "full_text": 2 * len(full_view["pairs"]),
+        "table": 0,
+        "supplement": 0,
+        "abstract": 0,
+    }
     for pair in full_view["pairs"]:
         assert pair["a"]["evidence_tier"] == "full_text"
         assert pair["b"]["evidence_tier"] == "full_text"
@@ -165,3 +175,130 @@ def test_matrix_quotes_are_verbatim_spans(
             assert span["quote"] == pair[side]["quote"]
             checked += 1
     assert checked == 2 * len(pairs)
+
+
+_TABLE_TEXT = (
+    "Methods\n"
+    "Cells were treated with Nutlin-3a at 10 micromolar for 24 hours.\n"
+    "Results\n"
+    "Nutlin-3a increased cell viability in the tested cells.\n"
+)
+_TABLE_QUOTE = "Nutlin-3a increased cell viability in the tested cells."
+
+
+def _table_paper_and_claim(services: WebServices) -> tuple[str, str]:
+    """A paper and one claim read from a table, with the seed's conditions.
+
+    The population is deliberately a different one: the pair then diverges by
+    the population axis, which is what a VerdictProof has to explain.
+    """
+    paper_id = attach_paper(
+        services.store,
+        Paper(
+            title="Table-tier viability panel",
+            authors=("T",),
+            year=2024,
+            local_id="demo-table-tier",
+            source="manual",
+            license="cc-by",
+            allowed_use="open",
+        ),
+        session_id="table",
+        artifact_store=services.artifacts,
+        artifact_text=_TABLE_TEXT,
+    )
+    start = _TABLE_TEXT.index(_TABLE_QUOTE)
+    claim_id = attach_claim(
+        services.store,
+        Claim(
+            text="Nutlin-3a raised viability in mouse embryonic fibroblasts",
+            paper_id=paper_id,
+            locator="Table 1",
+            quote=_TABLE_QUOTE,
+            quote_offsets=(start, start + len(_TABLE_QUOTE)),
+            facets={
+                "system": "mouse embryonic fibroblasts",
+                "intervention": "Nutlin-3a",
+                "outcome": "cell viability",
+                "outcome_class": "cell_growth",
+                "direction": "increase",
+                "study_type": "in_vitro",
+                "dosage": "10 micromolar",
+            },
+            evidence_tier="table",
+        ),
+        session_id="table",
+        artifact_store=services.artifacts,
+    )
+    return paper_id, claim_id
+
+
+def _grounder(tmp_path: Path) -> OntologyGrounder:
+    terms = tmp_path / "terms.json"
+    terms.write_text(
+        json.dumps(
+            {
+                "ontology": "tst",
+                "terms": [
+                    {
+                        "curie": "CL:0000001",
+                        "label": "human MDM2 wild-type cells",
+                        "synonyms": [],
+                        "ontology": "CL",
+                        "entity_type": "cell_line",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    db = tmp_path / "ontology.db"
+    build_ontology([terms], db)
+    return OntologyGrounder(db)
+
+
+def test_a_table_claim_is_a_matrix_ref_not_a_conflict(
+    demo_client: TestClient, demo_services: WebServices
+) -> None:
+    """A claim read from a table is evidence, not a 409."""
+    paper_id, claim_id = _table_paper_and_claim(demo_services)
+    pool = [*demo_services.demo_paper_ids, paper_id]
+    run_id, _ = complete_run(demo_client, demo_services, paper_ids=pool)
+
+    response = demo_client.get(f"/api/runs/{run_id}/matrix")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    table_sides = [
+        pair[side]
+        for pair in body["pairs"]
+        for side in ("a", "b")
+        if pair[side]["evidence_tier"] == "table"
+    ]
+    assert table_sides, "the table claim must reach the matrix"
+    assert any(side["claim_id"] == claim_id for side in table_sides)
+    assert body["tiers"]["table"] == len(table_sides)
+
+    deep = demo_client.get(f"/api/runs/{run_id}/matrix?evidence=full_text").json()
+    # "deep evidence" is the article body: full text, table and supplement stay,
+    # and only the abstract triage layer is filtered out.
+    assert all(
+        pair[side]["evidence_tier"] != "abstract" for pair in deep["pairs"] for side in ("a", "b")
+    )
+    assert deep["tiers"]["table"] >= 1, "a table claim is deep evidence and must survive"
+    assert deep["tiers"]["abstract"] == 0
+
+
+def test_the_proof_chain_carries_the_curie_step(
+    demo_client: TestClient, demo_services: WebServices, tmp_path: Path
+) -> None:
+    """The grounder the services were built with reaches VerdictProof."""
+    paper_id, _claim_id = _table_paper_and_claim(demo_services)
+    with _grounder(tmp_path) as grounder:
+        demo_services.grounder = grounder
+        pool = [*demo_services.demo_paper_ids, paper_id]
+        run_id, _ = complete_run(demo_client, demo_services, paper_ids=pool)
+        body = demo_client.get(f"/api/runs/{run_id}/matrix").json()
+
+    proofs = [pair["proof"] for pair in body["pairs"] if pair["proof"] is not None]
+    assert proofs
+    assert any(step[1].startswith("curie:") for proof in proofs for step in proof["chain"])

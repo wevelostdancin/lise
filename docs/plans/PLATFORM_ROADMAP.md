@@ -70,7 +70,7 @@
 | **4** | Стигмергический рой `packages/lise-swarm`: двухслойная память, 3-секундный триаж абстрактов, Zoom-In, PRISMA-лог, внешний слепой тест | done | 2026-12-06 | 01428f7 | 1495 passed; 0 повторных вызовов экстрактора; PRISMA+VerdictProof+replay; human_sr_v1 recall 7/7 по текстам; два ревью закрыты |
 | **5** | Шина научных БД `packages/lise-bio` (`UniProt`, `PDB/AlphaFold`, `Orthologs`, `ChEMBL`) и `PreWetLabAuditor` | done | 2026-12-06 | 712596c | 122 passed, 0 сетевых вызовов; mouse→human сценарий: high off-target MDM4 + medium domain divergence; licence/digest гейты; Hy4+Mimo PASS |
 | **6** | Веб-платформа исследователя `packages/lise-web`: FastAPI SSE + Split-View UI + `Provenance Drawer` | done | 2026-12-06 | 000df22 | 76 backend-тестов; workspace 1697 passed; реальный и mock Playwright E2E зелёные; живой стенд 8 статей/5 пар/6 DbFact/2 флага; два ревью PASS; UI/UX принят vision-ревью |
-| **7** | Согласованность швов, промпт `v2` (`DomainPack + StudyContext + dosage`) и закрытие хвостов Контура А | pending | — | — | — |
+| **7** | Согласованность швов, промпт `v2` (`DomainPack + StudyContext + dosage`) и закрытие хвостов Контура А | done | 2026-12-06 | этот коммит | 1720 passed; `bench/audit` 31 passed офлайн без `/tmp`; v2 связал **39 [20..55]** claim'ов с рукавами, `failed 0 [0..0]` в 5 живых прогонах; дефолтный `PROMPT_VERSION 8b69546a1417` не тронут |
 | **8** | Мост материализации `LakeStore → CorpusStore`, эмбеддер запроса и боевой CLI `lise-swarm run` | pending | — | — | — |
 | **9** | Кэширующий `CachedHttpBioTransport`, динамические `CURIE` рана и боевой сервер `lise-web serve` | pending | — | — | — |
 | **10** | Прогрессивный рендер `Wave 1`, полировка научного UI и итеративный `Zoom-In` (`POST /api/runs/{id}/zoom`) | pending | — | — | — |
@@ -642,6 +642,54 @@
 
 ---
 
+### 6.8. Зафиксированные решения Захода 7 (2026-12-06)
+
+1. **Промпт `v2` — отдельная версия, дефолт не тронут.** Дефолтный вызов
+   `build_extraction_prompt` по-прежнему даёт `PROMPT_VERSION = "8b69546a1417"` и
+   `SCHEMA_SHA256 = "81c2cbbbbbec"`; v2 включается только `domain != "biomed"` или
+   `include_contexts=True`. Версии v2 хешируют шаблон вместе с каноническим `DomainPack`:
+   biomed+contexts `753736e4392a`, molecular_biology `867a7ad5c841`,
+   chemistry_materials `237b5f2c4ee8`, general_science `1d305f5b4dfb`. Правка
+   JSON-пакета меняет версию промпта, а не дрейфует молча.
+2. **Плохой рукав стоит рукава, а не статьи.** `compile_contexts_salvaging`
+   отбрасывает рукав с недословной цитатой и называет причину; claim'ы этого
+   рукава отвергаются как неизвестный рукав, claim'ы без рукава остаются. На
+   живом прогоне 2 это стоило 53 claim'ов одной статьи вместо всей статьи.
+   Строгая форма `compile_contexts` (все или ничего) остаётся для тестов и
+   внешних вызовов.
+3. **Контур Б выполнен на `deepseek/deepseek-v4.1-flash-1017`, а не на hy4-flash.**
+   Два вызова `tencent/hy4-flash` на 39k-промпте вернули пустой `content` при
+   `finish_reason=length` (281 с, `reasoning_effort="low"`) — то же поведение,
+   что зафиксировано 29.11.2026. Квитанции golden_8 исторически записаны
+   deepseek, поэтому шов измерен на нём; выбор назван в отчёте, а не подменён
+   молча. N = 5, `median [min..max]`: claims 95 [47..115], contexts 25 [23..26],
+   linked 39 [20..55], rejected 40 [20..73], failed 0 [0..0].
+4. **`bench/audit` стал офлайн-набором.** `bench/corpora` получил вид
+   `audit_bundle` с тремя корпусами (`audit_real`, `audit_hyd`,
+   `audit_pool`): 8 JATS-статей golden_8 + статья-фикстура, S3-дверь через
+   in-memory транспорт, каталог OpenAlex из трёх работ. Синтезированы только
+   конверты S3/OpenAlex и таймстемпы; тексты, digest'ы, лицензионные гейты,
+   отзывы и провенанс остаются продукту. Два числа в кейсах (`D29`) выводятся
+   из манифеста вместо потерянного корпуса; остальные 29 кейсов не менялись.
+   `pytest bench/audit -q` — 31 passed холодным и тёплым кэшем, 0 сетевых
+   вызовов, `/tmp/lise-real` отсутствует.
+5. **`WebServices.grounder` типизирован как `Any`.** `views.matrix_view`
+   прокидывает его в `build_verdict_proofs`, но прямой импорт `lise_ontology` из
+   `lise_web` появится в таблице слоёв только в Заходе 9 вместе с
+   `lise-web serve`; AST-тест границ не расширялся раньше времени.
+6. **`OntologyGrounder` читается из нескольких потоков.**
+   `connect_ontology` открывает индекс с `check_same_thread=False`: один
+   grounder делят threadpool FastAPI и `asyncio.to_thread` роя. Соединение
+   остаётся read-only; тест — `packages/lise-ontology/tests/test_grounder.py`.
+7. **Демо-стенд не привязывает claim'ы к рукавам.** В `demo_data/corpus.json`
+   рукава описаны, но claim'ы их не называют, поэтому `context_id` в демо
+   остаётся `null` — честное состояние, а не потеря привязки. Живой шов
+   проверяется тестами `lise-swarm` и Контуром Б, а не подделкой демо-данных.
+8. **Порт `bench/audit` пришёл merge-коммитом** ветки
+   `fix/audit-offline-corpora` (см. §7); остальное — этим коммитом.
+
+---
+
 ## 7. Журнал исполнения заходов
 
 | дата | заход | контур | что сделано / измерено | команда | результат | commit |
@@ -669,6 +717,11 @@
 | 2026-12-06 | 6 | А | Бэкенд FastAPI REST/SSE + read models + демо-стенд; фронтенд React+TS; real/mock E2E | `pytest packages/lise-web/tests -q`; `npm run test:e2e`; `LISE_E2E_MOCKS=1 npm run test:e2e` | 76 backend-тестов; real E2E 1 passed/2 skipped; mock 3 passed; console/5xx пусты; 5 стресс-прогонов без teardown-зависаний | этот коммит |
 | 2026-12-06 | 6 | А | Живой демо-стенд и краевые случаи | `uv run lise-web demo --port 8799`; curl/Playwright | 8 статей → 5 пар (4 contradiction + 1 conditional), 6 DbFact, 2 флага, PRISMA 8/2/6/6/6; 400/404/409 на битых входах; SSE replay done; CORS/loopback; vision accept | 000df22 |
 | 2026-12-06 | — | А | Полный технический и vision-аудит Заходов 0–6; спроектирована Фаза II (`Заходы 7 → 10`: Live Mode, LakeMaterializer, HttpBioTransport, прогрессивный UX и Zoom-In) | `pytest` workspace + `tsc` + `contrast-check` + `build_scorecard --check` | 1697 passed, scorecard ok (19 rows), 38/38 контраст ok; план Заходов 7–10 добавлен | — |
+| 2026-12-06 | 7 | А | Старт: факты (SCHEMA_VERSION=8, 1697 collected, HEAD 207448e) | `uv run pytest tests -q --collect-only` | 1697 collected | 207448e |
+| 2026-12-06 | 7 | А | `bench/audit` переведён с `/tmp/lise-real` на `ensure_corpus`; вид `audit_bundle` с тремя офлайн-корпусами; 2 числа кейса D29 выведены из манифеста | `uv run python -m pytest bench/audit -q` (холодный кэш) | 31 passed in 16.30s, 0 сетевых вызовов | merge `fix/audit-offline-corpora` |
+| 2026-12-06 | 7 | А | Промпт v2 из `DomainPack` (dosage, effect_metric, contexts), привязка claim к рукаву, salvage рукавов; четыре уровня доказательности в вебе, `grounder` в `VerdictProof`; пул рана в `_analyse`/`_falsify` | `pytest tests/ packages/*/tests -q` | 1720 passed; ruff/mypy чисто | этот коммит |
+| 2026-12-06 | 7 | Б | Живой Контур Б на golden_8, N=5, свежий клиент без кэша на прогон; квитанции в `bench/platform/receipts/2026-12-06-extract-v2/` | `live_extract_v2.py --live --runs 5 --model deepseek/deepseek-v4.1-flash-1017` | claims 95 [47..115]; contexts 25 [23..26]; linked 39 [20..55]; rejected 40 [20..73]; failed 0 [0..0] | этот коммит |
+| 2026-12-06 | 7 | А | Оффлайн-ворота версий промпта на 4 пакетах + дефолт не тронут | `live_extract_v2.py --offline-verify` | ok, 8 papers, 4 packs; `8b69546a1417/81c2cbbbbbec` на дефолте | этот коммит |
 
 ---
 

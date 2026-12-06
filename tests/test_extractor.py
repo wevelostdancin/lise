@@ -8,6 +8,7 @@ import json
 import pytest
 
 from lise.artifacts import InMemoryArtifactStore, check_quote, normalize_text, sha256_of
+from lise.domains import get_domain_pack
 from lise.extract import apply_extract_batch
 from lise.extractor import (
     EXTRACTION_SYSTEM_PROMPT,
@@ -800,3 +801,233 @@ def test_table_cells_lose_the_budget_before_prose(
     assert "ROCK inhibition raised phagocytosis" in prompt.text
     assert prompt.omitted
     assert all(locator.startswith("table:T1/row") for locator in prompt.omitted)
+
+
+# --- prompt v2: a domain pack, the dosage facet and context arms ---------------
+
+
+def test_the_default_prompt_version_is_pinned() -> None:
+    """A default call must keep the historical prompt bit-for-bit."""
+    assert PROMPT_VERSION == "8b69546a1417"
+    assert SCHEMA_SHA256 == "81c2cbbbbbec"
+    assert "dosage" not in EXTRACTION_SYSTEM_PROMPT
+    assert '"contexts"' not in EXTRACTION_SYSTEM_PROMPT
+
+
+def test_the_default_call_reports_its_domain_and_no_contexts(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    prompt = _prompt(kernel, artifacts)
+
+    assert prompt.domain == "biomed"
+    assert prompt.include_contexts is False
+    assert prompt.messages[0]["content"] == EXTRACTION_SYSTEM_PROMPT
+    assert prompt.prompt_version == PROMPT_VERSION
+    assert prompt.schema_sha256 == SCHEMA_SHA256
+
+
+def test_a_non_default_domain_builds_its_prompt_from_the_pack(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    paper_id = _attach(kernel, artifacts)
+    prompt = build_extraction_prompt(
+        kernel, paper_id, artifact_store=artifacts, domain="molecular_biology"
+    )
+    system = prompt.messages[0]["content"]
+    pack = get_domain_pack("molecular_biology")
+
+    for study_type in sorted(pack.study_types):
+        assert study_type in system
+    for outcome_class in sorted(pack.outcome_classes):
+        assert outcome_class in system
+    if pack.extraction_guidance:
+        assert pack.extraction_guidance in system
+    assert "dosage" in system
+    assert "effect_metric" in system
+    assert prompt.domain == "molecular_biology"
+    assert prompt.prompt_version != PROMPT_VERSION
+    assert prompt.schema_sha256 != SCHEMA_SHA256
+    again = build_extraction_prompt(
+        kernel, paper_id, artifact_store=artifacts, domain="molecular_biology"
+    )
+    assert again.prompt_version == prompt.prompt_version
+    assert again.messages == prompt.messages
+
+
+def test_contexts_are_asked_for_only_when_requested(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    paper_id = _attach(kernel, artifacts)
+    biomed_contexts = build_extraction_prompt(
+        kernel, paper_id, artifact_store=artifacts, include_contexts=True
+    )
+    system = biomed_contexts.messages[0]["content"]
+
+    assert biomed_contexts.include_contexts is True
+    assert '"contexts"' in system
+    assert '"context"' in system
+    assert "dosage_regime" in system
+    assert biomed_contexts.prompt_version != PROMPT_VERSION
+
+    plain = build_extraction_prompt(
+        kernel, paper_id, artifact_store=artifacts, domain="molecular_biology"
+    )
+    assert '"contexts"' not in plain.messages[0]["content"]
+
+
+def test_the_v2_version_is_scoped_to_its_pack(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    paper_id = _attach(kernel, artifacts)
+    chemistry = build_extraction_prompt(
+        kernel,
+        paper_id,
+        artifact_store=artifacts,
+        domain="chemistry_materials",
+        include_contexts=True,
+    )
+    science = build_extraction_prompt(
+        kernel,
+        paper_id,
+        artifact_store=artifacts,
+        domain="general_science",
+        include_contexts=True,
+    )
+    assert chemistry.prompt_version != science.prompt_version
+    assert chemistry.schema_sha256 != science.schema_sha256
+
+
+def test_an_unknown_domain_is_a_refusal(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    paper_id = _attach(kernel, artifacts)
+    with pytest.raises(ValidationError, match="unknown domain pack"):
+        build_extraction_prompt(kernel, paper_id, artifact_store=artifacts, domain="astrology")
+
+
+def _v2_prompt(kernel: SqliteKernel, artifacts: InMemoryArtifactStore):
+    return build_extraction_prompt(
+        kernel, _attach(kernel, artifacts), artifact_store=artifacts, include_contexts=True
+    )
+
+
+def test_a_claim_context_arm_resolves_to_its_context_id(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    prompt = _v2_prompt(kernel, artifacts)
+    raw = RawExtraction(
+        raw_json=json.dumps(
+            {
+                "claims": [
+                    {
+                        "text": CLAIM_TEXT,
+                        "quote": QUOTE,
+                        "locator": "p.3",
+                        "context": "arm_1",
+                        "effect_metric": "2.4-fold over vehicle",
+                        "facets": {**FACETS, "dosage": "10 mg/kg daily"},
+                    }
+                ]
+            }
+        )
+    )
+
+    batch = compile_extract_batch(prompt, raw, session_id="s1", context_ids={"arm_1": "ctx-1"})
+
+    assert len(batch.claims) == 1
+    body = batch.claims[0]
+    assert body["context_id"] == "ctx-1"
+    assert body["effect_metric"] == "2.4-fold over vehicle"
+    assert body["facets"]["dosage"] == "10 mg/kg daily"
+    assert "context" not in body
+
+
+def test_an_unknown_context_arm_is_rejected_not_silently_dropped(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    prompt = _v2_prompt(kernel, artifacts)
+    raw = RawExtraction(
+        raw_json=json.dumps(
+            {
+                "claims": [
+                    {
+                        "text": CLAIM_TEXT,
+                        "quote": QUOTE,
+                        "locator": "p.3",
+                        "context": "arm_9",
+                        "facets": FACETS,
+                    }
+                ]
+            }
+        )
+    )
+
+    batch = compile_extract_batch(prompt, raw, session_id="s1", context_ids={"arm_1": "ctx-1"})
+
+    assert batch.claims == ()
+    assert len(batch.rejected) == 1
+    assert "unknown context arm" in batch.rejected[0].reason
+
+
+def test_a_context_arm_without_the_contexts_prompt_is_rejected(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    prompt = _prompt(kernel, artifacts)
+    raw = RawExtraction(
+        raw_json=json.dumps(
+            {
+                "claims": [
+                    {
+                        "text": CLAIM_TEXT,
+                        "quote": QUOTE,
+                        "locator": "p.3",
+                        "context": "arm_1",
+                        "facets": FACETS,
+                    }
+                ]
+            }
+        )
+    )
+
+    batch = compile_extract_batch(prompt, raw, session_id="s1", context_ids={"arm_1": "ctx-1"})
+
+    assert batch.claims == ()
+    assert "did not ask for contexts" in batch.rejected[0].reason
+
+
+def test_a_claim_without_an_arm_keeps_a_null_context(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    prompt = _v2_prompt(kernel, artifacts)
+    raw = _raw([{"text": CLAIM_TEXT, "quote": QUOTE, "locator": "p.3", "facets": FACETS}])
+
+    batch = compile_extract_batch(prompt, raw, session_id="s1", context_ids={"arm_1": "ctx-1"})
+
+    assert batch.claims[0]["context_id"] is None
+    assert batch.claims[0]["effect_metric"] == ""
+
+
+def test_a_non_string_effect_metric_is_a_refusal(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    prompt = _v2_prompt(kernel, artifacts)
+    raw = RawExtraction(
+        raw_json=json.dumps(
+            {
+                "claims": [
+                    {
+                        "text": CLAIM_TEXT,
+                        "quote": QUOTE,
+                        "locator": "p.3",
+                        "effect_metric": 2.4,
+                        "facets": FACETS,
+                    }
+                ]
+            }
+        )
+    )
+
+    batch = compile_extract_batch(prompt, raw, session_id="s1")
+
+    assert batch.claims == ()
+    assert "effect_metric" in batch.rejected[0].reason

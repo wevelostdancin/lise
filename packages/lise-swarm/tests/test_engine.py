@@ -347,3 +347,121 @@ def test_two_concurrent_runs_get_two_ids_and_two_replays(
     assert first.run_id != second.run_id
     assert engine.replay(first.run_id).as_dict() == first.as_dict()
     assert engine.replay(second.run_id).as_dict() == second.as_dict()
+
+
+def _attach_direction_claim(
+    kernel: SqliteKernel,
+    artifacts: InMemoryArtifactStore,
+    paper_id: str,
+    *,
+    text: str,
+    direction: str,
+    quote: str,
+) -> str:
+    """Attach one claim of a paper with a fixed direction and a verbatim quote."""
+    start = TEXT.index(quote)
+    return attach_claim(
+        kernel,
+        Claim(
+            text=text,
+            paper_id=paper_id,
+            locator="Results",
+            quote=quote,
+            quote_offsets=(start, start + len(quote)),
+            facets={**FACETS, "direction": direction},
+        ),
+        session_id="s1",
+        artifact_store=artifacts,
+    )
+
+
+def test_the_delta_is_scoped_to_the_run_pool(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    """A second topic in one database must never reach this run's matrix."""
+    paper_a = make_paper(kernel, artifacts, doi="10.1/pool-a")
+    paper_b = make_paper(kernel, artifacts, doi="10.1/pool-b")
+    _attach_direction_claim(
+        kernel,
+        artifacts,
+        paper_a,
+        text="The diet lowered tumour volume.",
+        direction="decrease",
+        quote="Results: ketogenic diet reduced tumour volume to 140 mm3.",
+    )
+    _attach_direction_claim(
+        kernel,
+        artifacts,
+        paper_b,
+        text="The diet raised tumour volume.",
+        direction="increase",
+        quote="Methods: mice received a ketogenic diet.",
+    )
+    assert corpus_conflicts(kernel, domain="biomed")["summary"]["contradiction"] == 1
+
+    engine = ResearchSwarm(kernel, artifacts, session_id="s1")
+    query = ResearchQuery("ketogenic diet tumour volume")
+
+    scoped = asyncio.run(engine.run(query, paper_ids=[paper_a]))
+    assert scoped.delta_matrix["summary"]["contradiction"] == 0
+
+    both = asyncio.run(engine.run(query, paper_ids=[paper_a, paper_b]))
+    assert both.delta_matrix["summary"]["contradiction"] == 1
+
+
+class _RecordingFalsifier:
+    """A falsifier that records the claims it was shown and answers plainly."""
+
+    def __init__(self) -> None:
+        self.prompts = []
+
+    def complete(self, prompt):
+        from lise.extractor import RawExtraction
+
+        self.prompts.append(prompt)
+        return RawExtraction(
+            raw_json=json.dumps(
+                {"test": "Measure tumour volume under both diets.", "counterexamples": []}
+            ),
+            model="fake",
+        )
+
+
+def test_the_falsifier_only_sees_the_run_pool(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore
+) -> None:
+    paper_a = make_paper(kernel, artifacts, doi="10.1/falsify-a")
+    paper_b = make_paper(kernel, artifacts, doi="10.1/falsify-b")
+    _attach_direction_claim(
+        kernel,
+        artifacts,
+        paper_a,
+        text="ketogenic diet tumour volume fell in A",
+        direction="decrease",
+        quote="Results: ketogenic diet reduced tumour volume to 140 mm3.",
+    )
+    _attach_direction_claim(
+        kernel,
+        artifacts,
+        paper_b,
+        text="ketogenic diet tumour volume rose in B",
+        direction="increase",
+        quote="Methods: mice received a ketogenic diet.",
+    )
+    falsifier = _RecordingFalsifier()
+    engine = ResearchSwarm(
+        kernel,
+        artifacts,
+        extractor=FakeExtractor(),
+        falsifier=falsifier,
+        session_id="s1",
+    )
+    result = asyncio.run(
+        engine.run(ResearchQuery("ketogenic diet tumour volume"), paper_ids=[paper_a])
+    )
+    assert result.falsification is not None
+    assert result.falsification["claims_seen"] >= 1
+    assert falsifier.prompts
+    shown = falsifier.prompts[-1].text
+    assert "fell in A" in shown
+    assert "rose in B" not in shown

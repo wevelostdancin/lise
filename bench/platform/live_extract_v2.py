@@ -1,0 +1,455 @@
+#!/usr/bin/env python3
+"""The pass-7 gate for the domain-aware extraction prompt (v2).
+
+Offline mode (default, no key, no network) proves the seam on the golden_8
+corpus: the default call still produces the historical prompt bit for bit, every
+domain pack produces its own deterministic prompt, and a claim that names an arm
+is linked to the StudyContext that arm was written as — while an arm the answer
+never defined is a rejected claim, not a silent null.
+
+Live mode (`--live`, with LISE_LLM_API_KEY in the environment) is Contour B:
+N = 5 independent passes over the eight golden papers with a fresh cache each
+time, every raw answer written to its own receipt, and the counters reported as
+median [min..max]. The receipts are the deterministic fixtures the offline gate
+and external readers can replay without a key.
+
+Usage:
+  uv run python bench/platform/live_extract_v2.py --offline-verify
+  LISE_LLM_API_KEY=... uv run python bench/platform/live_extract_v2.py --live \
+      --model tencent/hy4-flash@provider=tencent/fp8 \
+      --base-url https://polza.ai/api/v1 --reasoning-effort low
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import statistics
+import sys
+from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "src"))
+
+from bench.corpora.loader import ensure_corpus  # noqa: E402
+from lise.artifacts import FileArtifactStore  # noqa: E402
+from lise.domains import DEFAULT_DOMAIN, get_domain_pack, list_domain_packs  # noqa: E402
+from lise.extractor import (  # noqa: E402
+    EXTRACTION_SYSTEM_PROMPT,
+    MAX_PROMPT_CHARS,
+    PROMPT_VERSION,
+    SCHEMA_SHA256,
+    ExtractionPrompt,
+    RawExtraction,
+    build_extraction_prompt,
+    compile_extract_batch,
+)
+from lise.kernel import SqliteKernel  # noqa: E402
+from lise.models import ValidationError  # noqa: E402
+from lise_swarm.harvesting import (  # noqa: E402
+    claims_from_response,
+    compile_contexts_salvaging,
+)
+
+__all__ = ["main", "offline_verify"]
+
+_FACETS = {
+    "system": "the study system named in the text",
+    "intervention": "the intervention named in the text",
+    "outcome": "the outcome named in the text",
+    "outcome_class": "other",
+    "direction": "decrease",
+    "study_type": "in_vivo",
+    "dosage": "the dose named in the text",
+}
+
+
+def _papers(db: Path) -> list[str]:
+    with SqliteKernel(db) as kernel:
+        return sorted(entity.id for entity in kernel.corpus().page(kind="paper", limit=100))
+
+
+def _synth_answer(prompt: ExtractionPrompt, *, arm: str | None, quote: str) -> dict[str, Any]:
+    """One answer that exercises every new key of the v2 prompt."""
+    claim: dict[str, Any] = {
+        "text": "A synthetic finding for the prompt-shape gate",
+        "quote": quote,
+        "locator": "Results",
+        "effect_metric": "1.8-fold over control",
+        "facets": dict(_FACETS),
+    }
+    if arm is not None:
+        claim["context"] = arm
+    answer: dict[str, Any] = {"claims": [claim]}
+    if arm is not None:
+        answer["contexts"] = [
+            {
+                "name": arm,
+                "system": _FACETS["system"],
+                "study_type": _FACETS["study_type"],
+                "intervention": _FACETS["intervention"],
+                "comparator": "vehicle",
+                "dosage_regime": "the dose named in the text",
+                "locator": "Methods",
+                "quote": quote,
+            }
+        ]
+    return answer
+
+
+def _first_line(prompt: ExtractionPrompt) -> str:
+    for line in prompt.text.splitlines():
+        if line.strip():
+            return line.strip()
+    raise SystemExit("the prompt has no quotable line")
+
+
+def offline_verify(cache_dir: Path) -> dict[str, Any]:
+    """Prove the prompt-version, domain and arm-linkage invariants without a model."""
+    corpus = ensure_corpus("golden_8", cache_dir)
+    db = corpus / "real2.db"
+    if not db.is_file():
+        raise SystemExit(f"golden_8 is missing its database: {db}")
+    artifacts = FileArtifactStore(Path(f"{db}.artifacts"))
+    paper_ids = _papers(db)
+    if not paper_ids:
+        raise SystemExit("golden_8 holds no papers")
+    first = paper_ids[0]
+    report: dict[str, Any] = {"papers": len(paper_ids), "domains": {}}
+    with SqliteKernel(db) as kernel:
+
+        def build(domain: str, *, include_contexts: bool, paper_id: str = first):
+            return build_extraction_prompt(
+                kernel,
+                paper_id,
+                artifact_store=artifacts,
+                domain=domain,
+                include_contexts=include_contexts,
+            )
+
+        default = build(DEFAULT_DOMAIN, include_contexts=False)
+        if default.prompt_version != PROMPT_VERSION:
+            raise SystemExit(
+                f"the default prompt changed: {default.prompt_version} != {PROMPT_VERSION}"
+            )
+        if default.schema_sha256 != SCHEMA_SHA256:
+            raise SystemExit(f"the default schema changed: {default.schema_sha256}")
+        if default.messages[0]["content"] != EXTRACTION_SYSTEM_PROMPT:
+            raise SystemExit("the default system message is no longer the historical one")
+
+        seen_versions: dict[str, int] = {}
+        for domain in list_domain_packs():
+            prompt = build(domain, include_contexts=True)
+            pack = get_domain_pack(domain)
+            system = prompt.messages[0]["content"]
+            for study_type in sorted(pack.study_types):
+                if study_type not in system:
+                    raise SystemExit(f"{domain}: study type {study_type!r} missing from the prompt")
+            for outcome_class in sorted(pack.outcome_classes):
+                if outcome_class not in system:
+                    raise SystemExit(f"{domain}: outcome class {outcome_class!r} missing")
+            if "dosage" not in system or "effect_metric" not in system:
+                raise SystemExit(f"{domain}: the v2 prompt does not ask for dosage/effect_metric")
+            if '"contexts"' not in system:
+                raise SystemExit(f"{domain}: the v2 prompt does not ask for contexts")
+            if prompt.prompt_version in seen_versions:
+                raise SystemExit(f"{domain}: prompt version collides with another pack")
+            seen_versions[prompt.prompt_version] = 1
+            if prompt.prompt_version == PROMPT_VERSION:
+                raise SystemExit(f"{domain}: the v2 prompt reused the default version")
+
+            quote = _first_line(prompt)
+            answer = _synth_answer(prompt, arm="arm_1", quote=quote)
+            raw = RawExtraction(raw_json=json.dumps(answer), model="offline")
+            contexts, refused = compile_contexts_salvaging(prompt, raw)
+            if refused:
+                raise SystemExit(f"{domain}: a valid arm was refused: {refused[0]}")
+            batch = compile_extract_batch(
+                prompt,
+                RawExtraction(raw_json=json.dumps({"claims": answer["claims"]}), model="offline"),
+                session_id="offline-v2",
+                context_ids={contexts[0].name: "ctx-1"},
+            )
+            if len(batch.rejected):
+                raise SystemExit(
+                    f"{domain}: a valid arm claim was rejected: {batch.rejected[0].reason}"
+                )
+            claim = batch.claims[0]
+            if claim["context_id"] != "ctx-1":
+                raise SystemExit(f"{domain}: the claim did not link to its arm")
+            if claim["effect_metric"] != "1.8-fold over control":
+                raise SystemExit(f"{domain}: effect_metric was dropped")
+            if claim["facets"].get("dosage") != _FACETS["dosage"]:
+                raise SystemExit(f"{domain}: dosage facet was dropped")
+
+            unknown = _synth_answer(prompt, arm="arm_missing", quote=quote)
+            rejected = compile_extract_batch(
+                prompt,
+                RawExtraction(raw_json=json.dumps({"claims": unknown["claims"]}), model="offline"),
+                session_id="offline-v2",
+                context_ids={"arm_1": "ctx-1"},
+            )
+            if (
+                len(rejected.rejected) != 1
+                or "unknown context arm" not in rejected.rejected[0].reason
+            ):
+                raise SystemExit(f"{domain}: an unknown arm was not refused")
+
+            report["domains"][domain] = {
+                "prompt_version": prompt.prompt_version,
+                "schema_sha256": prompt.schema_sha256,
+                "study_types": len(pack.study_types),
+                "outcome_classes": len(pack.outcome_classes),
+                "chars": len(prompt.messages[0]["content"]),
+            }
+    report["ok"] = True
+    return report
+
+
+def _compile_one(
+    kernel: SqliteKernel,
+    artifacts: FileArtifactStore,
+    prompt: ExtractionPrompt,
+    raw: RawExtraction,
+) -> dict[str, Any]:
+    try:
+        contexts, refused_arms = compile_contexts_salvaging(prompt, raw)
+    except ValidationError as exc:
+        return {"paper_id": prompt.paper_id, "error": str(exc), "claims": 0, "rejected": 0}
+    context_ids = {context.name: f"ctx-{index}" for index, context in enumerate(contexts)}
+    claims, rejected = claims_from_response(
+        prompt,
+        raw,
+        evidence_tier="full_text",
+        session_id="contour-b",
+        context_ids=context_ids,
+    )
+    return {
+        "paper_id": prompt.paper_id,
+        "claims": len(claims),
+        "rejected": rejected + len(refused_arms),
+        "refused_arms": list(refused_arms),
+        "contexts": len(contexts),
+        "linked": sum(1 for claim in claims if claim.get("context_id")),
+        "dosage": sum(1 for claim in claims if (claim.get("facets") or {}).get("dosage")),
+        "effect_metric": sum(1 for claim in claims if claim.get("effect_metric")),
+        "prompt_tokens": raw.prompt_tokens,
+        "completion_tokens": raw.completion_tokens,
+    }
+
+
+def _one_run(
+    *,
+    run_index: int,
+    db: Path,
+    artifacts: FileArtifactStore,
+    model: str,
+    base_url: str,
+    api_key: str,
+    reasoning_effort: str,
+    timeout: float,
+    domain: str,
+    concurrency: int,
+) -> dict[str, Any]:
+    from lise.llm import LlmConfig, OpenAiCompatibleClient
+
+    config = LlmConfig(
+        model=model,
+        base_url=base_url,
+        api_key=api_key,
+        timeout=timeout,
+        max_attempts=3,
+        reasoning_effort=reasoning_effort,
+    )
+    # A fresh client per run and no cache: Contour B measures provider variance,
+    # and a cache hit would turn five passes into one pass read five times.
+    client = OpenAiCompatibleClient(config)
+    receipts: list[dict[str, Any]] = []
+    with SqliteKernel(db) as kernel:
+        paper_ids = _papers(db)
+
+        def call(paper_id: str) -> dict[str, Any]:
+            prompt = build_extraction_prompt(
+                kernel,
+                paper_id,
+                artifact_store=artifacts,
+                max_chars=MAX_PROMPT_CHARS,
+                domain=domain,
+                include_contexts=True,
+            )
+            try:
+                raw = client.complete(prompt)
+            except Exception as exc:  # a provider failure is a measured outcome
+                return {
+                    "paper_id": paper_id,
+                    "prompt_version": prompt.prompt_version,
+                    "error": f"{type(exc).__name__}: {exc}",
+                    "claims": 0,
+                    "rejected": 0,
+                    "contexts": 0,
+                    "linked": 0,
+                    "dosage": 0,
+                    "effect_metric": 0,
+                    "prompt_tokens": 0,
+                    "completion_tokens": 0,
+                }
+            row = _compile_one(kernel, artifacts, prompt, raw)
+            row["prompt_version"] = prompt.prompt_version
+            row["schema_sha256"] = prompt.schema_sha256
+            row["artifact_sha256"] = prompt.artifact_sha256
+            row["raw_json"] = raw.raw_json
+            row["model"] = raw.model
+            row["response_sha256"] = raw.response_sha256
+            return row
+
+        with ThreadPoolExecutor(max_workers=max(1, concurrency)) as pool:
+            receipts = list(pool.map(call, paper_ids))
+
+    counters = {
+        "papers": len(receipts),
+        "failed": sum(1 for row in receipts if row.get("error")),
+        "claims": sum(int(row.get("claims") or 0) for row in receipts),
+        "rejected": sum(int(row.get("rejected") or 0) for row in receipts),
+        "contexts": sum(int(row.get("contexts") or 0) for row in receipts),
+        "linked": sum(int(row.get("linked") or 0) for row in receipts),
+        "dosage": sum(int(row.get("dosage") or 0) for row in receipts),
+        "effect_metric": sum(int(row.get("effect_metric") or 0) for row in receipts),
+        "prompt_tokens": sum(int(row.get("prompt_tokens") or 0) for row in receipts),
+        "completion_tokens": sum(int(row.get("completion_tokens") or 0) for row in receipts),
+    }
+    return {
+        "run": run_index,
+        "model": model,
+        "domain": domain,
+        "counters": counters,
+        "receipts": receipts,
+    }
+
+
+def _distribution(values: Sequence[float]) -> dict[str, float]:
+    return {
+        "median": statistics.median(values),
+        "min": min(values),
+        "max": max(values),
+    }
+
+
+def live_run(args: argparse.Namespace) -> int:
+    key = os.environ.get(args.api_key_env, "")
+    if not key:
+        print(f"live: {args.api_key_env} is not set", file=sys.stderr)
+        return 2
+    corpus = ensure_corpus("golden_8", Path(args.cache_dir))
+    db = corpus / "real2.db"
+    artifacts = FileArtifactStore(Path(f"{db}.artifacts"))
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    runs: list[dict[str, Any]] = []
+    for index in range(1, args.runs + 1):
+        result = _one_run(
+            run_index=index,
+            db=db,
+            artifacts=artifacts,
+            model=args.model,
+            base_url=args.base_url,
+            api_key=key,
+            reasoning_effort=args.reasoning_effort,
+            timeout=args.timeout,
+            domain=args.domain,
+            concurrency=args.concurrency,
+        )
+        receipt_path = out_dir / f"run-{index}.json"
+        receipt_path.write_text(
+            json.dumps(
+                {
+                    "format": "lise.extract-v2.receipt/1",
+                    "run": index,
+                    "model": args.model,
+                    "base_url": args.base_url,
+                    "domain": args.domain,
+                    "prompt_version": result["receipts"][0]["prompt_version"]
+                    if result["receipts"]
+                    else "",
+                    "corpus_id": "golden_8",
+                    "counters": result["counters"],
+                    "papers": result["receipts"],
+                },
+                ensure_ascii=False,
+                indent=2,
+                sort_keys=True,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        runs.append(result)
+        print(json.dumps({"run": index, "counters": result["counters"]}, sort_keys=True))
+
+    metrics = (
+        "claims",
+        "rejected",
+        "contexts",
+        "linked",
+        "dosage",
+        "effect_metric",
+        "prompt_tokens",
+        "completion_tokens",
+        "failed",
+    )
+    summary = {
+        "format": "lise.extract-v2.summary/1",
+        "corpus_id": "golden_8",
+        "model": args.model,
+        "domain": args.domain,
+        "runs": args.runs,
+        "n_papers": runs[0]["counters"]["papers"] if runs else 0,
+        "metrics": {
+            key: _distribution([float(run["counters"][key]) for run in runs]) for key in metrics
+        },
+    }
+    (out_dir / "summary.json").write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    print(json.dumps(summary["metrics"], ensure_ascii=False, indent=2, sort_keys=True))
+    empty = [run["run"] for run in runs if not run["counters"]["claims"]]
+    if empty:
+        print(f"live: runs with no compiled claim: {empty}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Domain-aware prompt v2 gate (pass 7)")
+    parser.add_argument("--offline-verify", action="store_true", help="run the offline gate only")
+    parser.add_argument("--live", action="store_true", help="run Contour B (needs an API key)")
+    parser.add_argument("--runs", type=int, default=5)
+    parser.add_argument("--model", default="tencent/hy4-flash@provider=tencent/fp8")
+    parser.add_argument("--base-url", default="https://polza.ai/api/v1")
+    parser.add_argument("--api-key-env", default="LISE_LLM_API_KEY")
+    parser.add_argument("--reasoning-effort", default="low")
+    parser.add_argument("--timeout", type=float, default=900.0)
+    parser.add_argument("--domain", default=DEFAULT_DOMAIN)
+    parser.add_argument("--concurrency", type=int, default=8)
+    parser.add_argument("--cache-dir", default=str(ROOT / ".bench-cache"))
+    parser.add_argument(
+        "--out-dir",
+        default=str(ROOT / "bench/platform/receipts/2026-12-06-extract-v2"),
+    )
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    if args.live:
+        return live_run(args)
+    report = offline_verify(Path(args.cache_dir))
+    print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
