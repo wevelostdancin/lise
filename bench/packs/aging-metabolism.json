@@ -1,0 +1,25 @@
+{
+  "name": "aging-metabolism",
+  "domain": "aging",
+  "query": "aging metabolism caloric restriction lifespan",
+  "terms": [
+    "aging",
+    "metabolism",
+    "caloric restriction",
+    "lifespan",
+    "senescence",
+    "mitochondria"
+  ],
+  "sources": [
+    "openalex",
+    "pmc",
+    "crossref"
+  ],
+  "limit": 1000,
+  "license_allow": [
+    "cc0",
+    "cc-by",
+    "cc-by-sa"
+  ],
+  "notes": "Рецепт сборки из локального озера, не готовый пак. limit задаёт верхнюю границу кандидатов; фактическое число статей зависит от вашего озера и лицензионных гейтов."
+}

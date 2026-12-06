@@ -44,6 +44,8 @@ from lise.kernel import SqliteKernel
 from lise.llm import DEFAULT_BASE_URL, LlmCache, LlmConfig, OpenAiCompatibleClient
 from lise.models import Lineage, ValidationError
 from lise.novelty import judge_novelty
+from lise.packbuild import DEFAULT_BASE_URL as PACK_BASE_URL
+from lise.packbuild import build_pack, fetch_pack
 from lise.packs import export_pack, import_pack, verify_pack
 from lise.profiles import PROFILE_NAMES, resolve_profile
 from lise.report import evidence_status, investigate, render_markdown
@@ -1774,6 +1776,50 @@ def _cmd_pack_import(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_pack_build(args: argparse.Namespace) -> int:
+    """Build a deterministic corpus pack from a local literature lake."""
+    try:
+        report = build_pack(
+            domain=args.domain,
+            lake=args.lake,
+            query=args.query,
+            limit=args.limit,
+            out=args.out,
+            ontology=args.ontology,
+            artifacts_dir=args.artifacts,
+            license_allow=args.license_allow,
+        )
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        print(f"pack-build: {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
+        return 0
+    skipped = ", ".join(f"{reason} {count}" for reason, count in report.skipped.items()) or "none"
+    print(
+        f"{args.out}: selected {report.selected}; papers {report.written_papers};"
+        f" artifacts {report.written_artifacts}; skipped {skipped}; sha256 {report.sha256[:12]}"
+    )
+    return 0
+
+
+def _cmd_pack_fetch(args: argparse.Namespace) -> int:
+    """Fetch a release pack and install it only after its digest matches."""
+    try:
+        report = fetch_pack(
+            args.name,
+            out_dir=args.out,
+            base_url=args.base_url,
+            checksums_url=args.checksums,
+            sha256=args.sha256,
+        )
+    except (OSError, ValueError) as exc:
+        print(f"pack-fetch: {exc}", file=sys.stderr)
+        return 1
+    print(f"{report.name}: {report.path} sha256 {report.sha256}")
+    return 0
+
+
 def _cmd_sources(args: argparse.Namespace) -> int:
     """List the sources L0 can ingest from and their host policies."""
     from lise.ingest.sources import SOURCE_NAMES
@@ -2232,6 +2278,34 @@ def build_parser() -> argparse.ArgumentParser:
     pack_import.add_argument("--artifacts", type=Path, help="artifact store to verify closed texts")
     pack_import.add_argument("--no-verify-quotes", action="store_true", dest="no_verify_quotes")
     pack_import.set_defaults(handler=_cmd_pack_import)
+
+    pack_build = pack_commands.add_parser("build", help="build a corpus pack from a local lake")
+    pack_build.add_argument("--domain", required=True)
+    pack_build.add_argument("--lake", required=True, type=Path)
+    pack_build.add_argument("--query", required=True)
+    pack_build.add_argument("--limit", required=True, type=int)
+    pack_build.add_argument("--out", required=True, type=Path)
+    pack_build.add_argument("--ontology", type=Path, help="offline ontology index for synonyms")
+    pack_build.add_argument("--artifacts", type=Path, help="directory of <work_id>.txt open texts")
+    pack_build.add_argument(
+        "--license-allow",
+        dest="license_allow",
+        help="comma-separated open licenses (default: cc0,cc-by,cc-by-sa)",
+    )
+    pack_build.add_argument("--json", action="store_true")
+    pack_build.set_defaults(handler=_cmd_pack_build)
+
+    pack_fetch = pack_commands.add_parser("fetch", help="fetch a verified release pack")
+    pack_fetch.add_argument("name")
+    pack_fetch.add_argument("--out", type=Path, help="destination directory (default: cwd)")
+    pack_fetch.add_argument(
+        "--base-url",
+        default=PACK_BASE_URL,
+        help="release asset base URL (file:// is allowed for offline mirrors)",
+    )
+    pack_fetch.add_argument("--checksums", help="checksums URL (default: <base-url>/SHA256SUMS)")
+    pack_fetch.add_argument("--sha256", help="hex digest to verify without SHA256SUMS")
+    pack_fetch.set_defaults(handler=_cmd_pack_fetch)
 
     return parser
 
