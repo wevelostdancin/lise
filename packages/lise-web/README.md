@@ -43,7 +43,7 @@ as an SPA when it exists; otherwise `/` returns a small JSON hint.
 | `GET /api/runs/{id}/contexts` | StudyContext cards with server-resolved quote offsets |
 | `GET /api/runs/{id}/falsification` | the stored falsifier payload or `{available:false}` |
 | `GET /api/runs/{id}/prisma` | full PRISMA selection log |
-| `GET /api/runs/{id}/bio` | facts/flags, or `enabled:false` before lise-bio lands |
+| `GET /api/runs/{id}/bio` | real lise-bio facts and wet-lab risk flags |
 | `GET /api/papers/{id}/excerpt?start=&end=&pad=` | verified artifact slice with exact span |
 | `GET /api/topics/{id}/bibtex` | BibTeX (`text/plain`) |
 | `GET /api/topics/{id}/pack` | `.lise-pack.tar.gz` (`application/gzip`) |
@@ -56,9 +56,12 @@ CORS is limited to `http://localhost:5173` and `http://127.0.0.1:5173`.
 
 `lise_web.bio.RealBioProvider` wires the frozen `lise-bio` names
 (`BioDbBus`, `DirectoryTransport`, `fixture_root`, `PreWetLabAuditor`,
-`DbFact`, `WetLabRiskFlag`) behind a lazy import. If the bio package is still
-a scaffold, `GET /api/runs/{id}/bio` honestly reports `enabled:false` with
-empty facts and flags; it never invents values or crashes the stand.
+`DbFact`, `WetLabRiskFlag`) behind a lazy import. With Заход 5 merged, the
+demo stand serves six fixture-backed facts and the auditor's high
+`off_target_activity` and medium `ortholog_domain_divergence` flags. If the
+bio package is unavailable, `GET /api/runs/{id}/bio` honestly reports
+`enabled:false` with empty facts and flags; it never invents values or
+crashes the stand.
 
 ## Gates
 

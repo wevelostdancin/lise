@@ -33,14 +33,8 @@ class _BioTransport:
 def _load_bio() -> _BioTransport | None:
     """Resolve the frozen public names only when lise_bio is actually present."""
     try:
-        from lise_bio import (
-            BioDbBus,
-            DbFact,
-            DirectoryTransport,
-            PreWetLabAuditor,
-            WetLabRiskFlag,
-            fixture_root,
-        )
+        from lise_bio import BioDbBus, DbFact, PreWetLabAuditor, WetLabRiskFlag
+        from lise_bio.transport import DirectoryTransport, fixture_root
     except (ImportError, AttributeError) as exc:
         _LOG.info("lise_bio is not available yet: %s", type(exc).__name__)
         return None

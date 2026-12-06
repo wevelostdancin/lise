@@ -108,16 +108,26 @@ def test_tampered_artifact_is_409(demo_client: TestClient, demo_services: WebSer
 def test_excerpt_claims_overlap_the_span(
     demo_client: TestClient, demo_services: WebServices
 ) -> None:
-    complete_run(demo_client, demo_services)
+    run_id, _ = complete_run(demo_client, demo_services)
     paper_id = demo_services.demo_paper_ids[0]
+    claim = next(
+        item
+        for pair in demo_client.get(f"/api/runs/{run_id}/matrix").json()["pairs"]
+        for side in ("a", "b")
+        for item in [pair[side]]
+        if item["paper"]["paper_id"] == paper_id
+    )
+    start, end = claim["quote_offsets"]
     body = demo_client.get(
-        f"/api/papers/{paper_id}/excerpt", params={"start": 224, "end": 287, "pad": 0}
+        f"/api/papers/{paper_id}/excerpt",
+        params={"start": start, "end": end, "pad": 0},
     ).json()
     assert body["claims"]
-    for claim in body["claims"]:
-        start, end = claim["quote_offsets"]
-        assert start < 287 and end > 224
+    for item in body["claims"]:
+        a, b = item["quote_offsets"]
+        assert a < end and b > start
         assert (
-            claim["quote"]
-            == body["context_text"][start - body["context_start"] : end - body["context_start"]]
+            item["quote"]
+            == body["context_text"][a - body["context_start"] : b - body["context_start"]]
         )
+    assert body["quote"] == claim["quote"]

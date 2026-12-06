@@ -215,7 +215,8 @@ def _reset_workdir(workdir: Path) -> Path:
         resolved == cwd
         or cwd not in resolved.parents
         or resolved == Path.home().resolve()
-        or not resolved.name.startswith(_DEMO_NAME)
+        or not resolved.name.startswith(".")
+        or resolved.parent != cwd
     ):
         raise ValueError(f"refusing to reset a workdir outside the demo scope: {resolved}")
     if resolved.exists():

@@ -31,10 +31,12 @@ def test_contexts_include_offsets_and_dosage(
     run_id, _ = complete_run(demo_client, demo_services)
     body = demo_client.get(f"/api/runs/{run_id}/contexts").json()
     assert body["contexts"]
-    context = body["contexts"][0]
-    assert set(context) >= _CONTEXT_KEYS
+    assert set(body["contexts"][0]) >= _CONTEXT_KEYS
+    context = next(item for item in body["contexts"] if item["name"] == "mouse_nutlin_arm")
     assert context["dosage_regime"] == "10 mg/kg twice daily"
     assert context["system"] == "Mus musculus"
+    invitro = next(item for item in body["contexts"] if item["name"] == "mouse_invitro_nutlin_arm")
+    assert invitro["dosage_regime"] == "Nutlin-3 10 µM"
     assert isinstance(context["quote_offsets"], list) and len(context["quote_offsets"]) == 2
     assert context["quote_offsets"][0] < context["quote_offsets"][1]
     assert isinstance(context["paper"]["is_retracted"], bool)
