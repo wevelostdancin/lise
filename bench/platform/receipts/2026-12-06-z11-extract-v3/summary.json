@@ -68,6 +68,11 @@
       "max": 8.0,
       "median": 2.0,
       "min": 0.0
+    },
+    "rejected": {
+      "max": 14.0,
+      "median": 7.0,
+      "min": 2.0
     }
   },
   "model": "deepseek/deepseek-v4.1-flash-1017@provider=alibaba",

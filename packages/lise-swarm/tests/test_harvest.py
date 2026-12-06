@@ -129,7 +129,12 @@ def test_an_unknown_response_key_is_dropped_not_fatal(kernel, artifacts) -> None
         raw_json=json.dumps(
             {
                 "claims": [
-                    {"text": "a finding", "quote": line, "locator": "Results", "facets": dict(FACETS)}
+                    {
+                        "text": "a finding",
+                        "quote": line,
+                        "locator": "Results",
+                        "facets": dict(FACETS),
+                    }
                 ],
                 "summary": "a provider's stray field",
             }

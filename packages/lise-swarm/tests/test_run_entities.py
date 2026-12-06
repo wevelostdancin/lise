@@ -55,6 +55,34 @@ class Mdm2Extractor:
         )
 
 
+class AliasExtractor:
+    """Two facet values that ground to the same CURIE (an alias of one term)."""
+
+    def complete(self, prompt: ExtractionPrompt) -> RawExtraction:
+        quote = next(line for line in prompt.text.splitlines() if "MDM2 inhibition" in line)
+        return RawExtraction(
+            raw_json=json.dumps(
+                {
+                    "claims": [
+                        {
+                            "text": "MDM2 inhibition reduced tumour volume",
+                            "quote": quote.strip(),
+                            "locator": "Results",
+                            "facets": {
+                                **FACETS,
+                                "system": "MDM2",
+                                "intervention": "MDM2 protein",
+                            },
+                        }
+                    ]
+                }
+            ),
+            model="fake",
+            prompt_tokens=11,
+            completion_tokens=5,
+        )
+
+
 def _ontology(tmp_path: Path, terms: list[dict[str, object]]) -> OntologyGrounder:
     source = tmp_path / "terms.json"
     source.write_text(json.dumps({"ontology": "tst", "terms": terms}), encoding="utf-8")
@@ -105,6 +133,33 @@ def test_a_run_creates_entities_and_mentions_then_reuses_them(
     assert second.entities == 0
     assert second.mentions == 0
     assert kernel.corpus().count(kind="entity") == 1
+    grounder.close()
+
+
+def test_two_aliases_of_one_curie_are_counted_as_one_new_node(
+    kernel: SqliteKernel, artifacts: InMemoryArtifactStore, tmp_path: Path
+) -> None:
+    grounder = _ontology(
+        tmp_path,
+        [
+            {"curie": "HGNC:6979", "label": "MDM2", "ontology": "HGNC", "entity_type": "gene"},
+            {
+                "curie": "HGNC:6979",
+                "label": "MDM2 protein",
+                "ontology": "HGNC",
+                "entity_type": "gene",
+            },
+        ],
+    )
+    paper = make_paper(kernel, artifacts, doi="10.1000/alias", text=TEXT)
+    engine = ResearchSwarm(
+        kernel, artifacts, extractor=AliasExtractor(), grounder=grounder, session_id="s1"
+    )
+
+    result = asyncio.run(engine.run(ResearchQuery("MDM2 tumour volume"), paper_ids=[paper]))
+
+    assert kernel.corpus().count(kind="entity") == 1
+    assert result.entities == 1, "one CURIE is one node, even through two aliases"
     grounder.close()
 
 

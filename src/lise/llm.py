@@ -205,7 +205,10 @@ class LlmCache:
             if row is None:
                 return None
             # A row that no longer hashes to its recorded digest is a miss, not a hit.
-            if hashlib.sha256(row["raw_json"].encode("utf-8")).hexdigest() != row["response_sha256"]:
+            if (
+                hashlib.sha256(row["raw_json"].encode("utf-8")).hexdigest()
+                != row["response_sha256"]
+            ):
                 return None
             return LlmCacheRow(
                 raw_json=row["raw_json"],

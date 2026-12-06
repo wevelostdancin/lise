@@ -269,7 +269,7 @@ def test_the_shared_cache_survives_concurrent_worker_threads(cache: LlmCache) ->
                     ),
                 )
                 assert cache.get(key) is not None
-        except BaseException as exc:  # noqa: BLE001 - the test reports the race
+        except BaseException as exc:
             errors.append(exc)
 
     threads = [threading.Thread(target=worker, args=(worker_id,)) for worker_id in range(8)]
