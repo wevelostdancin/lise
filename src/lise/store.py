@@ -26,6 +26,7 @@ from lise.lexicon import query_extras, synonyms
 from lise.models import (
     CorpusEntity,
     EntityKind,
+    Feedback,
     ValidationError,
     canonical_entity_names,
     canonical_identifiers,
@@ -217,6 +218,18 @@ class BlockHit:
     end: int
     snippet: str
     rank: float
+
+
+def _as_feedback(row: sqlite3.Row) -> Feedback:
+    """Turn one claim_feedback row into its typed record."""
+    return Feedback(
+        id=row["id"],
+        claim_id=row["claim_id"],
+        verdict=row["verdict"],
+        note=row["note"],
+        run_id=row["run_id"],
+        created_at=row["created_at"],
+    )
 
 
 def _as_coverage(row: sqlite3.Row) -> CoverageRecord:
@@ -424,6 +437,18 @@ class CorpusStore(Protocol):
     ) -> None: ...
 
     def hypothesis_versions(self, hypothesis_id: str) -> list[dict[str, Any]]: ...
+
+    def add_feedback(
+        self, claim_id: str, verdict: str, *, note: str | None = None, run_id: str | None = None
+    ) -> Feedback: ...
+
+    def feedback(
+        self,
+        *,
+        run_id: str | None = None,
+        claim_id: str | None = None,
+        claim_ids: Sequence[str] | None = None,
+    ) -> list[Feedback]: ...
 
     def add_topic(
         self,
@@ -1356,6 +1381,77 @@ class SqliteCorpusStore:
             }
             for row in rows
         ]
+
+    # -- feedback ---------------------------------------------------------
+    #
+    # A verdict is an audit of a claim, never a field on the claim: a second
+    # opinion appends a row. The table is protected by update/delete triggers
+    # in the kernel, so no caller can quietly rewrite history.
+
+    def add_feedback(
+        self,
+        claim_id: str,
+        verdict: str,
+        *,
+        note: str | None = None,
+        run_id: str | None = None,
+    ) -> Feedback:
+        """Append one verdict and return the stored row."""
+        row = Feedback(
+            id=uuid4().hex,
+            claim_id=claim_id,
+            verdict=verdict,
+            note=note,
+            run_id=run_id,
+            created_at=_now(),
+        )
+        with self._store.write_transaction() as conn:
+            conn.execute(
+                "INSERT INTO claim_feedback"
+                " (id, claim_id, verdict, note, run_id, created_at)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
+                (row.id, row.claim_id, row.verdict, row.note, row.run_id, row.created_at),
+            )
+        return row
+
+    def feedback(
+        self,
+        *,
+        run_id: str | None = None,
+        claim_id: str | None = None,
+        claim_ids: Sequence[str] | None = None,
+    ) -> list[Feedback]:
+        """Read verdicts in canonical (created_at, id) order."""
+        sql = (
+            "SELECT id, claim_id, verdict, note, run_id, created_at FROM claim_feedback WHERE 1 = 1"
+        )
+        params: list[Any] = []
+        if run_id is not None:
+            sql += " AND run_id = ?"
+            params.append(run_id)
+        if claim_id is not None:
+            sql += " AND claim_id = ?"
+            params.append(claim_id)
+        if claim_ids is not None:
+            ids = list(dict.fromkeys(claim_ids))
+            if not ids:
+                return []
+            rows: list[Any] = []
+            for start in range(0, len(ids), _GET_MANY_CHUNK):
+                chunk = ids[start : start + _GET_MANY_CHUNK]
+                placeholders = ", ".join("?" for _ in chunk)
+                with self._store.locked() as conn:
+                    rows.extend(
+                        conn.execute(
+                            sql + f" AND claim_id IN ({placeholders}) ORDER BY created_at, id",
+                            (*params, *chunk),
+                        ).fetchall()
+                    )
+            rows.sort(key=lambda row: (row["created_at"], row["id"]))
+        else:
+            with self._store.locked() as conn:
+                rows = conn.execute(sql + " ORDER BY created_at, id", params).fetchall()
+        return [_as_feedback(row) for row in rows]
 
     # -- topics -----------------------------------------------------------
 

@@ -23,7 +23,8 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from lise.config import Config, default_config_path
 from lise.ingest.bibtex import import_bibtex
 from lise.ingest.pdf import MAX_PDF_BYTES, PdfImportItem, import_pdf
-from lise.models import ValidationError
+from lise.models import FEEDBACK_VERDICTS, MAX_FEEDBACK_NOTE_CHARS, ValidationError
+from lise.service import list_feedback, record_feedback
 from lise_swarm.models import ResearchQuery, plan_to_dict
 from lise_swarm.planner import QueryPlanner
 from lise_web import settings as settings_api
@@ -181,6 +182,24 @@ def _validate_run_body(raw: Any) -> dict[str, Any]:
         "token_budget": _bounded_int(raw, "token_budget", 500_000, 1_000, 500_000),
         "paper_ids": paper_ids,
     }
+
+
+def _validate_feedback_body(raw: Any) -> tuple[str, str | None]:
+    """Validate a verdict before it reaches the store, so errors stay 422."""
+    if not isinstance(raw, dict):
+        raise HTTPException(status_code=422, detail="body must be a JSON object")
+    verdict = raw.get("verdict")
+    if verdict not in FEEDBACK_VERDICTS:
+        raise HTTPException(
+            status_code=422, detail=f"verdict must be one of {list(FEEDBACK_VERDICTS)}"
+        )
+    note = raw.get("note")
+    if note is not None and (not isinstance(note, str) or len(note) > MAX_FEEDBACK_NOTE_CHARS):
+        raise HTTPException(
+            status_code=422,
+            detail=f"note must be a string of at most {MAX_FEEDBACK_NOTE_CHARS} characters",
+        )
+    return verdict, note
 
 
 def _validate_zoom_body(raw: Any) -> dict[str, Any]:
@@ -578,6 +597,13 @@ def create_app(services: WebServices, settings: SettingsStore | None = None) -> 
             run_id=record.swarm_run_id or record.run_id,
         ).as_dict(target_organism=svc.target_organism)
 
+    @app.get("/api/runs/{run_id}/feedback")
+    def run_feedback(
+        run_id: str,
+        svc: WebServices = _SVC,
+    ) -> dict[str, Any]:
+        return {"feedback": [row.as_dict() for row in list_feedback(svc.store, run_id=run_id)]}
+
     @app.get("/api/runs/{run_id}/answer")
     def run_answer(
         run_id: str,
@@ -620,6 +646,19 @@ def create_app(services: WebServices, settings: SettingsStore | None = None) -> 
         pad: int = 160,
     ) -> dict[str, Any]:
         return views.excerpt_view(svc, paper_id, start, end, pad)
+
+    @app.post("/api/claims/{claim_id}/feedback")
+    def claim_feedback(
+        claim_id: str,
+        raw: Any = _BODY,
+        svc: WebServices = _SVC,
+    ) -> dict[str, Any]:
+        verdict, note = _validate_feedback_body(raw)
+        try:
+            row = record_feedback(svc.store, claim_id, verdict, note=note)
+        except ValidationError as exc:
+            raise HTTPException(status_code=404, detail=f"unknown claim {claim_id!r}") from exc
+        return row.as_dict()
 
     @app.get("/api/topics/{topic_id}/bibtex")
     def topic_bibtex(

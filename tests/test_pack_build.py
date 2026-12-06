@@ -14,7 +14,7 @@ from lise.cli import main
 from lise.kernel import SqliteKernel
 from lise.models import ValidationError
 from lise.packbuild import build_pack, license_family
-from lise.packs import import_pack, verify_pack
+from lise.packs import FORMAT_VERSION, import_pack, verify_pack
 from lise_lake.store import LakeStore
 
 QUERY = "CRISPR resistance"
@@ -85,8 +85,10 @@ def test_build_admits_only_oa_allowed_works_and_reports_the_rest(tmp_path: Path)
     verification = verify_pack(out)
     assert verification.valid is True, verification.problems
     assert verification.manifest.domain == "crispr"
+    assert verification.manifest.format_version == FORMAT_VERSION
     assert verification.manifest.counts["paper"] == 2
     assert verification.manifest.counts["artifacts"] == 1
+    assert verification.manifest.counts["feedback"] == 0
 
     with SqliteKernel(tmp_path / "target.db") as target:
         store = InMemoryArtifactStore()

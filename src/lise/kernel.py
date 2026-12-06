@@ -26,7 +26,7 @@ __all__ = [
     "SqliteKernel",
 ]
 
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 
 #: One step of a migration: a statement, or Python work the SQL cannot express.
 MigrationStep = str | Callable[[sqlite3.Connection], None]
@@ -590,6 +590,31 @@ END""",
 )
 
 
+# Schema v9 gives the researcher a durable verdict on each claim. Feedback is
+# an audit of the corpus, not a mutable field on the claim: a second verdict
+# appends a row, and the database itself refuses to rewrite or drop the first.
+V9_STATEMENTS: tuple[MigrationStep, ...] = (
+    """CREATE TABLE IF NOT EXISTS claim_feedback (
+  id TEXT PRIMARY KEY,
+  claim_id TEXT NOT NULL,
+  verdict TEXT NOT NULL CHECK (verdict IN ('wrong','quote_mismatch','ok')),
+  note TEXT,
+  run_id TEXT,
+  created_at TEXT NOT NULL
+)""",
+    "CREATE INDEX IF NOT EXISTS idx_claim_feedback_claim ON claim_feedback (claim_id)",
+    "CREATE INDEX IF NOT EXISTS idx_claim_feedback_run ON claim_feedback (run_id)",
+    """CREATE TRIGGER IF NOT EXISTS claim_feedback_no_update
+BEFORE UPDATE ON claim_feedback BEGIN
+  SELECT RAISE(ABORT, 'claim_feedback is append-only: update');
+END""",
+    """CREATE TRIGGER IF NOT EXISTS claim_feedback_no_delete
+BEFORE DELETE ON claim_feedback BEGIN
+  SELECT RAISE(ABORT, 'claim_feedback is append-only: delete');
+END""",
+)
+
+
 MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {
     1: V1_STATEMENTS,
     2: V2_STATEMENTS,
@@ -599,6 +624,7 @@ MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {
     6: V6_STATEMENTS,
     7: V7_STATEMENTS,
     8: V8_STATEMENTS,
+    9: V9_STATEMENTS,
 }
 
 

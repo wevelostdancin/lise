@@ -24,13 +24,16 @@ from lise.kernel import DuplicateKeyError, LiseStore
 from lise.models import (
     ENTITY_TYPES,
     EVIDENCE_RELATIONS,
+    FEEDBACK_VERDICTS,
     HYPOTHESIS_STATUSES,
     IDENTIFIER_FIELDS,
     IDENTIFIER_SCHEMES,
+    MAX_FEEDBACK_NOTE_CHARS,
     RESOLVE_METHODS,
     Claim,
     CorpusEntity,
     EntityNode,
+    Feedback,
     Lineage,
     Method,
     Paper,
@@ -59,6 +62,7 @@ __all__ = [
     "CiteCheck",
     "EntityConflictError",
     "EntityResolution",
+    "Feedback",
     "add_evidence",
     "attach_claim",
     "attach_context",
@@ -74,7 +78,9 @@ __all__ = [
     "hypothesis_history",
     "link_mention",
     "list_entities",
+    "list_feedback",
     "paper_text",
+    "record_feedback",
     "resolve_entity",
     "supplements_of",
     "update_hypothesis",
@@ -1592,3 +1598,53 @@ def list_entities(
         }
         for entity in entities
     ]
+
+
+def _claim_run_id(store: LiseStore, claim_id: str) -> str | None:
+    """Resolve the run a verdict belongs to from the claim's own lineage."""
+    claim = _corpus(store).get(claim_id)
+    if claim is None:
+        raise ValidationError(f"unknown claim {claim_id!r}")
+    if claim.kind != "claim":
+        raise ValidationError(f"feedback target {claim_id!r} is not a claim")
+    lineage = claim.payload.get("lineage")
+    if not isinstance(lineage, Mapping):
+        return None
+    run_id = lineage.get("run_id")
+    return run_id if isinstance(run_id, str) and run_id else None
+
+
+def record_feedback(
+    store: LiseStore,
+    claim_id: str,
+    verdict: str,
+    note: str | None = None,
+    run_id: str | None = None,
+) -> Feedback:
+    """Append one researcher verdict on an existing claim.
+
+    A claim that does not exist is refused: feedback on a hallucinated id would
+    be worse than no feedback. Without an explicit run_id the verdict inherits
+    the run recorded in the claim's lineage, so a run's feedback can be read
+    back without the client having to remember it.
+    """
+    if verdict not in FEEDBACK_VERDICTS:
+        raise ValidationError(f"verdict {verdict!r} must be one of {FEEDBACK_VERDICTS}")
+    if note is not None:
+        if not isinstance(note, str):
+            raise ValidationError("feedback note must be a string or None")
+        if len(note) > MAX_FEEDBACK_NOTE_CHARS:
+            raise ValidationError(
+                f"feedback note is {len(note)} characters; the limit is {MAX_FEEDBACK_NOTE_CHARS}"
+            )
+    inherited = _claim_run_id(store, claim_id)
+    return _corpus(store).add_feedback(
+        claim_id, verdict, note=note, run_id=inherited if run_id is None else run_id
+    )
+
+
+def list_feedback(
+    store: LiseStore, run_id: str | None = None, claim_id: str | None = None
+) -> list[Feedback]:
+    """Return verdicts, oldest first, optionally scoped to a run or a claim."""
+    return _corpus(store).feedback(run_id=run_id, claim_id=claim_id)
