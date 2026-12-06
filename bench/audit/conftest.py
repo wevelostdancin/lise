@@ -14,16 +14,22 @@ from typing import Any
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from bench.corpora.loader import ensure_corpus
 from lise.artifacts import FileArtifactStore
 from lise.ingest.bookmark import BookmarkQueue
 from lise.ingest.http import HostPolicy, HttpClient, RawResponse
 
-REAL = Path("/tmp/lise-real")
-#: A corpus name in a case means "the current one" when the fixture on disk was
-#: recorded before the canonical-text change of 2026-11-28: real.db holds the
-#: pre-fix text, real2.db the text this build produces. Cases keep their names,
-#: the harness keeps pointing at the truth.
-CURRENT = {"real": "real2"}
+#: A case name maps to the offline corpus rebuilt from committed bytes and to
+#: the database file inside it. "real" still means the current canonical text,
+#: which the old recorded corpus called real2 — the case names do not change.
+CORPUS_IDS = {
+    "real": "audit_real",
+    "real2": "audit_real",
+    "hyd2": "audit_hyd",
+    "pool": "audit_pool",
+}
+SOURCE_NAMES = {"real": "real2", "real2": "real2", "hyd2": "hyd2", "pool": "pool"}
 #: The harness lives in the repository; its corpora are scratch data beside it.
 AUDIT = Path(__file__).resolve().parent
 RESULTS = AUDIT / "results.jsonl"
@@ -78,31 +84,35 @@ def _backup(src: Path, dst: Path) -> None:
     con.close()
 
 
+def corpus_path(name: str) -> Path:
+    """Directory of the corpus behind an audit case name (built on demand)."""
+    return ensure_corpus(CORPUS_IDS[name])
+
+
+def audit_expect(name: str, key: str) -> int:
+    """A committed builder expectation, so cases never hard-code recorded numbers."""
+    from bench.corpora.loader import entry
+
+    return int(entry(CORPUS_IDS[name])["expect"][key])
+
+
 def copy_corpus(name: str, tmp_path: Path, label: str | None = None) -> Path:
-    """Copy a real corpus (and sidecars) into tmp_path; never touch the original."""
-    origin = CURRENT.get(name, name)
+    """Copy a rebuilt corpus (and sidecars) into tmp_path; never touch the cache."""
+    source = corpus_path(name)
+    origin = SOURCE_NAMES[name]
     destination = tmp_path / (label or name)
     destination.mkdir(parents=True, exist_ok=True)
     db = destination / f"{name}.db"
-    _backup(REAL / f"{origin}.db", db)
+    _backup(source / f"{origin}.db", db)
     for suffix in (".artifacts",):
-        src = REAL / f"{origin}.db{suffix}"
+        src = source / f"{origin}.db{suffix}"
         if src.exists():
             shutil.copytree(src, db.parent / f"{db.name}{suffix}")
     for suffix, _ext in ((".http-cache.db", ".db"), (".bookmark.db", ".db")):
-        src = REAL / f"{origin}.db{suffix}"
+        src = source / f"{origin}.db{suffix}"
         if src.exists():
             _backup(src, Path(str(db) + suffix))
-    # A corpus recorded before the bookmark merge keeps its progress in a
-    # per-run sidecar; migrate it into the one bookmark on copy, so no case
-    # depends on a hand-prepared file beside the fixture.
     bookmark = Path(str(db) + ".bookmark.db")
-    if not bookmark.exists():
-        for legacy in (".hydrate.db", ".ingest-pmc.db"):
-            src = REAL / f"{origin}.db{legacy}"
-            if src.exists():
-                _backup(src, bookmark)
-                break
     if bookmark.exists():
         BookmarkQueue(bookmark).close()
     con = sqlite3.connect(db)

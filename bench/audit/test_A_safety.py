@@ -17,6 +17,7 @@ from conftest import (
     AUDIT,
     JATS_FIXTURE,
     copy_corpus,
+    corpus_path,
     fake_client,
     file_store,
     metadata,
@@ -121,7 +122,9 @@ def test_A01_sigkill_mid_import_leaves_no_orphan_and_replays(tmp_path, expect):
     )
     db = copy_corpus("hyd2", tmp_path)
     baseline, _ = _counts(db)
-    caches = Path("/Users/vitalypesnev/Projects/lise/bench/golden/real/cache")
+    # The two bodies come from the rebuilt corpus cache, not a path in the
+    # developer's checkout: the crash child replays exactly this corpus.
+    caches = corpus_path("hyd2") / "cache"
     x1 = caches / "pmc13661952.full.xml"
     x2 = caches / "pmc13716009.full.xml"
     assert x1.exists() and x2.exists()

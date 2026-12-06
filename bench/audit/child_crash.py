@@ -6,7 +6,7 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, "/tmp/lise-audit-hy4")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from conftest import file_store, metadata
 
 from lise.ingest.bookmark import KIND_PMC, BookmarkQueue, bookmark_path

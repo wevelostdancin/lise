@@ -40,7 +40,6 @@ PMCIDS = [
     "PMC13774026",
     "PMC13791180",
 ]
-CACHE = Path("/Users/vitalypesnev/Projects/lise/bench/golden/real/cache")
 
 
 def _digests(db: Path) -> dict[str, str]:

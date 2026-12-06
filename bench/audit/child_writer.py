@@ -1,10 +1,10 @@
 """A09 child: a second corpus writer."""
 
-import sys
-
-sys.path.insert(0, "/tmp/lise-audit-hy4")
 import pathlib
+import sys
 import time
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from lise.kernel import SqliteKernel
 from lise.models import Paper

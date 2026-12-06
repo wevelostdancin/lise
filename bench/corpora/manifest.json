@@ -257,6 +257,83 @@
         "primaries": 7,
         "texts": 8
       }
+    },
+    "audit_real": {
+      "kind": "audit_bundle",
+      "description": "Audit current corpus: eight CC BY PMC articles, their artifact text, one supported hypothesis and a warm offline HTTP cache.",
+      "license": "CC BY 4.0 (see bench/corpora/golden_8/papers.json)",
+      "build": {
+        "type": "audit_bundle",
+        "variant": "real",
+        "db_name": "real2.db"
+      },
+      "source_corpus": "golden_8",
+      "expect": {
+        "papers": 8,
+        "claims": 1,
+        "cache_entries": 16
+      }
+    },
+    "audit_hyd": {
+      "kind": "audit_bundle",
+      "description": "Audit S3 corpus: three of the same articles imported through PmcOaImporter with synthesised bucket metadata and 13 discovered supplements.",
+      "license": "CC BY 4.0 (texts from golden_8; supplement URLs synthesised)",
+      "build": {
+        "type": "audit_bundle",
+        "variant": "hyd",
+        "db_name": "hyd2.db"
+      },
+      "source_corpus": "golden_8",
+      "versions": [
+        "PMC11547919.1",
+        "PMC13656753.1",
+        "PMC13791180.1"
+      ],
+      "media_urls": {
+        "PMC11547919": [
+          "s3://pmc-oa-opendata/PMC11547919.1/supp1.xlsx?md5=a1",
+          "s3://pmc-oa-opendata/PMC11547919.1/supp2.pdf?md5=a2",
+          "s3://pmc-oa-opendata/PMC11547919.1/fig1.png?md5=a3",
+          "s3://pmc-oa-opendata/PMC11547919.1/supp3.csv?md5=a4",
+          "s3://pmc-oa-opendata/PMC11547919.1/fig2.jpg?md5=a5"
+        ],
+        "PMC13656753": [
+          "s3://pmc-oa-opendata/PMC13656753.1/supp4.docx?md5=b1",
+          "s3://pmc-oa-opendata/PMC13656753.1/fig3.gif?md5=b2",
+          "s3://pmc-oa-opendata/PMC13656753.1/supp5.zip?md5=b3",
+          "s3://pmc-oa-opendata/PMC13656753.1/supp6.xlsx?md5=b4"
+        ],
+        "PMC13791180": [
+          "s3://pmc-oa-opendata/PMC13791180.1/supp7.pdf?md5=c1",
+          "s3://pmc-oa-opendata/PMC13791180.1/supp8.tsv?md5=c2",
+          "s3://pmc-oa-opendata/PMC13791180.1/supp9.xlsx?md5=c3",
+          "s3://pmc-oa-opendata/PMC13791180.1/supp10.txt?md5=c4"
+        ]
+      },
+      "expect": {
+        "papers": 3,
+        "supplements": 13,
+        "images": 3,
+        "bookmark_items": 3,
+        "cache_entries": 0
+      },
+      "note": "Supplement file names are synthesised because the old S3 envelope JSON is gone; only the metadata is invented. The bytes, licence gate, digest and supplement discovery all come from the committed JATS and product code."
+    },
+    "audit_pool": {
+      "kind": "audit_bundle",
+      "description": "Audit catalogue: three works from papers.json with deterministic OpenAlex ids and PMC inventory versions.",
+      "license": "metadata only (CC BY articles; see bench/corpora/golden_8/papers.json)",
+      "build": {
+        "type": "audit_bundle",
+        "variant": "pool",
+        "db_name": "pool.db"
+      },
+      "source_corpus": "golden_8",
+      "expect": {
+        "works": 3,
+        "fulltext": 3
+      },
+      "note": "OpenAlex ids are synthesised; W4403942979 and W7225632067 keep the ids the bridge cases name. PMC versions are fixed at .1 so the incremental-sync cases exercise unchanged/updated/stale/absent exactly as before."
     }
   }
 }
