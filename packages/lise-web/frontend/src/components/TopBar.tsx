@@ -31,7 +31,7 @@ export function TopBar({ theme, onToggleTheme, phase, health, onClear }: {
         {phaseText[phase]}
       </span>
       {phase === 'completed' && (
-        <button className="clear-inline" type="button" onClick={onClear}>Очистить запуск</button>
+        <button className="clear-inline" type="button" onClick={onClear}>Очистить результаты</button>
       )}
       <span className="topbar-version" aria-label={'Версия API ' + (health?.version ?? 'неизвестна')}>
         {health ? 'v' + health.version : 'подключение'}

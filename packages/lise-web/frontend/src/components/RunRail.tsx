@@ -63,7 +63,7 @@ interface WaveStep {
 const waveSteps: WaveStep[] = [
   { stage: 'wave_0_pool', index: '0', label: 'Волна 0 · пул', countKey: 'pool', secondary: [] },
   { stage: 'wave_1_abstract_map', index: '1', label: 'Волна 1 · абстракты', countKey: 'papers', secondary: [['claims', ['утверждение', 'утверждения', 'утверждений']]] },
-  { stage: 'wave_2_deep_delta', index: '2', label: 'Волна 2 · полные тексты', countKey: 'papers', secondary: [['claims', ['утверждение', 'утверждения', 'утверждений']], ['contexts', ['контекст', 'контекста', 'контекстов']], ['zoom_claims', ['zoom-утверждение', 'zoom-утверждения', 'zoom-утверждений']]] },
+  { stage: 'wave_2_deep_delta', index: '2', label: 'Волна 2 · полные тексты', countKey: 'papers', secondary: [['claims', ['утверждение', 'утверждения', 'утверждений']], ['contexts', ['контекст', 'контекста', 'контекстов']], ['zoom_claims', ['zoom\u2011утверждение', 'zoom\u2011утверждения', 'zoom\u2011утверждений']]] },
 ];
 
 function countersOf(frame: WaveFrame | undefined): Record<string, number> {
@@ -73,7 +73,7 @@ function countersOf(frame: WaveFrame | undefined): Record<string, number> {
 function secondaryText(frame: WaveFrame | undefined, step: WaveStep): string {
   const counters = countersOf(frame);
   return step.secondary
-    .filter(([key]) => typeof counters[key] === 'number')
+    .filter(([key]) => typeof counters[key] === 'number' && counters[key] > 0)
     .map(([key, forms]) => num(counters[key]) + ' ' + plural(counters[key], forms))
     .join(', ');
 }
@@ -81,8 +81,12 @@ function secondaryText(frame: WaveFrame | undefined, step: WaveStep): string {
 function localizedWave(frame: WaveFrame | undefined, step: WaveStep | undefined): string {
   if (!frame || !step) return 'Ожидание волны.';
   const counters = countersOf(frame);
+  const count = counters[step.countKey];
+  const noun = step.countKey === 'papers'
+    ? ' ' + plural(count || 0, ['статья', 'статьи', 'статей'])
+    : '';
   const extra = secondaryText(frame, step);
-  return step.label + ': ' + num(counters[step.countKey]) + (extra ? ' · ' + extra : '');
+  return step.label + ': ' + num(count) + noun + (extra ? ' · ' + extra : '');
 }
 
 export function RunRail({ phase, runId, events, summary, error, form, onFormChange, onSubmit, history, onOpenRun, onRetry, demo }: RailProps) {

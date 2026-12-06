@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { api } from '../api';
 import type { ClaimRef, ContextsResponse, ExcerptResponse, ProofRef } from '../types';
-import { axisLabel, ShortSha } from './Common';
+import { axisLabel, ShortSha, verdictWord } from './Common';
 
 interface DrawerProps {
   claim: ClaimRef;
@@ -30,10 +30,24 @@ export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProp
   }, []);
 
   useEffect(() => {
+    // Escape must close the dialog even if focus was moved out of it (e.g. by a
+    // screenshot tool, an assistive technology or a stray click); a handler on
+    // the dialog alone silently loses the key in that state.
+    function onDocumentKey(event: globalThis.KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    }
+    document.addEventListener('keydown', onDocumentKey);
+    return () => document.removeEventListener('keydown', onDocumentKey);
+  }, [onClose]);
+
+  useEffect(() => {
     let active = true;
     setExcerpt(null);
     setProblem(null);
-    api.excerpt(claim.paper.paper_id, start, end, 160)
+    api.excerpt(claim.paper.paper_id, start, end, 320)
       .then(value => {
         if (!active) return;
         const from = value.start - value.context_start;
@@ -55,11 +69,6 @@ export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProp
   }, [claim, start, end]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      onClose();
-      return;
-    }
     if (event.key !== 'Tab' || !dialogRef.current) return;
     const items = focusable(dialogRef.current);
     if (!items.length) return;
@@ -119,9 +128,11 @@ export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProp
               <section className="drawer-section" aria-label="Канонический текст">
                 <div className="drawer-section-head"><h3>Канонический текст</h3><code>{excerpt.locator}</code></div>
                 <p className="excerpt-text">
+                  {excerpt.context_start > 0 && '… '}
                   {excerpt.context_text.slice(0, from)}
                   <mark data-testid="quote-span" data-quote={excerpt.quote}>{excerpt.context_text.slice(from, to)}</mark>
                   {excerpt.context_text.slice(to)}
+                  {excerpt.context_end < excerpt.artifact_chars && ' …'}
                 </p>
                 <p className="source-note">цитата приведена дословно, язык оригинала сохранён</p>
                 <p className="offset-line">абсолютные смещения <b>{excerpt.start}–{excerpt.end}</b> из {excerpt.artifact_chars} символов · контекст {excerpt.context_start}–{excerpt.context_end}</p>
@@ -160,12 +171,12 @@ export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProp
                 </section>
               )}
 
-              <section className="drawer-section" aria-label="Цепочка доказательства">
-                <div className="drawer-section-head"><h3>Цепочка доказательства</h3></div>
+              <section className="drawer-section" aria-label="Цепочка доказательств">
+                <div className="drawer-section-head"><h3>Цепочка доказательств</h3></div>
                 {proof ? (
                   <>
                     <p className="proof-citations" data-testid="proof-citations">
-                      A: <code>{proof.a_citation}</code> · B: <code>{proof.b_citation}</code> · вердикт: {proof.verdict}
+                      A: <code>{proof.a_citation}</code> · B: <code>{proof.b_citation}</code> · вердикт: {verdictWord(proof.verdict)}
                     </p>
                     <ul className="proof-axes" data-testid="proof-axes">
                       {Object.entries(proof.axes).map(([axis, values]) => (
@@ -176,13 +187,13 @@ export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProp
                       {[...chainGroups.entries()].map(([axisSide, items]) => (
                         <li key={axisSide}>
                           <b>{axisLabel(axisSide.split('_')[0])}</b>
-                          {items.map(([kind, curie], i) => <span key={kind + '-' + i}>{kind} · <code>{curie}</code></span>)}
+                          {items.map(([kind, curie], i) => <span key={kind + '-' + i}>{kind === 'text' ? 'текст' : kind === 'curie' ? 'CURIE' : kind} · <code>{curie}</code></span>)}
                         </li>
                       ))}
                     </ul>
                     <p className="proof-tiers">Уровни: {proof.evidence_tiers.map(t => t === 'full_text' ? 'полный текст' : 'абстракт').join(' · ')}</p>
                   </>
-                ) : <p className="rail-quiet">Для этой пары цепочка доказательства не сохранена.</p>}
+                ) : <p className="rail-quiet">Для этой пары цепочка доказательств не сохранена.</p>}
               </section>
 
               {excerpt.claims.length > 1 && (

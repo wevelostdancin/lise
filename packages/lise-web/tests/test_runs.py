@@ -167,7 +167,22 @@ def test_sse_header_wins_over_query(demo_client: TestClient, demo_services: WebS
         f"/api/runs/{run_id}/events?last_event_id=0",
         headers={"Last-Event-ID": "4"},
     ) as response:
-        assert _frames(_sse_text(response)) == []
+        frames = _frames(_sse_text(response))
+    # The header suppresses the query; reconnecting exactly at the terminal
+    # frame still has to learn that the run ended (idempotent done frame).
+    assert [(frame[0], frame[1]) for frame in frames] == [("4", "done")]
+
+
+def test_sse_reconnect_past_terminal_reports_done(
+    demo_client: TestClient, demo_services: WebServices
+) -> None:
+    run_id, _ = complete_run(demo_client, demo_services)
+    with demo_client.stream(
+        "GET", f"/api/runs/{run_id}/events", headers={"Last-Event-ID": "999"}
+    ) as response:
+        frames = _frames(_sse_text(response))
+    assert [(frame[0], frame[1]) for frame in frames] == [("4", "done")]
+    assert '"status":"completed"' in frames[0][2]
 
 
 def test_sse_invalid_last_event_id_is_ignored(

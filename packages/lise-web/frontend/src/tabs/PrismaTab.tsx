@@ -4,18 +4,34 @@ import { num } from '../components/Common';
 export function PrismaTab({ data, topicId }: { data: PrismaResponse; topicId: string | null }) {
   const stages: Array<[string, string]> = [
     ['identified', 'найдено'],
+    ['excluded', 'исключено до отбора'],
     ['screened', 'отобрано'],
     ['eligible', 'подходящих'],
     ['included', 'включено'],
-    ['excluded', 'исключено'],
   ];
   const max = Math.max(1, ...stages.map(([key]) => Number(data.summary[key]) || 0));
+  const stageTitles: Record<string, string> = {
+    pool: 'пул',
+    included: 'включено',
+    excluded: 'исключено',
+    screened: 'отобрано',
+    excluded_retracted: 'отозвана',
+    excluded_year: 'вне временного окна',
+    excluded_covered: 'уже в памяти',
+    excluded_cap: 'лимит запуска',
+    excluded_no_artifact: 'нет артефакта',
+    abstract_triage: 'отбор по абстракту',
+    deep_read: 'полное чтение',
+    section_zoom: 'zoom по секции',
+  };
   const decisionLabel = (row: PrismaResponse['rows'][number]): string => {
     if (row.decision === 'included' || row.stage === 'included') return 'включено';
-    if (row.decision === 'excluded' || row.stage === 'excluded') return 'исключено';
+    if (row.decision === 'excluded' || row.stage.startsWith('excluded')) return 'исключено';
     if (row.decision === 'screened') return 'отобрано';
     return row.stage;
   };
+  const stageDetail = (row: PrismaResponse['rows'][number]): string =>
+    stageTitles[row.stage] ?? row.stage;
   return (
     <div className="tab-content prisma-tab">
       <div className="prisma-top">
@@ -52,9 +68,12 @@ export function PrismaTab({ data, topicId }: { data: PrismaResponse; topicId: st
               <tr key={row.paper_id + row.stage}>
                 <td><span className="paper-title">{row.title}</span><code>{row.paper_id}</code></td>
                 <td>{row.year ?? '—'}</td>
-                <td><span className={'stage-tag ' + (row.decision ?? row.stage)}>{decisionLabel(row)}</span><code className="stage-raw">{row.stage}</code></td>
+                <td>
+                  <span className={'stage-tag ' + (row.decision ?? 'screened')}>{decisionLabel(row)}</span>
+                  {stageDetail(row) !== decisionLabel(row) && <code className="stage-raw">{stageDetail(row)}</code>}
+                </td>
                 <td>{row.reason}</td>
-                <td className="num">{row.score === null ? '—' : row.score.toFixed(2)}</td>
+                <td className="num">{row.score ? row.score.toFixed(2) : '—'}</td>
               </tr>
             ))}
           </tbody>

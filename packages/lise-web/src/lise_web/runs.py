@@ -299,14 +299,27 @@ class RunRegistry:
         this same event loop) can never be lost in the gap.
         """
         next_seq = max(-1, after_seq) + 1
+        sent_terminal = False
         while True:
             pending = [frame for frame in record.events if frame.seq >= next_seq]
             if pending:
                 for frame in pending:
                     yield frame.frame()
                     next_seq = frame.seq + 1
+                    if frame.name in ("done", "error"):
+                        sent_terminal = True
                 continue
             if record.status != "running":
+                # A client that reconnects after the terminal frame (Last-Event-ID
+                # past it) must still learn that the run ended, otherwise the UI
+                # waits forever; the terminal frame is idempotent.
+                if not sent_terminal:
+                    terminal = next(
+                        (frame for frame in record.events if frame.name in ("done", "error")),
+                        None,
+                    )
+                    if terminal is not None:
+                        yield terminal.frame()
                 return
             waiter = record.notify
             waiter.clear()

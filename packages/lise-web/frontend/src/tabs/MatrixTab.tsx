@@ -31,8 +31,9 @@ export function MatrixTab({ data, onOpen }: {
             <b data-testid="count-conditional_divergence">{conditional}</b>
             <span data-testid="count-conditional-label">{plural(conditional, ['условное расхождение', 'условных расхождения', 'условных расхождений'])}</span>
           </span>
-          <span className="count tiers">
+          <span className="count tiers" title="Уровни перечислены по двум утверждениям каждой пары">
             <span className="tier-group"><b data-testid="count-pairs">{pairsCount}</b> {plural(pairsCount, ['пара', 'пары', 'пар'])}</span>
+            <span className="tier-group tier-prefix">сторон:</span>
             <span className="tier-group"><b data-testid="tier-full_text">{data.tiers.full_text}</b> {plural(data.tiers.full_text, ['полный текст', 'полных текста', 'полных текстов'])}</span>
             <span className="tier-group"><b data-testid="tier-abstract">{data.tiers.abstract}</b> {plural(data.tiers.abstract, ['абстракт', 'абстракта', 'абстрактов'])}</span>
           </span>

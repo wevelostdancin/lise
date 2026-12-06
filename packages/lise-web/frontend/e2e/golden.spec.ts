@@ -1,11 +1,20 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { installPageMocks } from './mocks';
 import { mouseQuote, runId } from '../src/mocks/demo';
 
-const ART = path.resolve('e2e/artifacts');
 const mockMode = process.env.LISE_E2E_MOCKS === '1';
+// Mock and real captures must not overwrite each other: the real stand is the
+// acceptance evidence, the mock run only guards the UI logic.
+const ART = path.resolve(mockMode ? 'e2e/artifacts/mock' : 'e2e/artifacts/real');
+
+async function capture(page: Page, name: string, fullPage = false): Promise<void> {
+  // A keyboard-driven tab focus is correct a11y, but it makes the screenshot
+  // look like a stuck outline; blur only for the capture, not in the test.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.screenshot({ path: path.join(ART, name), fullPage });
+}
 
 test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard', async ({ page }) => {
   await mkdir(ART, { recursive: true });
@@ -29,7 +38,7 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
   await expect(page.getByTestId('wave-step-current')).toContainText('Волна 1');
   if (mockMode) await expect(page.getByTestId('run-state')).toContainText('выполняется');
   await expect(page.getByTestId('run-id')).toContainText(mockMode ? runId : 'web-');
-  await page.screenshot({ path: path.join(ART, '01-telemetry.png'), fullPage: false });
+  await capture(page, '01-telemetry.png');
   await mocks?.releaseStream();
 
   await expect(page.getByTestId('run-state')).toContainText('завершён');
@@ -54,7 +63,7 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
     await expect(page.getByTestId('retracted-badge').first()).toContainText('retracted');
     await expect(page.getByTestId('pair-evidence').first()).toContainText('полный текст');
   }
-  await page.screenshot({ path: path.join(ART, '02-matrix.png'), fullPage: false });
+  await capture(page, '02-matrix.png');
 
   await page.getByTestId('tab-bio').click();
   const high = page.getByTestId('risk-flag').filter({ has: page.locator('.severity-tag', { hasText: 'high' }) });
@@ -64,7 +73,7 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
     await expect(page.getByTestId('db-fact')).toHaveCount(3);
   }
   await expect(page.getByTestId('verified-badge').first()).toBeVisible();
-  await page.screenshot({ path: path.join(ART, '03-prewetlab.png'), fullPage: false });
+  await capture(page, '03-prewetlab.png', true);
 
   await page.getByTestId('tab-matrix').click();
   const trigger = pairs.first();
@@ -81,7 +90,7 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
     await expect(page.getByTestId('proof-axes')).toContainText('дозировка');
     await expect(page.getByTestId('proof-chain')).toContainText('UniProt:');
   }
-  await page.screenshot({ path: path.join(ART, '04-drawer.png'), fullPage: false });
+  await capture(page, '04-drawer.png');
 
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
@@ -115,12 +124,12 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
   await expect(page.getByTestId('export-pack')).toContainText('пакет lise');
   await expect(page.getByText('включено', { exact: false }).first()).toBeVisible();
   await expect(page.getByText('исключено', { exact: false }).first()).toBeVisible();
-  await page.screenshot({ path: path.join(ART, '05-prisma.png'), fullPage: false });
+  await capture(page, '05-prisma.png', true);
 
   await page.getByTestId('theme-toggle').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'void');
   await expect(page.getByTestId('theme-toggle')).toContainText('Тема: Void');
-  await page.screenshot({ path: path.join(ART, '06-void.png'), fullPage: false });
+  await capture(page, '06-void.png');
 
   for (const width of [1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
