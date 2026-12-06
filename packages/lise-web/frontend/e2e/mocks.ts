@@ -5,21 +5,70 @@ function json(route: Route, body: unknown, status = 200) {
   return route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
 }
 
-function sseBody(mode: 'full' | 'wave1'): string {
-  return fx.events.map(e => {
+function sseBody(): string {
+  return fx.events.map((e, i) => {
     if (e.kind === 'wave') {
-      if (mode === 'wave1' && e.stage === 'wave_2_deep_delta') return '';
-      return 'id: ' + e.id + '\nevent: wave\ndata: ' + JSON.stringify({ stage: e.stage, message: e.message, counters: e.counters }) + '\n\n';
+      return 'id: ' + (i + 1) + '\nevent: wave\ndata: ' + JSON.stringify({ stage: e.stage, message: e.message, counters: e.counters }) + '\n\n';
     }
-    if (e.kind === 'done' && mode === 'full') {
+    if (e.kind === 'done') {
       return 'id: 4\nevent: done\ndata: ' + JSON.stringify({ status: e.status, run_id: e.run_id }) + '\n\n';
     }
     return '';
   }).join('');
 }
 
-export async function installPageMocks(page: Page, options: { holdWave1?: boolean } = {}): Promise<{ releaseStream: () => void }> {
-  let hold = Boolean(options.holdWave1);
+type StreamFrame = {
+  kind: string;
+  stage?: string;
+  message?: string;
+  counters?: Record<string, number>;
+  status?: string;
+  run_id?: string;
+};
+
+/** Test-only EventSource that stays open after Wave 1 so the screenshot shows a live state. */
+function installLiveStreamStub(page: Page, frames: StreamFrame[]): void {
+  void page.addInitScript((sourceFrames) => {
+    type Frame = { kind: string; stage?: string; message?: string; counters?: Record<string, number>; status?: string; run_id?: string };
+    class StubEventSource {
+      private handlers = new Map<string, Array<(event: { data: string; lastEventId: string }) => void>>();
+      constructor() {
+        (window as unknown as { __LISE_RELEASE__: boolean }).__LISE_RELEASE__ = false;
+        let index = 0;
+        const tick = () => {
+          const frame = sourceFrames[index] as Frame | undefined;
+          if (!frame) return;
+          this.emit('wave', { stage: frame.stage, message: frame.message, counters: frame.counters }, String(index + 1));
+          index += 1;
+          if (index < 2) window.setTimeout(tick, 180);
+          else this.waitForRelease(index);
+        };
+        window.setTimeout(tick, 80);
+      }
+      addEventListener(type: string, fn: (event: { data: string; lastEventId: string }) => void) {
+        this.handlers.set(type, [...(this.handlers.get(type) ?? []), fn]);
+      }
+      close() { this.handlers.clear(); }
+      private emit(type: string, data: unknown, id: string) {
+        for (const fn of this.handlers.get(type) ?? []) fn({ data: JSON.stringify(data), lastEventId: id });
+      }
+      private waitForRelease(index: number) {
+        if (!(window as unknown as { __LISE_RELEASE__: boolean }).__LISE_RELEASE__) {
+          window.setTimeout(() => this.waitForRelease(index), 40);
+          return;
+        }
+        const frame = sourceFrames[index] as Frame | undefined;
+        if (frame?.kind === 'wave') this.emit('wave', { stage: frame.stage, message: frame.message, counters: frame.counters }, String(index + 1));
+        const done = sourceFrames[index + 1] as Frame | undefined;
+        if (done?.kind === 'done') this.emit('done', { status: done.status, run_id: done.run_id }, String(index + 2));
+      }
+    }
+    (window as unknown as { EventSource: unknown }).EventSource = StubEventSource;
+  }, frames);
+}
+
+export async function installPageMocks(page: Page, options: { holdWave1?: boolean } = {}): Promise<{ releaseStream: () => Promise<void> }> {
+  if (options.holdWave1) installLiveStreamStub(page, fx.events as unknown as StreamFrame[]);
   await page.route('**/api/**', async route => {
     const url = new URL(route.request().url());
     const p = url.pathname;
@@ -29,7 +78,7 @@ export async function installPageMocks(page: Page, options: { holdWave1?: boolea
     if (p === '/api/runs' && method === 'GET') return json(route, { runs: fx.runs });
     if (p === '/api/runs' && method === 'POST') return json(route, fx.runCreated, 201);
     if (p === '/api/runs/' + fx.runId + '/events') {
-      return route.fulfill({ status: 200, contentType: 'text/event-stream', headers: { 'cache-control': 'no-cache', 'access-control-allow-origin': '*' }, body: sseBody(hold ? 'wave1' : 'full') });
+      return route.fulfill({ status: 200, contentType: 'text/event-stream', headers: { 'cache-control': 'no-cache', 'access-control-allow-origin': '*' }, body: sseBody() });
     }
     if (p === '/api/runs/' + fx.runId) return json(route, fx.summary);
     if (p === '/api/runs/' + fx.runId + '/matrix') return json(route, fx.matrix(url.searchParams.get('evidence') === 'full_text' ? 'full_text' : 'all'));
@@ -53,5 +102,7 @@ export async function installPageMocks(page: Page, options: { holdWave1?: boolea
     }
     return json(route, { detail: 'not found in E2E mocks' }, 404);
   });
-  return { releaseStream: () => { hold = false; } };
+  return { releaseStream: async () => {
+    await page.evaluate(() => { (window as unknown as { __LISE_RELEASE__: boolean }).__LISE_RELEASE__ = true; });
+  } };
 }

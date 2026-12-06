@@ -18,19 +18,29 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
   page.on('response', r => { if (r.status() >= 500) badResponses.push(r.status() + ' ' + r.url()); });
   const mocks = mockMode ? await installPageMocks(page, { holdWave1: true }) : null;
 
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   await expect(page.getByRole('banner').getByText('lise', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('demo-badge')).toBeVisible();
   await expect(page.getByTestId('empty-workspace')).toBeVisible();
   await page.getByTestId('question-input').fill('Does MDM2 inhibition in mouse models translate to human cells at the same dose?');
   await page.getByTestId('run-button').click();
 
   await expect(page.getByTestId('wave-step-current')).toContainText('Волна 1');
+  if (mockMode) await expect(page.getByTestId('run-state')).toContainText('выполняется');
   await expect(page.getByTestId('run-id')).toContainText(mockMode ? runId : 'run-');
-  await page.screenshot({ path: path.join(ART, '01-telemetry.png'), fullPage: true });
-  mocks?.releaseStream();
+  await page.screenshot({ path: path.join(ART, '01-telemetry.png'), fullPage: false });
+  await mocks?.releaseStream();
 
   await expect(page.getByTestId('run-state')).toContainText('завершён');
   await expect(page.getByTestId('run-id')).toContainText(mockMode ? runId : 'run-');
+  if (mockMode) {
+    await expect(page.getByTestId('spend-tokens')).toContainText('184');
+    await expect(page.getByTestId('spend-extractor')).toContainText('96');
+    await expect(page.getByTestId('spend-resumed')).toContainText('2');
+    await expect(page.getByTestId('spend-rejected')).toContainText('34');
+    await expect(page.getByText('USD', { exact: false })).toHaveCount(0);
+  }
   await expect(page.getByTestId('tab-matrix')).toHaveAttribute('aria-selected', 'true');
   const pairs = page.getByTestId('matrix-pair');
   await expect(pairs.first()).toBeVisible();
@@ -38,11 +48,13 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
     await expect(pairs).toHaveCount(4);
     await expect(page.getByTestId('count-contradiction')).toHaveText('2');
     await expect(page.getByTestId('count-conditional_divergence')).toHaveText('2');
-    await expect(page.getByTestId('count-pairs')).toHaveText('4');
+    await expect(page.getByTestId('count-pairs')).toHaveText('4 пары');
+    await expect(page.getByTestId('count-conditional-label')).toContainText('2 условных расхождения');
+    await expect(page.getByTestId('tier-full_text')).toContainText('3 полных текста');
     await expect(page.getByTestId('retracted-badge').first()).toContainText('retracted');
     await expect(page.getByTestId('pair-evidence').first()).toContainText('полный текст');
   }
-  await page.screenshot({ path: path.join(ART, '02-matrix.png'), fullPage: true });
+  await page.screenshot({ path: path.join(ART, '02-matrix.png'), fullPage: false });
 
   await page.getByTestId('tab-bio').click();
   const high = page.getByTestId('risk-flag').filter({ has: page.locator('.severity-tag', { hasText: 'high' }) });
@@ -52,7 +64,7 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
     await expect(page.getByTestId('db-fact')).toHaveCount(3);
   }
   await expect(page.getByTestId('verified-badge').first()).toBeVisible();
-  await page.screenshot({ path: path.join(ART, '03-prewetlab.png'), fullPage: true });
+  await page.screenshot({ path: path.join(ART, '03-prewetlab.png'), fullPage: false });
 
   await page.getByTestId('tab-matrix').click();
   const trigger = pairs.first();
@@ -64,11 +76,12 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
   if (mockMode) {
     await expect(mark).toHaveText(mouseQuote);
     await expect(mark).toHaveAttribute('data-quote', mouseQuote);
-    await expect(dialog.getByText('retraction clear', { exact: false })).toBeVisible();
+    await expect(dialog.getByText('ретракция не найдена', { exact: false })).toBeVisible();
+    await expect(dialog.getByText('цитата приведена дословно', { exact: false })).toBeVisible();
     await expect(page.getByTestId('proof-axes')).toContainText('дозировка');
     await expect(page.getByTestId('proof-chain')).toContainText('UniProt:');
   }
-  await page.screenshot({ path: path.join(ART, '04-drawer.png'), fullPage: true });
+  await page.screenshot({ path: path.join(ART, '04-drawer.png'), fullPage: false });
 
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
@@ -81,7 +94,7 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
   if (mockMode) {
     await page.getByTestId('filter-full').click();
     await expect(pairs).toHaveCount(3);
-    await expect(page.getByTestId('count-pairs')).toHaveText('3');
+    await expect(page.getByTestId('count-pairs')).toHaveText('3 пары');
     await page.getByTestId('filter-all').click();
     await expect(pairs).toHaveCount(4);
   }
@@ -94,14 +107,16 @@ test('golden path: submit, waves, matrix, wet lab, provenance, filter, keyboard'
   await page.keyboard.press('ArrowRight');
   await expect(prismaTab).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(8);
-  await expect(page.getByTestId('export-bibtex')).toBeVisible();
-  await expect(page.getByTestId('export-pack')).toBeVisible();
-  await page.screenshot({ path: path.join(ART, '05-prisma.png'), fullPage: true });
+  await expect(page.getByTestId('export-bibtex')).toContainText('BibTeX');
+  await expect(page.getByTestId('export-pack')).toContainText('пакет lise');
+  await expect(page.getByText('включено', { exact: false }).first()).toBeVisible();
+  await expect(page.getByText('исключено', { exact: false }).first()).toBeVisible();
+  await page.screenshot({ path: path.join(ART, '05-prisma.png'), fullPage: false });
 
   await page.getByTestId('theme-toggle').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'void');
   await expect(page.getByTestId('theme-toggle')).toContainText('Тема: Void');
-  await page.screenshot({ path: path.join(ART, '06-void.png'), fullPage: true });
+  await page.screenshot({ path: path.join(ART, '06-void.png'), fullPage: false });
 
   for (const width of [1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });

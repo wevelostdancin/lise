@@ -4,14 +4,14 @@ import type { Phase } from '../hooks/useRun';
 const phaseText: Record<Phase, string> = {
   idle: 'запуска нет',
   connecting: 'подключение',
-  live: 'в эфире',
-  reconnecting: 'переподключение…',
-  offline: 'не в сети · устаревшие данные',
-  failed: 'запуск прерван',
+  live: 'выполняется',
+  reconnecting: 'переподключение',
+  offline: 'не в сети',
+  failed: 'ошибка',
   completed: 'завершён',
 };
 
-export function TopBar({ theme, onToggleTheme, phase, status, health, onClear }: {
+export function TopBar({ theme, onToggleTheme, phase, health, onClear }: {
   theme: 'paper' | 'void';
   onToggleTheme: () => void;
   phase: Phase;
@@ -19,17 +19,16 @@ export function TopBar({ theme, onToggleTheme, phase, status, health, onClear }:
   health: Health | null;
   onClear: () => void;
 }) {
-  const label = phaseText[phase];
   return (
     <header className="topbar" role="banner">
       <a className="wordmark" href="/" aria-label="lise — главная">lise</a>
       <span className="topbar-rule" aria-hidden="true" />
       <span className="topbar-context">исследовательское рабочее место</span>
+      {health?.demo && <span className="demo-badge" data-testid="demo-badge">демонстрационный корпус</span>}
       <div className="topbar-spacer" />
       <span className="run-state" role="status" aria-label="состояние запуска" data-testid="run-state" data-phase={phase}>
         <span className="state-dot" aria-hidden="true" />
-        {label}
-        <span className="state-detail">{status !== 'idle' && phase !== 'completed' ? '· ' + status : ''}</span>
+        {phaseText[phase]}
       </span>
       {phase === 'completed' && (
         <button className="clear-inline" type="button" onClick={onClear}>Очистить запуск</button>

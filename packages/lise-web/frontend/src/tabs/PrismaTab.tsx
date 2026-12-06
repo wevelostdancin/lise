@@ -18,13 +18,13 @@ export function PrismaTab({ data, topicId }: { data: PrismaResponse; topicId: st
           ))}
         </div>
         <div className="export-block">
-          <h3 className="block-heading">Воспроизводимость</h3>
-          <p className="source-note">Экспорт темы и полного пакета доказательств.</p>
+          <h3 className="block-heading">Экспорт корпуса</h3>
+          <p className="source-note">Сохраните библиографию и полный пакет доказательств.</p>
           <div className="export-bar">
             {topicId ? (
               <>
                 <a className="export-link" data-testid="export-bibtex" href={'/api/topics/' + encodeURIComponent(topicId) + '/bibtex'} download>BibTeX</a>
-                <a className="export-link" data-testid="export-pack" href={'/api/topics/' + encodeURIComponent(topicId) + '/pack'} download>lise pack</a>
+                <a className="export-link" data-testid="export-pack" href={'/api/topics/' + encodeURIComponent(topicId) + '/pack'} download>пакет lise (.tar.gz)</a>
               </>
             ) : <span className="rail-quiet">Экспорт появится после назначения темы.</span>}
           </div>
@@ -40,7 +40,7 @@ export function PrismaTab({ data, topicId }: { data: PrismaResponse; topicId: st
               <tr key={row.paper_id + row.stage}>
                 <td><span className="paper-title">{row.title}</span><code>{row.paper_id}</code></td>
                 <td>{row.year ?? '—'}</td>
-                <td><span className={'stage-tag ' + row.stage}>{row.stage}</span></td>
+                <td><span className={'stage-tag ' + row.stage}>{row.stage === 'included' ? 'включено' : row.stage === 'excluded' ? 'исключено' : row.stage}</span></td>
                 <td>{row.reason}</td>
                 <td className="num">{row.score === null ? '—' : row.score.toFixed(2)}</td>
               </tr>

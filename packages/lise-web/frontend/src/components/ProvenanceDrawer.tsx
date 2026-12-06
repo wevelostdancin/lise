@@ -123,6 +123,7 @@ export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProp
                   <mark data-testid="quote-span" data-quote={excerpt.quote}>{excerpt.context_text.slice(from, to)}</mark>
                   {excerpt.context_text.slice(to)}
                 </p>
+                <p className="source-note">цитата приведена дословно, язык оригинала сохранён</p>
                 <p className="offset-line">абсолютные смещения <b>{excerpt.start}–{excerpt.end}</b> из {excerpt.artifact_chars} символов · контекст {excerpt.context_start}–{excerpt.context_end}</p>
               </section>
 
@@ -139,7 +140,7 @@ export function ProvenanceDrawer({ claim, proof, contexts, onClose }: DrawerProp
               </section>
 
               <section className="drawer-section" aria-label="Статья">
-                <div className="drawer-section-head"><h3>Статья</h3><span className={'retraction ' + (excerpt.paper.is_retracted ? 'bad' : 'clear')}>{excerpt.paper.is_retracted ? 'отозвана' : 'retraction clear'}</span></div>
+                <div className="drawer-section-head"><h3>Статья</h3><span className={'retraction ' + (excerpt.paper.is_retracted ? 'bad' : 'clear')}>{excerpt.paper.is_retracted ? 'отозвана' : 'ретракция не найдена'}</span></div>
                 <p className="paper-title">{excerpt.paper.title}</p>
                 <dl className="drawer-meta">
                   <div><dt>Год</dt><dd>{excerpt.paper.year ?? '—'}</dd></div>

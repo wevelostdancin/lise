@@ -21,7 +21,7 @@ export const plan: RunSummary['plan'] = {
 };
 export const runCreated: RunCreated = { run_id: runId, status: 'running', plan };
 
-const prismaSummary = { identified: 120, screened: 96, eligible: 42, included: 8, excluded: 34 };
+const prismaSummary = { identified: 8, screened: 8, eligible: 5, included: 4, excluded: 4 };
 
 export const summary: RunSummary = {
   run_id: runId,
@@ -32,8 +32,8 @@ export const summary: RunSummary = {
   finished_at: '2026-12-06T02:01:12Z',
   error: null,
   prisma: { ...prismaSummary, stages: prismaSummary, summary: prismaSummary },
-  spend: { tokens: 184200, estimated_usd: 2.41, extractor_calls: 96 },
-  counters: { abstracts_triaged: 96, full_texts_read: 8, rejections: 34, resumed: 2, waves: 3 },
+  spend: { prompt_tokens: 184000, completion_tokens: 200, extractor_calls: 96, resumed_papers: 2, rejected_claims: 34 },
+  counters: { waves: 3 },
   topic_id: demoInfo.topic_id,
   manifest_sha256: '6f2a9d1c4b8e7305a2f6c9d0e4b7183f5a2c9d6e8b1f4307c5a9d2e6f8b0c134',
 };
@@ -44,17 +44,17 @@ export const runs: RunListItem[] = [
 ];
 
 export const events: WaveFrame[] = [
-  { kind: 'wave', id: '1', stage: 'wave_0_pool', message: 'Волна 0 · 120 записей, 24 дубликата удалено', counters: { identified: 120 } },
-  { kind: 'wave', id: '2', stage: 'wave_1_abstract_map', message: 'Волна 1 · 96 абстрактов разобрано, 42 подходящих', counters: { screened: 96, abstracts_triaged: 96 } },
-  { kind: 'wave', id: '3', stage: 'wave_2_deep_delta', message: 'Волна 2 · 8 полных текстов, 4 пары доказательств', counters: { full_texts_read: 8, pairs: 4 } },
+  { kind: 'wave', id: '1', stage: 'wave_0_pool', message: 'Волна 0 · пул', counters: { pool: 8 } },
+  { kind: 'wave', id: '2', stage: 'wave_1_abstract_map', message: 'Волна 1 · абстракты', counters: { papers: 8, claims: 7 } },
+  { kind: 'wave', id: '3', stage: 'wave_2_deep_delta', message: 'Волна 2 · полные тексты', counters: { papers: 8, claims: 14, contexts: 2, zoom_claims: 3 } },
   { kind: 'done', status: 'completed', run_id: runId },
 ];
 
-const paper1: PaperRef = { paper_id: 'demo-nutlin-01', title: 'Demo: подавление MDM2-зависимого роста опухоли у мышей', year: 2024, doi: null, pmid: null, pmcid: null, is_retracted: false };
-const paper2: PaperRef = { paper_id: 'demo-nutlin-02', title: 'Demo: связь мишени без ответа p21 у людей', year: 2025, doi: null, pmid: null, pmcid: null, is_retracted: false };
-const paper3: PaperRef = { paper_id: 'demo-nutlin-03', title: 'Demo: межвидовое масштабирование дозы (тезисы)', year: 2023, doi: null, pmid: null, pmcid: null, is_retracted: false };
-const paper4: PaperRef = { paper_id: 'demo-nutlin-04', title: 'Demo: мета-анализ ингибиторов MDM2', year: 2026, doi: null, pmid: null, pmcid: null, is_retracted: false };
-const paper7: PaperRef = { paper_id: 'demo-nutlin-07', title: 'Demo: отозванная статья о ксенографтной модели', year: 2021, doi: null, pmid: null, pmcid: null, is_retracted: true };
+const paper1: PaperRef = { paper_id: 'demo-nutlin-01', title: 'подавление MDM2-зависимого роста опухоли у мышей', year: 2024, doi: null, pmid: null, pmcid: null, is_retracted: false };
+const paper2: PaperRef = { paper_id: 'demo-nutlin-02', title: 'связь мишени без ответа p21 у людей', year: 2025, doi: null, pmid: null, pmcid: null, is_retracted: false };
+const paper3: PaperRef = { paper_id: 'demo-nutlin-03', title: 'межвидовое масштабирование дозы (тезисы)', year: 2023, doi: null, pmid: null, pmcid: null, is_retracted: false };
+const paper4: PaperRef = { paper_id: 'demo-nutlin-04', title: 'мета-анализ ингибиторов MDM2', year: 2026, doi: null, pmid: null, pmcid: null, is_retracted: false };
+const paper7: PaperRef = { paper_id: 'demo-nutlin-07', title: 'отозванная статья о ксенографтной модели', year: 2021, doi: null, pmid: null, pmcid: null, is_retracted: true };
 
 export const mouseQuote = 'the human samples retained baseline p21 levels despite comparable target occupancy';
 const humanQuote = 'No dose-dependent increase in p21 was observed at concentrations up to 2 µM';
@@ -183,10 +183,10 @@ export const prisma: PrismaResponse = {
     { paper_id: 'demo-nutlin-02', title: paper2.title, year: 2025, stage: 'included', reason: 'Полный текст, человеческий контекст', score: 0.87 },
     { paper_id: 'demo-nutlin-03', title: paper3.title, year: 2023, stage: 'included', reason: 'Только уровень абстракта', score: 0.62 },
     { paper_id: 'demo-nutlin-04', title: paper4.title, year: 2026, stage: 'included', reason: 'Мета-анализ, полный текст', score: 0.84 },
-    { paper_id: 'demo-nutlin-05', title: 'Demo: скрининг ингибиторов MDM2 в клеточных линиях', year: 2022, stage: 'excluded', reason: 'Нет контекста исследования с дозой', score: 0.44 },
-    { paper_id: 'demo-nutlin-06', title: 'Demo: комментарий к масштабированию дозы', year: 2019, stage: 'excluded', reason: 'Вне временного окна', score: 0.31 },
+    { paper_id: 'demo-nutlin-05', title: 'скрининг ингибиторов MDM2 в клеточных линиях', year: 2022, stage: 'excluded', reason: 'Нет контекста исследования с дозой', score: 0.44 },
+    { paper_id: 'demo-nutlin-06', title: 'комментарий к масштабированию дозы', year: 2019, stage: 'excluded', reason: 'Вне временного окна', score: 0.31 },
     { paper_id: 'demo-nutlin-07', title: paper7.title, year: 2021, stage: 'excluded', reason: 'Отозванная статья', score: 0.12 },
-    { paper_id: 'demo-nutlin-08', title: 'Demo: доклинический пакет Nutlin-3a', year: 2020, stage: 'excluded', reason: 'Дублирующая когорта', score: 0.38 },
+    { paper_id: 'demo-nutlin-08', title: 'доклинический пакет Nutlin-3a', year: 2020, stage: 'excluded', reason: 'Дублирующая когорта', score: 0.38 },
   ],
 };
 
@@ -238,7 +238,7 @@ export function getExcerpt(paperId: string, start: number, end: number, pad: num
 
 export const bibtex = [
   '@article{lise-demo-2026,',
-  '  title   = {Demo: Cross-species transfer of MDM2 inhibition},',
+  '  title   = {Cross-species transfer of MDM2 inhibition},',
   '  author  = {lise demo corpus},',
   '  year    = {2026},',
   '  note    = {offline demo fixture}',

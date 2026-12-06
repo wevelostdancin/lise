@@ -50,24 +50,52 @@ const funnelStages: Array<[string, string]> = [
   ['included', 'включено'],
 ];
 
-const waveSteps: Array<{ stage: string; label: string; countKey: string }> = [
-  { stage: 'wave_0_pool', label: 'Волна 0 · пул', countKey: 'identified' },
-  { stage: 'wave_1_abstract_map', label: 'Волна 1 · абстракты', countKey: 'screened' },
-  { stage: 'wave_2_deep_delta', label: 'Волна 2 · полные тексты', countKey: 'full_texts_read' },
+interface WaveStep {
+  stage: string;
+  index: string;
+  label: string;
+  countKey: string;
+  secondary: Array<[string, string]>;
+}
+
+const waveSteps: WaveStep[] = [
+  { stage: 'wave_0_pool', index: '0', label: 'Волна 0 · пул', countKey: 'pool', secondary: [] },
+  { stage: 'wave_1_abstract_map', index: '1', label: 'Волна 1 · абстракты', countKey: 'papers', secondary: [['claims', 'утверждений']] },
+  { stage: 'wave_2_deep_delta', index: '2', label: 'Волна 2 · полные тексты', countKey: 'papers', secondary: [['claims', 'утверждений'], ['contexts', 'контекстов'], ['zoom_claims', 'zoom-утверждений']] },
 ];
+
+function countersOf(frame: WaveFrame | undefined): Record<string, number> {
+  return frame && frame.kind === 'wave' ? frame.counters as Record<string, number> : {};
+}
+
+function secondaryText(frame: WaveFrame | undefined, step: WaveStep): string {
+  const counters = countersOf(frame);
+  return step.secondary
+    .filter(([key]) => typeof counters[key] === 'number')
+    .map(([key, label]) => num(counters[key]) + ' ' + label)
+    .join(', ');
+}
+
+function localizedWave(frame: WaveFrame | undefined, step: WaveStep | undefined): string {
+  if (!frame || !step) return 'Ожидание волны.';
+  const counters = countersOf(frame);
+  const extra = secondaryText(frame, step);
+  return step.label + ': ' + num(counters[step.countKey]) + (extra ? ' · ' + extra : '');
+}
 
 export function RunRail({ phase, runId, events, summary, error, form, onFormChange, onSubmit, history, onOpenRun, onRetry, demo }: RailProps) {
   const [validation, setValidation] = useState<string | null>(null);
   const busy = phase === 'connecting' || phase === 'live' || phase === 'reconnecting';
   const latest = events.at(-1);
   const currentStage = latest && latest.kind === 'wave' ? latest.stage : '';
-  const liveText = latest && latest.kind === 'wave' ? latest.message
-    : phase === 'completed' ? 'Запуск завершён. Доказательства готовы.'
-      : error ?? 'Ожидание запуска.';
+  const latestStep = waveSteps.find(step => step.stage === currentStage);
+  const liveText = phase === 'completed' ? 'Запуск завершён. Доказательства готовы.'
+    : error ?? 'Ожидание запуска.';
   const funnel = summary?.prisma ?? {};
   const funnelMax = Math.max(1, ...funnelStages.map(pair => Number(funnel[pair[0]]) || 0));
-  const counters = summary?.counters ?? {};
   const spend = summary?.spend ?? {};
+  const prompt = Number(spend.prompt_tokens) || 0;
+  const completion = Number(spend.completion_tokens) || 0;
   const waves = events.filter(e => e.kind === 'wave');
 
   function submit(event: FormEvent) {
@@ -155,28 +183,30 @@ export function RunRail({ phase, runId, events, summary, error, form, onFormChan
           <ol className="wave-steps">
             {waveSteps.map(step => {
               const frame = waves.find(e => e.kind === 'wave' && e.stage === step.stage);
-              const count = frame && frame.kind === 'wave' ? frame.counters[step.countKey] : undefined;
-              const state = currentStage === step.stage ? 'current' : currentStage && waves.some(e => e.kind === 'wave' && e.stage === step.stage) ? 'done' : 'pending';
+              const counters = countersOf(frame);
+              const state = currentStage === step.stage ? 'current' : currentStage && frame ? 'done' : 'pending';
               return (
                 <li key={step.stage} className={'wave-step ' + state} {...(state === 'current' ? { 'data-testid': 'wave-step-current' } : {})}>
-                  <span className="wave-step-index" aria-hidden="true">{state === 'done' ? '✓' : step.stage.slice(-1)}</span>
+                  <span className="wave-step-index" aria-hidden="true">{step.index}</span>
                   <span className="wave-step-label">{step.label}</span>
-                  <b>{num(count)}</b>
+                  <b>{num(counters[step.countKey])}</b>
+                  {step.secondary.length > 0 && (
+                    <span className="wave-step-detail">{secondaryText(frame, step)}</span>
+                  )}
                 </li>
               );
             })}
           </ol>
-          <div className="telemetry-live" role="status" aria-live="polite" aria-atomic="true">
-            {phase === 'reconnecting' ? 'Переподключение…' : phase === 'offline' ? 'Не в сети — последняя известная телеметрия' : liveText}
+          <div className="telemetry-live" role="status" aria-live="polite" aria-atomic="true" data-testid="telemetry-live">
+            {phase === 'reconnecting' ? 'Переподключение…'
+              : phase === 'offline' ? 'Не в сети — последняя известная телеметрия'
+                : phase === 'completed' ? liveText
+                  : localizedWave(latest, latestStep)}
           </div>
           {(phase === 'reconnecting' || phase === 'offline') && (
             <button className="text-button" type="button" onClick={onRetry}>Повторить подключение</button>
           )}
           {error && <p className="field-error" role="alert">{error}</p>}
-          <ul className="wave-log">
-            {waves.length === 0 && <li className="wave-empty">Событий пока нет. Запустите анализ, чтобы увидеть работу роя.</li>}
-            {waves.map((frame, i) => <li key={frame.stage + '-' + i} data-testid="wave-event">{frame.kind === 'wave' ? frame.message : ''}</li>)}
-          </ul>
         </section>
 
         <section className="rail-section" aria-label="Воронка рана">
@@ -191,10 +221,10 @@ export function RunRail({ phase, runId, events, summary, error, form, onFormChan
             ))}
           </div>
           <dl className="rail-stats">
-            <div><dt>Токены</dt><dd>{num(spend.tokens)}</dd></div>
-            <div><dt>Оценка, USD</dt><dd>{typeof spend.estimated_usd === 'number' ? spend.estimated_usd.toFixed(2) : '—'}</dd></div>
-            <div><dt>Возобновлено</dt><dd>{num(counters.resumed)}</dd></div>
-            <div><dt>Отклонено</dt><dd>{num(counters.rejections)}</dd></div>
+            <div data-testid="spend-tokens"><dt>Токены</dt><dd>{num(prompt + completion)}</dd></div>
+            <div data-testid="spend-extractor"><dt>Вызовов экстрактора</dt><dd>{num(spend.extractor_calls)}</dd></div>
+            <div data-testid="spend-resumed"><dt>Возобновлено статей</dt><dd>{num(spend.resumed_papers)}</dd></div>
+            <div data-testid="spend-rejected"><dt>Отклонено утверждений</dt><dd>{num(spend.rejected_claims)}</dd></div>
           </dl>
         </section>
 

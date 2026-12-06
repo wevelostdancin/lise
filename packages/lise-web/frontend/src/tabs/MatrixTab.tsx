@@ -1,5 +1,5 @@
 import type { ClaimRef, MatrixPair, MatrixResponse, ProofRef } from '../types';
-import { verdictClass, verdictWord } from '../components/Common';
+import { plural, verdictClass, verdictWord } from '../components/Common';
 
 export function MatrixTab({ data, onOpen }: {
   data: MatrixResponse;
@@ -10,24 +10,31 @@ export function MatrixTab({ data, onOpen }: {
     const key = pair.group ?? [pair.a.facets.system, pair.a.facets.outcome, pair.a.facets.study_type].join(' · ');
     groups.set(key, [...(groups.get(key) ?? []), pair]);
   }
-  const tierLabel = (tier: string) => tier === 'full_text' ? 'полный текст' : tier === 'abstract' ? 'абстракт' : tier;
+  const tierLabel = (tier: string, count?: number) => {
+    if (tier === 'full_text') return count === undefined ? 'полный текст' : count + ' ' + plural(count, ['полный текст', 'полных текста', 'полных текстов']);
+    if (tier === 'abstract') return count === undefined ? 'абстракт' : count + ' ' + plural(count, ['абстракт', 'абстракта', 'абстрактов']);
+    return tier;
+  };
+  const pairsCount = data.summary.pairs ?? data.pairs.length;
+  const contradiction = data.summary.contradiction ?? 0;
+  const conditional = data.summary.conditional_divergence ?? 0;
 
   return (
     <div className="tab-content">
       <div className="tab-toolbar">
         <div className="verdict-counts" aria-label="Счётчики вердиктов">
           <span className="count contradiction">
-            <b data-testid="count-contradiction">{data.summary.contradiction ?? 0}</b>
-            <span>Противоречия</span>
+            <b data-testid="count-contradiction">{contradiction}</b>
+            <span data-testid="count-contradiction-label">{contradiction} {plural(contradiction, ['противоречие', 'противоречия', 'противоречий'])}</span>
           </span>
           <span className="count conditional_divergence">
-            <b data-testid="count-conditional_divergence">{data.summary.conditional_divergence ?? 0}</b>
-            <span>Условные расхождения</span>
+            <b data-testid="count-conditional_divergence">{conditional}</b>
+            <span data-testid="count-conditional-label">{conditional} {plural(conditional, ['условное расхождение', 'условных расхождения', 'условных расхождений'])}</span>
           </span>
           <span className="count tiers">
-            <b data-testid="count-pairs">{data.summary.pairs ?? data.pairs.length}</b><span>пар всего</span>
-            <b data-testid="tier-full_text">{data.tiers.full_text}</b><span>полный текст</span>
-            <b data-testid="tier-abstract">{data.tiers.abstract}</b><span>абстракт</span>
+            <b data-testid="count-pairs">{pairsCount + ' ' + plural(pairsCount, ['пара', 'пары', 'пар'])}</b><span>всего</span>
+            <b data-testid="tier-full_text">{tierLabel('full_text', data.tiers.full_text)}</b>
+            <b data-testid="tier-abstract">{tierLabel('abstract', data.tiers.abstract)}</b>
           </span>
         </div>
       </div>
