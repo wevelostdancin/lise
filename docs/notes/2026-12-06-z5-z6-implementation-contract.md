@@ -156,9 +156,14 @@ fact is returned, and the negative tests feed a closed licence and a broken
 digest through the bus.
 
 Cache: `cache_dir` stores `<source_db>/<curie>.json` envelopes. A cache hit
-re-verifies the digest; a corrupt cache raises `RecordIntegrityError` (never
-silently refetches, because that hides corruption). A missing cache entry is
-fetched, verified, stored in the artifact store, then cached as an envelope.
+re-verifies both the wrapper digest and the envelope's own `record_sha256`; a
+corrupt cache raises `RecordIntegrityError` (never silently refetches, because
+that hides corruption). A missing cache entry is fetched, verified, stored in
+the artifact store, then cached as an envelope. Every parsed payload must
+identify the entity that was requested: when the payload's primary accession
+(or molecule id) differs from the requested CURIE, the record is refused with
+`RecordIntegrityError` — a record of the mouse protein must never become a fact
+about the human one.
 `enrich_entities` deduplicates curies preserving input order, returns facts in
 `(adapter order, curie order, facet_kind)` order, and skips curies whose prefix
 no adapter claims (documented; no exception for foreign CURIEs).
@@ -174,7 +179,7 @@ the topic/run scope), derives the model organism from `StudyContext.system`
 |---|---|---|
 | `ortholog_site_mismatch` | high | an ortholog fact has a residue that differs at an annotated active/binding site (UniProt features) |
 | `ortholog_domain_divergence` | medium | the functional domain/region that carries the target pocket is not fully conserved (annotated domain/region residues differ; the real MDM2 mouse→human case) |
-| `off_target_activity` | high if Kd/Ki/IC50 ≤ working concentration; medium if ≤ 10× working concentration | a ChEMBL assay names a target different from the audited target and is active in the working dose window |
+| `off_target_activity` | high if Kd/Ki/IC50/EC50 ≤ working concentration; medium if ≤ 10× working concentration | a ChEMBL assay names a target different from the audited target and is active in the working dose window; only measurements with relation `=` count, and the rule is skipped when the intended target's UniProt facts are absent (the on-target cannot be excluded) |
 | `dosage_not_comparable` | info | the regime is a mass-per-kg dose, not a concentration; no selectivity verdict is drawn from it |
 | `unreachable_localization` | medium | target's subcellular location is inaccessible to the inferred modality (an antibody/peptide against a strictly intracellular target) |
 | `low_structure_confidence` | medium | pLDDT < 70 in a window around the target site |
@@ -182,8 +187,12 @@ the topic/run scope), derives the model organism from `StudyContext.system`
 | `ortholog_missing` | info | no ortholog record for a species pair |
 
 Working concentration comes from `StudyContext.dosage_regime` (nM/µM/mM;
-`µ`/`u` both accepted). A mass-per-kg dose is not silently compared with an
+`µ`/`u` both accepted). When several numeric concentrations exist, the auditor
+uses the maximum one (worst-case exposure) rather than lexicographic order; a
+test pins that rule. A mass-per-kg dose is not silently compared with an
 in-vitro concentration: it yields an `info` note, not a selectivity verdict.
+Ortholog facts whose target taxon is not the requested target organism are not
+used for a transfer flag; taxon ids are compared as integers.
 Every flag carries the claim ids and fact keys it rests on; sorting is stable
 (severity high→medium→info, then kind, then summary).
 
