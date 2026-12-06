@@ -1,7 +1,7 @@
 # CONTRACT.md — публичный контракт Lise
 
 Версия контракта: **0.18.0** (совпадает с `lise.__version__`).
-Версия схемы БД: **8** (`lise.kernel.SCHEMA_VERSION`).
+Версия схемы БД: **9** (`lise.kernel.SCHEMA_VERSION`).
 
 Lise — независимый open-source пакет: типизированная память исследовательского
 корпуса по научной литературе. Корпус хранит статьи, прочитанные из них
@@ -2421,8 +2421,9 @@ linked}` и регистрирует `add_run` с payload вида `selection`.
 
 ## Schema v8: субстрат платформы (0.19)
 
-Версия схемы `SCHEMA_VERSION = 8`. Миграция `v7 → v8` идемпотентна: старые
-БД бэкфиллятся в той же транзакции, БД из будущего отвергается `SchemaError`.
+На момент Захода 1 версия схемы была `SCHEMA_VERSION = 8` (сейчас 9).
+Миграция `v7 → v8` идемпотентна: старые БД бэкфиллятся в той же транзакции,
+БД из будущего отвергается `SchemaError`.
 Код ядра остаётся `stdlib-only`; все новые колонки nullable или с дефолтом.
 
 ### lise.domains
@@ -2542,6 +2543,72 @@ expand_abbreviations(value: str, abbreviations: Mapping[str, LocalAbbreviation])
   словарь вердиктов; `distorts_result` считается дефектом claim'а,
   `missing_context_in_quote` — свойством цитаты.
 
+## Schema v9: обратная связь по claim'ам (11.E/E1)
+
+Версия схемы `SCHEMA_VERSION = 9`. Миграция `v8 → v9` идемпотентна: таблица,
+индексы и триггеры создаются `IF NOT EXISTS`, старые БД открываются без потери
+данных, БД из будущего по-прежнему отвергается `SchemaError`. Исторические
+разделы ниже сохраняют версию схемы на момент описываемого Захода.
+
+### lise.kernel / lise.store (v9)
+
+- `claim_feedback(id TEXT PRIMARY KEY, claim_id TEXT NOT NULL,
+  verdict TEXT NOT NULL CHECK (verdict IN ('wrong','quote_mismatch','ok')),
+  note TEXT, run_id TEXT, created_at TEXT NOT NULL)`; индексы
+  `idx_claim_feedback_claim (claim_id)` и `idx_claim_feedback_run (run_id)`.
+- Таблица append-only: триггеры `claim_feedback_no_update` и
+  `claim_feedback_no_delete` отзывают `UPDATE`/`DELETE` через `RAISE(ABORT)`.
+  Новый вердикт — новая строка с новым `id`; предыдущая не перезаписывается.
+- `CorpusStore.add_feedback(claim_id, verdict, *, note=None, run_id=None)
+  -> Feedback` и `CorpusStore.feedback(*, run_id=None, claim_id=None,
+  claim_ids=None) -> list[Feedback]` — запись и чтение таблицы. Порядок строк
+  `(created_at, id)`.
+
+### lise.models / lise.service (v9)
+
+~~~python
+FEEDBACK_VERDICTS: tuple[str, ...] = ("wrong", "quote_mismatch", "ok")
+MAX_FEEDBACK_NOTE_CHARS = 2000
+
+@dataclass(frozen=True)
+class Feedback:
+    id: str
+    claim_id: str
+    verdict: str
+    note: str | None
+    run_id: str | None
+    created_at: str
+    def as_dict(self) -> dict[str, Any]: ...
+
+record_feedback(store, claim_id, verdict, note=None, run_id=None) -> Feedback
+list_feedback(store, run_id=None, claim_id=None) -> list[Feedback]
+~~~
+- Неизвестный `claim_id` или цель не-kind `claim` — `ValidationError`.
+- `verdict` вне `FEEDBACK_VERDICTS`, `note` не строка или длиннее 2000
+  символов — `ValidationError`; ни одна строка не пишется.
+- Без явного `run_id` вердикт наследует `payload.lineage.run_id` claim'а;
+  явный аргумент побеждает.
+
+### lise-web (v9)
+
+- `POST /api/claims/{claim_id}/feedback` с телом `{verdict, note?}` → 200
+  `{id, claim_id, verdict, note, run_id, created_at}`; неизвестный claim — 404,
+  неверный `verdict` или `note` длиннее 2000 — 422.
+- `GET /api/runs/{run_id}/feedback` → `{feedback: [...]}` для claim'ов этого
+  run; неизвестный run даёт пустой список, а не 404.
+
+### lise.packs (v9)
+
+- `FORMAT_VERSION = "lise.pack/3"`; читаются `lise.pack/2` и `lise.pack/3`.
+  v3 добавляет член `feedback.jsonl` и счётчик `counts["feedback"]`; v2-паки
+  без фидбека читаются и импортируются как раньше.
+- Строки `feedback.jsonl` канонические: ключи отсортированы, порядок
+  `(created_at, id)`, каждый verdict ссылается на claim архива. Член входит в
+  merkle, поэтому подмена вердикта ломает `verify_pack`.
+- `import_pack` восстанавливает строки по `id` идемпотентно: тот же `id` с
+  другим содержанием — отказ, повторный импорт строк не добавляет.
+  `PackImportReport.feedback` считает вставленные строки.
+
 ## Пакеты знаний и локальная онтология (Заход 2)
 
 Заход 2 не меняет схему корпуса (`SCHEMA_VERSION = 8`) и не добавляет
@@ -2561,13 +2628,13 @@ runtime-зависимостей. Появляются два новых шва:
 
 ### lise.packs
 ~~~python
-FORMAT_VERSION = "lise.pack/2"
+FORMAT_VERSION = "lise.pack/3"       # читаются и lise.pack/2
 
 @dataclass(frozen=True)
 class PackManifest:
     format_version: str
     domain: str
-    counts: Mapping[str, int]          # kind -> N, плюс links/topics/artifacts
+    counts: Mapping[str, int]          # kind -> N, плюс links/topics/artifacts/feedback
     licenses: Mapping[str, int]
     merkle_sha256: str
     created_at: str
@@ -2588,6 +2655,7 @@ class PackImportReport:
     facts: int                       # ревизии session_facts
     quotes_checked: int
     merkle_sha256: str
+    feedback: int = 0                # вставленные вердикты (v3)
 
 export_pack(store: LiseStore, out_path: Path, *, topic_id=None, session_id=None,
             artifact_store: ArtifactStore | None = None) -> PackManifest
@@ -2597,7 +2665,8 @@ import_pack(store: LiseStore, pack_path: Path, *, artifact_store: ArtifactStore 
             verify_quotes: bool = True, run_id: str | None = None) -> PackImportReport
 ~~~
 - Архив — `tar.gz` с членами `manifest.json`, `entities.jsonl`, `links.jsonl`,
-  `topics.jsonl`, `session_facts.jsonl` и `artifacts/<sha256>.txt`. JSONL
+  `topics.jsonl`, `session_facts.jsonl`, `feedback.jsonl` (с v3) и
+  `artifacts/<sha256>.txt`. JSONL
   канонический: строки сортированы по id, ключи отсортированы, пробелов нет.
   Архив читается потоково (`r|gz`) с лимитами: ≤ 10 000 членов, 64 MiB на
   член, 512 MiB суммарно; повтор имени, абсолютный путь, `..`, симлинк или
@@ -3680,6 +3749,9 @@ ChEMBL CC-BY-SA-3.0, Ensembl — `Ensembl-No-Restriction` (disclaimer, не SPDX
   `quote == text[start:end]`, байты хэшируются к `artifact_sha256`;
   иначе 400/404/409. `context_start/context_end` — серверные.
 - `GET /api/topics/{id}/bibtex` и `/pack` (gzip `.lise-pack.tar.gz`).
+- `POST /api/claims/{id}/feedback {verdict, note?}` → 200 с объектом вердикта
+  (404 для неизвестного claim, 422 для неверного вердикта или длинной заметки);
+  `GET /api/runs/{id}/feedback` → `{feedback: [...]}` для claim'ов этого run.
 - Безопасность: demo-стенд слушает только loopback, CORS — два dev-origin,
   SPA-fallback не выходит за `frontend/dist`, в SSE не попадает сырой traceback.
 - Демо-корпус детерминирован (8 статей, ретракция, год, абстракт, полный
@@ -4686,7 +4758,7 @@ def resume_hydration(queue: BookmarkQueue, run_id: str, *, ingestor: Ingestor,
 
 ## Миграция схемы
 
-- `SCHEMA_VERSION = 8`; версия хранится в `schema_meta`.
+- `SCHEMA_VERSION = 9`; версия хранится в `schema_meta`.
 - База версии 1 открывается и мигрирует на месте: добавляются `dedupe_key`,
   `run_id`, `paper_identifiers`, `corpus_artifacts`, `corpus_runs` и колонки
   `run_id` в `audit` и `corpus_hypothesis_versions`.
@@ -4703,6 +4775,9 @@ def resume_hydration(queue: BookmarkQueue, run_id: str, *, ingestor: Ingestor,
   `valid_to >= valid_from`), `valid_from` бэкфиллится из `published_at` статьи-
   источника, иначе из статьи по `claim_of`; невалидная дата остаётся `NULL`,
   индекс и триггеры append-only воссоздаются.
+- версия 8 мигрирует в 9 одним проходом: создаётся append-only таблица
+  `claim_feedback` с индексами по `claim_id`/`run_id` и триггерами, запрещающими
+  `UPDATE`/`DELETE`; данные claim'ов не перезаписываются.
 - версия 6 мигрирует в 7 одним проходом: создаются самостоятельные FTS5-таблицы
   `corpus_claims_fts` (`text`, `quote`) и `corpus_papers_fts` (`title`,
   `abstract`) с триггерами на `corpus_entities` и пустые индексы бэкфиллятся

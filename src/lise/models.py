@@ -37,6 +37,7 @@ __all__ = [
     "EVIDENCE_TIERS",
     "EXTRACTION_FACETS",
     "FACET_KEYS",
+    "FEEDBACK_VERDICTS",
     "HYPOTHESIS_STATUSES",
     "IDENTIFIER_FIELDS",
     "IDENTIFIER_SCHEMES",
@@ -48,6 +49,7 @@ __all__ = [
     "MAX_ENTITY_NAME_CHARS",
     "MAX_ENTITY_SOURCE_CHARS",
     "MAX_FACET_CHARS",
+    "MAX_FEEDBACK_NOTE_CHARS",
     "MAX_PAYLOAD_BYTES",
     "MAX_QUOTE_CHARS",
     "OUTCOME_CLASSES",
@@ -59,6 +61,7 @@ __all__ = [
     "CorpusEntity",
     "EntityKind",
     "EntityNode",
+    "Feedback",
     "Hypothesis",
     "Lineage",
     "Method",
@@ -88,6 +91,12 @@ MAX_QUOTE_CHARS = 2000
 
 #: An abstract is stored for retrieval, not for full-text search of the article.
 MAX_ABSTRACT_CHARS = 3000
+
+#: The closed set of verdicts a researcher can record against a claim.
+FEEDBACK_VERDICTS: tuple[str, ...] = ("wrong", "quote_mismatch", "ok")
+
+#: A feedback note explains a verdict; it is not a place to store another article.
+MAX_FEEDBACK_NOTE_CHARS = 2000
 
 #: Structured context of a claim: what was done, in what system, with what result.
 #: The Contradiction & Scope Resolver and the blind facet judge read these, so
@@ -364,6 +373,33 @@ class Lineage:
     tool: str = ""
     query: str = ""
     run_id: str = ""
+
+
+@dataclass(frozen=True)
+class Feedback:
+    """One append-only researcher verdict on a claim.
+
+    The row is an audit record: a later verdict adds a new id instead of
+    changing this one, so the history of a claim stays inspectable.
+    """
+
+    id: str
+    claim_id: str
+    verdict: str
+    note: str | None
+    run_id: str | None
+    created_at: str
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return the JSON shape served by the feedback API and the pack."""
+        return {
+            "id": self.id,
+            "claim_id": self.claim_id,
+            "verdict": self.verdict,
+            "note": self.note,
+            "run_id": self.run_id,
+            "created_at": self.created_at,
+        }
 
 
 def normalize_identifier(scheme: str, value: str) -> str | None:

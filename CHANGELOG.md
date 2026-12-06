@@ -8,6 +8,10 @@ All notable changes to this project are documented here.  The format follows
 
 ### Added
 
+- claim feedback (database schema v9): an append-only `claim_feedback` table,
+  `record_feedback`/`list_feedback`, `POST /api/claims/{id}/feedback` and
+  `GET /api/runs/{id}/feedback`, and a merkle-covered `feedback.jsonl` member
+  in format-3 packs (legacy format-2 packs stay readable);
 - a Docker image, Compose stand and healthcheck (`Dockerfile`, `.dockerignore`, `docker-compose.yml`), a `docker` CI job with image/UI smoke and restart-persistence checks, an `uvx` wheel smoke, and PyPI/GHCR release automation; see [docs/DOCKER.md](docs/DOCKER.md);
 - PyPI publication is opt-in (`LISE_PYPI_ENABLED=true`) until the first release: the distribution is `lise-core` because the PyPI name `lise` belongs to another project; GitHub Release and GHCR stay independent of it;
 - a local config at `~/.config/lise/config.toml` (0600, atomic write), `lise setup`

@@ -22,6 +22,7 @@ from typing import Any
 from lise.artifacts import ArtifactStore, check_quote, normalize_text, sha256_of
 from lise.kernel import LiseStore
 from lise.models import (
+    FEEDBACK_VERDICTS,
     CorpusEntity,
     ValidationError,
     canonical_entity_names,
@@ -42,15 +43,18 @@ __all__ = [
     "verify_pack",
 ]
 
-#: The on-disk format this module writes and the only one it reads back.
-FORMAT_VERSION = "lise.pack/2"
+#: The on-disk format this module writes. v3 adds feedback.jsonl and the
+#: "feedback" count; v2 packs remain readable so old corpora still import.
+FORMAT_VERSION = "lise.pack/3"
+_READ_FORMATS = frozenset({"lise.pack/2", "lise.pack/3"})
 
 _MANIFEST = "manifest.json"
 _ENTITIES = "entities.jsonl"
 _LINKS = "links.jsonl"
 _TOPICS = "topics.jsonl"
 _FACTS = "session_facts.jsonl"
-_ROWS: tuple[str, ...] = (_ENTITIES, _LINKS, _TOPICS, _FACTS)
+_FEEDBACK = "feedback.jsonl"
+_ROWS: tuple[str, ...] = (_ENTITIES, _LINKS, _TOPICS, _FACTS, _FEEDBACK)
 _ARTIFACTS = "artifacts/"
 
 #: A pack is a file, not a filesystem; these caps keep a hostile archive small.
@@ -86,6 +90,7 @@ class PackImportReport:
     facts: int
     quotes_checked: int
     merkle_sha256: str
+    feedback: int = 0
 
 
 @dataclass(frozen=True)
@@ -408,12 +413,16 @@ def export_pack(
     counts["topics"] = len(topics)
     counts["artifacts"] = len(artifacts)
     counts["session_facts"] = len(facts)
+    claim_ids = [entity.id for entity in entities if entity.kind == "claim"]
+    feedback = [row.as_dict() for row in store.corpus().feedback(claim_ids=claim_ids)]
+    counts["feedback"] = len(feedback)
     scoped_topic = next((topic for topic in topics if topic_id == topic["id"]), None)
     members: dict[str, bytes] = {
         _ENTITIES: _jsonl([_entity_row(entity) for entity in entities]),
         _LINKS: _jsonl(link_rows),
         _TOPICS: _jsonl(topics),
         _FACTS: _jsonl(facts),
+        _FEEDBACK: _jsonl(feedback),
         **artifacts,
     }
     manifest = PackManifest(
@@ -456,8 +465,10 @@ def _parse_manifest(data: bytes) -> PackManifest:
         )
     except (KeyError, TypeError, ValueError, AttributeError) as exc:
         raise ValidationError(f"pack manifest is incomplete: {exc}") from exc
-    if manifest.format_version != FORMAT_VERSION:
-        raise ValidationError(f"pack format {manifest.format_version!r} is not {FORMAT_VERSION!r}")
+    if manifest.format_version not in _READ_FORMATS:
+        raise ValidationError(
+            f"pack format {manifest.format_version!r} is not one of {sorted(_READ_FORMATS)}"
+        )
     if len(manifest.merkle_sha256) != 64:
         raise ValidationError("pack manifest has no usable merkle root")
     return manifest
@@ -564,6 +575,36 @@ def _inspect(
             problems.append(f"session fact is not a valid record: {exc}")
             continue
         valid_facts.append(row)
+    feedback = _read_rows(members, _FEEDBACK, problems)
+    valid_feedback: list[Mapping[str, Any]] = []
+    feedback_ids: set[str] = set()
+    for row in feedback:
+        try:
+            verdict = row["verdict"]
+            if verdict not in FEEDBACK_VERDICTS:
+                raise ValidationError(f"unknown verdict {verdict!r}")
+            if not isinstance(row["id"], str) or not row["id"]:
+                raise ValidationError("id must be a non-empty string")
+            if not isinstance(row["claim_id"], str) or not row["claim_id"]:
+                raise ValidationError("claim_id must be a non-empty string")
+            if row.get("note") is not None and not isinstance(row["note"], str):
+                raise ValidationError("note must be a string or null")
+            if row.get("run_id") is not None and not isinstance(row["run_id"], str):
+                raise ValidationError("run_id must be a string or null")
+            if not isinstance(row["created_at"], str) or not row["created_at"]:
+                raise ValidationError("created_at must be a non-empty string")
+        except (KeyError, TypeError, ValueError, ValidationError) as exc:
+            problems.append(f"feedback row is not a valid verdict: {exc}")
+            continue
+        if row["id"] in feedback_ids:
+            problems.append(f"feedback {row['id']} appears twice")
+        feedback_ids.add(row["id"])
+        if row["claim_id"] not in seen:
+            problems.append(f"feedback {row['id']} cites claim {row['claim_id']} outside the pack")
+        valid_feedback.append(row)
+    order = [(str(row["created_at"]), str(row["id"])) for row in valid_feedback]
+    if order != sorted(order):
+        problems.append("feedback.jsonl is not in canonical (created_at, id) order")
     texts = _artifact_texts(members)
     for digest, text in texts.items():
         # Content addressing is over the normalized text: an artifact store
@@ -589,6 +630,8 @@ def _inspect(
     counted["topics"] = len(topics)
     counted["artifacts"] = len(texts)
     counted["session_facts"] = len(valid_facts)
+    if _FEEDBACK in members:
+        counted["feedback"] = len(valid_feedback)
     if dict(manifest.counts) != counted:
         problems.append(
             f"manifest counts {dict(manifest.counts)} do not match the archive {counted}"
@@ -692,6 +735,7 @@ def import_pack(
     links = _read_rows(members, _LINKS, problems)
     topics = _read_rows(members, _TOPICS, problems)
     facts = _read_rows(members, _FACTS, problems)
+    feedback = _read_rows(members, _FEEDBACK, problems)
     if problems:
         raise ValidationError("invalid knowledge pack: " + "; ".join(problems))
     texts = _artifact_texts(members)
@@ -701,6 +745,7 @@ def import_pack(
     inserted_links = 0
     inserted_artifacts = 0
     inserted_facts = 0
+    inserted_feedback = 0
     ordered = sorted(
         entities,
         key=lambda row: (_IMPORT_KIND_ORDER.get(str(row.get("kind")), 1), str(row["id"])),
@@ -889,6 +934,33 @@ def import_pack(
                 ),
             )
             inserted_links += cursor.rowcount
+        for row in feedback:
+            feedback_id = str(row["id"])
+            feedback_row = (
+                str(row["claim_id"]),
+                str(row["verdict"]),
+                row.get("note"),
+                row.get("run_id"),
+                str(row["created_at"]),
+            )
+            present = conn.execute(
+                "SELECT claim_id, verdict, note, run_id, created_at FROM claim_feedback"
+                " WHERE id = ?",
+                (feedback_id,),
+            ).fetchone()
+            if present is not None:
+                if tuple(present) != feedback_row:
+                    raise ValidationError(
+                        f"feedback {feedback_id} differs from the record already stored"
+                    )
+                continue
+            conn.execute(
+                "INSERT INTO claim_feedback"
+                " (id, claim_id, verdict, note, run_id, created_at)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
+                (feedback_id, *feedback_row),
+            )
+            inserted_feedback += 1
         if "entity" in imported:
             conn.execute(
                 "UPDATE corpus_meta SET value = value + 1 WHERE key = 'entity_names_epoch'"
@@ -912,4 +984,5 @@ def import_pack(
         facts=inserted_facts,
         quotes_checked=checked,
         merkle_sha256=verification.manifest.merkle_sha256,
+        feedback=inserted_feedback,
     )

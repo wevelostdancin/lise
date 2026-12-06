@@ -74,9 +74,10 @@ def _offset(text: str, quote: str) -> tuple[int, int]:
     return start, start + len(quote)
 
 
-def test_schema_version_is_eight() -> None:
-    assert SCHEMA_VERSION == 8
+def test_schema_version_is_nine() -> None:
+    assert SCHEMA_VERSION == 9
     assert 8 in MIGRATIONS
+    assert 9 in MIGRATIONS
 
 
 def test_v7_database_migrates_and_backfills_the_claim_index(tmp_path: Path) -> None:
@@ -136,7 +137,7 @@ def test_v7_database_migrates_and_backfills_the_claim_index(tmp_path: Path) -> N
     conn.commit()
     conn.close()
     with SqliteKernel(path) as kernel:
-        assert kernel.schema_version == 8
+        assert kernel.schema_version == SCHEMA_VERSION
         with kernel.locked() as con:
             rows = con.execute("SELECT claim_id, outcome_class FROM claim_index").fetchall()
     assert len(rows) == 1

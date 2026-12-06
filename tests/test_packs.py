@@ -148,7 +148,7 @@ def test_export_writes_a_versioned_manifest(tmp_path: Path) -> None:
     manifest = export_pack(kernel, out, artifact_store=artifacts)
 
     assert isinstance(manifest, PackManifest)
-    assert manifest.format_version == FORMAT_VERSION == "lise.pack/2"
+    assert manifest.format_version == FORMAT_VERSION == "lise.pack/3"
     assert manifest.domain == "biomed"
     assert len(manifest.merkle_sha256) == 64
     assert manifest.created_at.endswith("Z")

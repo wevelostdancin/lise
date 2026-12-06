@@ -31,6 +31,7 @@ from lise.packs import (
     _ARTIFACTS,
     _ENTITIES,
     _FACTS,
+    _FEEDBACK,
     _LINKS,
     _MANIFEST,
     _MAX_MEMBER_BYTES,
@@ -529,6 +530,7 @@ def build_pack(
         _LINKS: _jsonl([]),
         _TOPICS: _jsonl(topics),
         _FACTS: _jsonl([]),
+        _FEEDBACK: _jsonl([]),
         **texts,
     }
     counts = {
@@ -537,6 +539,7 @@ def build_pack(
         "topics": len(topics),
         "artifacts": len(texts),
         "session_facts": 0,
+        "feedback": 0,
     }
     manifest = {
         "format_version": FORMAT_VERSION,
