@@ -1,4 +1,13 @@
 #!/usr/bin/env bash
-# Полный гейт перед push: тот же, что в CI.
+# Полный гейт перед push: тот же, что в CI. Вывод в файл, чтобы не упираться
+# в неблокирующий stdout, который даёт git для хуков.
 set -euo pipefail
-exec ./scripts/check.sh check
+log="$(mktemp -t lise-prepush.XXXXXX)"
+if ./scripts/check.sh check >"$log" 2>&1; then
+  tail -n 3 "$log"
+  rm -f "$log"
+  exit 0
+fi
+echo "pre-push: full gate failed, full log: $log" >&2
+tail -n 80 "$log" >&2 || true
+exit 1

@@ -1,4 +1,13 @@
 #!/usr/bin/env bash
-# Быстрый цикл перед коммитом: линт, типы, тесты, секреты.
+# Быстрый цикл перед коммитом. Вывод в файл: git запускает хуки с
+# неблокирующим stdout, и длинный pytest-cov отчёт на нём падает (EAGAIN).
 set -euo pipefail
-exec ./scripts/check.sh fast
+log="$(mktemp -t lise-precommit.XXXXXX)"
+if ./scripts/check.sh fast >"$log" 2>&1; then
+  tail -n 3 "$log"
+  rm -f "$log"
+  exit 0
+fi
+echo "pre-commit: fast checks failed, full log: $log" >&2
+tail -n 60 "$log" >&2 || true
+exit 1
