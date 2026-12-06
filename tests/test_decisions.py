@@ -78,7 +78,7 @@ def _cited_claim(kernel: SqliteKernel, artifacts: InMemoryArtifactStore) -> str:
 
 
 def test_schema_v11_creates_the_immutable_journal(kernel: SqliteKernel) -> None:
-    assert SCHEMA_VERSION == 11
+    assert SCHEMA_VERSION >= 12
     with kernel.locked() as conn:
         columns = {row["name"] for row in conn.execute("PRAGMA table_info(agent_decisions)")}
         names = {

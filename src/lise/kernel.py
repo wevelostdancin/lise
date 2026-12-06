@@ -26,7 +26,7 @@ __all__ = [
     "SqliteKernel",
 ]
 
-SCHEMA_VERSION = 11
+SCHEMA_VERSION = 12
 
 #: One step of a migration: a statement, or Python work the SQL cannot express.
 MigrationStep = str | Callable[[sqlite3.Connection], None]
@@ -760,6 +760,86 @@ END""",
 )
 
 
+# Schema v12 makes the research question a first-class object. Its identity is
+# a hash of the normalised question, domain and topic; a rephrasing is a new
+# question, not a version. Answers append versions: SQLite refuses to rewrite,
+# drop, replace or regress any of them.
+V12_STATEMENTS: tuple[MigrationStep, ...] = (
+    """CREATE TABLE IF NOT EXISTS research_questions (
+  id TEXT PRIMARY KEY,
+  question_key TEXT NOT NULL UNIQUE,
+  text TEXT NOT NULL,
+  domain TEXT NOT NULL DEFAULT 'biomed',
+  topic_id TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  created_by TEXT NOT NULL DEFAULT 'agent'
+)""",
+    """CREATE TABLE IF NOT EXISTS question_versions (
+  id TEXT PRIMARY KEY,
+  question_id TEXT NOT NULL REFERENCES research_questions(id),
+  version INTEGER NOT NULL,
+  run_id TEXT REFERENCES corpus_runs(id),
+  answer_sha256 TEXT NOT NULL,
+  answer_chars INTEGER NOT NULL CHECK (answer_chars >= 0),
+  answer TEXT NOT NULL DEFAULT '{}',
+  cited_tokens TEXT NOT NULL DEFAULT '[]',
+  corpus_state TEXT NOT NULL DEFAULT '[]',
+  config_state TEXT NOT NULL DEFAULT '{}',
+  note TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  UNIQUE (question_id, version)
+)""",
+    "CREATE INDEX IF NOT EXISTS idx_question_versions_question ON question_versions (question_id, version)",
+    "CREATE INDEX IF NOT EXISTS idx_question_versions_run ON question_versions (run_id)",
+    """CREATE TRIGGER IF NOT EXISTS research_questions_no_update
+BEFORE UPDATE ON research_questions BEGIN
+  SELECT RAISE(ABORT, 'research_questions is append-only: update');
+END""",
+    """CREATE TRIGGER IF NOT EXISTS research_questions_no_delete
+BEFORE DELETE ON research_questions BEGIN
+  SELECT RAISE(ABORT, 'research_questions is append-only: delete');
+END""",
+    """CREATE TRIGGER IF NOT EXISTS research_questions_no_replace
+BEFORE INSERT ON research_questions
+WHEN EXISTS (
+  SELECT 1 FROM research_questions WHERE id = NEW.id OR question_key = NEW.question_key
+)
+BEGIN
+  SELECT RAISE(ABORT, 'research_questions is append-only: id or key exists');
+END""",
+    """CREATE TRIGGER IF NOT EXISTS question_versions_no_update
+BEFORE UPDATE ON question_versions BEGIN
+  SELECT RAISE(ABORT, 'question_versions is append-only: update');
+END""",
+    """CREATE TRIGGER IF NOT EXISTS question_versions_no_delete
+BEFORE DELETE ON question_versions BEGIN
+  SELECT RAISE(ABORT, 'question_versions is append-only: delete');
+END""",
+    """CREATE TRIGGER IF NOT EXISTS question_versions_require_answer_sha256
+BEFORE INSERT ON question_versions
+WHEN length(trim(NEW.answer_sha256)) = 0
+BEGIN
+  SELECT RAISE(ABORT, 'question_versions needs a non-empty answer_sha256');
+END""",
+    """CREATE TRIGGER IF NOT EXISTS question_versions_version_monotonic
+BEFORE INSERT ON question_versions
+WHEN NEW.version <= (
+  SELECT MAX(version) FROM question_versions WHERE question_id = NEW.question_id
+)
+BEGIN
+  SELECT RAISE(ABORT, 'question_versions is append-only: version must increase');
+END""",
+    """CREATE TRIGGER IF NOT EXISTS question_versions_no_replace
+BEFORE INSERT ON question_versions
+WHEN EXISTS (
+  SELECT 1 FROM question_versions
+  WHERE id = NEW.id OR (question_id = NEW.question_id AND version = NEW.version)
+)
+BEGIN
+  SELECT RAISE(ABORT, 'question_versions is append-only: id or version exists');
+END""",
+)
+
 MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {
     1: V1_STATEMENTS,
     2: V2_STATEMENTS,
@@ -772,6 +852,7 @@ MIGRATIONS: dict[int, tuple[MigrationStep, ...]] = {
     9: V9_STATEMENTS,
     10: V10_STATEMENTS,
     11: V11_STATEMENTS,
+    12: V12_STATEMENTS,
 }
 
 

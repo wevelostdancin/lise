@@ -1,7 +1,7 @@
 # CONTRACT.md — публичный контракт Lise
 
 Версия контракта: **0.20.1** (совпадает с `lise.__version__`).
-Версия схемы БД: **11** (`lise.kernel.SCHEMA_VERSION`).
+Версия схемы БД: **12** (`lise.kernel.SCHEMA_VERSION`).
 
 Lise — независимый open-source пакет: типизированная память исследовательского
 корпуса по научной литературе. Корпус хранит статьи, прочитанные из них
@@ -450,7 +450,7 @@ class FileArtifactStore:
 ## lise.kernel
 
 ```python
-SCHEMA_VERSION = 11
+SCHEMA_VERSION = 12
 
 class SchemaError(RuntimeError): ...
 
@@ -2716,6 +2716,67 @@ def decision_trace(store: LiseStore, citation_token: str) -> list[dict[str, Any]
 - CLI: `lise decisions --db DB --run RUN [--stage S] [--json]` и
   `lise decisions --db DB --citation TOKEN`.
 
+## Schema v12: вопрос как объект (14.A)
+
+Версия схемы `SCHEMA_VERSION = 12`. Миграция `v11 → v12` идемпотентна:
+`CREATE TABLE IF NOT EXISTS`, индексы и триггеры создаются только один раз;
+существующие строки и Foreign Keys не трогаются.
+
+### lise.questions
+
+```python
+CONFIG_KEYS = ("model", "prompt_version", "seed", "temperature")
+QUESTION_DIFF_KEYS = ("new_papers", "corpus_changes", "config_changes",
+                      "added_tokens", "removed_tokens", "answer_changed")
+
+def question_key_for(text: str, *, domain: str = "biomed",
+                     topic_id: str = "") -> str: ...
+def create_question(store: LiseStore, text: str, *, domain: str = "biomed",
+                    topic_id: str = "", created_by: str = "agent") -> str: ...
+def append_answer(store: LiseStore, question_id: str, *, answer: Mapping[str, Any],
+                  run_id: str | None = None, cited_tokens: Iterable[str] = (),
+                  corpus_state: list[dict[str, Any]], config_state: Mapping[str, Any],
+                  note: str = "") -> int: ...
+def get_question(store: LiseStore, question_id: str) -> dict[str, Any]: ...
+def list_questions(store: LiseStore, *, limit: int = 50) -> list[dict[str, Any]]: ...
+def list_versions(store: LiseStore, question_id: str) -> list[dict[str, Any]]: ...
+def latest_version(store: LiseStore, question_id: str) -> int: ...
+def question_diff(store: LiseStore, question_id: str, from_version: int,
+                  to_version: int) -> dict[str, Any]: ...
+```
+
+- **Политика идентичности.** `question_key = 'q-' + sha256(normalized_text|domain|topic_id)[:16]`,
+  где `normalized = strip(collapse_whitespace(lowercase(text)))`. Тот же key —
+  та же сущность: повторный `create_question` возвращает существующий id и
+  не пишет дубль. Переформулировка даёт другой key и **новый вопрос**, а не
+  новую версию старого.
+- `answer` сериализуется канонически (`sort_keys`, разделители без пробелов),
+  укладывается в бюджет 4096 байт `canonical_payload("decision", ...)`;
+  `answer_sha256` — sha256 этой строки. Превышение и не-JSON —
+  `ValidationError`, а не предупреждение.
+- `cited_tokens` принимаются только если токен уже есть в корпусе (та же
+  проверка, что в `lise.decisions`). `corpus_state` — список
+  `{paper_id, retracted, allowed_use}`, отсортированный по `paper_id`;
+  `config_state` — ровно `{model, prompt_version, seed, temperature}`.
+- `question_diff` разделяет причины и никогда их не смешивает: новые
+  `paper_id` → `new_papers`; изменившиеся `retracted/allowed_use` у того же
+  paper → `corpus_changes`; другое `config_state` → `config_changes`;
+  цитаты → `added_tokens/removed_tokens`; другое `answer_sha256` →
+  `answer_changed`. Без изменений все списки пусты и флаг ложен.
+- Триггеры `research_questions_no_update/no_delete/no_replace` и
+  `question_versions_no_update/no_delete/no_replace` запрещают UPDATE,
+  DELETE и INSERT OR REPLACE; `question_versions_version_monotonic` требует
+  `version = MAX + 1`; `question_versions_require_answer_sha256` отвергает
+  пустой хэш даже при записи в обход сервиса.
+- CLI: `lise question --db DB create --text ... [--domain ...] [--topic-id ...] [--json]`,
+  `... list [--json]`, `... show --id ID [--versions] [--json]`,
+  `... answer --id ID [--from-run RUN] [--answer JSON] [--corpus-state JSON]
+  [--config-state JSON] [--cited-token TOKEN] [--json]`,
+  `... diff --id ID --from N --to M [--json]`.
+- Web (только чтение): `GET /api/questions`, `GET /api/questions/{id}`,
+  `GET /api/questions/{id}/diff?from=&to=`. Неизвестный id — 404, неверный
+  диапазон версий — 400.
+
 ## Пакеты знаний и локальная онтология (Заход 2)
 
 Заход 2 не меняет схему корпуса (`SCHEMA_VERSION = 8`) и не добавляет
@@ -4898,7 +4959,7 @@ def resume_hydration(queue: BookmarkQueue, run_id: str, *, ingestor: Ingestor,
 
 ## Миграция схемы
 
-- `SCHEMA_VERSION = 11`; версия хранится в `schema_meta`.
+- `SCHEMA_VERSION = 12`; версия хранится в `schema_meta`.
 - База версии 1 открывается и мигрирует на месте: добавляются `dedupe_key`,
   `run_id`, `paper_identifiers`, `corpus_artifacts`, `corpus_runs` и колонки
   `run_id` в `audit` и `corpus_hypothesis_versions`.
@@ -4921,6 +4982,10 @@ def resume_hydration(queue: BookmarkQueue, run_id: str, *, ingestor: Ingestor,
 - версия 10 мигрирует в 11 одним проходом: создаётся append-only таблица
   `agent_decisions` с FK к `corpus_runs`, уникальным `seq`, индексами и
   триггерами обязательного объяснения; UPDATE/DELETE отвергаются;
+- версия 11 мигрирует в 12 одним проходом: создаются append-only таблицы
+  `research_questions` и `question_versions` с FK к `corpus_runs`, индексами
+  `(question_id, version)` и `(run_id)`, триггерами запрета UPDATE/DELETE/REPLACE,
+  монотонности версии и обязательного `answer_sha256`; старые данные не меняются.
 - версия 9 мигрирует в 10 одним проходом: `run_selection_log` переходит в ядро
   с FK к `corpus_runs`, колонкой `version`, индексами и триггерами append-only
   и монотонности версий; таблицу пакета пересобирают под четырёхколоночный
