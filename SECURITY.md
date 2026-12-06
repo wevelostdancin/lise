@@ -75,6 +75,12 @@ Continuous integration:
   default) and is never written to the database, a run manifest, a pack, a log
   line or the Docker image.
 - Local `.env` files are gitignored; `.env.example` contains placeholders only.
+- `LISE_LLM_API_KEY` is a **repository secret** (Actions secrets and variables)
+  used only by the nightly [live-smoke workflow](.github/workflows/live-smoke.yml).
+  Forks and pull requests skip that job; when the secret is absent it prints an
+  explicit skip and exits 0. The value is passed only to the extraction step as
+  an environment variable and never reaches receipts, summaries, logs or
+  artifacts.
 - `.secrets.baseline` records the audited findings (sha256 digests in corpora
   and manifests, fake credentials in tests) with `is_secret: false`; a new
   secret-like string fails the gate until it is audited.

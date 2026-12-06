@@ -178,6 +178,17 @@ on every pull request and on a schedule: [CodeQL](.github/workflows/codeql.yml),
 `uv.lock`, npm dependencies and Actions current. Actions are pinned by commit
 SHA and every job starts from `permissions: contents: read`.
 
+The nightly [live smoke](.github/workflows/live-smoke.yml) (`0 3 * * *` UTC,
+also dispatchable) proves the real provider seam end to end: one live pass over
+`golden_8` (`--live --runs 1`) writes receipts in the committed format
+(`lise.extract-v2.receipt/1` and `lise.extract-v2.summary/2`), checks the
+committed replay baseline offline, and uploads the receipts plus a short
+summary; a failed run or a moved baseline fails the job. Forks and pull requests
+skip it, and without the repository secret `LISE_LLM_API_KEY` it prints an
+explicit skip and exits 0. Locally, with your own key in the environment:
+`LISE_LLM_API_KEY=... uv run python -m bench.platform.live_extract_v2 --live --runs 1 --out-dir bench/platform/receipts/live-smoke`
+(the key-free offline gates are already in `make check`).
+
 For the maintainer: make `check`, `frontend` and `package` required status
 checks on `main`, require the branch to be up to date, and disable force-pushes
 and branch deletion. Branch protection is a repository setting, not a file.
