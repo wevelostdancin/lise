@@ -6,9 +6,11 @@ bench/conflict/rebuild_corpus.py into a temporary directory, the curated
 condition vocabulary is seeded, and generate_candidates ranks the corpus with no
 model and no network. A gold pair is covered when a candidate's support papers
 contain both papers of the pair; precision@k asks how many of the top k
-candidates cover any gold pair. The inherited recall limit of the conflict scan
-is reported, not hidden: coverage is well below one by construction, and the
-baseline records the measured value rather than a wished-for threshold.
+candidates cover any gold pair. Earlier coverage loss was caused by the run cap
+plus empty-cell crowding (97 cheap empty cells pushed grounded disagreements
+out), not by the conflict scan's recall; per-kind slotting now keeps those
+disagreements. Both emitted coverage (gated) and uncapped/generated coverage
+(informational) are recorded so the cause of any gap stays legible.
 
 Usage:
     python bench/hypotheses/eval.py
@@ -36,20 +38,10 @@ from lise.kernel import SqliteKernel  # noqa: E402
 from lise.vocabulary import seed_conditions  # noqa: E402
 
 BASELINE = Path(__file__).with_name("baseline.json")
+BASELINE_COMMIT = "fa847e0"
 GOLD = ROOT / "bench" / "conflict" / "ground_truth_pairs.json"
 REBUILD = ROOT / "bench" / "conflict" / "rebuild_corpus.py"
 KS = (1, 3, 5, 10)
-
-
-def _git_commit() -> str:
-    result = subprocess.run(
-        ["git", "rev-parse", "--short", "HEAD"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    return result.stdout.strip()
 
 
 def _build_fixture(db: Path) -> dict[str, Any]:
@@ -88,6 +80,8 @@ def measure(db: Path) -> dict[str, Any]:
     with SqliteKernel(db) as kernel:
         seed_conditions(kernel, session_id="hypotheses-bench")
         result = generate_candidates(kernel)
+        generated_total = sum(result["counts"]["generated"].values())
+        all_candidates = generate_candidates(kernel, max_candidates=generated_total)["candidates"]
         pairs, gold_count = _gold_pairs(kernel.corpus())
         candidates = result["candidates"]
         precision = {
@@ -101,15 +95,28 @@ def measure(db: Path) -> dict[str, Any]:
             / max(1, len(pairs)),
             4,
         )
+        uncapped_coverage = round(
+            sum(
+                any(set(pair) <= set(c["support"]["papers"]) for c in all_candidates)
+                for pair in pairs
+            )
+            / max(1, len(pairs)),
+            4,
+        )
+        composition = {
+            "emitted": result["counts"]["emitted"],
+            "top_10": {
+                kind: sum(1 for c in candidates[:10] if c["kind"] == kind)
+                for kind in ("contradiction", "empty_cell", "negative_result")
+            },
+        }
         checks = {
             "ketogenic_tumour_burden_in_vivo_disagreement": any(
                 c["kind"] == "contradiction"
                 and c["subject"]["outcome"] == "tumor_burden"
                 and c["subject"]["study_type"] == "in_vivo"
-                and (
-                    "ketogenic" in c["subject"]["arm"].lower()
-                    or "kd" in c["subject"]["arm"].lower()
-                )
+                and "hfkd" in c["subject"]["arm"].split()
+                and _covers(c, pairs)
                 for c in candidates
             ),
             "gold_pair_in_top_ten": any(_covers(c, pairs) for c in candidates[:10]),
@@ -117,9 +124,11 @@ def measure(db: Path) -> dict[str, Any]:
         return {
             **precision,
             "coverage": coverage,
+            "uncapped_coverage": uncapped_coverage,
             "gold_pairs": gold_count,
             "mapped_pairs": len(pairs),
             "counts": result["counts"],
+            "composition": composition,
             "expected_checks": checks,
             "algorithm": CANDIDATE_ALGORITHM,
         }
@@ -153,23 +162,27 @@ def main(argv: list[str] | None = None) -> int:
     print(
         " ".join(f"precision_at_{k}={metrics.get('precision_at_' + str(k), 0):.4f}" for k in KS)
         + f" coverage={metrics['coverage']:.4f}"
+        + f" uncapped_coverage={metrics['uncapped_coverage']:.4f}"
     )
     print(f"counts={json.dumps(metrics['counts'], sort_keys=True)}")
+    print(f"composition={json.dumps(metrics['composition'], sort_keys=True)}")
     print(f"checks={json.dumps(metrics['expected_checks'], sort_keys=True)}")
     print(f"wall_s={time.perf_counter() - started:.2f}")
 
     if args.record_baseline:
         baseline = {
-            "commit": _git_commit(),
-            "measured_on": "working tree at that commit plus the uncommitted pass-15 implementation",
+            "commit": BASELINE_COMMIT,
+            "measured_on": "re-recorded at fa847e0 with review fixes uncommitted",
             "fixture": {"papers": fixture["papers"], "claims": fixture["claims"]},
             "algorithm": CANDIDATE_ALGORITHM,
             "precision_at_10": metrics["precision_at_10"],
             "coverage": metrics["coverage"],
+            "uncapped_coverage": metrics["uncapped_coverage"],
             "precision_at_1": metrics["precision_at_1"],
             "precision_at_3": metrics["precision_at_3"],
             "precision_at_5": metrics["precision_at_5"],
             "counts": metrics["counts"],
+            "composition": metrics["composition"],
             "expected_checks": metrics["expected_checks"],
         }
         BASELINE.write_text(

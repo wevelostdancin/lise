@@ -68,12 +68,17 @@ def _canonical(payload: Mapping[str, Any]) -> str:
     return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
+def _identity_subject(subject: Mapping[str, Any]) -> dict[str, Any]:
+    """The stable part of a subject: axes are display, never identity."""
+    return {key: value for key, value in subject.items() if key != "axes"}
+
+
 def dedupe_key(candidate: Mapping[str, Any]) -> str:
-    """Identity of a candidate: algorithm, kind and subject only."""
+    """Identity of a candidate: algorithm, kind and subject without axes."""
     payload = {
         "algorithm": CANDIDATE_ALGORITHM,
         "kind": candidate["kind"],
-        "subject": candidate["subject"],
+        "subject": _identity_subject(candidate["subject"]),
     }
     return "hypothesis:" + hashlib.sha256(_canonical(payload).encode("utf-8")).hexdigest()[:32]
 
@@ -160,7 +165,7 @@ def _rank(raw: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
         }
         row = dict(candidate)
         row["prior_plausibility"] = {
-            "score": round(plausibility, 4),
+            "score": plausibility,
             "supported_claims": count,
             "reason": (
                 f"{count} supporting claims out of at most {maxima[candidate['kind']]}"
@@ -277,7 +282,7 @@ def _contradictions(
                 decisive_test=decisive,
                 testability_reason="The disagreement names a concrete cross-paper comparison.",
                 provenance_source="corpus_conflicts",
-                limitations=(_CONFLICT_LIMITATION,),
+                limitations=(_CONFLICT_LIMITATION, _TEXT_LIMITATION),
             )
         )
     return out, int(scan["claims"])
@@ -388,7 +393,7 @@ def _grid_candidates(
                 ),
                 testability_reason="A replicated no-effect result invites a powered replication.",
                 provenance_source="claim_facets",
-                limitations=(_BIAS_LIMITATION,),
+                limitations=(_BIAS_LIMITATION, _TEXT_LIMITATION),
             )
         )
     return empty, negatives, len(claims)
@@ -404,7 +409,14 @@ def generate_candidates(
     top_k_per_cell: int = 3,
     max_candidates: int = 100,
 ) -> dict[str, Any]:
-    """Read the corpus and return ranked, testable structural hypotheses."""
+    """Read the corpus and return ranked, testable structural hypotheses.
+
+    The run cap uses per-kind reservation: each kind first takes up to
+    max(1, max_candidates // len(CANDIDATE_KINDS)) of its top rows in global
+    order, then the remaining slots are filled by global rank. Score-primary
+    order is untouched; reservation keeps grounded disagreements from being
+    crowded out entirely by cheap empty cells (novelty is not quality).
+    """
     contradictions, conflict_claims = _contradictions(
         store, domain=domain, topic_id=topic_id, claim_limit=claim_limit
     )
@@ -417,14 +429,34 @@ def generate_candidates(
         top_k_per_cell=top_k_per_cell,
     )
     raw = [*contradictions, *negatives, *empty]
-    counts = {
+    generated = {
         "contradiction": len(contradictions),
         "empty_cell": len(empty),
         "negative_result": len(negatives),
-        "emitted": 0,
     }
-    emitted = _rank(raw)[: max(0, int(max_candidates))]
-    counts["emitted"] = len(emitted)
+    ranked = _rank(raw)
+    cap = max(0, int(max_candidates))
+    quota = max(1, cap // len(CANDIDATE_KINDS)) if cap else 0
+    chosen: set[str] = set()
+    for kind in CANDIDATE_KINDS:
+        taken = 0
+        for row in ranked:
+            if row["kind"] == kind and taken < quota:
+                chosen.add(row["dedupe_key"])
+                taken += 1
+    remaining = cap - len(chosen)
+    if remaining > 0:
+        for row in ranked:
+            if row["dedupe_key"] not in chosen:
+                chosen.add(row["dedupe_key"])
+                remaining -= 1
+                if remaining == 0:
+                    break
+    emitted = [row for row in ranked if row["dedupe_key"] in chosen]
+    emitted_counts = {
+        kind: sum(1 for row in emitted if row["kind"] == kind) for kind in CANDIDATE_KINDS
+    }
+    counts = {"generated": generated, "emitted": emitted_counts, "total": len(emitted)}
     return {
         "candidates": emitted,
         "counts": counts,

@@ -97,10 +97,9 @@ def test_empty_corpus_returns_an_empty_result(kernel: SqliteKernel) -> None:
 
     assert result["candidates"] == []
     assert result["counts"] == {
-        "contradiction": 0,
-        "empty_cell": 0,
-        "negative_result": 0,
-        "emitted": 0,
+        "generated": {"contradiction": 0, "empty_cell": 0, "negative_result": 0},
+        "emitted": {"contradiction": 0, "empty_cell": 0, "negative_result": 0},
+        "total": 0,
     }
     assert result["scan"]["algorithm"] == hypotheses.CANDIDATE_ALGORITHM
 
@@ -230,7 +229,7 @@ def test_ensure_and_materialize_are_idempotent(kernel: SqliteKernel) -> None:
     assert kernel.corpus().count(kind="hypothesis") == 1
 
 
-def test_materialize_creates_from_an_empty_corpus(kernel: SqliteKernel) -> None:
+def test_materialize_creates_once_for_an_unstored_candidate(kernel: SqliteKernel) -> None:
     _seed(kernel, _contradiction_specs())
     candidate = next(c for c in hypotheses.generate_candidates(kernel)["candidates"])
 
@@ -259,11 +258,118 @@ def test_cli_json_and_create(tmp_path: Path) -> None:
         _seed(kernel, _contradiction_specs())
 
     assert main(["hypotheses", "--db", str(db), "--json"]) == 0
-    # The JSON door writes to stdout; main returns 0 for a non-empty result.
-    with SqliteKernel(db) as kernel:
-        _ = kernel.corpus().count(kind="hypothesis")
 
     assert main(["hypotheses", "--db", str(db), "--create", "--session", "s"]) == 0
     assert main(["hypotheses", "--db", str(db), "--create", "--session", "s"]) == 0
     with SqliteKernel(db) as kernel:
-        assert kernel.corpus().count(kind="hypothesis") >= 1
+        assert kernel.corpus().count(kind="hypothesis") == 1
+
+
+def test_cli_rejects_bad_bounds_and_json_with_create(tmp_path: Path) -> None:
+    db = tmp_path / "cli.db"
+    with SqliteKernel(db):
+        pass
+
+    for flag in ("--min-support", "--top-k", "--max"):
+        assert main(["hypotheses", "--db", str(db), flag, "0"]) == 1
+        assert main(["hypotheses", "--db", str(db), flag, "-1"]) == 1
+    assert main(["hypotheses", "--db", str(db), "--create", "--session", "s", "--json"]) == 1
+
+
+def test_identity_subject_excludes_axes() -> None:
+    candidate = {
+        "kind": "contradiction",
+        "subject": {
+            "arm": "diet a",
+            "outcome": "growth x",
+            "study_type": "rct",
+            "axes": ["timepoint"],
+        },
+    }
+    projection = hypotheses._identity_subject(candidate["subject"])
+
+    assert "axes" not in projection
+    assert projection["arm"] == "diet a"
+    assert hypotheses.dedupe_key(candidate) == hypotheses.dedupe_key(
+        {**candidate, "subject": {**candidate["subject"], "axes": []}}
+    )
+
+
+def test_dedupe_key_survives_a_new_divergence_axis(kernel: SqliteKernel) -> None:
+    first = _spec("PMC0000201", "diet A", "growth X", "decrease", "in_vivo")
+    second = _spec("PMC0000202", "diet A", "growth X", "increase", "in_vivo")
+    for spec in (first, second):
+        spec["facets"]["timepoint"] = "4 weeks"
+    _seed(kernel, [first, second])
+
+    before = [
+        c
+        for c in hypotheses.generate_candidates(kernel)["candidates"]
+        if c["kind"] == "contradiction"
+    ]
+    assert len(before) == 1
+    assert before[0]["subject"]["axes"] == []
+
+    added = _spec("PMC0000203", "diet A", "growth X", "increase", "in_vivo")
+    added["facets"]["timepoint"] = "8 weeks"
+    _seed(kernel, [added])
+
+    after = [
+        c
+        for c in hypotheses.generate_candidates(kernel)["candidates"]
+        if c["kind"] == "contradiction"
+    ]
+    assert len(after) == 1
+    assert after[0]["subject"]["axes"] == ["timepoint"]
+    assert after[0]["dedupe_key"] == before[0]["dedupe_key"]
+    stored = hypotheses.ensure_candidate(kernel, after[0], session_id="s")
+    assert stored["created"] is True
+    assert hypotheses.ensure_candidate(kernel, after[0], session_id="s")["created"] is False
+    assert kernel.corpus().count(kind="hypothesis") == 1
+
+
+def test_slotting_emits_every_kind_and_counts_the_mix(kernel: SqliteKernel) -> None:
+    specs = _contradiction_specs()
+    specs += [
+        _spec("PMC0000301", "diet A", "growth X", "no_effect", "in_vitro"),
+        _spec("PMC0000302", "diet A", "growth X", "no_effect", "in_vitro"),
+    ]
+    specs += [_spec(f"PMC00003{i}", "diet B", "growth Y", "decrease", "rct") for i in (3, 4)]
+    specs += [_spec(f"PMC00004{i}", "diet C", "growth Z", "decrease", "rct") for i in (1, 2)]
+    _seed(kernel, specs)
+
+    result = hypotheses.generate_candidates(
+        kernel, min_support=2, top_k_per_cell=2, max_candidates=3
+    )
+    counts = result["counts"]
+
+    assert counts["generated"]["contradiction"] >= 1
+    assert counts["generated"]["empty_cell"] >= 1
+    assert counts["generated"]["negative_result"] >= 1
+    assert counts["total"] == 3
+    assert all(counts["emitted"][kind] >= 1 for kind in hypotheses.CANDIDATE_KINDS)
+
+
+def test_plausibility_is_not_rounded_twice(kernel: SqliteKernel) -> None:
+    _seed(kernel, _contradiction_specs())
+    candidate = next(c for c in hypotheses.generate_candidates(kernel)["candidates"])
+
+    assert candidate["prior_plausibility"]["score"] == candidate["components"]["plausibility"]
+    assert candidate["score"] == round(sum(candidate["components"]["weighted"].values()), 4)
+
+
+def test_contradictions_and_negatives_disclose_text_normalization(kernel: SqliteKernel) -> None:
+    specs = _contradiction_specs()
+    specs += [
+        _spec("PMC0000501", "diet A", "growth X", "no_effect", "in_vitro"),
+        _spec("PMC0000502", "diet A", "growth X", "no_effect", "in_vitro"),
+    ]
+    _seed(kernel, specs)
+
+    candidates = hypotheses.generate_candidates(kernel, min_support=2)["candidates"]
+    for kind in ("contradiction", "negative_result"):
+        found = [c for c in candidates if c["kind"] == kind]
+        assert found
+        for candidate in found:
+            text = " ".join(candidate["provenance"]["limitations"])
+            assert "text-normalized" in text and "entity-resolved" in text

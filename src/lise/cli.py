@@ -2124,6 +2124,15 @@ def _cmd_hypotheses(args: argparse.Namespace) -> int:
     from lise.hypotheses import generate_candidates, materialize_candidates
 
     try:
+        for flag, value in (
+            ("--min-support", args.min_support),
+            ("--top-k", args.top_k),
+            ("--max", args.max),
+        ):
+            if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+                raise ValidationError(f"{flag} must be a positive integer")
+        if args.create and args.json:
+            raise ValidationError("--json cannot be combined with --create")
         if args.create and not args.session:
             raise ValidationError("--session is required with --create")
         with SqliteKernel(args.db) as kernel:
