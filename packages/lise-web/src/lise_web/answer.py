@@ -7,8 +7,6 @@ only claim spans those read models already carry.
 
 from __future__ import annotations
 
-import re
-import sqlite3
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any
@@ -17,32 +15,8 @@ from lise.kernel import LiseStore
 
 __all__ = ["answer_view", "search_view"]
 
-_TOKEN = re.compile(r"\w+", re.UNICODE)
 _NULL_DIRECTIONS = frozenset({"no_effect", "unclear"})
-
-# Static SQL: the table is chosen from a fixed two-entry map, never from a
-# request; the MATCH expression and the limit are bound parameters.
-_CLAIM_SQL = """SELECT e.id AS id,
-       json_extract(e.payload, '$.text') AS title,
-       json_extract(e.payload, '$.quote') AS snippet,
-       bm25(corpus_claims_fts) AS score
-  FROM corpus_claims_fts
-  JOIN corpus_entities AS e ON e.rowid = corpus_claims_fts.rowid
- WHERE corpus_claims_fts MATCH ?
- ORDER BY score, e.id
- LIMIT ?
-"""
-_PAPER_SQL = """SELECT e.id AS id,
-       json_extract(e.payload, '$.title') AS title,
-       json_extract(e.payload, '$.abstract') AS snippet,
-       bm25(corpus_papers_fts, 4.0, 1.0) AS score
-  FROM corpus_papers_fts
-  JOIN corpus_entities AS e ON e.rowid = corpus_papers_fts.rowid
- WHERE corpus_papers_fts MATCH ?
- ORDER BY score, e.id
- LIMIT ?
-"""
-_SEARCH_SQL = {"claims": _CLAIM_SQL, "papers": _PAPER_SQL}
+_WIRE_KINDS = {"claims": "claim", "papers": "paper"}
 
 
 def _timestamp() -> str:
@@ -260,36 +234,33 @@ def answer_view(
     }
 
 
-def _match_expression(query: str) -> str:
-    """Quote every token so FTS5 sees data, never operators or SQL."""
-    return " AND ".join('"' + token.replace('"', '""') + '"' for token in _TOKEN.findall(query))
+def search_view(
+    store: LiseStore,
+    query: str,
+    kind: str,
+    limit: int,
+    cursor: str | None = None,
+) -> dict[str, Any]:
+    """Serve the store's ranked page under the plural wire kind.
 
-
-def search_view(store: LiseStore, query: str, kind: str, limit: int) -> dict[str, Any]:
-    """Rank corpus entities by FTS5 bm25; an empty token set matches nothing.
-
-    This is deliberately not `LiseStore.find_claims/find_papers`: those add
-    corpus synonyms and an AND-then-OR fallback and return entities. The wire
-    search uses a strict AND of the asked words, a stable id tie-break and an
-    explicit score/snippet so the response is deterministic and kind-scoped.
+    There is no local ranker: the UI and the lexical eval both read
+    CorpusStore.search_page, so id, kind and score agree by construction.
     """
-    expression = _match_expression(query)
-    results: list[dict[str, Any]] = []
-    if expression:
-        # A malformed MATCH is a zero-result search, never a 500.
-        try:
-            with store.locked() as conn:
-                rows = conn.execute(_SEARCH_SQL[kind], (expression, int(limit))).fetchall()
-        except sqlite3.OperationalError:
-            rows = []
-        for row in rows:
-            results.append(
-                {
-                    "id": str(row["id"]),
-                    "kind": kind,
-                    "title": str(row["title"] or ""),
-                    "snippet": str(row["snippet"] or ""),
-                    "score": float(row["score"]),
-                }
-            )
-    return {"query": query, "kind": kind, "results": results, "count": len(results)}
+    page = store.corpus().search_page(query, kind=_WIRE_KINDS[kind], limit=limit, cursor=cursor)
+    results = [
+        {
+            "id": hit.id,
+            "kind": hit.kind,
+            "title": hit.title,
+            "snippet": hit.snippet,
+            "score": hit.score,
+        }
+        for hit in page.hits
+    ]
+    return {
+        "query": query,
+        "kind": kind,
+        "results": results,
+        "count": len(results),
+        "next_cursor": page.next_cursor,
+    }

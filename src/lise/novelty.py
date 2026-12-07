@@ -172,8 +172,8 @@ class NoveltyClient(Protocol):
 
 
 def _entity_names(corpus: Any) -> NameIndex:
-    """Every entity name in the corpus, compiled into the shared matcher."""
-    return NameIndex(corpus.all_entity_names())
+    """Every entity name in the corpus, from the shared cached snapshot."""
+    return corpus.names_snapshot().index()
 
 
 def _entities_in(names: NameIndex, value: str) -> frozenset[str]:

@@ -316,6 +316,17 @@ class NameIndex:
         -> list[tuple[int, int, str, tuple[tuple[str, str], ...]]]: ...
     def names_in(self, text: str) -> dict[str, frozenset[str]]: ...
     def owners_of(self, name: str) -> frozenset[str]: ...
+
+@dataclass(frozen=True)
+class CorpusNames:
+    epoch: int
+    names: tuple[tuple[str, str, str], ...]
+    synonyms: Mapping[str, frozenset[str]]
+
+    @classmethod
+    def from_names(cls, epoch: int,
+                   names: Iterable[tuple[str, str, str]]) -> CorpusNames: ...
+    def index(self, min_chars: int = 0) -> NameIndex: ...
 ```
 
 - NFKC, регистр и пробелы сворачиваются как в `normalize_entity_name`, затем
@@ -336,7 +347,10 @@ class NameIndex:
   матчится в «il-6 levels» и «il-6-receptor»;
 - `NameIndex` читают `lise.extract` (mentions), `lise.resolve` и
   `lise.novelty` (сравнение), поэтому правила границы и числа не расходятся
-  между матчером и резолвером.
+  между матчером и резолвером;
+- `CorpusNames` — неизменяемый снимок имен на один `entity_names_epoch`;
+  `index()` мемоизирован по `min_chars`. Любая запись имени увеличивает epoch,
+  поэтому следующий вызов получает новые имена, синонимы и индексы.
 
 ## lise.vocabulary
 
@@ -465,6 +479,7 @@ class LiseStore(Protocol):
     def set_fact(self, session_id: str, kind: str,
                  payload: Mapping[str, Any]) -> None: ...
     def corpus(self) -> CorpusStore: ...
+    def names_snapshot(self) -> CorpusNames: ...
     def put_artifact(self, sha256: str, *, uri: str, chars: int, size: int) -> None: ...
     def get_artifact(self, sha256: str) -> dict[str, Any] | None: ...
     def add_run(self, run_id: str, *, model: str = "", prompt_version: str = "",
@@ -535,6 +550,19 @@ class Link:
     valid_from: str | None = None
     valid_to: str | None = None
 
+@dataclass(frozen=True)
+class SearchHit:
+    id: str
+    kind: str  # 'claim' или 'paper', единственное число
+    title: str
+    snippet: str
+    score: float
+
+@dataclass(frozen=True)
+class SearchPage:
+    hits: tuple[SearchHit, ...]
+    next_cursor: str | None
+
 class CorpusStore(Protocol):
     def add_entity(self, kind: EntityKind, payload: Mapping[str, Any], *,
                    topic_id: str | None = None, session_id: str | None = None,
@@ -556,6 +584,8 @@ class CorpusStore(Protocol):
     def find_claims(self, query: str, *, paper_id: str | None = None,
                     limit: int = 10) -> list[CorpusEntity]: ...
     def find_papers(self, query: str, *, limit: int = 10) -> list[CorpusEntity]: ...
+    def search_page(self, query: str, *, kind: str, limit: int = 20,
+                    cursor: str | None = None) -> SearchPage: ...
     def page(self, *, kind: str | None = None, topic_id: str | None = None,
              session_id: str | None = None, limit: int = 50,
              offset: int = 0, before_id: str | None = None,
@@ -578,6 +608,7 @@ class CorpusStore(Protocol):
                                names: Sequence[str]) -> dict[str, str]: ...
     def names_of_entity(self, node_id: str) -> list[str]: ...
     def all_entity_names(self) -> list[tuple[str, str, str]]: ...
+    def names_snapshot(self) -> CorpusNames: ...
     def add_hypothesis_version(self, hypothesis_id: str, *, version: int,
                                status: str, note: str | None,
                                evidence_count: int, actor: str,
@@ -663,7 +694,9 @@ class SqliteCorpusStore:
   нормализации не совпадёт); `names_of_entity(node_id)` отдаёт нормализованные
   имена узла в отсортированном порядке; `all_entity_names()` отдаёт весь
   индекс как `(type, name, node_id)`, отсортированный по `(type, name)` —
-  это вход детерминированного экстрактора.
+  это вход детерминированного экстрактора. `names_snapshot()` отдаёт один
+  `CorpusNames` на процесс, пока `entity_names_epoch` не изменился; после
+  записи имени снимок и все его индексы пересоздаются.
 - `dedupe_key` уникален частичным индексом: повторная вставка той же
   идентичности поднимает `sqlite3.IntegrityError`, а не создаёт дубликат;
 - `resolve_paper` ищет статью по любому из переданных канонических
@@ -689,6 +722,16 @@ class SqliteCorpusStore:
   расширяется именами сущностей корпуса и греческими/латинскими парами
   (`lise.lexicon`) — только во ярусе OR; длинная форма из запроса находит
   claim, который говорит только аббревиатурой.
+- `search_page` — единый ранжированный вход для UI и eval: `kind` — `claim`
+  или `paper` (единственное число), `limit` — целое 1..200 (иначе
+  `ValidationError`), `cursor` непрозрачен (≤512 символов) и хранит ярус,
+  score, id, вид и дайджест точного запроса. Ярус 0 — AND слов запроса,
+  ярус 1 — OR слов плюс синонимы; первую страницу берёт первый ярус со
+  строкой, продолжение остаётся в своём ярусе. Порядок — `bm25 ASC, id ASC`
+  (детерминированный tie-break), keyset-фильтр по `(score, id)` без OFFSET;
+  `next_cursor` только когда есть лишняя строка. Битый FTS — пустая
+  страница; неверный или подменённый курсор — `ValidationError`, а не
+  первая страница. `find_claims`/`find_papers` сохраняют свой вывод.
 
 ## lise.service
 
@@ -3994,6 +4037,11 @@ ChEMBL CC-BY-SA-3.0, Ensembl — `Ensembl-No-Restriction` (disclaimer, не SPDX
   (`contradiction`, `conditional_divergence`) с `ClaimRef.quote_offsets`,
   `ProofRef` и серверным `summary`; фильтр уровня — на сервере.
 - `GET /api/runs/{id}/contexts`, `/falsification`, `/prisma`, `/bio`.
+- `GET /api/search?q&kind=claims|papers&limit=20&cursor` →
+  `{query, kind, results: [{id, kind: claim|paper, title, snippet, score}],
+  count, next_cursor}`; пустой `q` — 422, неверный курсор — 400, `limit`
+  ограничивается 1..200. Ранжирует тот же `search_page`, что и eval; `kind`
+  в ответе множественный, у результата — единственный.
 - `GET /api/papers/{id}/excerpt?start&end&pad` → проверенный срез артефакта:
   `quote == text[start:end]`, байты хэшируются к `artifact_sha256`;
   иначе 400/404/409. `context_start/context_end` — серверные.

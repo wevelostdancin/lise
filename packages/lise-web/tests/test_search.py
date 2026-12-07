@@ -7,6 +7,7 @@ from typing import Any
 from fastapi.testclient import TestClient
 from web_helpers import complete_run
 
+from lise_web.answer import search_view
 from lise_web.services import WebServices
 
 _RESULT_KEYS = {"id", "kind", "title", "snippet", "score"}
@@ -22,7 +23,7 @@ def test_search_finds_a_demo_paper_word(
     demo_client: TestClient, demo_services: WebServices
 ) -> None:
     body = _search(demo_client, q="viability", kind="papers", limit=20)
-    assert set(body) == {"query", "kind", "results", "count"}
+    assert set(body) == {"query", "kind", "results", "count", "next_cursor"}
     assert body["query"] == "viability"
     assert body["kind"] == "papers"
     assert body["results"]
@@ -30,7 +31,7 @@ def test_search_finds_a_demo_paper_word(
     assert any(item["id"] in demo_services.demo_paper_ids for item in body["results"])
     for item in body["results"]:
         assert set(item) == _RESULT_KEYS
-        assert item["kind"] == "papers"
+        assert item["kind"] == "paper"
         assert isinstance(item["score"], (int, float))
 
 
@@ -45,7 +46,7 @@ def test_search_finds_claims_from_a_run(
     assert body["count"] == len(body["results"]) <= 20
     corpus = demo_services.store.corpus()
     for item in body["results"]:
-        assert item["kind"] == "claims"
+        assert item["kind"] == "claim"
         assert corpus.get(item["id"]) is not None
 
 
@@ -74,8 +75,8 @@ def test_search_limit_is_respected_and_clamped(demo_client: TestClient) -> None:
     default = _search(demo_client, q="viability", kind="papers")
     assert len(default["results"]) >= 1
     # The wire contract clamps rather than rejecting an out-of-range limit.
-    assert _search(demo_client, q="viability", kind="papers", limit=100) == _search(
-        demo_client, q="viability", kind="papers", limit=50
+    assert _search(demo_client, q="viability", kind="papers", limit=201) == _search(
+        demo_client, q="viability", kind="papers", limit=200
     )
     assert _search(demo_client, q="viability", kind="papers", limit=0) == _search(
         demo_client, q="viability", kind="papers", limit=1
@@ -89,12 +90,24 @@ def test_search_quotes_and_injection_are_safe(
     demo_client: TestClient, demo_services: WebServices
 ) -> None:
     papers_before = demo_services.store.corpus().count(kind="paper")
-    operators = ('" OR 1=1 --', "viability' OR '1'='1", "*", "OR", "1=1")
-    for query in (*operators, "'; DROP TABLE corpus_entities; --", '"', "["):
+    # The ranker now has an OR+synonym fallback, so operator-like inputs with
+    # word tokens can legitimately match. Emptiness is asserted only for
+    # inputs with no word tokens; safety is still no 500, bounded, intact
+    # corpus and an echoed query.
+    no_word_tokens = ("*", "[", '"')
+    queries = (
+        '" OR 1=1 --',
+        "viability' OR '1'='1",
+        *no_word_tokens,
+        "OR",
+        "1=1",
+        "'; DROP TABLE corpus_entities; --",
+    )
+    for query in queries:
         body = _search(demo_client, q=query, kind="papers", limit=7)
         assert body["query"] == query
         assert body["count"] == len(body["results"]) <= 7
-        if query in operators:
+        if query in no_word_tokens:
             assert not body["results"], query
     assert demo_services.store.corpus().count(kind="paper") == papers_before
 
@@ -124,3 +137,45 @@ def test_search_unknown_words_return_empty(demo_client: TestClient) -> None:
 def test_search_results_are_deterministic(demo_client: TestClient) -> None:
     params = {"q": "nutlin", "kind": "papers", "limit": 5}
     assert _search(demo_client, **params) == _search(demo_client, **params)
+
+
+def test_search_view_and_store_share_one_ranker(demo_services: WebServices) -> None:
+    store = demo_services.store
+    query, kind, limit = "viability", "claims", 7
+    page = store.corpus().search_page(query, kind="claim", limit=limit)
+    body = search_view(store, query, kind, limit)
+
+    assert [(hit.id, hit.kind, hit.score) for hit in page.hits] == [
+        (item["id"], item["kind"], item["score"]) for item in body["results"]
+    ]
+    assert body["next_cursor"] == page.next_cursor
+
+
+def test_search_papers_view_and_store_share_one_ranker(
+    demo_client: TestClient, demo_services: WebServices
+) -> None:
+    del demo_client
+    store = demo_services.store
+    page = store.corpus().search_page("nutlin", kind="paper", limit=5)
+    body = search_view(store, "nutlin", "papers", 5)
+
+    assert [item["id"] for item in body["results"]] == [hit.id for hit in page.hits]
+    assert all(item["kind"] == "paper" for item in body["results"])
+
+
+def test_search_rejects_a_bad_cursor_with_400(demo_client: TestClient) -> None:
+    for cursor in ("!!!", "a" * 513):
+        response = demo_client.get(
+            "/api/search", params={"q": "viability", "kind": "claims", "cursor": cursor}
+        )
+        assert response.status_code == 400, response.text
+
+
+def test_search_wire_cursor_pages_do_not_repeat(demo_client: TestClient) -> None:
+    first = _search(demo_client, q="nutlin", kind="papers", limit=1)
+    assert first["count"] == 1
+    cursor = first["next_cursor"]
+    assert cursor is not None
+    second = _search(demo_client, q="nutlin", kind="papers", limit=1, cursor=cursor)
+    assert second["count"] == 1
+    assert second["results"][0]["id"] != first["results"][0]["id"]

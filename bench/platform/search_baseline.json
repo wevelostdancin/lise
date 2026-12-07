@@ -1,0 +1,20 @@
+{
+  "commit": "5c7c849",
+  "old_wire": {
+    "p50_ms": 0.2716,
+    "p95_ms": 0.4683,
+    "ranker_path": "lise_web.answer.search_view strict-AND SQL at 5c7c849",
+    "recall_at_10": 1.0
+  },
+  "p50_ms": 0.2908,
+  "p95_ms": 0.5739,
+  "queries": 200,
+  "ranker_path": "lise.store.SqliteCorpusStore.find_claims at 5c7c849 (eval path)",
+  "recall_at_10": 1.0,
+  "tolerance": {
+    "extra_ms": 10.0,
+    "factor": 1.25,
+    "rule": "max(baseline_p95_ms + extra_ms, baseline_p95_ms * factor)"
+  },
+  "works": 10000
+}

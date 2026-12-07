@@ -13,11 +13,19 @@ built and to the text it is matched against.  It never touches the payload.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+import threading
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
 
+from lise.lexicon import synonyms as _synonyms
 from lise.models import ValidationError, normalize_entity_name
 
-__all__ = ["MIN_MENTION_NAME_CHARS", "NameIndex", "match_form"]
+__all__ = [
+    "MIN_MENTION_NAME_CHARS",
+    "CorpusNames",
+    "NameIndex",
+    "match_form",
+]
 
 #: Endings that a trailing "s" does not make plural: "analysis", "status",
 #: "doses" stays whole because a wrong singular is worse than a missed plural.
@@ -185,3 +193,41 @@ class NameIndex:
                 return frozenset()
             node = child
         return frozenset(node_id for _, node_id in node.owners)
+
+
+@dataclass(frozen=True)
+class CorpusNames:
+    """The corpus vocabulary at one entity_names_epoch.
+
+    Built once per epoch by the kernel: the names, their synonym map and every
+    NameIndex derived from them are shared by the resolver, the novelty cloner,
+    the extractor and the ranker. A new epoch means a new snapshot; an old
+    snapshot stays valid for callers that already hold it.
+    """
+
+    epoch: int
+    names: tuple[tuple[str, str, str], ...]
+    synonyms: Mapping[str, frozenset[str]]
+    _indexes: dict[int, NameIndex] = field(
+        default_factory=dict, init=False, repr=False, compare=False
+    )
+    _lock: threading.Lock = field(
+        default_factory=threading.Lock, init=False, repr=False, compare=False
+    )
+
+    @classmethod
+    def from_names(cls, epoch: int, names: Iterable[tuple[str, str, str]]) -> CorpusNames:
+        """Freeze one vocabulary: names and the synonym map are read together."""
+        frozen = tuple(names)
+        return cls(epoch=epoch, names=frozen, synonyms=_synonyms(frozen))
+
+    def index(self, min_chars: int = 0) -> NameIndex:
+        """One trie per minimum length, built on first use and then reused."""
+        if isinstance(min_chars, bool) or not isinstance(min_chars, int) or min_chars < 0:
+            raise ValidationError("min_chars must be a non-negative integer")
+        with self._lock:
+            index = self._indexes.get(min_chars)
+            if index is None:
+                index = NameIndex(self.names, min_chars=min_chars)
+                self._indexes[min_chars] = index
+            return index
