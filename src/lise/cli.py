@@ -2119,6 +2119,47 @@ def _cmd_sources(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_hypotheses(args: argparse.Namespace) -> int:
+    """Rank structural hypotheses from the corpus; optionally materialize them."""
+    from lise.hypotheses import generate_candidates, materialize_candidates
+
+    try:
+        if args.create and not args.session:
+            raise ValidationError("--session is required with --create")
+        with SqliteKernel(args.db) as kernel:
+            result = generate_candidates(
+                kernel,
+                domain=args.domain,
+                topic_id=args.topic,
+                min_support=args.min_support,
+                top_k_per_cell=args.top_k,
+                max_candidates=args.max,
+            )
+            if args.create:
+                for row in materialize_candidates(
+                    kernel,
+                    result["candidates"],
+                    session_id=args.session,
+                    topic_id=args.topic,
+                    run_id=args.run_id,
+                ):
+                    state = "created" if row["created"] else "known"
+                    print(f"{row['dedupe_key']} {state} {row['hypothesis_id']}")
+                return 0
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+            return 0
+        for rank, candidate in enumerate(result["candidates"], 1):
+            print(
+                f"{rank}. {candidate['score']:.4f} {candidate['kind']}"
+                f" {candidate['dedupe_key']} {candidate['text']}"
+            )
+        return 0
+    except ValidationError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the lise parser; only sources, score-facets and eval arena need no --db."""
     parser = argparse.ArgumentParser(prog="lise", description="Provenance-checked research corpus")
@@ -2397,6 +2438,17 @@ def build_parser() -> argparse.ArgumentParser:
     ground.add_argument("--run-id")
     ground.add_argument("--limit", type=int, default=500)
     ground.add_argument("--dry-run", action="store_true")
+
+    hypotheses_cmd = add("hypotheses", _cmd_hypotheses)
+    hypotheses_cmd.add_argument("--domain", default="biomed")
+    hypotheses_cmd.add_argument("--topic")
+    hypotheses_cmd.add_argument("--min-support", type=int, default=2)
+    hypotheses_cmd.add_argument("--top-k", type=int, default=3)
+    hypotheses_cmd.add_argument("--max", type=int, default=100)
+    hypotheses_cmd.add_argument("--create", action="store_true")
+    hypotheses_cmd.add_argument("--session")
+    hypotheses_cmd.add_argument("--run-id")
+    hypotheses_cmd.add_argument("--json", action="store_true")
 
     find = add("find", _cmd_find)
     find.add_argument("--query", required=True, help="words to search for; no model is called")

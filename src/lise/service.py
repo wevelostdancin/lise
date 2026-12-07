@@ -1140,8 +1140,14 @@ def create_hypothesis(
     note: str | None = None,
     lineage: Lineage | None = None,
     run_id: str | None = None,
+    dedupe_key: str | None = None,
 ) -> str:
-    """Open a hypothesis at version 1 with its first history row."""
+    """Open a hypothesis at version 1 with its first history row.
+
+    A dedupe_key is only for candidate materialization: a repeated call with
+    the same key returns the stored id instead of cloning the hypothesis.
+    Without a key the duplicate behaviour is unchanged.
+    """
     payload = _with_lineage(
         canonical_payload(
             "hypothesis", {"text": text, "status": "open", "version": 1, "note": note}
@@ -1150,25 +1156,36 @@ def create_hypothesis(
         run_id,
     )
     corpus = _corpus(store)
-    with store.write_transaction():
-        entity_id = corpus.add_entity(
-            "hypothesis",
-            payload,
-            topic_id=topic_id,
-            session_id=session_id,
-            run_id=run_id,
-        )
-        corpus.add_hypothesis_version(
-            entity_id,
-            version=1,
-            status="open",
-            note=note,
-            evidence_count=0,
-            actor="agent",
-            run_id=run_id,
-        )
-        store.add_audit("agent", "create_hypothesis", session_id, f"hypothesis {entity_id}", run_id)
-    return entity_id
+    try:
+        with store.write_transaction():
+            entity_id = corpus.add_entity(
+                "hypothesis",
+                payload,
+                topic_id=topic_id,
+                session_id=session_id,
+                run_id=run_id,
+                dedupe_key=dedupe_key,
+            )
+            corpus.add_hypothesis_version(
+                entity_id,
+                version=1,
+                status="open",
+                note=note,
+                evidence_count=0,
+                actor="agent",
+                run_id=run_id,
+            )
+            store.add_audit(
+                "agent", "create_hypothesis", session_id, f"hypothesis {entity_id}", run_id
+            )
+        return entity_id
+    except DuplicateKeyError:
+        if dedupe_key is None:
+            raise
+        existing = corpus.find_by_dedupe_key(dedupe_key)
+        if existing is None:
+            raise
+        return str(existing.id)
 
 
 def add_evidence(

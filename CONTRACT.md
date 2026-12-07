@@ -787,8 +787,8 @@ def attach_method(store, method: Method, *, session_id: str,
                   run_id: str | None = None) -> str: ...
 def create_hypothesis(store, text: str, *, session_id: str,
                       topic_id: str | None = None, note: str | None = None,
-                      lineage: Lineage | None = None,
-                      run_id: str | None = None) -> str: ...
+                      lineage: Lineage | None = None, run_id: str | None = None,
+                      dedupe_key: str | None = None) -> str: ...
 def add_evidence(store, hypothesis_id: str, claim_id: str, *,
                  relation: str = "supports", confidence: float = 1.0,
                  reviewer: str = "agent", justification: str,
@@ -1089,6 +1089,50 @@ def classify_outcome(text: str) -> str | None: ...
 Функция только читает корпус: не пишет сущности, рёбра, версии и аудит, не меняет
 схему. Вердикт — read model, сохранять его — отдельное решение. Пустая матрица не
 выдаётся: неизвестный id и id не-hypothesis дают `ValidationError`.
+
+## lise.hypotheses
+
+Структурные кандидаты — детерминированные линзы на проверенный корпус, без
+модели и сети. Новизна не качество: каждый кандидат несёт проверяемое сравнение,
+порядок стоимости эксперимента, правдоподобие по поддержке и все компоненты
+оценки, чтобы ранг можно было пересчитать вручную.
+
+```python
+CANDIDATE_KINDS = ("contradiction", "empty_cell", "negative_result")
+CANDIDATE_ALGORITHM = "lise.hypotheses/1"
+
+def generate_candidates(store, *, domain="biomed", topic_id=None,
+                        claim_limit=None, min_support=2, top_k_per_cell=3,
+                        max_candidates=100) -> dict: ...
+def dedupe_key(candidate: Mapping[str, Any]) -> str: ...
+def ensure_candidate(store, candidate, *, session_id: str,
+                     topic_id: str | None = None, run_id: str | None = None) -> dict: ...
+def materialize_candidates(store, candidates, *, session_id: str,
+                           topic_id: str | None = None,
+                           run_id: str | None = None) -> list[dict]: ...
+```
+
+- конверт: `{candidates, counts, scan}`; `counts` — сколько кандидатов каждого
+  вида сгенерировано и сколько выпущено, `scan` — область и параметры;
+- противоречия — группы пар `resolve.corpus_conflicts` (одна гипотеза на
+  кластер, не на пару), пустые клетки — решётка `arm × outcome × study_type`
+  по `claim_index` с отсечкой `min_support` и `top_k_per_cell`, отрицательные
+  результаты — группы `facets.direction == "no_effect"`;
+- ранг: `0.45·testability + 0.25·cost + 0.30·plausibility`, где cost =
+  `1 - (ordinal - 1) / 5` по фиксированной таблице дизайнов, а plausibility —
+  доля от максимума поддержки внутри вида; порядок `(-score, kind, dedupe_key)`
+  детерминирован, `max_candidates` берёт лучших после сортировки;
+- `dedupe_key` = `"hypothesis:" + sha256(canonical_json({algorithm, kind,
+  subject}))[:32]`: только алгоритм, вид и Subject, без поддержки, оценок и
+  порядка. Повторная генерация после роста поддержки даёт тот же ключ;
+  `identity_key` по-прежнему не даёт гипотезам естественной идентичности —
+  этот ключ существует только для материализации кандидатов;
+- `ensure_candidate` возвращает `{hypothesis_id, dedupe_key, created}` и не
+  создаёт вторую версию; `materialize_candidates` сохраняет порядок входа;
+- ограничения наследуются честно: скан конфликтов — скрининг с ограниченным
+  полнотой (нужна ручная проверка, не эталон), имена нормализованы текстом, а
+  не резолвом сущностей, публикационное смещение названного эффекта не
+  отменяет.
 
 ## lise.extract
 
@@ -2397,6 +2441,10 @@ JSON `{hypothesis_id, attempts, count}`, где у каждой попытки �
 `contradictions --hypothesis ID` печатает матрицу `lise.resolve` как JSON
 (`ensure_ascii=False`, `indent=2`, `sort_keys=True`) и возвращает 1 с
 `contradictions: ...` в stderr для неизвестного id или id не-hypothesis.
+`hypotheses --db DB [--domain biomed] [--topic ID] [--min-support 2]
+[--top-k 3] [--max 100] [--session S] [--run-id R] [--json] [--create]` печатает
+ранжированные кандидаты (с `--json` — точный JSON), а с `--create` — по строке
+`dedupe_key created|known hypothesis_id`; `--create` требует `--session`.
 `ground --db DB --ontology PATH --session S [--paper ID] [--run-id R] [--limit N]
 [--dry-run]` привязывает сущности корпуса к онтологии из артефакта
 (`lise.grounding`): узел без CURIE получает CURIE, только если все его имена
