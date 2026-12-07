@@ -455,6 +455,8 @@ class CorpusStore(Protocol):
         published_before: str | None = None,
     ) -> int: ...
 
+    def overview(self) -> dict[str, Any]: ...
+
     def by_topic(self, topic_id: str, *, kind: str | None = None) -> list[CorpusEntity]: ...
 
     def by_session(self, session_id: str) -> list[CorpusEntity]: ...
@@ -1032,6 +1034,39 @@ class SqliteCorpusStore:
         with self._store.locked() as conn:
             row = conn.execute(sql, params).fetchone()
         return int(row["n"]) if row is not None else 0
+
+    def overview(self) -> dict[str, Any]:
+        """Orientation counts from claim_index, read in one locked pass.
+
+        SQL NULL group keys stay NULL: the wire renders them as JSON null,
+        never as an invented empty string or an "unknown" group.
+        """
+        with self._store.locked() as conn:
+            totals = conn.execute(
+                "SELECT (SELECT COUNT(*) FROM corpus_entities WHERE kind = 'paper') AS papers,"
+                " (SELECT COUNT(*) FROM claim_index) AS claims,"
+                " (SELECT COUNT(*) FROM corpus_topics) AS topics"
+            ).fetchone()
+            rows = conn.execute(
+                "SELECT domain, outcome_class, study_type, COUNT(*) AS claims"
+                " FROM claim_index GROUP BY domain, outcome_class, study_type"
+                " ORDER BY domain, outcome_class, study_type"
+            ).fetchall()
+        groups = [
+            {
+                "domain": str(row["domain"]),
+                "outcome_class": row["outcome_class"],
+                "study_type": row["study_type"],
+                "claims": int(row["claims"]),
+            }
+            for row in rows
+        ]
+        return {
+            "papers": int(totals["papers"]),
+            "claims": int(totals["claims"]),
+            "topics": int(totals["topics"]),
+            "groups": groups,
+        }
 
     # -- identity ---------------------------------------------------------
 

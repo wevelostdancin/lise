@@ -687,6 +687,11 @@ def create_app(services: WebServices, settings: SettingsStore | None = None) -> 
             headers={"Content-Disposition": f'attachment; filename="{stem}.md"'},
         )
 
+    @app.get("/api/overview")
+    def overview(svc: WebServices = _SVC) -> dict[str, Any]:
+        """Read-only orientation counts over claim_index; no params."""
+        return svc.store.corpus().overview()
+
     @app.get("/api/search")
     def search(
         q: str = Query(...),

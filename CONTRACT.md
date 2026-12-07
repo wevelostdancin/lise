@@ -593,6 +593,7 @@ class CorpusStore(Protocol):
     def count(self, *, kind: str | None = None, topic_id: str | None = None,
               session_id: str | None = None,
               published_before: str | None = None) -> int: ...
+    def overview(self) -> dict[str, Any]: ...
     def by_topic(self, topic_id: str, *, kind: str | None = None) -> list[CorpusEntity]: ...
     def by_session(self, session_id: str) -> list[CorpusEntity]: ...
     def links_of(self, entity_id: str, *, rel: str | None = None,
@@ -702,6 +703,13 @@ class SqliteCorpusStore:
 - `resolve_paper` ищет статью по любому из переданных канонических
   идентификаторов и по `dedupe_key`;
 - `topic_summaries` отдаёт все топики с счётчиками по видам одним запросом;
+- `overview()` — read-only ориентировка по `claim_index`: один вызов
+  отдаёт `{papers, claims, topics, groups}`, где `papers` — сущности
+  `kind='paper'`, `claims` — строки `claim_index`, `topics` — строки
+  `corpus_topics`, а `groups` — группировка claim'ов по
+  `(domain, outcome_class, study_type)` с полем `claims` и порядком по
+  трем ключам возрастания. SQL-NULL остаётся NULL и отдаётся как JSON
+  `null`: пустая группа не выдумывается. Пустой корпус — нули и `[]`.
 - поиск: FTS5 с токенизатором `unicode61` и рангом `bm25`; запрос AND с
   fallback на OR; при отсутствии индекса — substring-сканирование.
 - `find_claims` и `find_papers` — отдельный лексический вход, а не общий
@@ -4037,6 +4045,9 @@ ChEMBL CC-BY-SA-3.0, Ensembl — `Ensembl-No-Restriction` (disclaimer, не SPDX
   (`contradiction`, `conditional_divergence`) с `ClaimRef.quote_offsets`,
   `ProofRef` и серверным `summary`; фильтр уровня — на сервере.
 - `GET /api/runs/{id}/contexts`, `/falsification`, `/prisma`, `/bio`.
+- `GET /api/overview` → `{papers, claims, topics, groups: [{domain,
+  outcome_class, study_type, claims}]}` без параметров, всегда 200:
+  read-only срез `claim_index` без вызова модели и без записей.
 - `GET /api/search?q&kind=claims|papers&limit=20&cursor` →
   `{query, kind, results: [{id, kind: claim|paper, title, snippet, score}],
   count, next_cursor}`; пустой `q` — 422, неверный курсор — 400, `limit`

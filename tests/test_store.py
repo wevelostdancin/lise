@@ -1120,3 +1120,76 @@ def test_find_claims_and_find_papers_are_unchanged(store: SqliteCorpusStore) -> 
 
     assert [entity.id for entity in store.find_claims("glucose")] == [claim_id]
     assert [entity.id for entity in store.find_papers("glucose")] == [paper_id]
+
+
+# --- pass 16.B1: orientation counts over claim_index ---------------------
+
+
+def _faceted_claim(
+    text: str,
+    paper_id: str,
+    *,
+    outcome_class: str | None = None,
+    study_type: str | None = None,
+) -> dict[str, Any]:
+    facets: dict[str, str] = {
+        "system": "tumour",
+        "intervention": "drug",
+        "outcome": "growth",
+        "direction": "decrease",
+    }
+    if outcome_class is not None:
+        facets["outcome_class"] = outcome_class
+    if study_type is not None:
+        facets["study_type"] = study_type
+    return {
+        "text": text,
+        "paper_id": paper_id,
+        "locator": "section:Results",
+        "quote": text,
+        "quote_offsets": [0, len(text)],
+        "facets": facets,
+    }
+
+
+def test_overview_is_zero_on_an_empty_corpus(kernel: SqliteKernel) -> None:
+    store = SqliteCorpusStore(kernel)
+
+    assert store.overview() == {"papers": 0, "claims": 0, "topics": 0, "groups": []}
+
+
+def test_overview_groups_claims_in_stable_order(kernel: SqliteKernel) -> None:
+    store = SqliteCorpusStore(kernel)
+    paper_id = store.add_entity("paper", paper("Overview paper"))
+    store.add_topic("t-bio", title="Bio", question="Q", created_at="2026-01-01")
+    store.add_topic("t-neuro", title="Neuro", question="Q", created_at="2026-01-01", domain="neuro")
+    for index, (text, topic_id, outcome_class, study_type) in enumerate(
+        (
+            ("Neuro glucose trial", "t-neuro", "glucose", "rct"),
+            ("Bio blank facets", "t-bio", None, None),
+            ("Bio glucose trial one", "t-bio", "glucose", "rct"),
+            ("Bio glucose trial two", "t-bio", "glucose", "rct"),
+        )
+    ):
+        store.add_entity(
+            "claim",
+            _faceted_claim(text, paper_id, outcome_class=outcome_class, study_type=study_type),
+            topic_id=topic_id,
+            dedupe_key=f"overview-{index}",
+        )
+
+    overview = store.overview()
+
+    assert overview == {
+        "papers": 1,
+        "claims": 4,
+        "topics": 2,
+        "groups": [
+            {"domain": "biomed", "outcome_class": None, "study_type": None, "claims": 1},
+            {"domain": "biomed", "outcome_class": "glucose", "study_type": "rct", "claims": 2},
+            {"domain": "neuro", "outcome_class": "glucose", "study_type": "rct", "claims": 1},
+        ],
+    }
+    assert sum(group["claims"] for group in overview["groups"]) == overview["claims"]
+    keys = [(g["domain"], g["outcome_class"], g["study_type"]) for g in overview["groups"]]
+    assert keys == sorted(keys, key=lambda item: tuple("" if v is None else v for v in item))
