@@ -9,10 +9,12 @@ that matches the whole lake measures the sorter, not the retriever).
 
 Run directly for an honest number (no uv overhead):
     .venv/bin/python bench/platform/lake_bench.py
+    .venv/bin/python bench/platform/lake_bench.py --works 5000 --runs 5
 """
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import statistics
 import sys
@@ -31,6 +33,27 @@ RUNS = 5
 LIMIT = 2_000
 BROAD_TERMS = 300
 BUDGET_MS = 200.0
+
+
+def _positive_int(value: str) -> int:
+    """Argparse type for a strictly positive integer (no bool-ish shortcuts)."""
+    if not isinstance(value, str):
+        raise argparse.ArgumentTypeError(f"must be a positive integer: {value!r}")
+    try:
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"must be a positive integer: {value!r}") from None
+    if number <= 0:
+        raise argparse.ArgumentTypeError(f"must be a positive integer: {value!r}")
+    return number
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    """Parse CLI flags; defaults keep the direct 100k / 5-run benchmark."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--works", type=_positive_int, default=WORKS)
+    parser.add_argument("--runs", type=_positive_int, default=RUNS)
+    return parser.parse_args(argv)
 
 
 def _digest_int(text: str, modulus: int) -> int:
@@ -79,10 +102,10 @@ def _vector_bits(index: int) -> int:
     return int.from_bytes(raw, "little")
 
 
-def build(path: Path) -> LakeStore:
+def build(path: Path, works: int) -> LakeStore:
     store = LakeStore(path)
     batch: list[dict[str, object]] = []
-    for index in range(WORKS):
+    for index in range(works):
         batch.append(_work_row(index))
         if len(batch) >= 2_000:
             store.upsert_works(batch)
@@ -91,10 +114,10 @@ def build(path: Path) -> LakeStore:
         store.upsert_works(batch)
     store.upsert_vectors(
         (f"W{index}", [float(bit) for bit in _bits_to_floats(_vector_bits(index))])
-        for index in range(WORKS)
+        for index in range(works)
     )
     edges: list[tuple[str, str]] = []
-    for index in range(WORKS):
+    for index in range(works):
         for slot in range(CITATIONS_PER_WORK):
             cited = _digest_int(f"edge:{index}:{slot}", index) if index else 0
             if cited != index:
@@ -107,12 +130,13 @@ def _bits_to_floats(bits: int) -> list[int]:
     return [1 if (bits >> slot) & 1 else -1 for slot in range(DIMS)]
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
     query = " ".join(_theme_words(0)[:3])
     broad_query = " ".join(_theme_words(theme)[0] for theme in range(BROAD_TERMS))
     with tempfile.TemporaryDirectory() as tmp:
         started = time.perf_counter()
-        store = build(Path(tmp) / "lake.db")
+        store = build(Path(tmp) / "lake.db", args.works)
         built = time.perf_counter() - started
         counts = store.counts()
         retriever = LakeRetriever(store)
@@ -123,7 +147,7 @@ def main() -> int:
         cold = retriever.search(query, limit=LIMIT, query_vector=query_vector)
         cold_ms = (time.perf_counter() - started) * 1_000
         durations: list[float] = []
-        for _ in range(RUNS):
+        for _ in range(args.runs):
             started = time.perf_counter()
             result = retriever.search(
                 query, limit=LIMIT, year_from=1960, snowball_hops=1, query_vector=query_vector
@@ -148,7 +172,7 @@ def main() -> int:
         f" broad_candidates={len(broad.candidates)} broad_stats={dict(broad.stats)}"
     )
     print(
-        f"median {median:.1f} ms [{durations[0]:.1f}..{durations[-1]:.1f}] over {RUNS} runs;"
+        f"median {median:.1f} ms [{durations[0]:.1f}..{durations[-1]:.1f}] over {args.runs} runs;"
         f" cold {cold_ms:.1f} ms; broad({BROAD_TERMS} terms) {broad_ms:.1f} ms;"
         f" budget {BUDGET_MS:.0f} ms"
     )
