@@ -62,7 +62,8 @@ _SEARCH_KINDS = {
 }
 _CURSOR_VERSION = 1
 _CURSOR_MAX_CHARS = 512
-_CURSOR_FIELDS = frozenset({"v", "t", "s", "i", "k", "q", "d"})
+_CURSOR_FIELDS = frozenset({"v", "t", "s", "i", "k", "q", "d", "w"})
+_WRITE_EPOCH_KEY = "corpus_write_epoch"
 
 #: A topic owns the entities tagged with it and the entities of the sessions
 #: bound to it. Every reader must use this fragment, or counters and listings
@@ -138,6 +139,23 @@ def _day(value: str | None, field: str) -> str | None:
     return value
 
 
+def _read_write_epoch(conn: sqlite3.Connection) -> int:
+    """Corpus write epoch: 0 until the first write inserts the lazy row."""
+    row = conn.execute(
+        "SELECT value FROM corpus_meta WHERE key = ?", (_WRITE_EPOCH_KEY,)
+    ).fetchone()
+    return int(row["value"]) if row is not None else 0
+
+
+def _bump_write_epoch(conn: sqlite3.Connection) -> None:
+    """Advance the epoch in the caller's write transaction, no migration."""
+    conn.execute(
+        "INSERT INTO corpus_meta (key, value) VALUES (?, 1)"
+        " ON CONFLICT(key) DO UPDATE SET value = value + 1",
+        (_WRITE_EPOCH_KEY,),
+    )
+
+
 def _cursor_json(payload: Mapping[str, Any]) -> bytes:
     """Canonical bytes for a cursor: sorted keys, no spaces, exact floats."""
     return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode(
@@ -145,8 +163,8 @@ def _cursor_json(payload: Mapping[str, Any]) -> bytes:
     )
 
 
-def _encode_cursor(query: str, kind: str, tier: int, score: float, last_id: str) -> str:
-    """Opaque, padded-free base64url of a versioned, integrity-checked page key."""
+def _encode_cursor(query: str, kind: str, tier: int, score: float, last_id: str, epoch: int) -> str:
+    """Opaque base64url page key, bound to the query, kind and write epoch."""
     payload: dict[str, Any] = {
         "v": _CURSOR_VERSION,
         "t": tier,
@@ -154,14 +172,18 @@ def _encode_cursor(query: str, kind: str, tier: int, score: float, last_id: str)
         "i": last_id,
         "k": kind,
         "q": hashlib.sha256(query.encode("utf-8")).hexdigest(),
+        "w": epoch,
     }
     payload["d"] = hashlib.sha256(_cursor_json(payload)).hexdigest()[:32]
     raw = _cursor_json(payload)
-    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+    cursor = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+    if len(cursor) > _CURSOR_MAX_CHARS:
+        raise ValidationError("invalid search cursor: too long")
+    return cursor
 
 
-def _decode_cursor(cursor: str, query: str, kind: str) -> tuple[int, float, str]:
-    """Validate a cursor against the exact query and kind, or refuse it."""
+def _decode_cursor(cursor: str, query: str, kind: str, epoch: int) -> tuple[int, float, str]:
+    """Validate a cursor against the exact query, kind and corpus epoch."""
     if not isinstance(cursor, str) or not cursor or len(cursor) > _CURSOR_MAX_CHARS:
         raise ValidationError("invalid search cursor")
     try:
@@ -176,10 +198,15 @@ def _decode_cursor(cursor: str, query: str, kind: str) -> tuple[int, float, str]
         raise ValidationError("invalid search cursor")
     expected = hashlib.sha256(query.encode("utf-8")).hexdigest()
     tier, score, last_id = payload["t"], payload["s"], payload["i"]
+    written = payload["w"]
     valid = (
         payload["v"] == _CURSOR_VERSION
         and payload["k"] == kind
         and payload["q"] == expected
+        and isinstance(written, int)
+        and not isinstance(written, bool)
+        and written >= 0
+        and written == epoch
         and isinstance(tier, int)
         and not isinstance(tier, bool)
         and tier in (0, 1)
@@ -191,7 +218,7 @@ def _decode_cursor(cursor: str, query: str, kind: str) -> tuple[int, float, str]
         and isinstance(payload["d"], str)
     )
     if not valid:
-        raise ValidationError("invalid search cursor")
+        raise ValidationError("invalid search cursor: corpus changed")
     check = dict(payload)
     del check["d"]
     if hashlib.sha256(_cursor_json(check)).hexdigest()[:32] != payload["d"]:
@@ -635,6 +662,9 @@ class SqliteCorpusStore:
                     self._write_entity_names(
                         conn, entity_id, body["type"], canonical_entity_names(body)
                     )
+                # Keyset cursors are pinned to corpus state: any insert changes
+                # bm25's corpus statistics and invalidates earlier boundaries.
+                _bump_write_epoch(conn)
         except sqlite3.IntegrityError as exc:
             # The store translates the driver error, so the service does not
             # have to know whether it runs on SQLite or on Postgres.
@@ -815,6 +845,8 @@ class SqliteCorpusStore:
                         raise ValidationError(
                             f"identity conflict: {key} already belongs to another entity"
                         ) from exc
+            # A payload rewrite can change FTS rows and paper facets.
+            _bump_write_epoch(conn)
 
     def get_many(self, entity_ids: Sequence[str]) -> dict[str, CorpusEntity]:
         """Return many entities in one query, keyed by id; unknown ids are absent."""
@@ -1054,7 +1086,7 @@ class SqliteCorpusStore:
             ).fetchall()
         groups = [
             {
-                "domain": str(row["domain"]),
+                "domain": row["domain"],
                 "outcome_class": row["outcome_class"],
                 "study_type": row["study_type"],
                 "claims": int(row["claims"]),
@@ -1887,43 +1919,51 @@ class SqliteCorpusStore:
             raise ValidationError(f"kind must be claim or paper, got {kind!r}")
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
             raise ValidationError("limit must be an integer in 1..200")
-        tokens = _TOKEN.findall(query.lower())
-        if not tokens:
-            return SearchPage((), None)
-        quoted = ['"' + token.replace('"', '""') + '"' for token in tokens]
-        expressions = [" AND ".join(quoted)]
-        expanded = quoted + query_extras(query, self.names_snapshot().synonyms)
-        if len(expanded) > 1:
-            expressions.append(" OR ".join(expanded))
-
-        if cursor is None:
-            tier, score, last_id = 0, None, None
-            candidates = range(len(expressions))
-        else:
-            tier, score, last_id = _decode_cursor(cursor, query, kind)
-            # A self-consistent cursor can still name a tier this query never
-            # built (one token, no synonyms): refuse it instead of indexing
-            # past the expression list and returning a 500.
-            if tier >= len(expressions):
-                raise ValidationError("invalid search cursor")
-            candidates = range(tier, tier + 1)
-
-        table, ranking = _SEARCH_KINDS[kind]
-        title_field = "$.text" if kind == "claim" else "$.title"
-        snippet_field = "$.quote" if kind == "claim" else "$.abstract"
-        sql = (
-            f"SELECT e.id AS id, json_extract(e.payload, '{title_field}') AS title,"
-            f" json_extract(e.payload, '{snippet_field}') AS snippet, {ranking} AS score"
-            f" FROM {table} JOIN corpus_entities AS e ON e.rowid = {table}.rowid"
-            f" WHERE {table} MATCH ?"
-        )
-        params: list[Any] = []
-        if cursor is not None:
-            sql += f" AND ({ranking} > ? OR ({ranking} = ? AND e.id > ?))"
-            params.extend((score, score, last_id))
-        sql += f" ORDER BY {ranking} ASC, e.id ASC LIMIT ?"
-
+        # One lock scope keeps the epoch used for decoding the same one used
+        # for encoding the next page and for the query itself.
         with self._store.locked() as conn:
+            epoch = _read_write_epoch(conn)
+            if cursor is not None:
+                tier, score, last_id = _decode_cursor(cursor, query, kind, epoch)
+            else:
+                tier, score, last_id = 0, None, None
+
+            # Decode first: a malformed cursor is an error even for a query
+            # with no word tokens, never a silently ignored first page.
+            tokens = _TOKEN.findall(query.lower())
+            if not tokens:
+                return SearchPage((), None)
+            quoted = ['"' + token.replace('"', '""') + '"' for token in tokens]
+            expressions = [" AND ".join(quoted)]
+            expanded = quoted + query_extras(query, self.names_snapshot().synonyms)
+            if len(expanded) > 1:
+                expressions.append(" OR ".join(expanded))
+
+            if cursor is not None:
+                # A self-consistent cursor can still name a tier this query
+                # never built (one token, no synonyms): refuse it instead of
+                # indexing past the expression list and returning a 500.
+                if tier >= len(expressions):
+                    raise ValidationError("invalid search cursor")
+                candidates = range(tier, tier + 1)
+            else:
+                candidates = range(len(expressions))
+
+            table, ranking = _SEARCH_KINDS[kind]
+            title_field = "$.text" if kind == "claim" else "$.title"
+            snippet_field = "$.quote" if kind == "claim" else "$.abstract"
+            sql = (
+                f"SELECT e.id AS id, json_extract(e.payload, '{title_field}') AS title,"
+                f" json_extract(e.payload, '{snippet_field}') AS snippet, {ranking} AS score"
+                f" FROM {table} JOIN corpus_entities AS e ON e.rowid = {table}.rowid"
+                f" WHERE {table} MATCH ?"
+            )
+            params: list[Any] = []
+            if cursor is not None:
+                sql += f" AND ({ranking} > ? OR ({ranking} = ? AND e.id > ?))"
+                params.extend((score, score, last_id))
+            sql += f" ORDER BY {ranking} ASC, e.id ASC LIMIT ?"
+
             try:
                 rows: list[sqlite3.Row] = []
                 for candidate in candidates:
@@ -1936,18 +1976,18 @@ class SqliteCorpusStore:
             except sqlite3.OperationalError:
                 rows = []
 
-        hits = tuple(
-            SearchHit(
-                id=str(row["id"]),
-                kind=kind,
-                title=str(row["title"] or ""),
-                snippet=str(row["snippet"] or ""),
-                score=float(row["score"]),
+            hits = tuple(
+                SearchHit(
+                    id=str(row["id"]),
+                    kind=kind,
+                    title=str(row["title"] or ""),
+                    snippet=str(row["snippet"] or ""),
+                    score=float(row["score"]),
+                )
+                for row in rows[:limit]
             )
-            for row in rows[:limit]
-        )
-        next_cursor: str | None = None
-        if len(rows) > limit and hits:
-            last = hits[-1]
-            next_cursor = _encode_cursor(query, kind, tier, last.score, last.id)
+            next_cursor: str | None = None
+            if len(rows) > limit and hits:
+                last = hits[-1]
+                next_cursor = _encode_cursor(query, kind, tier, last.score, last.id, epoch)
         return SearchPage(hits, next_cursor)

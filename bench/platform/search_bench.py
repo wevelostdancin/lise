@@ -1,27 +1,31 @@
 #!/usr/bin/env python3
 """Deterministic 10k regression gate for the one ranked search door.
 
-A synthetic corpus of 10,000 claims (1,000 papers, ten claims each) is built
-through the public `add_entity` path; every claim owns a unique four-token
-vocabulary phrase, so 200 labelled queries have a known single relevant claim
-and recall@10 is simply "is that id in the top ten".
+A synthetic corpus of 10,000 claims (1,000 papers, ten claims each) and 300
+entity nodes with labels and aliases is built through the public add_entity
+path. Labels are known by construction and cover three query shapes: unique
+four-token queries (tier 0), multi-match queries where a shared term appears in
+about 100 claims and eight times in the target (so recall@10 tests ranking, not
+just presence), and synonym-only queries that match only through the cached
+name snapshot's OR tier.
 
-Two numbers are gated. Each measurement runs ROUNDS=5 rounds of the 200-query
-loop; the decision uses the median of the five round p95 values. The gate fails
-when recall@10 drops below the recorded baseline, or when that median p95
-exceeds the documented noise allowance:
+Each measurement runs ROUNDS=5 loops of QUERIES=200 labelled queries. The gate
+is self-calibrating: the frozen old-wire control is measured on the same
+fixture in the same process, and the search_page/control p95 ratio is compared
+to the ratio recorded in the baseline:
 
-    tolerance = max(baseline_p95_ms * 1.25, baseline_p95_ms + 0.5 ms)
+    ratio = median_p95(search_page) / median_p95(old_wire)
+    pass when ratio <= baseline_p95_ratio * ratio_factor (1.5)
 
-The baseline is measured on this fixture with the ranker being replaced
-(`SqliteCorpusStore.find_claims` at 5c7c849, the eval path); the old wire
-ranker (strict-AND SQL from `lise_web.answer` at 5c7c849) is measured on the
-same fixture and recorded alongside it for comparison. No network, no model,
-no wall-clock constants: a regression is relative to a measured number.
+Absolute p95 is printed for forensics but is no longer the deciding number;
+recall@10 is still compared exactly to the committed baseline. Python peak
+allocations (tracemalloc), snapshot build time and corpus name count are
+measured and gated by documented, generous ceilings so the pass-16 memory and
+index budgets are operational rather than stated wishes.
 
 Usage:
-    python bench/platform/search_bench.py            # gate against baseline
-    python bench/platform/search_bench.py --record-baseline  # re-measure
+    python bench/platform/search_bench.py
+    python bench/platform/search_bench.py --record-baseline
 """
 
 from __future__ import annotations
@@ -33,6 +37,7 @@ import statistics
 import sys
 import tempfile
 import time
+import tracemalloc
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
@@ -45,10 +50,18 @@ QUERIES = 200
 WARMUP = 20
 ROUNDS = 5
 LIMIT = 10
-EXTRA_MS = 0.5
-FACTOR = 1.25
+NAMES = 300
+UNIQUE_QUERIES = 80
+FOCUS_QUERIES = 60
+SYNONYM_QUERIES = 60
+GROUP_SIZE = 100
+TARGET_SLOTS = (7, 23)
+TARGET_REPEATS = 8
+RATIO_FACTOR = 1.5
+MAX_PEAK_MIB = 512.0
+MAX_SNAPSHOT_S = 5.0
 BASELINE = Path(__file__).with_name("search_baseline.json")
-#: The ranker being baselined is frozen here; find_claims is unchanged since.
+# The ranker being baselined is frozen here; find_claims is unchanged since.
 BASELINE_COMMIT = "5c7c849"
 
 _ROOTS_A = (
@@ -89,8 +102,8 @@ _ROOTS_C = (
 )
 _PHASES = tuple(f"phase{index}" for index in range(1, 11))
 
-# Frozen strict-AND wire ranker from lise_web.answer at 5c7c849, kept here so
-# the comparison remains reproducible after the door delegates to the store.
+# Frozen strict-AND wire ranker from lise_web.answer at 5c7c849, kept here as
+# the live control for the self-calibrating gate.
 _OLD_WIRE_SQL = """SELECT e.id AS id
   FROM corpus_claims_fts
   JOIN corpus_entities AS e ON e.rowid = corpus_claims_fts.rowid
@@ -109,8 +122,8 @@ def _phrase(number: int) -> tuple[str, ...]:
     )
 
 
-def _build(kernel: SqliteKernel) -> tuple[list[str], list[str]]:
-    """Seed the corpus and return (claim_id, query) pairs for every work."""
+def _build(kernel: SqliteKernel) -> list[tuple[str, str]]:
+    """Seed the corpus and return (query, relevant_claim_id) labels."""
     corpus = kernel.corpus()
     ids: list[str] = []
     for paper in range(PAPERS):
@@ -129,9 +142,12 @@ def _build(kernel: SqliteKernel) -> tuple[list[str], list[str]]:
         for offset in range(WORKS // PAPERS):
             number = paper * (WORKS // PAPERS) + offset
             words = _phrase(number)
+            focus = f"focus{number // GROUP_SIZE}"
+            repeats = TARGET_REPEATS if number % GROUP_SIZE in TARGET_SLOTS else 1
+            alias = f" alias {number}" if number < SYNONYM_QUERIES else ""
             text = (
-                f"{' '.join(words)} intervention outcome observed in the "
-                f"cohort study with repeated measures."
+                f"{' '.join(words)} {' '.join([focus] * repeats)}{alias}"
+                " intervention outcome observed in the cohort study with repeated measures."
             )
             ids.append(
                 corpus.add_entity(
@@ -145,8 +161,40 @@ def _build(kernel: SqliteKernel) -> tuple[list[str], list[str]]:
                     },
                 )
             )
-    queries = [" ".join(_phrase(number)) for number in range(0, WORKS, WORKS // QUERIES)]
-    return ids, queries
+    for index in range(NAMES):
+        corpus.add_entity(
+            "entity",
+            {
+                "type": "concept",
+                "label": f"synonym concept {index}",
+                "aliases": [f"alias {index}"],
+            },
+        )
+
+    labels: list[tuple[str, str]] = []
+    for index in range(UNIQUE_QUERIES):
+        number = index * (WORKS // UNIQUE_QUERIES)
+        labels.append((" ".join(_phrase(number)), ids[number]))
+    for index in range(FOCUS_QUERIES):
+        group = index // len(TARGET_SLOTS)
+        slot = TARGET_SLOTS[index % len(TARGET_SLOTS)]
+        labels.append((f"focus{group}", ids[group * GROUP_SIZE + slot]))
+    for index in range(SYNONYM_QUERIES):
+        labels.append((f"synonym concept {index}", ids[index]))
+    return labels
+
+
+def _index_stats(kernel: SqliteKernel) -> dict[str, float]:
+    """Index budget: snapshot/trie build time and the corpus name count."""
+    corpus = kernel.corpus()
+    started = time.perf_counter()
+    snapshot = corpus.names_snapshot()
+    snapshot.index(min_chars=3)
+    elapsed = time.perf_counter() - started
+    return {
+        "snapshot_build_s": round(elapsed, 4),
+        "names_count": len(snapshot.names),
+    }
 
 
 def _percentile(samples: list[float], fraction: float) -> float:
@@ -195,26 +243,42 @@ def _old_wire(store: SqliteKernel, query: str) -> list[str]:
     return [str(row["id"]) for row in rows]
 
 
-def _allowed_p95(baseline: Mapping[str, Any]) -> float:
-    """The documented tolerance, read from the baseline when it declares one."""
-    base = float(baseline["p95_ms"])
-    tolerance = baseline.get("tolerance") or {}
-    extra = float(tolerance.get("extra_ms", EXTRA_MS))
-    factor = float(tolerance.get("factor", FACTOR))
-    return max(base * factor, base + extra)
+def _allowed_ratio(baseline: Mapping[str, Any]) -> float:
+    """Tolerance for the new/control p95 ratio, read from the baseline."""
+    factor = float((baseline.get("tolerance") or {}).get("ratio_factor", RATIO_FACTOR))
+    return float(baseline["p95_ratio"]) * factor
 
 
-def gate_decision(measured: Mapping[str, Any], baseline: Mapping[str, Any]) -> tuple[bool, str]:
-    """Pure gate: recall must not drop, median p95 must stay within tolerance."""
+def gate_decision(
+    measured: Mapping[str, Any], baseline: Mapping[str, Any], control: Mapping[str, Any]
+) -> tuple[bool, str]:
+    """Pure gate: exact recall, relative p95, and documented memory/index ceilings."""
     recall = float(measured["recall_at_10"])
     base_recall = float(baseline["recall_at_10"])
     if recall < base_recall:
         return False, f"recall@10 {recall:.4f} below baseline {base_recall:.4f}"
-    allowed = _allowed_p95(baseline)
-    p95 = float(measured["p95_ms"])
-    if p95 > allowed:
-        return False, f"p95 {p95:.4f} ms above tolerance {allowed:.4f} ms"
-    return True, f"recall@10 {recall:.4f} >= {base_recall:.4f}, p95 {p95:.4f} <= {allowed:.4f} ms"
+    control_p95 = float(control["p95_ms"])
+    if control_p95 <= 0:
+        return False, "control p95 must be positive"
+    ratio = float(measured["p95_ms"]) / control_p95
+    allowed = _allowed_ratio(baseline)
+    if ratio > allowed:
+        return False, f"p95 ratio {ratio:.3f} above tolerance {allowed:.3f}"
+    tolerance = baseline.get("tolerance") or {}
+    peak = float(measured.get("peak_python_mib", 0.0))
+    peak_ceiling = float(tolerance.get("max_peak_python_mib", MAX_PEAK_MIB))
+    if peak > peak_ceiling:
+        return False, f"peak {peak:.1f} MiB above ceiling {peak_ceiling:.0f} MiB"
+    snapshot = float(measured.get("snapshot_build_s", 0.0))
+    snapshot_ceiling = float(tolerance.get("max_snapshot_build_s", MAX_SNAPSHOT_S))
+    if snapshot > snapshot_ceiling:
+        return False, f"snapshot build {snapshot:.3f} s above ceiling {snapshot_ceiling:.0f} s"
+    return (
+        True,
+        f"recall@10 {recall:.4f} >= {base_recall:.4f}, p95 ratio {ratio:.3f} <= {allowed:.3f},"
+        f" peak {peak:.1f} MiB <= {peak_ceiling:.0f}, snapshot {snapshot:.3f} s"
+        f" <= {snapshot_ceiling:.0f} s",
+    )
 
 
 def _record(kernel: SqliteKernel, labels: list[tuple[str, str]]) -> dict[str, Any]:
@@ -223,6 +287,7 @@ def _record(kernel: SqliteKernel, labels: list[tuple[str, str]]) -> dict[str, An
         labels, lambda query: [e.id for e in corpus.find_claims(query, limit=LIMIT)]
     )
     wire = _measure(labels, lambda query: _old_wire(kernel, query))
+    ratio = round(baseline["p95_ms"] / wire["p95_ms"], 4) if wire["p95_ms"] else 0.0
     return {
         "works": WORKS,
         "queries": QUERIES,
@@ -231,12 +296,21 @@ def _record(kernel: SqliteKernel, labels: list[tuple[str, str]]) -> dict[str, An
         "p50_ms": baseline["p50_ms"],
         "p95_ms": baseline["p95_ms"],
         "p95_rounds_ms": baseline["p95_rounds_ms"],
+        "p95_ratio": ratio,
+        "peak_python_mib": 0.0,  # filled by main after tracemalloc stops
+        "snapshot_build_s": 0.0,  # filled by main from _index_stats
+        "names_count": 0,  # filled by main from _index_stats
         "commit": BASELINE_COMMIT,
         "ranker_path": "lise.store.SqliteCorpusStore.find_claims at 5c7c849 (eval path)",
         "tolerance": {
-            "rule": "max(baseline_p95_ms * factor, baseline_p95_ms + extra_ms)",
-            "extra_ms": EXTRA_MS,
-            "factor": FACTOR,
+            "rule": (
+                "recall@10 >= baseline recall; median_p95/control_p95 <="
+                " baseline_p95_ratio * ratio_factor; peak_python_mib <="
+                " max_peak_python_mib; snapshot_build_s <= max_snapshot_build_s"
+            ),
+            "ratio_factor": RATIO_FACTOR,
+            "max_peak_python_mib": MAX_PEAK_MIB,
+            "max_snapshot_build_s": MAX_SNAPSHOT_S,
         },
         "old_wire": {
             "recall_at_10": wire["recall_at_10"],
@@ -253,50 +327,75 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--record-baseline", action="store_true")
     args = parser.parse_args(argv)
 
-    with (
-        tempfile.TemporaryDirectory(prefix="lise-search-bench-") as directory,
-        SqliteKernel(Path(directory) / "bench.db") as kernel,
-    ):
-        ids, queries = _build(kernel)
-        labels = [(query, ids[index * (WORKS // QUERIES)]) for index, query in enumerate(queries)]
-        print(f"works={WORKS} queries={QUERIES}")
-        if args.record_baseline:
-            baseline = _record(kernel, labels)
-            BASELINE.write_text(
-                json.dumps(baseline, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
-                encoding="utf-8",
-            )
-            print(json.dumps(baseline, indent=2, sort_keys=True))
-            return 0
-
-        if not BASELINE.exists():
-            print(f"missing baseline: {BASELINE}; run --record-baseline", file=sys.stderr)
-            return 1
-        saved = json.loads(BASELINE.read_text(encoding="utf-8"))
-        if (
-            saved.get("works") != WORKS
-            or saved.get("queries") != QUERIES
-            or saved.get("rounds") != ROUNDS
+    tracemalloc.start()
+    try:
+        with (
+            tempfile.TemporaryDirectory(prefix="lise-search-bench-") as directory,
+            SqliteKernel(Path(directory) / "bench.db") as kernel,
         ):
-            print("baseline fixture/rounds do not match this bench", file=sys.stderr)
-            return 1
-        corpus = kernel.corpus()
-        current = _measure(
-            labels,
-            lambda query: [
-                hit.id for hit in corpus.search_page(query, kind="claim", limit=LIMIT).hits
-            ],
-        )
-        ok, reason = gate_decision(current, saved)
-        print(
-            f"rounds={ROUNDS} recall@10={current['recall_at_10']:.4f} "
-            f"p50_ms={current['p50_ms']:.4f} p95_ms={current['p95_ms']:.4f} "
-            f"(baseline p95 {float(saved['p95_ms']):.4f})"
-        )
-        print(f"gate: {reason}")
-        if not ok:
-            print("search bench 10k: REGRESSION", file=sys.stderr)
-            return 1
+            labels = _build(kernel)
+            stats = _index_stats(kernel)
+            print(f"works={WORKS} queries={QUERIES} names={stats['names_count']}")
+            if args.record_baseline:
+                baseline = _record(kernel, labels)
+                peak = tracemalloc.get_traced_memory()[1] / (1024 * 1024)
+                baseline["peak_python_mib"] = round(peak, 1)
+                baseline["snapshot_build_s"] = stats["snapshot_build_s"]
+                baseline["names_count"] = stats["names_count"]
+                BASELINE.write_text(
+                    json.dumps(baseline, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+                    encoding="utf-8",
+                )
+                print(
+                    f"peak_python_mib={baseline['peak_python_mib']:.1f}"
+                    f" snapshot_build_s={stats['snapshot_build_s']:.4f}"
+                    f" names={stats['names_count']}"
+                )
+                print(json.dumps(baseline, indent=2, sort_keys=True))
+                return 0
+
+            if not BASELINE.exists():
+                print(f"missing baseline: {BASELINE}; run --record-baseline", file=sys.stderr)
+                return 1
+            saved = json.loads(BASELINE.read_text(encoding="utf-8"))
+            if (
+                saved.get("works") != WORKS
+                or saved.get("queries") != QUERIES
+                or saved.get("rounds") != ROUNDS
+                or "p95_ratio" not in saved
+            ):
+                print("baseline fixture/rounds do not match this bench", file=sys.stderr)
+                return 1
+            corpus = kernel.corpus()
+            current = _measure(
+                labels,
+                lambda query: [
+                    hit.id for hit in corpus.search_page(query, kind="claim", limit=LIMIT).hits
+                ],
+            )
+            control = _measure(labels, lambda query: _old_wire(kernel, query))
+            peak = tracemalloc.get_traced_memory()[1] / (1024 * 1024)
+            measured = {**current, **stats, "peak_python_mib": peak}
+            ok, reason = gate_decision(measured, saved, control)
+            ratio = current["p95_ms"] / control["p95_ms"] if control["p95_ms"] else 0.0
+            print(
+                f"rounds={ROUNDS} recall@10={current['recall_at_10']:.4f}"
+                f" p50_ms={current['p50_ms']:.4f} p95_ms={current['p95_ms']:.4f}"
+                f" (control p95 {control['p95_ms']:.4f})"
+            )
+            print(
+                f"p95_ratio={ratio:.3f} baseline_ratio={float(saved['p95_ratio']):.3f}"
+                f" allowed={_allowed_ratio(saved):.3f}"
+                f" peak_python_mib={peak:.1f}"
+                f" snapshot_build_s={stats['snapshot_build_s']:.4f}"
+                f" names={stats['names_count']}"
+            )
+            print(f"gate: {reason}")
+            if not ok:
+                print("search bench 10k: REGRESSION", file=sys.stderr)
+                return 1
+    finally:
+        tracemalloc.stop()
     print("search bench 10k: PASS")
     return 0
 

@@ -173,9 +173,33 @@ def test_search_rejects_a_bad_cursor_with_400(demo_client: TestClient) -> None:
 
 
 def test_search_rejects_a_cursor_tier_the_query_never_built(demo_client: TestClient) -> None:
-    cursor = _encode_cursor("qzxv", "claim", 1, 0.0, "some-id")
+    cursor = _encode_cursor("qzxv", "claim", 1, 0.0, "some-id", 0)
     response = demo_client.get(
         "/api/search", params={"q": "qzxv", "kind": "claims", "cursor": cursor}
+    )
+    assert response.status_code == 400, response.text
+
+
+def test_search_cursor_expires_after_a_corpus_write(
+    demo_client: TestClient, demo_services: WebServices
+) -> None:
+    first = _search(demo_client, q="nutlin", kind="papers", limit=1)
+    cursor = first["next_cursor"]
+    assert cursor is not None
+
+    demo_services.store.corpus().add_entity(
+        "paper",
+        {
+            "title": "A later paper",
+            "authors": ["Bench Author"],
+            "year": 2024,
+            "doi": "10.1000/cursor-write-epoch",
+        },
+    )
+
+    response = demo_client.get(
+        "/api/search",
+        params={"q": "nutlin", "kind": "papers", "limit": 1, "cursor": cursor},
     )
     assert response.status_code == 400, response.text
 

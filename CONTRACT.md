@@ -738,8 +738,12 @@ class SqliteCorpusStore:
   строкой, продолжение остаётся в своём ярусе. Порядок — `bm25 ASC, id ASC`
   (детерминированный tie-break), keyset-фильтр по `(score, id)` без OFFSET;
   `next_cursor` только когда есть лишняя строка. Битый FTS — пустая
-  страница; неверный или подменённый курсор — `ValidationError`, а не
-  первая страница. `find_claims`/`find_papers` сохраняют свой вывод.
+  страница; неверный/повреждённый курсор или несовпадение запроса, вида либо
+  эпохи записи — `ValidationError`, а не первая страница. Поле `d` — контрольная
+  сумма для обнаружения повреждения, а не аутентификатор. Курсор привязан к
+  `corpus_write_epoch`: запись в корпус между страницами отвергает старый
+  курсор, вместо того чтобы молча обрезать результат. `find_claims`/`find_papers`
+  сохраняют свой вывод.
 
 ## lise.service
 
@@ -2528,7 +2532,8 @@ def list_domain_packs() -> tuple[str, ...]                    # biomed перв�
   omitted_locators, run_id, created_at, PK(...))` — реестр прочитанного;
 - `paper_blocks(paper_id, locator, kind, start, end, body)` + FTS5
   `paper_blocks_fts` — секционный поиск для Zoom-In;
-- `corpus_meta(key, value)` — счётчик `entity_names_epoch`;
+- `corpus_meta(key, value)` — счётчики `entity_names_epoch` (кэш имён) и
+  `corpus_write_epoch` (действительность keyset-курсоров);
 - `corpus_topics.domain TEXT NOT NULL DEFAULT 'biomed'`; `add_topic(...,
   domain="biomed")`.
 

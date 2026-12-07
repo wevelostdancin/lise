@@ -965,6 +965,12 @@ def import_pack(
             conn.execute(
                 "UPDATE corpus_meta SET value = value + 1 WHERE key = 'entity_names_epoch'"
             )
+        # Pack imports write corpus rows directly, so they must invalidate
+        # keyset cursors just like the store's add_entity/update_payload paths.
+        conn.execute(
+            "INSERT INTO corpus_meta (key, value) VALUES ('corpus_write_epoch', 1)"
+            " ON CONFLICT(key) DO UPDATE SET value = value + 1"
+        )
         store.add_audit(
             "agent",
             "import_pack",

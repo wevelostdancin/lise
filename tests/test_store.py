@@ -985,11 +985,35 @@ def test_search_page_keyset_pages_are_complete_and_disjoint(store: SqliteCorpusS
     assert len(seen) == len(set(seen))
 
 
+def test_search_page_cursor_expires_after_a_corpus_write(store: SqliteCorpusStore) -> None:
+    for _ in range(6):
+        store.add_entity("claim", claim_with("Alpha beta result.", "Alpha beta result."))
+    first = store.search_page("alpha", kind="claim", limit=2)
+    assert first.next_cursor is not None
+
+    store.add_entity("claim", claim_with("Alpha beta later.", "Alpha beta later."))
+
+    with pytest.raises(ValidationError, match="cursor"):
+        store.search_page("alpha", kind="claim", limit=2, cursor=first.next_cursor)
+
+
+def test_search_page_rejects_a_bad_cursor_even_without_word_tokens(
+    store: SqliteCorpusStore,
+) -> None:
+    with pytest.raises(ValidationError, match="cursor"):
+        store.search_page("!!!", kind="claim", cursor="garbage")
+
+
+def test_search_page_refuses_to_mint_an_overlong_cursor() -> None:
+    with pytest.raises(ValidationError, match="cursor"):
+        _make_cursor("alpha", "claim", 0, 0.0, "x" * 300, 0)
+
+
 def test_search_page_rejects_a_cursor_tier_the_query_never_built(
     store: SqliteCorpusStore,
 ) -> None:
     store.add_entity("claim", claim_with("Glucose fell.", "Glucose fell."))
-    crafted = _make_cursor("glucose", "claim", 1, 0.0, "some-id")
+    crafted = _make_cursor("glucose", "claim", 1, 0.0, "some-id", 0)
 
     with pytest.raises(ValidationError, match="cursor"):
         store.search_page("glucose", kind="claim", cursor=crafted)
