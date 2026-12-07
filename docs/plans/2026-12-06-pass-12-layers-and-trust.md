@@ -128,12 +128,18 @@
 - Проверка: на конфликтном корпусе выдаёт ожидаемые кандидаты; precision@k на
   разметке; повтор не создаёт клон.
 
-### Заход 16. Масштаб и ориентация
+### Заход 16. Масштаб и ориентация — done (2026-12-07)
 - единый поиск (UI и eval — один ranker), keyset-пагинация до 200;
 - кэш NameIndex по `entity_names_epoch`;
 - smoke-гейт `lake_bench` на 5k в `check.sh`;
 - read-model `GET /api/overview` (группировки по `claim_index`).
 - Проверка: p95 и recall@10 не хуже базы на 10k; регрессия валит гейт.
+- Сделано: `CorpusStore.search_page` — один ранжированный вход для UI и eval
+  (ярусы AND → OR+синонимы, `bm25, id`, keyset-курсор, предел 200); кэш
+  `CorpusNames` по `entity_names_epoch`; `GET /api/overview` по `claim_index`;
+  гейты `search bench 10k` (recall@10 1.0000, медиана p95 ≈ 0.51 ms против
+  базы 0.5457 ms, допуск 1.0457 ms) и `lake bench 5k` (≈ 1 с, медиана
+  17 ms при бюджете 200 ms) в `check.sh`; 2279 тестов.
 
 ### Сквозные метрики (AAR)
 provenance coverage, provenance soundness, contradiction transparency, audit
