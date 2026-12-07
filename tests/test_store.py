@@ -13,6 +13,7 @@ from lise.kernel import DuplicateKeyError, SqliteKernel
 from lise.lexicon import synonyms
 from lise.models import ValidationError, canonical_payload, identity_key
 from lise.store import SqliteCorpusStore
+from lise.store import _encode_cursor as _make_cursor
 from lise.topics import create_topic
 
 
@@ -984,10 +985,49 @@ def test_search_page_keyset_pages_are_complete_and_disjoint(store: SqliteCorpusS
     assert len(seen) == len(set(seen))
 
 
+def test_search_page_rejects_a_cursor_tier_the_query_never_built(
+    store: SqliteCorpusStore,
+) -> None:
+    store.add_entity("claim", claim_with("Glucose fell.", "Glucose fell."))
+    crafted = _make_cursor("glucose", "claim", 1, 0.0, "some-id")
+
+    with pytest.raises(ValidationError, match="cursor"):
+        store.search_page("glucose", kind="claim", cursor=crafted)
+
+
 def test_search_page_has_no_cursor_on_the_last_page(store: SqliteCorpusStore) -> None:
     store.add_entity("claim", claim_with("Sparse glucose result.", "Sparse glucose result."))
     page = store.search_page("sparse", kind="claim", limit=5)
     assert page.next_cursor is None
+
+
+def test_search_page_keyset_pages_work_in_the_or_tier(store: SqliteCorpusStore) -> None:
+    first = store.add_entity("claim", claim_with("Alpha beta one.", "Alpha beta one."))
+    second = store.add_entity("claim", claim_with("Gamma delta two.", "Gamma delta two."))
+    third = store.add_entity("claim", claim_with("Alpha gamma three.", "Alpha gamma three."))
+    query = "alpha beta gamma delta"
+    full = _ids(store.search_page(query, kind="claim", limit=200))
+    assert set(full) == {first, second, third}
+
+    seen: list[str] = []
+    cursor: str | None = None
+    for _ in range(10):
+        page = store.search_page(query, kind="claim", limit=1, cursor=cursor)
+        seen.extend(_ids(page))
+        cursor = page.next_cursor
+        if cursor is None:
+            break
+    else:
+        pytest.fail("pagination never terminated")
+
+    assert seen == full
+    assert len(seen) == len(set(seen))
+
+    first_page = store.search_page(query, kind="claim", limit=1)
+    assert first_page.next_cursor is not None
+    assert _decode_cursor(first_page.next_cursor)["t"] == 1
+    following = store.search_page(query, kind="claim", limit=1, cursor=first_page.next_cursor)
+    assert _ids(following) == [full[1]]
 
 
 def test_search_page_cursor_encodes_the_tier_and_query(store: SqliteCorpusStore) -> None:

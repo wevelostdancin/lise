@@ -7,6 +7,7 @@ from typing import Any
 from fastapi.testclient import TestClient
 from web_helpers import complete_run
 
+from lise.store import _encode_cursor
 from lise_web.answer import search_view
 from lise_web.services import WebServices
 
@@ -169,6 +170,14 @@ def test_search_rejects_a_bad_cursor_with_400(demo_client: TestClient) -> None:
             "/api/search", params={"q": "viability", "kind": "claims", "cursor": cursor}
         )
         assert response.status_code == 400, response.text
+
+
+def test_search_rejects_a_cursor_tier_the_query_never_built(demo_client: TestClient) -> None:
+    cursor = _encode_cursor("qzxv", "claim", 1, 0.0, "some-id")
+    response = demo_client.get(
+        "/api/search", params={"q": "qzxv", "kind": "claims", "cursor": cursor}
+    )
+    assert response.status_code == 400, response.text
 
 
 def test_search_wire_cursor_pages_do_not_repeat(demo_client: TestClient) -> None:

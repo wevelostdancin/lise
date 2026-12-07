@@ -16,6 +16,7 @@ from __future__ import annotations
 import threading
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from types import MappingProxyType
 
 from lise.lexicon import synonyms as _synonyms
 from lise.models import ValidationError, normalize_entity_name
@@ -214,6 +215,10 @@ class CorpusNames:
     _lock: threading.Lock = field(
         default_factory=threading.Lock, init=False, repr=False, compare=False
     )
+
+    def __post_init__(self) -> None:
+        """Freeze the synonym map whatever construction path was used."""
+        object.__setattr__(self, "synonyms", MappingProxyType(dict(self.synonyms)))
 
     @classmethod
     def from_names(cls, epoch: int, names: Iterable[tuple[str, str, str]]) -> CorpusNames:

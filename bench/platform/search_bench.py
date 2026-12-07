@@ -6,10 +6,12 @@ through the public `add_entity` path; every claim owns a unique four-token
 vocabulary phrase, so 200 labelled queries have a known single relevant claim
 and recall@10 is simply "is that id in the top ten".
 
-Two numbers are gated. The gate fails when recall@10 drops below the recorded
-baseline, or when p95 latency exceeds the documented noise allowance:
+Two numbers are gated. Each measurement runs ROUNDS=5 rounds of the 200-query
+loop; the decision uses the median of the five round p95 values. The gate fails
+when recall@10 drops below the recorded baseline, or when that median p95
+exceeds the documented noise allowance:
 
-    tolerance = max(baseline_p95_ms + 10 ms, baseline_p95_ms * 1.25)
+    tolerance = max(baseline_p95_ms * 1.25, baseline_p95_ms + 0.5 ms)
 
 The baseline is measured on this fixture with the ranker being replaced
 (`SqliteCorpusStore.find_claims` at 5c7c849, the eval path); the old wire
@@ -28,12 +30,12 @@ import argparse
 import json
 import math
 import statistics
-import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from lise.kernel import SqliteKernel
 
@@ -41,10 +43,13 @@ WORKS = 10_000
 PAPERS = 1_000
 QUERIES = 200
 WARMUP = 20
+ROUNDS = 5
 LIMIT = 10
-EXTRA_MS = 10.0
+EXTRA_MS = 0.5
 FACTOR = 1.25
 BASELINE = Path(__file__).with_name("search_baseline.json")
+#: The ranker being baselined is frozen here; find_claims is unchanged since.
+BASELINE_COMMIT = "5c7c849"
 
 _ROOTS_A = (
     "hepatic",
@@ -151,21 +156,32 @@ def _percentile(samples: list[float], fraction: float) -> float:
     return ordered[index]
 
 
-def _measure(labels: list[tuple[str, str]], lookup: Callable[[str], list[str]]) -> dict[str, float]:
-    """Warm up once, then time and score every labelled query."""
+def _measure(labels: list[tuple[str, str]], lookup: Callable[[str], list[str]]) -> dict[str, Any]:
+    """Warm up once, then run ROUNDS full labelled loops and take medians."""
     for query, _ in labels[:WARMUP]:
         lookup(query)
-    hits = 0
-    samples: list[float] = []
-    for query, expected in labels:
-        start = time.perf_counter_ns()
-        found = lookup(query)
-        samples.append((time.perf_counter_ns() - start) / 1_000_000)
-        hits += expected in found[:LIMIT]
+    rounds: list[dict[str, float]] = []
+    for _ in range(ROUNDS):
+        hits = 0
+        samples: list[float] = []
+        for query, expected in labels:
+            start = time.perf_counter_ns()
+            found = lookup(query)
+            samples.append((time.perf_counter_ns() - start) / 1_000_000)
+            hits += expected in found[:LIMIT]
+        rounds.append(
+            {
+                "recall_at_10": round(hits / len(labels), 4),
+                "p50_ms": round(statistics.median(samples), 4),
+                "p95_ms": round(_percentile(samples, 0.95), 4),
+            }
+        )
+    p95_rounds = [item["p95_ms"] for item in rounds]
     return {
-        "recall_at_10": round(hits / len(labels), 4),
-        "p50_ms": round(statistics.median(samples), 4),
-        "p95_ms": round(_percentile(samples, 0.95), 4),
+        "recall_at_10": rounds[-1]["recall_at_10"],
+        "p50_ms": round(statistics.median([item["p50_ms"] for item in rounds]), 4),
+        "p95_ms": round(statistics.median(p95_rounds), 4),
+        "p95_rounds_ms": p95_rounds,
     }
 
 
@@ -179,11 +195,26 @@ def _old_wire(store: SqliteKernel, query: str) -> list[str]:
     return [str(row["id"]) for row in rows]
 
 
-def _commit() -> str:
-    result = subprocess.run(
-        ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True
-    )
-    return result.stdout.strip()
+def _allowed_p95(baseline: Mapping[str, Any]) -> float:
+    """The documented tolerance, read from the baseline when it declares one."""
+    base = float(baseline["p95_ms"])
+    tolerance = baseline.get("tolerance") or {}
+    extra = float(tolerance.get("extra_ms", EXTRA_MS))
+    factor = float(tolerance.get("factor", FACTOR))
+    return max(base * factor, base + extra)
+
+
+def gate_decision(measured: Mapping[str, Any], baseline: Mapping[str, Any]) -> tuple[bool, str]:
+    """Pure gate: recall must not drop, median p95 must stay within tolerance."""
+    recall = float(measured["recall_at_10"])
+    base_recall = float(baseline["recall_at_10"])
+    if recall < base_recall:
+        return False, f"recall@10 {recall:.4f} below baseline {base_recall:.4f}"
+    allowed = _allowed_p95(baseline)
+    p95 = float(measured["p95_ms"])
+    if p95 > allowed:
+        return False, f"p95 {p95:.4f} ms above tolerance {allowed:.4f} ms"
+    return True, f"recall@10 {recall:.4f} >= {base_recall:.4f}, p95 {p95:.4f} <= {allowed:.4f} ms"
 
 
 def _record(kernel: SqliteKernel, labels: list[tuple[str, str]]) -> dict[str, Any]:
@@ -195,13 +226,15 @@ def _record(kernel: SqliteKernel, labels: list[tuple[str, str]]) -> dict[str, An
     return {
         "works": WORKS,
         "queries": QUERIES,
+        "rounds": ROUNDS,
         "recall_at_10": baseline["recall_at_10"],
         "p50_ms": baseline["p50_ms"],
         "p95_ms": baseline["p95_ms"],
-        "commit": _commit(),
+        "p95_rounds_ms": baseline["p95_rounds_ms"],
+        "commit": BASELINE_COMMIT,
         "ranker_path": "lise.store.SqliteCorpusStore.find_claims at 5c7c849 (eval path)",
         "tolerance": {
-            "rule": "max(baseline_p95_ms + extra_ms, baseline_p95_ms * factor)",
+            "rule": "max(baseline_p95_ms * factor, baseline_p95_ms + extra_ms)",
             "extra_ms": EXTRA_MS,
             "factor": FACTOR,
         },
@@ -209,6 +242,7 @@ def _record(kernel: SqliteKernel, labels: list[tuple[str, str]]) -> dict[str, An
             "recall_at_10": wire["recall_at_10"],
             "p50_ms": wire["p50_ms"],
             "p95_ms": wire["p95_ms"],
+            "p95_rounds_ms": wire["p95_rounds_ms"],
             "ranker_path": "lise_web.answer.search_view strict-AND SQL at 5c7c849",
         },
     }
@@ -219,48 +253,50 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--record-baseline", action="store_true")
     args = parser.parse_args(argv)
 
-    with tempfile.TemporaryDirectory(prefix="lise-search-bench-") as directory:
-        with SqliteKernel(Path(directory) / "bench.db") as kernel:
-            ids, queries = _build(kernel)
-            labels = [
-                (query, ids[index * (WORKS // QUERIES)]) for index, query in enumerate(queries)
-            ]
-            print(f"works={WORKS} queries={QUERIES}")
-            if args.record_baseline:
-                baseline = _record(kernel, labels)
-                BASELINE.write_text(
-                    json.dumps(baseline, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
-                    encoding="utf-8",
-                )
-                print(json.dumps(baseline, indent=2, sort_keys=True))
-                return 0
+    with (
+        tempfile.TemporaryDirectory(prefix="lise-search-bench-") as directory,
+        SqliteKernel(Path(directory) / "bench.db") as kernel,
+    ):
+        ids, queries = _build(kernel)
+        labels = [(query, ids[index * (WORKS // QUERIES)]) for index, query in enumerate(queries)]
+        print(f"works={WORKS} queries={QUERIES}")
+        if args.record_baseline:
+            baseline = _record(kernel, labels)
+            BASELINE.write_text(
+                json.dumps(baseline, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+                encoding="utf-8",
+            )
+            print(json.dumps(baseline, indent=2, sort_keys=True))
+            return 0
 
-            if not BASELINE.exists():
-                print(f"missing baseline: {BASELINE}; run --record-baseline", file=sys.stderr)
-                return 1
-            saved = json.loads(BASELINE.read_text(encoding="utf-8"))
-            if saved.get("works") != WORKS or saved.get("queries") != QUERIES:
-                print("baseline fixture size does not match this bench", file=sys.stderr)
-                return 1
-            corpus = kernel.corpus()
-            current = _measure(
-                labels,
-                lambda query: [
-                    hit.id for hit in corpus.search_page(query, kind="claim", limit=LIMIT).hits
-                ],
-            )
-            allowed = max(float(saved["p95_ms"]) + EXTRA_MS, float(saved["p95_ms"]) * FACTOR)
-            recall_ok = current["recall_at_10"] >= float(saved["recall_at_10"])
-            latency_ok = current["p95_ms"] <= allowed
-            print(
-                f"recall@10={current['recall_at_10']:.4f} "
-                f"(baseline {float(saved['recall_at_10']):.4f}) "
-                f"p50_ms={current['p50_ms']:.4f} p95_ms={current['p95_ms']:.4f} "
-                f"(baseline {float(saved['p95_ms']):.4f}, allowed {allowed:.4f})"
-            )
-            if not recall_ok or not latency_ok:
-                print("search bench 10k: REGRESSION", file=sys.stderr)
-                return 1
+        if not BASELINE.exists():
+            print(f"missing baseline: {BASELINE}; run --record-baseline", file=sys.stderr)
+            return 1
+        saved = json.loads(BASELINE.read_text(encoding="utf-8"))
+        if (
+            saved.get("works") != WORKS
+            or saved.get("queries") != QUERIES
+            or saved.get("rounds") != ROUNDS
+        ):
+            print("baseline fixture/rounds do not match this bench", file=sys.stderr)
+            return 1
+        corpus = kernel.corpus()
+        current = _measure(
+            labels,
+            lambda query: [
+                hit.id for hit in corpus.search_page(query, kind="claim", limit=LIMIT).hits
+            ],
+        )
+        ok, reason = gate_decision(current, saved)
+        print(
+            f"rounds={ROUNDS} recall@10={current['recall_at_10']:.4f} "
+            f"p50_ms={current['p50_ms']:.4f} p95_ms={current['p95_ms']:.4f} "
+            f"(baseline p95 {float(saved['p95_ms']):.4f})"
+        )
+        print(f"gate: {reason}")
+        if not ok:
+            print("search bench 10k: REGRESSION", file=sys.stderr)
+            return 1
     print("search bench 10k: PASS")
     return 0
 

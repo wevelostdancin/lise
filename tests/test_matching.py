@@ -118,3 +118,5 @@ def test_corpus_names_is_immutable_and_carries_the_fresh_synonyms() -> None:
     assert snapshot.synonyms["tp53"] == frozenset({"p53", "TP53"})
     with pytest.raises((AttributeError, TypeError)):
         snapshot.epoch = 2  # type: ignore[misc]
+    with pytest.raises(TypeError):
+        snapshot.synonyms["x"] = frozenset({"y"})  # type: ignore[index]

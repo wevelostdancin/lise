@@ -1866,6 +1866,11 @@ class SqliteCorpusStore:
             candidates = range(len(expressions))
         else:
             tier, score, last_id = _decode_cursor(cursor, query, kind)
+            # A self-consistent cursor can still name a tier this query never
+            # built (one token, no synonyms): refuse it instead of indexing
+            # past the expression list and returning a 500.
+            if tier >= len(expressions):
+                raise ValidationError("invalid search cursor")
             candidates = range(tier, tier + 1)
 
         table, ranking = _SEARCH_KINDS[kind]
