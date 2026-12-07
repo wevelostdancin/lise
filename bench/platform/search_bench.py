@@ -6,8 +6,9 @@ entity nodes with labels and aliases is built through the public add_entity
 path. Labels are known by construction and cover three query shapes: unique
 four-token queries (tier 0), multi-match queries where a shared term appears in
 about 100 claims and eight times in the target (so recall@10 tests ranking, not
-just presence), and synonym-only queries that match only through the cached
-name snapshot's OR tier.
+just presence), and synonym-only queries whose label phrase shares no FTS
+token with the claim text: only the cached name snapshot's alias expansion can
+find the target, so the synonym map is load-bearing in the measured path.
 
 Each measurement runs ROUNDS=5 loops of QUERIES=200 labelled queries. The gate
 is self-calibrating: the frozen old-wire control is measured on the same
@@ -61,8 +62,9 @@ RATIO_FACTOR = 1.5
 MAX_PEAK_MIB = 512.0
 MAX_SNAPSHOT_S = 5.0
 BASELINE = Path(__file__).with_name("search_baseline.json")
-# The ranker being baselined is frozen here; find_claims is unchanged since.
-BASELINE_COMMIT = "5c7c849"
+# Baseline latencies were measured on post-16.A cached-snapshot code at 8e619ba;
+# 5c7c849 is the branch base whose find_claims ranking semantics are preserved.
+BASELINE_COMMIT = "8e619ba (branch base 5c7c849)"
 
 _ROOTS_A = (
     "hepatic",
@@ -144,7 +146,7 @@ def _build(kernel: SqliteKernel) -> list[tuple[str, str]]:
             words = _phrase(number)
             focus = f"focus{number // GROUP_SIZE}"
             repeats = TARGET_REPEATS if number % GROUP_SIZE in TARGET_SLOTS else 1
-            alias = f" alias {number}" if number < SYNONYM_QUERIES else ""
+            alias = f" aliasword{number}" if number < SYNONYM_QUERIES else ""
             text = (
                 f"{' '.join(words)} {' '.join([focus] * repeats)}{alias}"
                 " intervention outcome observed in the cohort study with repeated measures."
@@ -166,8 +168,8 @@ def _build(kernel: SqliteKernel) -> list[tuple[str, str]]:
             "entity",
             {
                 "type": "concept",
-                "label": f"synonym concept {index}",
-                "aliases": [f"alias {index}"],
+                "label": f"synonym concept label{index}",
+                "aliases": [f"aliasword{index}"],
             },
         )
 
@@ -180,7 +182,7 @@ def _build(kernel: SqliteKernel) -> list[tuple[str, str]]:
         slot = TARGET_SLOTS[index % len(TARGET_SLOTS)]
         labels.append((f"focus{group}", ids[group * GROUP_SIZE + slot]))
     for index in range(SYNONYM_QUERIES):
-        labels.append((f"synonym concept {index}", ids[index]))
+        labels.append((f"synonym concept label{index}", ids[index]))
     return labels
 
 
@@ -301,7 +303,10 @@ def _record(kernel: SqliteKernel, labels: list[tuple[str, str]]) -> dict[str, An
         "snapshot_build_s": 0.0,  # filled by main from _index_stats
         "names_count": 0,  # filled by main from _index_stats
         "commit": BASELINE_COMMIT,
-        "ranker_path": "lise.store.SqliteCorpusStore.find_claims at 5c7c849 (eval path)",
+        "ranker_path": (
+            "lise.store.SqliteCorpusStore.find_claims, cached-snapshot code at 8e619ba"
+            " (post-16.A; ranking semantics unchanged from base 5c7c849)"
+        ),
         "tolerance": {
             "rule": (
                 "recall@10 >= baseline recall; median_p95/control_p95 <="
@@ -317,7 +322,7 @@ def _record(kernel: SqliteKernel, labels: list[tuple[str, str]]) -> dict[str, An
             "p50_ms": wire["p50_ms"],
             "p95_ms": wire["p95_ms"],
             "p95_rounds_ms": wire["p95_rounds_ms"],
-            "ranker_path": "lise_web.answer.search_view strict-AND SQL at 5c7c849",
+            "ranker_path": ("frozen strict-AND SQL from lise_web.answer at branch base 5c7c849"),
         },
     }
 
