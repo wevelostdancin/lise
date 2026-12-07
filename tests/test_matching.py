@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from lise.matching import MIN_MENTION_NAME_CHARS, NameIndex, match_form
+from lise.lexicon import synonyms
+from lise.matching import MIN_MENTION_NAME_CHARS, CorpusNames, NameIndex, match_form
 from lise.models import ValidationError
 
 
@@ -92,3 +93,30 @@ def test_empty_text_names_nothing() -> None:
     assert index.matches("   ") == []
     assert index.names_in("   ") == {}
     assert index.owners_of("   ") == frozenset()
+
+
+def test_corpus_names_memoises_one_index_per_min_chars() -> None:
+    names = (("gene", "TP53", "n1"), ("gene", "p53", "n1"))
+    snapshot = CorpusNames(epoch=4, names=names, synonyms=synonyms(names))
+
+    assert snapshot.epoch == 4
+    assert snapshot.names == names
+    assert snapshot.index() is snapshot.index()
+    assert snapshot.index(min_chars=MIN_MENTION_NAME_CHARS) is snapshot.index(
+        min_chars=MIN_MENTION_NAME_CHARS
+    )
+    assert snapshot.index(min_chars=MIN_MENTION_NAME_CHARS) is not snapshot.index()
+    assert snapshot.index(min_chars=3).owners_of("p53") == frozenset({"n1"})
+    assert snapshot.index(min_chars=3).owners_of("kd") == frozenset()
+
+
+def test_corpus_names_is_immutable_and_carries_the_fresh_synonyms() -> None:
+    names = (("gene", "TP53", "n1"), ("gene", "p53", "n1"))
+    snapshot = CorpusNames(epoch=1, names=names, synonyms=synonyms(names))
+
+    assert snapshot.synonyms == synonyms(list(names))
+    assert snapshot.synonyms["tp53"] == frozenset({"p53", "TP53"})
+    with pytest.raises((AttributeError, TypeError)):
+        snapshot.epoch = 2  # type: ignore[misc]
+    with pytest.raises(TypeError):
+        snapshot.synonyms["x"] = frozenset({"y"})  # type: ignore[index]

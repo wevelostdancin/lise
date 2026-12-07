@@ -687,16 +687,25 @@ def create_app(services: WebServices, settings: SettingsStore | None = None) -> 
             headers={"Content-Disposition": f'attachment; filename="{stem}.md"'},
         )
 
+    @app.get("/api/overview")
+    def overview(svc: WebServices = _SVC) -> dict[str, Any]:
+        """Read-only orientation counts over claim_index; no params."""
+        return svc.store.corpus().overview()
+
     @app.get("/api/search")
     def search(
         q: str = Query(...),
         kind: Literal["claims", "papers"] = "claims",
         limit: int = 20,
+        cursor: str | None = None,
         svc: WebServices = _SVC,
     ) -> dict[str, Any]:
         if not q.strip():
             raise HTTPException(status_code=422, detail="q must not be blank")
-        return search_view(svc.store, q, kind, min(50, max(1, limit)))
+        try:
+            return search_view(svc.store, q, kind, min(200, max(1, limit)), cursor)
+        except ValidationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.get("/api/papers/{paper_id}/excerpt")
     def paper_excerpt(

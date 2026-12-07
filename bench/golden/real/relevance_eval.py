@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Measure the lexical index: does BM25 put an answering claim in the top ten?
 
-The corpus is one extraction run over the eight golden papers (133 verified
+The retrieval is now CorpusStore.search_page: the same ranker /api/search
+serves, so the eval measures the door users actually use. The corpus is one
+extraction run over the eight golden papers (133 verified
 claims), never the accumulated database: a question must find a claim in a pool
 that was not inflated by repeating the same extraction. Two numbers are always
 reported together, because they answer different questions:
@@ -144,10 +146,11 @@ def collect(db: Path, limit: int) -> list[dict[str, Any]]:
             if paper_id is None:
                 raise SystemExit(f"paper {paper} is not in {db}: build the corpus first")
             gold = cases[paper].claims[int(entry["claim"])]
-            retrieved = [
-                _row(entity, _paper_of(entity))
-                for entity in corpus.find_claims(entry["question"], limit=limit)
-            ]
+            retrieved = []
+            for hit in corpus.search_page(entry["question"], kind="claim", limit=limit).hits:
+                entity = corpus.get(hit.id)
+                if entity is not None:
+                    retrieved.append(_row(entity, _paper_of(entity)))
             candidates = [_row(entity, paper_id) for entity in corpus.claims_of(paper_id)]
             candidates += [
                 candidate

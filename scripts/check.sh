@@ -83,6 +83,8 @@ python_gate() {
   run_step "mypy" uv run mypy "${MYPY_TARGETS[@]}"
   run_step "pytest --cov" uv run pytest "${PYTEST_TARGETS[@]}" -q --cov=src --cov=packages --cov-report=term-missing
   run_step "bench/audit" uv run pytest bench/audit -q
+  run_step "search bench 10k" uv run python bench/platform/search_bench.py
+  run_step "lake bench 5k" uv run python bench/platform/lake_bench.py --works 5000
   run_step "offline extract gate" uv run python -m bench.platform.live_extract_v2 --offline-verify
   run_step "receipts replay gate" uv run python -m bench.platform.live_extract_v2 --replay-receipts --assert-baseline
   run_step "bandit" uv run bandit -q -r src packages -c pyproject.toml --severity-level medium

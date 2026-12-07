@@ -188,7 +188,7 @@ def extract_mentions(
     scanned = existing = written = 0
 
     with store.write_transaction():
-        index = NameIndex(corpus.all_entity_names(), min_chars=MIN_MENTION_NAME_CHARS)
+        index = corpus.names_snapshot().index(min_chars=MIN_MENTION_NAME_CHARS)
         claims = _claims_in_scope(store, scope)
         papers = _papers_of(corpus, claims)
         for claim in claims:

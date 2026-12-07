@@ -410,7 +410,7 @@ export function search(query: string, kind: SearchKind, limit = 20): SearchRespo
       score: score(row.title + ' ' + row.reason, index),
     }));
   const results = rows.filter(row => row.score > 0).sort((a, b) => b.score - a.score).slice(0, Math.max(1, Math.min(20, limit)));
-  return { query, kind, results, count: results.length };
+  return { query, kind, results, count: results.length, next_cursor: null };
 }
 
 const extraPaperFields = {

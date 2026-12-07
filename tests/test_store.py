@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import base64
+import json
 import sqlite3
 from typing import Any
 
 import pytest
 
 from lise.kernel import DuplicateKeyError, SqliteKernel
+from lise.lexicon import synonyms
 from lise.models import ValidationError, canonical_payload, identity_key
 from lise.store import SqliteCorpusStore
+from lise.store import _encode_cursor as _make_cursor
 from lise.topics import create_topic
 
 
@@ -849,3 +853,367 @@ def test_find_papers_expands_a_long_form_too(store: SqliteCorpusStore) -> None:
     )
 
     assert [entity.id for entity in store.find_papers("type 2 diabetes mellitus")] == [wanted]
+
+
+# --- pass 16.A: one ranked page + the cached name snapshot ----------------
+
+
+def _ids(page: Any) -> list[str]:
+    return [hit.id for hit in page.hits]
+
+
+def _decode_cursor(cursor: str) -> dict[str, Any]:
+    raw = base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4))
+    return json.loads(raw)
+
+
+def _encode_cursor(payload: dict[str, Any]) -> str:
+    raw = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
+def test_names_snapshot_is_cached_until_the_epoch_bumps(kernel: SqliteKernel) -> None:
+    store = SqliteCorpusStore(kernel)
+    first = store.names_snapshot()
+    assert store.names_snapshot() is first
+    assert kernel.names_snapshot() is first
+    assert first.index() is first.index()
+    assert first.index(min_chars=3) is first.index(min_chars=3)
+    assert first.index(min_chars=3) is not first.index()
+
+    node = store.add_entity(
+        "entity",
+        canonical_payload("entity", {"type": "gene", "label": "TP53", "aliases": ["p53"]}),
+    )
+    second = store.names_snapshot()
+    assert second is not first
+    assert second.epoch > first.epoch
+    assert ("gene", "tp53", node) in second.names
+    assert ("gene", "tp53", node) not in first.names
+    assert second.synonyms == synonyms(store.all_entity_names())
+    assert second.index(min_chars=3).owners_of("p53") == frozenset({node})
+    assert first.index(min_chars=3).owners_of("p53") == frozenset()
+
+
+def test_all_entity_names_still_returns_plain_values(kernel: SqliteKernel) -> None:
+    store = SqliteCorpusStore(kernel)
+    store.add_entity(
+        "entity", canonical_payload("entity", {"type": "gene", "label": "TP53", "aliases": ["p53"]})
+    )
+    assert store.all_entity_names() == list(store.names_snapshot().names)
+
+
+def test_search_page_prefers_the_all_words_tier(store: SqliteCorpusStore) -> None:
+    first = store.add_entity(
+        "claim", claim_with("Probiotic response improved.", "Probiotic response improved.")
+    )
+    store.add_entity("claim", claim_with("Adverse events were mild.", "Adverse events were mild."))
+
+    page = store.search_page("probiotic", kind="claim")
+
+    assert _ids(page) == [first]
+    assert page.hits[0].kind == "claim"
+    assert page.hits[0].title == "Probiotic response improved."
+    assert page.hits[0].snippet == "Probiotic response improved."
+    assert page.next_cursor is None
+
+
+def test_search_page_falls_back_to_the_any_word_tier(store: SqliteCorpusStore) -> None:
+    first = store.add_entity(
+        "claim", claim_with("Probiotic response improved.", "Probiotic response improved.")
+    )
+    second = store.add_entity(
+        "claim", claim_with("Adverse events were mild.", "Adverse events were mild.")
+    )
+
+    page = store.search_page("probiotic events", kind="claim")
+
+    assert set(_ids(page)) == {first, second}
+    assert len(page.hits) == 2
+
+
+def test_search_page_expands_entity_synonyms_in_the_second_tier(store: SqliteCorpusStore) -> None:
+    wanted = store.add_entity("claim", claim_with("HDL-cholesterol rose.", "HDL-cholesterol rose."))
+    store.add_entity(
+        "entity",
+        canonical_payload(
+            "entity",
+            {
+                "type": "concept",
+                "label": "high-density lipoprotein",
+                "aliases": ["HDL-cholesterol"],
+            },
+        ),
+    )
+
+    assert _ids(store.search_page("high-density lipoprotein", kind="claim")) == [wanted]
+
+
+def test_search_page_orders_ties_by_id(store: SqliteCorpusStore) -> None:
+    ids = [
+        store.add_entity("claim", claim_with("Stable glucose result.", "Stable glucose result."))
+        for _ in range(3)
+    ]
+
+    page = store.search_page("stable", kind="claim")
+
+    assert _ids(page) == sorted(ids)
+    assert len({hit.score for hit in page.hits}) == 1
+
+
+def test_search_page_keyset_pages_are_complete_and_disjoint(store: SqliteCorpusStore) -> None:
+    ids = [
+        store.add_entity(
+            "claim", claim_with("Repeated glucose result.", "Repeated glucose result.")
+        )
+        for _ in range(6)
+    ]
+    full = _ids(store.search_page("repeated", kind="claim", limit=200))
+
+    seen: list[str] = []
+    cursor: str | None = None
+    for _ in range(10):
+        page = store.search_page("repeated", kind="claim", limit=2, cursor=cursor)
+        seen.extend(_ids(page))
+        cursor = page.next_cursor
+        if cursor is None:
+            break
+    else:
+        pytest.fail("pagination never terminated")
+
+    assert seen == full == sorted(ids)
+    assert len(seen) == len(set(seen))
+
+
+def test_search_page_cursor_expires_after_a_corpus_write(store: SqliteCorpusStore) -> None:
+    for _ in range(6):
+        store.add_entity("claim", claim_with("Alpha beta result.", "Alpha beta result."))
+    first = store.search_page("alpha", kind="claim", limit=2)
+    assert first.next_cursor is not None
+
+    store.add_entity("claim", claim_with("Alpha beta later.", "Alpha beta later."))
+
+    with pytest.raises(ValidationError, match="cursor"):
+        store.search_page("alpha", kind="claim", limit=2, cursor=first.next_cursor)
+
+
+def test_search_page_rejects_a_bad_cursor_even_without_word_tokens(
+    store: SqliteCorpusStore,
+) -> None:
+    with pytest.raises(ValidationError, match="cursor"):
+        store.search_page("!!!", kind="claim", cursor="garbage")
+
+
+def test_search_page_refuses_to_mint_an_overlong_cursor() -> None:
+    with pytest.raises(ValidationError, match="cursor"):
+        _make_cursor("alpha", "claim", 0, 0.0, "x" * 300, 0)
+
+
+def test_search_page_rejects_a_cursor_tier_the_query_never_built(
+    store: SqliteCorpusStore,
+) -> None:
+    store.add_entity("claim", claim_with("Glucose fell.", "Glucose fell."))
+    crafted = _make_cursor("glucose", "claim", 1, 0.0, "some-id", 0)
+
+    with pytest.raises(ValidationError, match="cursor"):
+        store.search_page("glucose", kind="claim", cursor=crafted)
+
+
+def test_search_page_has_no_cursor_on_the_last_page(store: SqliteCorpusStore) -> None:
+    store.add_entity("claim", claim_with("Sparse glucose result.", "Sparse glucose result."))
+    page = store.search_page("sparse", kind="claim", limit=5)
+    assert page.next_cursor is None
+
+
+def test_search_page_keyset_pages_work_in_the_or_tier(store: SqliteCorpusStore) -> None:
+    first = store.add_entity("claim", claim_with("Alpha beta one.", "Alpha beta one."))
+    second = store.add_entity("claim", claim_with("Gamma delta two.", "Gamma delta two."))
+    third = store.add_entity("claim", claim_with("Alpha gamma three.", "Alpha gamma three."))
+    query = "alpha beta gamma delta"
+    full = _ids(store.search_page(query, kind="claim", limit=200))
+    assert set(full) == {first, second, third}
+
+    seen: list[str] = []
+    cursor: str | None = None
+    for _ in range(10):
+        page = store.search_page(query, kind="claim", limit=1, cursor=cursor)
+        seen.extend(_ids(page))
+        cursor = page.next_cursor
+        if cursor is None:
+            break
+    else:
+        pytest.fail("pagination never terminated")
+
+    assert seen == full
+    assert len(seen) == len(set(seen))
+
+    first_page = store.search_page(query, kind="claim", limit=1)
+    assert first_page.next_cursor is not None
+    assert _decode_cursor(first_page.next_cursor)["t"] == 1
+    following = store.search_page(query, kind="claim", limit=1, cursor=first_page.next_cursor)
+    assert _ids(following) == [full[1]]
+
+
+def test_search_page_cursor_encodes_the_tier_and_query(store: SqliteCorpusStore) -> None:
+    store.add_entity("claim", claim_with("Alpha beta one.", "Alpha beta one."))
+    store.add_entity("claim", claim_with("Gamma delta two.", "Gamma delta two."))
+    first = store.search_page("alpha beta gamma delta", kind="claim", limit=1)
+
+    assert first.next_cursor is not None
+    assert len(first.next_cursor) <= 512
+    payload = _decode_cursor(first.next_cursor)
+    assert set(payload) >= {"v", "t", "s", "i", "k", "q", "d"}
+    assert payload["t"] == 1
+    assert payload["k"] == "claim"
+    assert payload["i"] == first.hits[0].id
+    assert payload["s"] == first.hits[0].score
+
+    second = store.search_page(
+        "alpha beta gamma delta", kind="claim", limit=1, cursor=first.next_cursor
+    )
+    assert _ids(second)
+    assert not (set(_ids(second)) & set(_ids(first)))
+
+
+def test_search_page_rejects_tampered_and_mismatched_cursors(store: SqliteCorpusStore) -> None:
+    store.add_entity("claim", claim_with("Alpha beta one.", "Alpha beta one."))
+    store.add_entity("claim", claim_with("Alpha beta two.", "Alpha beta two."))
+    first = store.search_page("alpha", kind="claim", limit=1)
+    assert first.next_cursor is not None
+
+    tampered = dict(_decode_cursor(first.next_cursor))
+    tampered["i"] = "not-the-last-id"
+    with pytest.raises(ValidationError, match="cursor"):
+        store.search_page("alpha", kind="claim", limit=1, cursor=_encode_cursor(tampered))
+
+    with pytest.raises(ValidationError, match="cursor"):
+        store.search_page("beta", kind="claim", limit=1, cursor=first.next_cursor)
+
+    with pytest.raises(ValidationError, match="cursor"):
+        store.search_page("alpha", kind="paper", limit=1, cursor=first.next_cursor)
+
+    for bad in ("!!!", "a" * 513, "", "eyJ2IjoxfQ"):
+        with pytest.raises(ValidationError, match="cursor"):
+            store.search_page("alpha", kind="claim", limit=1, cursor=bad)
+
+
+def test_search_page_validates_limit_and_kind(store: SqliteCorpusStore) -> None:
+    assert store.search_page("nothing", kind="claim", limit=200).hits == ()
+    assert store.search_page("nothing", kind="claim", limit=1).hits == ()
+    for bad in (0, -1, 201, True, 1.5):
+        with pytest.raises(ValidationError, match="limit"):
+            store.search_page("glucose", kind="claim", limit=bad)  # type: ignore[arg-type]
+    with pytest.raises(ValidationError, match="kind"):
+        store.search_page("glucose", kind="claims")  # type: ignore[arg-type]
+
+
+def test_search_page_without_word_tokens_is_empty(store: SqliteCorpusStore) -> None:
+    store.add_entity("claim", claim_with("Glucose result.", "Glucose result."))
+    for query in ("", "   ", "!!!", "*", "["):
+        page = store.search_page(query, kind="claim")
+        assert page.hits == ()
+        assert page.next_cursor is None
+
+
+def test_search_page_degrades_to_an_empty_page_on_broken_fts(
+    store: SqliteCorpusStore, kernel: SqliteKernel
+) -> None:
+    store.add_entity("claim", claim_with("Glucose result.", "Glucose result."))
+    with kernel.write_transaction() as conn:
+        conn.execute("DROP TABLE corpus_claims_fts")
+    page = store.search_page("glucose", kind="claim")
+    assert page.hits == ()
+    assert page.next_cursor is None
+
+
+def test_search_page_ranks_papers_with_a_singular_kind(store: SqliteCorpusStore) -> None:
+    paper_id = store.add_entity(
+        "paper", paper("Ketone bodies in tumours", abstract="Ketone bodies were measured.")
+    )
+    page = store.search_page("ketone", kind="paper")
+
+    assert _ids(page) == [paper_id]
+    assert page.hits[0].kind == "paper"
+    assert page.hits[0].title == "Ketone bodies in tumours"
+    assert page.hits[0].snippet == "Ketone bodies were measured."
+
+
+def test_find_claims_and_find_papers_are_unchanged(store: SqliteCorpusStore) -> None:
+    claim_id = store.add_entity("claim", claim_with("Glucose fell.", "Glucose fell."))
+    paper_id = store.add_entity("paper", paper("Glucose in tumours"))
+
+    assert [entity.id for entity in store.find_claims("glucose")] == [claim_id]
+    assert [entity.id for entity in store.find_papers("glucose")] == [paper_id]
+
+
+# --- pass 16.B1: orientation counts over claim_index ---------------------
+
+
+def _faceted_claim(
+    text: str,
+    paper_id: str,
+    *,
+    outcome_class: str | None = None,
+    study_type: str | None = None,
+) -> dict[str, Any]:
+    facets: dict[str, str] = {
+        "system": "tumour",
+        "intervention": "drug",
+        "outcome": "growth",
+        "direction": "decrease",
+    }
+    if outcome_class is not None:
+        facets["outcome_class"] = outcome_class
+    if study_type is not None:
+        facets["study_type"] = study_type
+    return {
+        "text": text,
+        "paper_id": paper_id,
+        "locator": "section:Results",
+        "quote": text,
+        "quote_offsets": [0, len(text)],
+        "facets": facets,
+    }
+
+
+def test_overview_is_zero_on_an_empty_corpus(kernel: SqliteKernel) -> None:
+    store = SqliteCorpusStore(kernel)
+
+    assert store.overview() == {"papers": 0, "claims": 0, "topics": 0, "groups": []}
+
+
+def test_overview_groups_claims_in_stable_order(kernel: SqliteKernel) -> None:
+    store = SqliteCorpusStore(kernel)
+    paper_id = store.add_entity("paper", paper("Overview paper"))
+    store.add_topic("t-bio", title="Bio", question="Q", created_at="2026-01-01")
+    store.add_topic("t-neuro", title="Neuro", question="Q", created_at="2026-01-01", domain="neuro")
+    for index, (text, topic_id, outcome_class, study_type) in enumerate(
+        (
+            ("Neuro glucose trial", "t-neuro", "glucose", "rct"),
+            ("Bio blank facets", "t-bio", None, None),
+            ("Bio glucose trial one", "t-bio", "glucose", "rct"),
+            ("Bio glucose trial two", "t-bio", "glucose", "rct"),
+        )
+    ):
+        store.add_entity(
+            "claim",
+            _faceted_claim(text, paper_id, outcome_class=outcome_class, study_type=study_type),
+            topic_id=topic_id,
+            dedupe_key=f"overview-{index}",
+        )
+
+    overview = store.overview()
+
+    assert overview == {
+        "papers": 1,
+        "claims": 4,
+        "topics": 2,
+        "groups": [
+            {"domain": "biomed", "outcome_class": None, "study_type": None, "claims": 1},
+            {"domain": "biomed", "outcome_class": "glucose", "study_type": "rct", "claims": 2},
+            {"domain": "neuro", "outcome_class": "glucose", "study_type": "rct", "claims": 1},
+        ],
+    }
+    assert sum(group["claims"] for group in overview["groups"]) == overview["claims"]
+    keys = [(g["domain"], g["outcome_class"], g["study_type"]) for g in overview["groups"]]
+    assert keys == sorted(keys, key=lambda item: tuple("" if v is None else v for v in item))

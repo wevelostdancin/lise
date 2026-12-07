@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
+from lise.matching import CorpusNames
 from lise.models import canonical_identifiers, identity_key
 
 if TYPE_CHECKING:
@@ -940,6 +941,8 @@ class LiseStore(Protocol):
 
     def corpus(self) -> CorpusStore: ...
 
+    def names_snapshot(self) -> CorpusNames: ...
+
     def put_artifact(self, sha256: str, *, uri: str, chars: int, size: int) -> None: ...
 
     def get_artifact(self, sha256: str) -> dict[str, Any] | None: ...
@@ -976,6 +979,7 @@ class SqliteKernel:
         self._conn.row_factory = sqlite3.Row
         self._depth = 0
         self._corpus: CorpusStore | None = None
+        self._names_snapshot: CorpusNames | None = None
         with self._lock:
             self._conn.execute("PRAGMA foreign_keys=ON")
             self._conn.execute("PRAGMA journal_mode=WAL")
@@ -1092,6 +1096,23 @@ class SqliteKernel:
 
                 self._corpus = SqliteCorpusStore(self)
             return self._corpus
+
+    def names_snapshot(self) -> CorpusNames:
+        """One immutable vocabulary per entity_names_epoch, cached per store.
+
+        The epoch and the names are read under the same store lock as every
+        write, so a name change can never be split across the two reads. All
+        corpus SQL stays in lise.store; this method only caches its result.
+        """
+        with self._lock:
+            corpus = self.corpus()
+            epoch = corpus.entity_names_epoch()
+            cached = self._names_snapshot
+            if cached is not None and cached.epoch == epoch:
+                return cached
+            snapshot = CorpusNames.from_names(epoch, corpus.all_entity_names())
+            self._names_snapshot = snapshot
+            return snapshot
 
     def add_audit(
         self,

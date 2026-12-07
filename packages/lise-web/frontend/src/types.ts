@@ -348,6 +348,7 @@ export interface SearchResponse {
   kind: SearchKind;
   results: SearchResult[];
   count: number;
+  next_cursor: string | null;
 }
 
 /** Mirrors lise_web.settings.import_pack_path; there is no "valid" field. */
