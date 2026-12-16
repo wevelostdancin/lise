@@ -41,7 +41,8 @@ def build_offset_map(
         runs=tuple(Run(*run) for run in runs),
         blocks=tuple(Block(*block) for block in blocks),
     )
-    return json.loads(offset_map.to_json())
+    result: dict[str, Any] = json.loads(offset_map.to_json())
+    return result
 
 
 def verify_offset_map(raw: bytes, parsed: ParsedFullText) -> None:

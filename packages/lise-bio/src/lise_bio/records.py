@@ -40,7 +40,7 @@ def _digest(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-def _payload_identity(source_db: str, payload: Mapping) -> str:
+def _payload_identity(source_db: str, payload: Mapping[str, Any]) -> str:
     """The primary id a database payload claims to describe."""
     if source_db == "uniprot":
         return str(payload.get("primaryAccession", ""))

@@ -15,7 +15,7 @@ import unicodedata
 import zlib
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Protocol, TextIO
 from uuid import uuid4
 
 _HEX = frozenset("0123456789abcdef")
@@ -143,7 +143,7 @@ class InMemoryArtifactStore:
 MAX_TEXT_CHARS = 64 * 1024 * 1024
 
 
-def _read_capped(handle: Any, sha256: str) -> str:
+def _read_capped(handle: TextIO, sha256: str) -> str:
     """Read a text artifact, refusing one that decompresses past the cap."""
     text = handle.read(MAX_TEXT_CHARS + 1)
     if len(text) > MAX_TEXT_CHARS:

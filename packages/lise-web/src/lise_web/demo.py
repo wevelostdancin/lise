@@ -65,7 +65,8 @@ def _now() -> str:
 
 def _load_corpus() -> dict[str, Any]:
     payload = (Path(__file__).parent / "demo_data" / "corpus.json").read_text(encoding="utf-8")
-    return json.loads(payload)
+    corpus: dict[str, Any] = json.loads(payload)
+    return corpus
 
 
 class DemoExtractor:

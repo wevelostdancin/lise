@@ -25,6 +25,7 @@ __all__ = [
     "LicenseError",
     "RawRecord",
     "RecordIntegrityError",
+    "ValidationError",
     "WetLabRiskFlag",
     "canonical_json",
 ]

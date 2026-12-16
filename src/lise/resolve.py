@@ -34,7 +34,7 @@ from lise.models import (
     effect_of,
     normalize_entity_name,
 )
-from lise.store import Link
+from lise.store import CorpusStore, Link
 
 __all__ = [
     "CONFLICT_VERDICTS",
@@ -128,7 +128,7 @@ def _mention_names_many(
     return result
 
 
-def _name_index(corpus: Any) -> NameIndex:
+def _name_index(corpus: CorpusStore) -> NameIndex:
     """Every entity name in the corpus, from the shared cached snapshot."""
     return corpus.names_snapshot().index()
 

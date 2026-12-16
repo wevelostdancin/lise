@@ -31,6 +31,7 @@ from lise.kernel import LiseStore
 from lise.matching import NameIndex, match_form
 from lise.models import OUTCOME_CLASSES, ValidationError
 from lise.resolve import classify_outcome, split_condition
+from lise.store import CorpusStore
 
 __all__ = [
     "COMBINED_STATUSES",
@@ -171,7 +172,7 @@ class NoveltyClient(Protocol):
     def complete(self, prompt: ExtractionPrompt) -> RawExtraction: ...
 
 
-def _entity_names(corpus: Any) -> NameIndex:
+def _entity_names(corpus: CorpusStore) -> NameIndex:
     """Every entity name in the corpus, from the shared cached snapshot."""
     return corpus.names_snapshot().index()
 
