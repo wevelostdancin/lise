@@ -965,14 +965,14 @@ def _cmd_mentions(args: argparse.Namespace) -> int:
 def _cache_path(args: argparse.Namespace) -> Path:
     """Where the raw-response cache lives; defaults next to the corpus."""
     if args.cache is not None:
-        return args.cache
+        return Path(args.cache)
     return Path(f"{args.db}.http-cache.db")
 
 
 def _artifacts_path(args: argparse.Namespace) -> Path:
     """Where full texts and evidence artifacts live; defaults next to the corpus."""
     if args.artifacts is not None:
-        return args.artifacts
+        return Path(args.artifacts)
     return Path(f"{args.db}.artifacts")
 
 

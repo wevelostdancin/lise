@@ -35,6 +35,7 @@ from lise.service import attach_paper
 
 __all__ = [
     "MAX_PDF_BYTES",
+    "FullTextParser",
     "PdfImportItem",
     "PdfRequest",
     "PdfTransport",
@@ -188,7 +189,10 @@ def default_parser(kind: str) -> FullTextParser:
         adapter = module.PdfExternalAdapter()
     except ImportError as exc:
         raise PdfImportError("PDF parsing needs the lise-lake workspace package") from exc
-    return adapter.from_grobid_tei if kind == "grobid" else adapter.from_docling_json
+    parser: FullTextParser = (
+        adapter.from_grobid_tei if kind == "grobid" else adapter.from_docling_json
+    )
+    return parser
 
 
 def urllib_transport(request: PdfRequest, *, timeout: float = _TIMEOUT) -> bytes:
@@ -205,7 +209,7 @@ def urllib_transport(request: PdfRequest, *, timeout: float = _TIMEOUT) -> bytes
             ),
             timeout=timeout,
         ) as response:
-            body = response.read(MAX_PDF_BYTES + 1)
+            body: bytes = response.read(MAX_PDF_BYTES + 1)
     except PdfImportError:
         raise
     except urllib.error.HTTPError as exc:

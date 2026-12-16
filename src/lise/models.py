@@ -25,7 +25,7 @@ import unicodedata
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from datetime import date
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 __all__ = [
     "ALLOWED_USE",
@@ -1168,7 +1168,9 @@ def canonical_payload(kind: str, payload: Mapping[str, Any]) -> dict[str, Any]:
                 f"decision payload is {size} bytes; the corpus budget is {MAX_PAYLOAD_BYTES}"
                 " (bulk data belongs in an artifact)"
             )
-        return json.loads(json.dumps(payload, ensure_ascii=False, sort_keys=True))
+        return cast(
+            "dict[str, Any]", json.loads(json.dumps(payload, ensure_ascii=False, sort_keys=True))
+        )
     model = ENTITY_MODELS.get(kind)
     if model is None:
         raise ValidationError(f"unknown corpus entity kind {kind!r}")

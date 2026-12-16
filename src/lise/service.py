@@ -51,7 +51,7 @@ from lise.models import (
     normalize_entity_name,
     published_day,
 )
-from lise.store import Link, _day
+from lise.store import CorpusStore, Link, _day
 
 __all__ = [
     "CITATION_OUTCOMES",
@@ -145,7 +145,7 @@ class EntityResolution:
     candidates: tuple[str, ...]
 
 
-def _corpus(store: LiseStore) -> Any:
+def _corpus(store: LiseStore) -> CorpusStore:
     """The corpus facade of this store; the store owns the SQL, not the caller."""
     return store.corpus()
 
@@ -336,7 +336,7 @@ def _verify_claim(
 
 
 def _index_paper_blocks(
-    corpus: Any,
+    corpus: CorpusStore,
     paper_id: str,
     artifact_text: str,
     artifact_map: Mapping[str, Any],
@@ -756,6 +756,7 @@ def resolve_entity(
     curie_owner: str | None = None
     if normalized_curie is not None:
         key = identity_key("entity", {"type": entity_type, "curie": normalized_curie})
+        assert key is not None
         owner = corpus.find_by_dedupe_key(key)
         if owner is not None:
             curie_owner = owner.id
@@ -1076,15 +1077,17 @@ def expire_edges_of(
         for edge in edges:
             if edge.valid_to is not None:
                 continue
-            if not (edge.justification or "").strip() or not (edge.source or "").strip():
+            justification = edge.justification or ""
+            source = edge.source or ""
+            if not justification.strip() or not source.strip():
                 skipped.append(f"{edge.src_id}->{edge.dst_id} {edge.rel}")
                 continue
             corpus.link(
                 edge.src_id,
                 edge.dst_id,
                 edge.rel,
-                justification=edge.justification,
-                source=edge.source,
+                justification=justification,
+                source=source,
                 confidence=edge.confidence,
                 reviewer_id=edge.reviewer_id,
                 resolve_method=edge.resolve_method,
@@ -1386,8 +1389,8 @@ def _evidence_rows(
         return [], {}, {}
     claims = corpus.get_many([link.dst_id for link in links])
     paper_ids: list[str] = []
-    for claim in claims.values():
-        paper_id = claim.payload.get("paper_id")
+    for claim_row in claims.values():
+        paper_id = claim_row.payload.get("paper_id")
         if isinstance(paper_id, str):
             paper_ids.append(paper_id)
     papers = corpus.get_many(paper_ids)

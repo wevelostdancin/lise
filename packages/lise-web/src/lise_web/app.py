@@ -233,15 +233,18 @@ def _validate_zoom_body(raw: Any) -> dict[str, Any]:
 
 
 def _services(request: Request) -> WebServices:
-    return request.app.state.services
+    services: WebServices = request.app.state.services
+    return services
 
 
 def _registry(request: Request) -> RunRegistry:
-    return request.app.state.registry
+    registry: RunRegistry = request.app.state.registry
+    return registry
 
 
 def _settings(request: Request) -> SettingsStore:
-    return request.app.state.settings
+    settings: SettingsStore = request.app.state.settings
+    return settings
 
 
 def _loopback_denied() -> HTTPException:

@@ -34,6 +34,7 @@ from lise.service import (
     attach_entity,
     link_mention,
 )
+from lise.store import CorpusStore
 
 __all__ = [
     "EXTRACT_VERSION",
@@ -155,7 +156,7 @@ def _claims_in_scope(store: LiseStore, scope: MentionScope) -> list[CorpusEntity
     return sorted(claims, key=lambda entity: (entity.created_at, entity.id))
 
 
-def _papers_of(corpus: Any, claims: Iterable[CorpusEntity]) -> dict[str, CorpusEntity]:
+def _papers_of(corpus: CorpusStore, claims: Iterable[CorpusEntity]) -> dict[str, CorpusEntity]:
     """Fetch every cited paper in one query."""
     paper_ids: list[str] = []
     for claim in claims:

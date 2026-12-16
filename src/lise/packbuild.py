@@ -579,7 +579,7 @@ def _download(url: str, limit: int = _MAX_DOWNLOAD_BYTES) -> bytes:
         # Releases use https; file:// is an explicit offline-mirror choice.
         # The digest gate below, not the scheme, decides what may be installed.
         with urlopen(url, timeout=30) as response:  # nosec B310
-            data = response.read(limit + 1)
+            data: bytes = response.read(limit + 1)
     except (OSError, ValueError) as exc:
         raise ValidationError(f"cannot download {url}: {exc}") from exc
     if len(data) > limit:
