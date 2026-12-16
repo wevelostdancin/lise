@@ -81,7 +81,7 @@ python_gate() {
   run_step "ruff check" uv run ruff check src tests packages
   run_step "ruff format --check" uv run ruff format --check src tests packages
   run_step "mypy" uv run mypy "${MYPY_TARGETS[@]}"
-  run_step "pytest --cov" uv run pytest "${PYTEST_TARGETS[@]}" -q --cov=src --cov=packages --cov-report=term-missing
+  run_step "pytest --cov" uv run pytest "${PYTEST_TARGETS[@]}" -q --cov=src --cov=packages --cov-report=term-missing --cov-report=xml:coverage.xml
   run_step "bench/audit" uv run pytest bench/audit -q
   run_step "search bench 10k" uv run python bench/platform/search_bench.py
   run_step "lake bench 5k" uv run python bench/platform/lake_bench.py --works 5000
