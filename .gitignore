@@ -15,6 +15,7 @@ build/
 .coverage.*
 coverage.xml
 htmlcov/
+mutants/
 
 # reproducible bench corpora are materialised here, never committed
 .bench-cache/
