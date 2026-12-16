@@ -33,6 +33,7 @@ dev = [
   "lise-swarm",
   "lise-bio",
   "lise-web",
+  "hypothesis>=6.177.0",
 ]
 
 [project.scripts]

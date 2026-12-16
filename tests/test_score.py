@@ -7,6 +7,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from lise.models import PROMPT_FACET_KEYS, ValidationError
 from lise.score import (
@@ -715,3 +717,15 @@ def test_token_f1_is_one_for_another_word_order_and_zero_for_nothing_shared() ->
     assert token_f1("dose dependent effect", "effect dependent dose") == 1.0
     assert token_f1("gut", "skin") == 0.0
     assert token_f1("", "") == 1.0
+
+
+@given(st.text(max_size=40), st.text(max_size=40))
+def test_token_f1_is_symmetric_and_bounded(left: str, right: str) -> None:
+    score = token_f1(left, right)
+    assert 0.0 <= score <= 1.0
+    assert score == token_f1(right, left)
+
+
+@given(st.text(max_size=40))
+def test_token_f1_identical_phrases_score_one(text: str) -> None:
+    assert token_f1(text, text) == 1.0
