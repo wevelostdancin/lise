@@ -34,6 +34,7 @@ dev = [
   "lise-bio",
   "lise-web",
   "hypothesis>=6.177.0",
+  "diff-cover>=12.0.0",
 ]
 
 [project.scripts]
