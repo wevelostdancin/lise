@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from lise.bibtex import export_bibtex, render_bibtex
 from lise.kernel import SqliteKernel
@@ -67,6 +70,19 @@ def test_render_escapes_braces_and_newlines() -> None:
     text = render_bibtex([_paper(title="A {Braced}\nTitle\r\nMore")])
     assert "  title = {A (Braced) Title More}," in text
     assert "{Braced}" not in text
+
+
+@given(
+    st.lists(
+        st.text(alphabet="abcdefghijklmnopqrstuvwxyz0123456789", max_size=4), min_size=1, max_size=6
+    )
+)
+def test_render_bibtex_keys_are_unique(pmids: list[str]) -> None:
+    papers = [_paper(pmid=pmid or None, title="T") for pmid in pmids]
+    text = render_bibtex(papers)
+    keys = re.findall(r"^@article\{([^,]+),$", text, re.MULTILINE)
+    assert len(keys) == len(papers)
+    assert len(keys) == len(set(keys))
 
 
 def test_render_empty_returns_empty_string() -> None:
