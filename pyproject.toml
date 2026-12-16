@@ -35,6 +35,7 @@ dev = [
   "lise-web",
   "hypothesis>=6.177.0",
   "diff-cover>=12.0.0",
+  "mutmut>=3.10.0",
 ]
 
 [project.scripts]
@@ -122,6 +123,12 @@ branch = true
 show_missing = true
 skip_covered = true
 fail_under = 90
+
+# Mutation pilot: only bibtex.py and its tests; manual run, not a CI gate.
+[tool.mutmut]
+source_paths = ["src/lise"]
+only_mutate = ["src/lise/bibtex.py"]
+pytest_add_cli_args_test_selection = ["tests/test_bibtex.py"]
 
 # Bandit scans the library code; tests and benchmarks assert on purpose.
 # B608: every flagged statement interpolates internal table/column names and

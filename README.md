@@ -163,6 +163,8 @@ make fix      # explicit ruff/format autofix
 
 CI additionally runs `scripts/diff-cover.sh`: changed lines must be covered at
 80% (`DIFF_COVER_MIN`). Locally after `make check`: `./scripts/diff-cover.sh origin/main`.
+The manual mutation pilot is `./scripts/mutation.sh` (mutmut on `src/lise/bibtex.py`;
+not a CI gate), see `docs/reports/2026-12-16-mutmut-bibtex-pilot.md`.
 
 Git hooks use the same script: `.githooks/pre-commit` runs `make fast`,
 `.githooks/pre-push` runs `make check`. Enable them once after cloning:
