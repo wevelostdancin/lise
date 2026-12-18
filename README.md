@@ -65,7 +65,7 @@ stale.
 
 ## Docker
 
-After the first release, run the web workspace without a local Python or Node install: `docker run --rm -p 127.0.0.1:8765:8765 -v lise-data:/data ghcr.io/wevelostdancin/lise:latest`. Pass the model key at run time with `-e LISE_LLM_API_KEY=...`, never into the image. See [docs/DOCKER.md](docs/DOCKER.md) for Compose, healthchecks, volumes and troubleshooting.
+Run the web workspace without a local Python or Node install: `docker run --rm -p 127.0.0.1:8765:8765 -v lise-data:/data ghcr.io/wevelostdancin/lise:latest`. Pass the model key at run time with `-e LISE_LLM_API_KEY=...`, never into the image. See [docs/DOCKER.md](docs/DOCKER.md) for Compose, healthchecks, volumes and troubleshooting.
 
 ## Run it locally
 
@@ -86,7 +86,7 @@ variable, not the value.
 
 ## What is implemented today
 
-Version 0.20.1, database schema v9. The measured baseline (tests, corpora,
+Version 0.21.0, database schema v13. The measured baseline (tests, corpora,
 benchmarks) is generated into [bench/SCORECARD.md](bench/SCORECARD.md).
 
 - deterministic ingestion from PubMed, Europe PMC, OpenAlex, Crossref, arXiv and
@@ -104,6 +104,12 @@ benchmarks) is generated into [bench/SCORECARD.md](bench/SCORECARD.md).
   `co_intervention`);
 - deterministic mention extraction, abbreviation lexicon, ontology grounding to
   CURIEs, FTS5 search over claims and papers;
+- research questions as first-class versioned objects (schema v12) with
+  cause-aware answer diffs, an immutable agent decision journal (schema v11),
+  evidence roles and explained certainty (schema v13), and an append-only
+  PRISMA selection log (schema v10);
+- one ranked search entry for UI and eval with keyset pagination up to 200
+  results, and a read-only corpus overview over `claim_index`;
 - novelty against earlier claims in the same condition cluster;
 - adversarial falsification and Markdown investigation reports;
 - offline evaluation: citation fidelity, retraction-free rate, temporal leakage,
@@ -138,7 +144,8 @@ make check
 ```
 
 The core distribution is published as `lise-core` (the PyPI name `lise` belongs
-to another project); the import package and both console scripts stay `lise`.
+to another project); the import package and console scripts keep their `lise`
+names.
 
 The core has no runtime dependencies. The optional web package declares its
 FastAPI/uvicorn/httpx dependencies in its own `pyproject.toml`; the core still
@@ -238,12 +245,14 @@ and scope differences are not findings and are not reported.
   in the same commits as the code;
 - [docs/plans/PLATFORM_ROADMAP.md](docs/plans/PLATFORM_ROADMAP.md) — statusboard,
   architectural rules, gates and the execution journal;
-- [docs/plans/2026-12-06-pass-11-local-first-product.md](docs/plans/2026-12-06-pass-11-local-first-product.md)
-  — the current pass: honest extraction, memory, delivery, the answer screen;
+- [docs/plans/2026-12-18-pass-17-agentic-layer.md](docs/plans/2026-12-18-pass-17-agentic-layer.md)
+  — the current pass: the agentic research layer; the earlier question,
+  certainty and scale passes are recorded in
+  [docs/plans/2026-12-06-pass-12-layers-and-trust.md](docs/plans/2026-12-06-pass-12-layers-and-trust.md);
 - [bench/SCORECARD.md](bench/SCORECARD.md) — milestones and measurements;
 - [bench/conflict/README.md](bench/conflict/README.md) — the open conflict corpus
   and its checker;
-- [docs/USER_GUIDE.md](docs/USER_GUIDE.md) — the user workflow for 0.20.0: quick start, setup, first pack, own PDFs, the Answer tab, search, export and language switch;
+- [docs/USER_GUIDE.md](docs/USER_GUIDE.md) — the user workflow for 0.21.0: quick start, setup, first pack, own PDFs, the Answer tab, questions and decision journal, the agentic layer, search, export and language switch;
 - [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — errors by symptom: port, pid, 403/409, SchemaError, keys, provider 401/429, packs, PDF import, empty answer, Docker health;
 - [docs/DOCKER.md](docs/DOCKER.md) — the image, Compose, volumes and healthchecks;
 - [docs/PACKS.md](docs/PACKS.md) — building, publishing and importing corpus packs;

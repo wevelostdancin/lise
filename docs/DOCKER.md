@@ -17,8 +17,8 @@ docker run --rm --name lise \
   ghcr.io/wevelostdancin/lise:latest
 ```
 
-The image tag appears after the first release; until then build locally with
-`docker build -t lise:local .` and use `lise:local` below. Open
+The image is published to GHCR under the version tag and `latest`; to build
+locally instead, run `docker build -t lise:local .` and use `lise:local` below. Open
 <http://127.0.0.1:8765/>. The model key is optional at startup: without
 it the workspace loads, but `/api/health?deep=1` reports `model_key: missing`.
 Pin a version tag instead of `latest` when you need a reproducible image.
@@ -73,8 +73,8 @@ builds the image, waits up to 60 seconds for health, checks `/api/health` and
 the UI root, verifies the size, restarts the container and compares the
 `corpus.db` digest across the restart to prove `/data` persisted.
 Releases push the same image to GHCR from
-[release.yml](../.github/workflows/release.yml). PyPI publishing is opt-in
-(`LISE_PYPI_ENABLED=true`) until the first release: the distribution is
+[release.yml](../.github/workflows/release.yml). PyPI publishing stays opt-in
+(`LISE_PYPI_ENABLED=true`): the distribution is
 `lise-core` (the PyPI name `lise` belongs to another project); GitHub Release and GHCR do not
 wait for it.
 

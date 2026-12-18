@@ -4,12 +4,53 @@ All notable changes to this project are documented here.  The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.21.0] - 2026-12-18
 
 ### Added
 
+- research questions as first-class versioned objects (database schema v12):
+  idempotent creation from normalized text, domain and topic; append-only answer
+  versions with corpus and configuration snapshots; and a diff that names
+  separate causes (`new_papers`, `removed_papers`, `corpus_changes`,
+  `config_changes`, `added_tokens`, `removed_tokens`, `answer_changed`); CLI
+  `lise question` and read-only `/api/questions` endpoints;
+- immutable agent decision journal (database schema v11): each decision stores
+  a required reason, call and response digests, model metadata, cache flag and
+  token counts; `lise decisions`, `GET /api/runs/{id}/decisions`, and the
+  `lise.swarm/2` manifest pins `decisions_sha256`; audit replay verifies the
+  recorded chain without calling a model;
+- evidence roles `refines` and `context` plus explained certainty (`high`,
+  `moderate`, `low`, `very_low` with required reasons) on evidence edges
+  (database schema v13); verdicts and hypothesis statuses do not depend on
+  certainty, and reports show the level and reasons;
+- append-only, versioned PRISMA selection log owned by the kernel (schema v10);
+- one ranked search entry for UI and eval: AND then OR with corpus synonyms,
+  deterministic `bm25, id` order, a keyset `cursor` bound to the query and the
+  corpus write epoch, and `limit` up to 200; `GET /api/overview` read model
+  over `claim_index`;
 - agentic research layer (`packages/lise-agents`): a stdio MCP server and client over the lise corpus, an OpenAI-compatible tool-calling `ResearchAgent` with budgets, a nonce-framed untrusted-data boundary and a code-owned prompt tail, a typed synthesis stored as an append-only question answer version, and a transcript/manifest whose audit replay (`verify_run`/`replay_run`) verifies hashes, tool call pairs and the stored answer without calling a model; see [docs/specs/2026-12-18-agentic-research-layer.md](docs/specs/2026-12-18-agentic-research-layer.md);
 - `lise.llm` tool-calling transport: `ToolCall`, `ChatRequest`, `ChatResponse`, `chat_digest` and `OpenAiCompatibleClient.complete_chat` on the same POST/retry/cache/offline path as extraction calls.
+
+### Changed
+
+- the open repository gate now checks `CONTRACT.md` version and schema drift,
+  covers the workspace packages with coverage and bandit, enforces migration
+  continuity, runs mypy strict across the core and all packages, and checks
+  changed-line coverage in CI; property tests cover BibTeX and token F1, and the
+  manual mutmut pilot on `src/lise/bibtex.py` is documented (not a CI gate);
+- the PRISMA view shows the latest version of each per-paper selection decision
+  and the append-only swarm decision journal is pinned in the manifest;
+
+### Fixed
+
+- question identity, corpus snapshots and evidence guards no longer accept
+  ambiguity or stale state;
+- the decision journal rejects UPDATE, DELETE and INSERT OR REPLACE, and the
+  legacy v9 selection log is rebuilt without dropping rows or disabling foreign
+  keys;
+- search cursors are invalidated when the corpus changes instead of silently
+  returning a truncated page, and the synonym gate and web search mock stay in
+  step with the ranked search;
 
 ## [0.20.1] - 2026-12-06
 

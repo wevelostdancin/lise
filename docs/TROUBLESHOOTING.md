@@ -1,4 +1,4 @@
-# Устранение неполадок (lise 0.20.0)
+# Устранение неполадок (lise 0.21.0)
 
 Разбор по симптомам. Для каждого указан точный код/путь и команда проверки.
 Лог фонового сервера: `~/.local/share/lise/lise-web.log`, в Docker — `docker logs lise`.
@@ -102,11 +102,12 @@ curl -s http://127.0.0.1:8765/api/runs/SWARM_RUN_ID | python3 -m json.tool | gre
 
 **Симптом.** `SchemaError: incompatible lise 0.1 database: the old schema_version
 table is present; start a new database or export the old one before migrating`
-или `database schema version N is newer than this package (supports 9)`.
+или `database schema version N is newer than this package (supports 13)`.
 
 **Код.** `kernel.py::_migrate`: миграции идемпотентны и версионированы,
-`SCHEMA_VERSION = 9`; всё в одной транзакции. v8 → v9 добавляет `claim_feedback`
-без потери данных.
+`SCHEMA_VERSION = 13`; всё в одной транзакции. v9 → v10 добавляет append-only
+PRISMA-лог, v10 → v11 — журнал решений, v11 → v12 — вопросы и версии ответа,
+v12 → v13 — роли и уверенность доказательств; старые строки не теряются.
 
 Проверка:
 
@@ -116,8 +117,8 @@ UV_CACHE_DIR="$PWD/.uv-cache" uv run python -c "import sqlite3; c=sqlite3.connec
 ```
 
 **Что делать.** Для обычной БД 0.18/0.19 достаточно открыть её новой версией:
-`lise init` покажет `schema v9`. Для базы 0.1 создайте новую БД и перенесите
-данные экспортом/импортом. Если версия в `schema_meta` больше 9, обновите
+`lise init` покажет `schema v13`. Для базы 0.1 создайте новую БД и перенесите
+данные экспортом/импортом. Если версия в `schema_meta` больше 13, обновите
 lise: записывать в такую БД запрещено.
 
 ## Нет ключа модели (`missing_key`)

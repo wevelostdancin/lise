@@ -1,11 +1,16 @@
-# Руководство пользователя (lise 0.20.0)
+# Руководство пользователя (lise 0.21.0)
 
-Это практическое описание того, что работает в версии 0.20.0 (схема базы v9).
+Это практическое описание того, что работает в версии 0.21.0 (схема базы v13).
 Lise — локальный инструмент: данные и ключ модели остаются на машине, телеметрии
 нет, сеть используется только для провайдера модели, явного импорта и загрузки
 паков/статей по запросу. Ответ на вопрос собирается детерминированно из
 проверенных представлений запуска, а не генерируется моделью: каждое утверждение
-в нём опирается на claim с цитатой или на число.
+в нём опирается на claim с цитатой или на число. В 0.21.0 появились версии
+исследовательского вопроса (раздел 10), уверенность доказательств и журнал
+решений (раздел 11), агентный слой `lise-agents` (раздел 14) и единый
+ранжированный поиск с курсором (раздел 7). Вопросы, уверенность, журнал решений
+и overview пока доступны через CLI и read-only API: отдельных экранов в
+веб-интерфейсе для них нет.
 
 Связанные документы: [Docker](DOCKER.md), [пакеты корпуса](PACKS.md),
 [устранение неполадок](TROUBLESHOOTING.md), [публичный контракт](../CONTRACT.md).
@@ -15,15 +20,15 @@ Lise — локальный инструмент: данные и ключ мо�
 ### Docker
 
 Образ содержит собранный интерфейс, сервер и healthcheck; на хосте не нужны ни
-Python, ни Node. Пока тег релиза не опубликован, соберите образ локально:
+Python, ни Node. Опубликованный образ — в GHCR под тегом версии (`0.21.0`) и
+`latest`:
 
 ```bash
-docker build -t lise:local .
-docker run --rm --name lise --publish 127.0.0.1:8765:8765 --volume lise-data:/data --env LISE_LLM_API_KEY="${LISE_LLM_API_KEY:-}" lise:local
+docker run --rm --name lise --publish 127.0.0.1:8765:8765 --volume lise-data:/data --env LISE_LLM_API_KEY="${LISE_LLM_API_KEY:-}" ghcr.io/wevelostdancin/lise:0.21.0
 ```
 
-После публикации замените `lise:local` на `ghcr.io/wevelostdancin/lise:<version>`
-(или `:latest`). Откройте <http://127.0.0.1:8765/>. Ключ при старте необязателен:
+Если тег недоступен, соберите локально: `docker build -t lise:local .` и
+запустите тот же `run` с `lise:local`. Откройте <http://127.0.0.1:8765/>. Ключ при старте необязателен:
 без него интерфейс работает, но `/api/health?deep=1` покажет `model_key: missing`,
 а реальный запуск с моделью не пойдёт. Вариант с Compose: `docker compose up -d`,
 затем `docker compose ps` (колонка STATUS — `healthy`).
@@ -188,16 +193,31 @@ curl -sS -X POST http://127.0.0.1:8765/api/runs -H "Content-Type: application/js
 ## 7. Поиск по корпусу
 
 Строка поиска в верхней панели ищет по FTS5 и открывает найденный claim в drawer
-провенанса. Эквивалентный запрос:
+провенанса. В 0.21.0 UI и eval используют один ранжированный вход
+`search_page`: сначала AND слов запроса, затем OR с синонимами корпуса, порядок
+`bm25, id`. Эквивалентный запрос:
 
 ```bash
 curl -sS "http://127.0.0.1:8765/api/search?q=platelet%20clearance&kind=claims&limit=20"
 curl -sS "http://127.0.0.1:8765/api/search?q=platelet%20clearance&kind=papers&limit=20"
 ```
 
-`kind` — `claims` (по умолчанию) или `papers`; пустой `q` даёт 422, `limit`
-ограничен диапазоном 1..50. SQL параметризован, инъекция в `q` не меняет запрос.
+`kind` — `claims` (по умолчанию) или `papers`; пустой `q` даёт 422, `limit` —
+1..200. Ответ содержит `results`, `count` и `next_cursor`; курсор передаётся в
+следующий запрос как `cursor=...`. Курсор непрозрачен и привязан к запросу и
+эпохе записи: если корпус изменился между страницами, старый курсор даёт 400,
+а не обрезанную выдачу. SQL параметризован, инъекция в `q` не меняет запрос.
 CLI-аналог: `lise find --db research.db --query "..." --kind claim`.
+
+Обзор корпуса без модели и без записи:
+
+```bash
+curl -sS http://127.0.0.1:8765/api/overview
+```
+
+Ответ — `{papers, claims, topics, groups}`: счётчики и группировка claim'ов по
+`(domain, outcome_class, study_type)` из `claim_index`. Пустой корпус даёт нули
+и `[]`.
 
 ## 8. Экспорт
 
@@ -228,7 +248,62 @@ UV_CACHE_DIR="$PWD/.uv-cache" uv run lise pack import --db other.db --artifacts 
 вердикты лежат в таблице `claim_feedback`, переживают рестарт и попадают в
 `feedback.jsonl` пак-экспорта; никакой телеметрии нет.
 
-## 10. Где лежат данные и ключи
+## 10. Вопрос как объект: версии и diff
+
+В 0.21.0 исследовательский вопрос — отдельная сущность. Ключ вычисляется из
+нормализованного текста, домена и темы: повторное создание с теми же данными
+возвращает тот же id, а переформулировка создаёт новый вопрос. Версии ответа
+append-only: каждая хранит сам ответ (JSON ≤ 4 KiB), цитаты, снимок корпуса
+(`paper_id`, `retracted`, `allowed_use`) и конфигурации (`model`,
+`prompt_version`, `seed`, `temperature`). Diff разделяет причины: новые и
+исчезнувшие статьи, изменения ретракции/лицензии, смену конфигурации, изменения
+цитат и текста ответа — и не смешивает их.
+
+```bash
+UV_CACHE_DIR="$PWD/.uv-cache" uv run lise question --db ~/.local/share/lise/corpus.db create --text "Does metformin extend lifespan?" --json
+UV_CACHE_DIR="$PWD/.uv-cache" uv run lise question --db ~/.local/share/lise/corpus.db list --json
+UV_CACHE_DIR="$PWD/.uv-cache" uv run lise question --db ~/.local/share/lise/corpus.db show --id q... --versions --json
+UV_CACHE_DIR="$PWD/.uv-cache" uv run lise question --db ~/.local/share/lise/corpus.db answer --id q... --from-run RUN_ID --answer '{"verdict":"..."}' --json
+UV_CACHE_DIR="$PWD/.uv-cache" uv run lise question --db ~/.local/share/lise/corpus.db diff --id q... --from 1 --to 2 --json
+```
+
+`--from-run` берёт `config_state` из записи прогона; `--corpus-state` — JSON
+снимка статей, по умолчанию `[]`. Веб-API вопросов только для чтения:
+
+```bash
+curl -sS http://127.0.0.1:8765/api/questions
+curl -sS http://127.0.0.1:8765/api/questions/<id>
+curl -sS "http://127.0.0.1:8765/api/questions/<id>/diff?from=1&to=2"
+```
+
+## 11. Уверенность доказательств и журнал решений
+
+Роли рёбер доказательств: направленные `supports`, `refutes`, `neutral` и
+ненаправленные `refines`, `context` — последние не участвуют в вердиктах
+матрицы, фальсификатора и eval. У ребра есть `certainty`: `high`, `moderate`,
+`low`, `very_low`. Любой уровень ниже `high` обязан назвать хотя бы одну
+причину из `risk_of_bias`, `inconsistency`, `indirectness`, `imprecision`,
+`publication_bias`; `high` с причинами отклоняется. Вердикты и статус гипотезы
+от certainty не зависят; `lise investigate` печатает уровень и причины рядом с
+evidence, а счётчики `evidence_certainty` доступны в отчёте. В веб-интерфейсе
+эти поля пока не отрисовываются.
+
+Журнал решений отвечает, почему статья или claim попал в результат и почему
+соседний был отвергнут, без вызова модели:
+
+```bash
+UV_CACHE_DIR="$PWD/.uv-cache" uv run lise decisions --db ~/.local/share/lise/corpus.db --run RUN_ID --stage extract --json
+UV_CACHE_DIR="$PWD/.uv-cache" uv run lise decisions --db ~/.local/share/lise/corpus.db --citation TOKEN --json
+curl -sS "http://127.0.0.1:8765/api/runs/RUN_ID/decisions?stage=extract"
+```
+
+`--run` и `/api/runs/{id}/decisions` принимают id из `corpus_runs` (swarm-run id;
+неизвестный — 404). Каждая запись хранит обязательную причину, стадию, действие,
+`call_digest`/`response_digest` модели, флаг кэша и токены; журнал append-only.
+Манифест `lise.swarm/2` закрепляет `decisions_sha256`; audit replay проверяет
+записанную цепочку без повторного вызова модели.
+
+## 12. Где лежат данные и ключи
 
 Каталог данных по умолчанию — `~/.local/share/lise` (или `$XDG_DATA_HOME/lise`).
 `lise-web start` создаёт в нём:
@@ -240,6 +315,9 @@ UV_CACHE_DIR="$PWD/.uv-cache" uv run lise pack import --db other.db --artifacts 
 | `lake.db`, `ontology.db` | необязательные локальные озеро и онтология |
 | `llm-cache.db` | необязательный кэш ответов модели |
 | `lise-web.pid`, `lise-web.log`, `lise-web.lock` | pid, лог и мьютекс фонового сервера |
+
+`corpus.db` хранит схему v13; старые БД (включая v9 из 0.20) обновляются при
+открытии идемпотентными миграциями.
 
 В Docker всем этим управляет именованный том `/data`; см. [DOCKER.md](DOCKER.md).
 
@@ -254,17 +332,14 @@ UV_CACHE_DIR="$PWD/.uv-cache" uv run lise pack import --db other.db --artifacts 
 запуском. Код не читает `.env` автоматически. Ключ из Settings живёт только до одного
 теста, не пишется в базу, пак, манифест, лог или образ и не возвращается API.
 
-## 11. Переключение ru / en
+## 13. Переключение ru / en
 
 По умолчанию язык `ru`. Чтобы переключиться: Settings → поле «Язык» → `ru` или `en`
 → «Сохранить». Язык применяется сразу и записывается в `[ui] lang` конфига.
 Изначально язык можно задать `lise setup --lang en` или `LISE_LANG=en`. Оба словаря
 работают; English — второй язык, не замена русскому.
 
-Если что-то пошло не так, начните с [TROUBLESHOOTING.md](TROUBLESHOOTING.md):
-там разобраны ошибки по симптомам с точными командами проверки.
-
-## 12. Агентный слой и MCP (`lise-agents`)
+## 14. Агентный слой и MCP (`lise-agents`)
 
 Пакет `lise-agents` добавляет открытое исследование поверх того же корпуса и тех же
 ворот провенанса. Агент (LLM) сам решает, что искать, читать и синтезировать; запись
@@ -309,3 +384,6 @@ lise-agents mcp --db corpus.db --artifacts artifacts/ [--run-id ... --question .
 `tools/list`, `tools/call`, `resources/list`, `resources/read`. Инструменты MCP —
 те же обработчики, что и у in-process агента: обойти ворота записи нельзя.
 `lise-agents run --transport mcp` гоняет тот же цикл через stdio-клиент.
+
+Если что-то пошло не так, начните с [TROUBLESHOOTING.md](TROUBLESHOOTING.md):
+там разобраны ошибки по симптомам с точными командами проверки.
