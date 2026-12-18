@@ -1399,13 +1399,42 @@ normalize_flat_facets(item: object) -> tuple[object, bool]
 ## lise.llm
 
 Единственный сетевой путь Lise: POST к OpenAI-совместимому chat-endpoint.
-Модуль не знает о корпусе: на входе `ExtractionPrompt`, на выходе
-`RawExtraction`. GET-слой `lise.ingest.http` со своим allow-list здесь не
-используется — у LLM-вызова отдельный POST-путь.
+Модуль не знает о корпусе: на входе `ExtractionPrompt` или `ChatRequest`, на
+выходе `RawExtraction` или `ChatResponse`. GET-слой `lise.ingest.http` со своим
+allow-list здесь не используется — у LLM-вызова отдельный POST-путь.
 
 ```python
 DEFAULT_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_MAX_ATTEMPTS = 3
+
+@dataclass(frozen=True)
+class ToolCall:
+    id: str
+    name: str
+    arguments: str
+
+@dataclass(frozen=True)
+class ChatRequest:
+    messages: tuple[Mapping[str, Any], ...]
+    tools: tuple[Mapping[str, Any], ...] = ()
+    tool_choice: str = ""
+    max_tokens: int | None = None
+    response_format: Mapping[str, Any] | None = None
+
+@dataclass(frozen=True)
+class ChatResponse:
+    content: str
+    tool_calls: tuple[ToolCall, ...]
+    finish_reason: str
+    model: str
+    system_fingerprint: str
+    prompt_tokens: int
+    completion_tokens: int
+    cached: bool
+    response_sha256: str
+    request_digest: str
+
+def chat_digest(config: LlmConfig, request: ChatRequest) -> str: ...
 
 @dataclass(frozen=True)
 class LlmConfig:
@@ -1449,6 +1478,7 @@ class OpenAiCompatibleClient:
     @property
     def config(self) -> LlmConfig: ...
     def complete(self, prompt: ExtractionPrompt) -> RawExtraction: ...
+    def complete_chat(self, request: ChatRequest) -> ChatResponse: ...
 ```
 
 - `LlmConfig` отвергает пустую модель, base_url вне http/https, `max_attempts`
@@ -1488,6 +1518,28 @@ class OpenAiCompatibleClient:
   выдержку тела с вырезанным ключом; не-JSON отвечает своим sha256, а не телом.
 - Token counts пишутся в `RawExtraction` и в манифест рана. Тарифов нет:
   стоимость нигде не считается, поля `cost_usd` не существует.
+- `complete_chat` идёт тем же POST-путём, что `complete`: те же заголовки,
+  ретраи на 429/5xx (500/502/503/504) и сетевые `OSError`, `Retry-After`,
+  offline-отказ и вырезание ключа из ошибок. В тело добавляются `tools`,
+  `tool_choice`, `max_tokens` и `response_format` только когда они заданы;
+  `seed` и `reasoning_effort` уходят по тем же правилам, что и в `complete`.
+- Ответ chat берётся из `choices[0].message`: `content` (`null` → `""`),
+  `tool_calls[]` в виде `ToolCall(id, function.name, function.arguments)`,
+  где `arguments` — строка, и `finish_reason`. Пустой content без tool_calls —
+  валидный ответ (`finish_reason=length`), а не ошибка; отсутствующие или
+  битые `choices` — `TransportError`.
+- Ключ кэша chat — `chat_digest` по `base_url`, `model`, `temperature`, `seed`,
+  `reasoning_effort`, `messages`, `tools`, `tool_choice`, `max_tokens` и
+  `response_format`: другой набор инструментов — чужой ответ, даже при
+  совпадающих сообщениях. В `llm_cache.raw_json` лежит канонический JSON
+  assistant-сообщения `{role, content, tool_calls, finish_reason}`, а
+  `response_sha256 = sha256(raw_json)`. Попадание кэша восстанавливает
+  `tool_calls` и помечает `cached=True`; `request_digest` равен `chat_digest`
+  и у свежего, и у кэшированного ответа.
+- `ChatRequest` отвергает пустые `messages`, не-mapping сообщения и
+  инструменты, а также `max_tokens <= 0`; `ToolCall`, `ChatRequest` и
+  `ChatResponse` — frozen. Ключ API не попадает в тело запроса, сообщения
+  об ошибках и repr конфигурации.
 
 ## lise.score
 

@@ -31,13 +31,17 @@ from lise.ingest.errors import TransportError
 __all__ = [
     "DEFAULT_BASE_URL",
     "DEFAULT_MAX_ATTEMPTS",
+    "ChatRequest",
+    "ChatResponse",
     "HttpTransport",
     "LlmCache",
     "LlmCacheRow",
     "LlmConfig",
     "OpenAiCompatibleClient",
+    "ToolCall",
     "UrllibTransport",
     "call_digest",
+    "chat_digest",
     "cheap_model_check",
 ]
 
@@ -69,6 +73,80 @@ _SCHEMA = (
 def _canonical(value: Mapping[str, Any]) -> bytes:
     """Serialize a mapping deterministically, with no insignificant whitespace."""
     return json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+
+@dataclass(frozen=True)
+class ToolCall:
+    """One function call the model asked the harness to run."""
+
+    id: str
+    name: str
+    arguments: str
+
+
+@dataclass(frozen=True)
+class ChatRequest:
+    """One OpenAI-compatible chat request, including optional tool calling."""
+
+    messages: tuple[Mapping[str, Any], ...]
+    tools: tuple[Mapping[str, Any], ...] = ()
+    tool_choice: str = ""
+    max_tokens: int | None = None
+    response_format: Mapping[str, Any] | None = None
+
+    def __post_init__(self) -> None:
+        if not self.messages:
+            raise ValueError("messages must not be empty")
+        if any(not isinstance(message, Mapping) for message in self.messages):
+            raise ValueError("each message must be a mapping")
+        if any(not isinstance(tool, Mapping) for tool in self.tools):
+            raise ValueError("each tool must be a mapping")
+        if self.max_tokens is not None and (
+            isinstance(self.max_tokens, bool)
+            or not isinstance(self.max_tokens, int)
+            or self.max_tokens <= 0
+        ):
+            raise ValueError("max_tokens must be a positive integer or None")
+
+
+@dataclass(frozen=True)
+class ChatResponse:
+    """One chat answer; request_digest points at the exact input."""
+
+    content: str
+    tool_calls: tuple[ToolCall, ...]
+    finish_reason: str
+    model: str
+    system_fingerprint: str
+    prompt_tokens: int
+    completion_tokens: int
+    cached: bool
+    response_sha256: str
+    request_digest: str
+
+
+def chat_digest(config: LlmConfig, request: ChatRequest) -> str:
+    """Digest of the exact chat input and settings; this is the cache key.
+
+    The tool schema is part of the key: a different set of tools is a
+    different conversation, even when the messages are byte-identical.
+    """
+    return hashlib.sha256(
+        _canonical(
+            {
+                "base_url": config.base_url,
+                "model": config.model,
+                "temperature": config.temperature,
+                "seed": config.seed,
+                "reasoning_effort": config.reasoning_effort,
+                "messages": list(request.messages),
+                "tools": list(request.tools),
+                "tool_choice": request.tool_choice,
+                "max_tokens": request.max_tokens,
+                "response_format": request.response_format,
+            }
+        )
+    ).hexdigest()
 
 
 def call_digest(config: LlmConfig, prompt: ExtractionPrompt) -> str:
@@ -331,6 +409,50 @@ def _excerpt(body: bytes) -> str:
     return text[:_EXCERPT_CHARS] or "<empty>"
 
 
+def _parse_tool_calls(value: object) -> tuple[ToolCall, ...]:
+    """Turn the OpenAI wire form of tool_calls into ToolCall values.
+
+    A malformed entry is skipped rather than aborting an otherwise usable
+    answer; the harness only executes calls it can name and address.
+    """
+    if not isinstance(value, (list, tuple)):
+        return ()
+    calls: list[ToolCall] = []
+    for item in value:
+        if not isinstance(item, Mapping):
+            continue
+        call_id = item.get("id")
+        function = item.get("function")
+        if not isinstance(call_id, str) or not isinstance(function, Mapping):
+            continue
+        name = function.get("name")
+        arguments = function.get("arguments")
+        if isinstance(name, str) and isinstance(arguments, str):
+            calls.append(ToolCall(id=call_id, name=name, arguments=arguments))
+    return tuple(calls)
+
+
+def _assistant_message_json(
+    content: str, tool_calls: tuple[ToolCall, ...], finish_reason: str
+) -> str:
+    """Canonical assistant message stored in the cache as raw_json."""
+    return _canonical(
+        {
+            "role": "assistant",
+            "content": content,
+            "tool_calls": [
+                {
+                    "id": call.id,
+                    "type": "function",
+                    "function": {"name": call.name, "arguments": call.arguments},
+                }
+                for call in tool_calls
+            ],
+            "finish_reason": finish_reason,
+        }
+    ).decode("utf-8")
+
+
 class OpenAiCompatibleClient:
     """Complete an extraction prompt through an OpenAI-compatible chat endpoint."""
 
@@ -449,3 +571,139 @@ class OpenAiCompatibleClient:
         if key and key in reason:
             reason = reason.replace(key, "[redacted]")
         return TransportError(url, attempts=attempt, reason=reason)
+
+    def complete_chat(self, request: ChatRequest) -> ChatResponse:
+        """Complete one tool-calling chat through the same POST path as complete().
+
+        Retries, Retry-After handling, offline refusal and key redaction are
+        identical to complete(); only the request body and the response shape
+        differ. Empty content is a valid answer when tools were requested.
+        """
+        digest = chat_digest(self._config, request)
+        if self._cache is not None:
+            row = self._cache.get(digest)
+            if row is not None:
+                return self._chat_from_cache(row, digest)
+
+        url = self._config.base_url.rstrip("/") + "/chat/completions"
+        if self._offline:
+            raise self._error("answer is not cached; offline mode refuses a network call", url, 0)
+        headers = {"Content-Type": "application/json"}
+        if self._config.api_key:
+            headers["Authorization"] = "Bearer " + self._config.api_key
+        payload: dict[str, Any] = {
+            "model": self._config.model,
+            "messages": list(request.messages),
+            "temperature": self._config.temperature,
+        }
+        if request.tools:
+            payload["tools"] = list(request.tools)
+        if request.tool_choice:
+            payload["tool_choice"] = request.tool_choice
+        if request.max_tokens is not None:
+            payload["max_tokens"] = request.max_tokens
+        if request.response_format is not None:
+            payload["response_format"] = request.response_format
+        if self._config.seed is not None:
+            payload["seed"] = self._config.seed
+        if self._config.reasoning_effort:
+            payload["reasoning_effort"] = self._config.reasoning_effort
+        body = _canonical(payload)
+
+        attempt = 0
+        while True:
+            attempt += 1
+            try:
+                status, response_headers, response_body = self._transport.post(
+                    url, headers=headers, body=body, timeout=self._config.timeout
+                )
+            except OSError as exc:
+                # The same slow-provider rule as complete(): a read timeout is
+                # retried before the caller loses the turn.
+                if attempt < self._config.max_attempts:
+                    self._sleep(float(min(2**attempt, 8)))
+                    continue
+                raise self._error(f"network failure: {exc}", url, attempt) from exc
+
+            if status == 200:
+                result = self._parse_chat(response_body, url, attempt, digest)
+                if self._cache is not None:
+                    self._cache.put(
+                        digest,
+                        LlmCacheRow(
+                            raw_json=_assistant_message_json(
+                                result.content, result.tool_calls, result.finish_reason
+                            ),
+                            model=result.model,
+                            system_fingerprint=result.system_fingerprint,
+                            prompt_tokens=result.prompt_tokens,
+                            completion_tokens=result.completion_tokens,
+                            response_sha256=result.response_sha256,
+                        ),
+                    )
+                return result
+
+            if status in _RETRY_STATUSES and attempt < self._config.max_attempts:
+                delay = _retry_after(response_headers)
+                self._sleep(delay if delay is not None else float(min(2**attempt, 8)))
+                continue
+
+            raise self._error(f"HTTP {status}: {_excerpt(response_body)}", url, attempt)
+
+    def _parse_chat(self, body: bytes, url: str, attempt: int, digest: str) -> ChatResponse:
+        sha = hashlib.sha256(body).hexdigest()
+        try:
+            data = json.loads(body)
+        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            raise self._error(f"response is not JSON (sha256={sha})", url, attempt) from exc
+        choices = data.get("choices") if isinstance(data, Mapping) else None
+        if not isinstance(choices, (list, tuple)) or not choices:
+            raise self._error(f"missing or empty choices (sha256={sha})", url, attempt)
+        first = choices[0]
+        message = first.get("message") if isinstance(first, Mapping) else None
+        if not isinstance(message, Mapping):
+            raise self._error(f"malformed first choice (sha256={sha})", url, attempt)
+        content = message.get("content")
+        # null content is normal for a tool-only answer; only a wrong type is bad.
+        content = content if isinstance(content, str) else ""
+        tool_calls = _parse_tool_calls(message.get("tool_calls"))
+        finish_reason = first.get("finish_reason")
+        finish_reason = finish_reason if isinstance(finish_reason, str) else ""
+        usage = data.get("usage") if isinstance(data, Mapping) else None
+        raw_json = _assistant_message_json(content, tool_calls, finish_reason)
+        return ChatResponse(
+            content=content,
+            tool_calls=tool_calls,
+            finish_reason=finish_reason,
+            model=_field(data, "model"),
+            system_fingerprint=_field(data, "system_fingerprint"),
+            prompt_tokens=_tokens(usage, "prompt_tokens"),
+            completion_tokens=_tokens(usage, "completion_tokens"),
+            cached=False,
+            response_sha256=hashlib.sha256(raw_json.encode("utf-8")).hexdigest(),
+            request_digest=digest,
+        )
+
+    def _chat_from_cache(self, row: LlmCacheRow, digest: str) -> ChatResponse:
+        try:
+            message = json.loads(row.raw_json)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            message = {}
+        if not isinstance(message, Mapping):
+            message = {}
+        content = message.get("content")
+        content = content if isinstance(content, str) else ""
+        finish_reason = message.get("finish_reason")
+        finish_reason = finish_reason if isinstance(finish_reason, str) else ""
+        return ChatResponse(
+            content=content,
+            tool_calls=_parse_tool_calls(message.get("tool_calls")),
+            finish_reason=finish_reason,
+            model=row.model,
+            system_fingerprint=row.system_fingerprint,
+            prompt_tokens=row.prompt_tokens,
+            completion_tokens=row.completion_tokens,
+            cached=True,
+            response_sha256=row.response_sha256,
+            request_digest=digest,
+        )
