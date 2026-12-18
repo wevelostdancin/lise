@@ -20,6 +20,7 @@ MYPY_TARGETS=(
   packages/lise-swarm/src
   packages/lise-bio/src
   packages/lise-web/src
+  packages/lise-agents/src
 )
 PYTEST_TARGETS=(
   tests/
@@ -28,6 +29,7 @@ PYTEST_TARGETS=(
   packages/lise-swarm/tests
   packages/lise-bio/tests
   packages/lise-web/tests
+  packages/lise-agents/tests
 )
 
 changed=()

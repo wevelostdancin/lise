@@ -25,6 +25,9 @@ _PACKAGE_DEPS: dict[str, set[str]] = {
     "lise_swarm": {"lise", "lise_ontology", "lise_lake"},
     # The bio bus sits at the substrate level: literature + open DB records.
     "lise_bio": {"lise"},
+    # The agentic layer sits directly on the core and wraps its services as
+    # MCP tools; it never reaches into the deterministic swarm or the web app.
+    "lise_agents": {"lise"},
     # The web server is the top of the DAG: it may read the swarm result and
     # the bio bus, but the substrate never reaches up into HTTP or the UI.
     "lise_web": {"lise", "lise_ontology", "lise_lake", "lise_swarm", "lise_bio"},
@@ -34,7 +37,7 @@ _PACKAGE_DEPS: dict[str, set[str]] = {
 #: Every workspace unit; a package declares these as dependencies too, but the
 #: layer table, not the declaration, decides which of them it may import.
 _WORKSPACE_UNITS = frozenset(
-    {"lise", "lise_ontology", "lise_lake", "lise_swarm", "lise_bio", "lise_web"}
+    {"lise", "lise_ontology", "lise_lake", "lise_swarm", "lise_bio", "lise_web", "lise_agents"}
 )
 _REQUIREMENT_NAME = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
 

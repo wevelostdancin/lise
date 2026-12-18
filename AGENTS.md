@@ -36,9 +36,11 @@ uv lock --check
 uv run ruff check src tests packages
 uv run ruff format --check src tests packages
 uv run mypy src packages/lise-ontology/src packages/lise-lake/src \
-  packages/lise-swarm/src packages/lise-bio/src packages/lise-web/src
+  packages/lise-swarm/src packages/lise-bio/src packages/lise-web/src \
+  packages/lise-agents/src
 uv run pytest tests/ packages/lise-ontology/tests packages/lise-lake/tests \
   packages/lise-swarm/tests packages/lise-bio/tests packages/lise-web/tests \
+  packages/lise-agents/tests \
   -q --cov=src --cov=packages --cov-report=term-missing
 uv run pytest bench/audit -q
 uv run python -m bench.platform.live_extract_v2 --offline-verify
@@ -89,7 +91,8 @@ uv run detect-secrets-hook --baseline .secrets.baseline $(git ls-files -co --exc
 - **Границы пакетов — в AST-тесте.** `src/lise` не импортирует `packages/*`;
   зависимости пакетов объявлены таблицей в тесте (слой DAG:
   `lise_ontology → lise_lake → lise_swarm`, `lise_bio` — субстрат, `lise_web` —
-  вершина; каждый пакет — только на перечисленные слои). Новый пакет живёт в
+  вершина; `lise_agents` — агентный слой над `lise`; каждый пакет — только на
+  перечисленные слои). Новый пакет живёт в
   `packages/` и подключается через workspace; до объявления в таблице ему
   разрешён только `lise`.
 - **Bulk data — в артефакты.** Payload ≤ 4 KiB, проверяется в
