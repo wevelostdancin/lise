@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from conftest import Corpus
+from agents_helpers import Corpus
 
 from lise.decisions import list_decisions
 from lise_agents.tools import ToolRegistry, build_registry
