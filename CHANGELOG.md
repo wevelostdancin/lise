@@ -4,6 +4,13 @@ All notable changes to this project are documented here.  The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- agentic research layer (`packages/lise-agents`): a stdio MCP server and client over the lise corpus, an OpenAI-compatible tool-calling `ResearchAgent` with budgets, a nonce-framed untrusted-data boundary and a code-owned prompt tail, a typed synthesis stored as an append-only question answer version, and a transcript/manifest whose audit replay (`verify_run`/`replay_run`) verifies hashes, tool call pairs and the stored answer without calling a model; see [docs/specs/2026-12-18-agentic-research-layer.md](docs/specs/2026-12-18-agentic-research-layer.md);
+- `lise.llm` tool-calling transport: `ToolCall`, `ChatRequest`, `ChatResponse`, `chat_digest` and `OpenAiCompatibleClient.complete_chat` on the same POST/retry/cache/offline path as extraction calls.
+
 ## [0.20.1] - 2026-12-06
 
 ### Fixed

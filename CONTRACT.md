@@ -5168,12 +5168,292 @@ def resume_hydration(queue: BookmarkQueue, run_id: str, *, ingestor: Ingestor,
 - Миграция идемпотентна и транзакционна: сбой откатывает её целиком.
 - База новее пакета и база 0.1 отвергаются `SchemaError`.
 
+## Агентный слой lise-agents (Заход 17)
+
+`packages/lise-agents` (`lise_agents`) — агентный слой над ядром: MCP-инструменты,
+tool-calling цикл, транскрипт и аудит. Пакет зависит только от `lise-core` и
+stdlib; ядро не импортирует пакет (AST-граница). Запись идёт через те же сервисы
+(`lise.service`, `lise.questions`, `lise.decisions`); MCP-обработчики — тонкие
+обёртки, отдельного пути записи нет. `SCHEMA_VERSION` не меняется; словари
+`lise.decisions` тоже (их значения закреплены SQL-триггером схемы v11).
+
+### lise_agents.types
+
+```python
+@dataclass(frozen=True)
+class ToolContext:
+    store: LiseStore
+    artifacts: ArtifactStore | None = None
+    run_id: str = ""
+    session_id: str = "agent"
+    topic_id: str | None = None
+    agent: str = "researcher"
+    model: str = ""
+    prompt_version: str = ""
+    schema_sha256: str = ""
+    question: str = ""
+    domain: str = "biomed"
+    seed: str = ""
+    temperature: float = 0.0
+    call_digest: str = ""
+    response_digest: str = ""
+    system_fingerprint: str = ""
+    cached: bool = False
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+
+@dataclass(frozen=True)
+class ToolOutcome:
+    ok: bool
+    data: Any = None
+    error: str = ""
+
+@dataclass(frozen=True)
+class ToolSpec:
+    name: str
+    description: str
+    input_schema: Mapping[str, Any]
+    handler: Callable[[ToolContext, Mapping[str, Any]], Any]
+
+class ToolProvider(Protocol):
+    def tool_specs(self) -> tuple[Mapping[str, Any], ...]: ...
+    def call_tool(self, name: str, arguments: Mapping[str, Any], *,
+                  context: ToolContext | None = None) -> ToolOutcome: ...
+```
+
+### lise_agents.framing и lise_agents.prompts
+
+```python
+MARKER_STEM = "LISE_DATA"
+
+@dataclass(frozen=True)
+class DataEnvelope:
+    nonce: str
+    def intro(self) -> str: ...
+    def wrap(self, field: str, content: str) -> str: ...
+
+def new_envelope() -> DataEnvelope: ...   # 16 random bytes hex
+def neutralise(text: str) -> str: ...
+
+FRAMING_VERSION = "lise.agent/1"
+UNTRUSTED_DATA_RULES: str
+RESEARCHER_PROMPT: str
+def build_system_prompt(role_prompt: str, tool_names: Sequence[str]) -> str: ...
+def prompt_version(system_prompt: str,
+                   tool_specs: Sequence[Mapping[str, Any]]) -> str: ...
+```
+
+- Рамка: `[[LISE_DATA nonce=<nonce> field=<field>]]` … `[[END_LISE_DATA nonce=<nonce>]]`;
+  `field` — `[A-Za-z0-9_.:-]+`; `neutralise` заменяет все вхождения `LISE_DATA`
+  на `lise-data-marker-removed`; `wrap` применяет его к content. Рамка —
+  совещательная граница против prompt injection, не авторизационная.
+- `build_system_prompt`: роль (или `RESEARCHER_PROMPT`), строка `Available tools:`,
+  затем `UNTRUSTED_DATA_RULES` ровно один раз в конце; вхождения хвоста из
+  role_prompt удаляются. `prompt_version` — sha256 канонического
+  `{framing, system, tools}`[:12].
+
+### lise_agents.tools
+
+```python
+class ToolRegistry:
+    def register(self, spec: ToolSpec) -> None: ...
+    def list_tools(self) -> tuple[ToolSpec, ...]: ...
+    def tool_specs(self) -> tuple[dict[str, Any], ...]: ...  # OpenAI function schemas
+    def call_tool(self, name: str, arguments: Mapping[str, Any], *,
+                  context: ToolContext | None = None) -> ToolOutcome: ...
+
+def build_registry() -> ToolRegistry: ...
+```
+
+19 инструментов: `get_corpus_overview`, `search_corpus`, `search_blocks`,
+`get_paper`, `read_paper`, `list_paper_claims`, `get_claim`, `list_conflicts`,
+`list_hypotheses`, `get_hypothesis`, `get_question`, `list_run_decisions`,
+`record_claim`, `record_coverage`, `record_decision`, `create_hypothesis`,
+`add_evidence`, `update_hypothesis`, `record_synthesis`. Схемы закрыты
+(`additionalProperties: false`); неизвестный инструмент/аргумент, неверный тип,
+доменная ошибка — `ToolOutcome(ok=False, error=...)`; traceback наружу не
+выходит. Write-инструменты требуют `ToolContext.run_id`. `record_claim` берёт
+дословную цитату, считает offsets через `resolve_quote_offsets` по артефакту и
+пишет через `attach_claim`; `record_coverage` заполняет
+`artifact_sha256`/`schema_sha256`/`prompt_version`/`model` из контекста;
+`record_decision` прокидывает digest'ы вызова и токены из контекста;
+`record_synthesis` уходит в авторский слой.
+
+### lise_agents.author
+
+```python
+CONFIDENCE_LEVELS = ("high", "moderate", "low")
+
+@dataclass(frozen=True)
+class Synthesis:
+    text: str
+    cited_claim_ids: tuple[str, ...] = ()
+    hypothesis_ids: tuple[str, ...] = ()
+    limitations: tuple[str, ...] = ()
+    open_questions: tuple[str, ...] = ()
+    confidence: str = "moderate"
+
+def record_synthesis(store: LiseStore, *, question_id: str | None,
+                     question_text: str, domain: str, topic_id: str | None,
+                     synthesis: Synthesis, run_id: str, session_id: str,
+                     config_state: Mapping[str, Any],
+                     note: str = "") -> dict[str, Any]: ...
+```
+
+Синтез — версия ответа вопроса (`question_versions`), а не evidence.
+`cited_claim_ids` обязаны существовать и быть claim'ами; их `citation_token`
+идут в `cited_tokens`; `corpus_state` собирается из статей этих claim'ов;
+`config_state` — `{model, prompt_version, seed, temperature}`. Ответ:
+`{question_id, version, answer_sha256, cited_tokens}`; payload ≤ 4096 байт;
+все отказы `append_answer` пробрасываются как `ValidationError`.
+
+### lise_agents.mcp
+
+```python
+SUPPORTED_PROTOCOL_VERSIONS = ("2026-07-28", "2025-11-25", "2025-06-18")
+SERVER_INFO = {"name": "lise-agents", "title": "lise agent tools", "version": "0.1.0"}
+
+class McpServer:
+    def __init__(self, provider: ToolProvider, context: ToolContext, *,
+                 instructions: str = "") -> None: ...
+    def handle(self, message: Mapping[str, Any]) -> dict[str, Any] | None: ...
+    def serve(self, stdin: TextIO, stdout: TextIO) -> None: ...
+
+class McpError(RuntimeError): ...
+
+class McpClient:  # context manager; subprocess over stdio
+    def __init__(self, command: Sequence[str], *,
+                 cwd: str | Path | None = None,
+                 env: Mapping[str, str] | None = None) -> None: ...
+    def start(self) -> None: ...
+    def close(self) -> None: ...
+    def request(self, method: str, params: Mapping[str, Any] | None = None) -> Mapping[str, Any]: ...
+    def notify(self, method: str, params: Mapping[str, Any] | None = None) -> None: ...
+    def initialize(self) -> Mapping[str, Any]: ...
+    def list_tools(self) -> tuple[Mapping[str, Any], ...]: ...
+    def tool_specs(self) -> tuple[dict[str, Any], ...]: ...
+    def call_tool(self, name: str, arguments: Mapping[str, Any], *,
+                  context: ToolContext | None = None) -> ToolOutcome: ...
+    def list_resources(self) -> tuple[Mapping[str, Any], ...]: ...
+    def read_resource(self, uri: str) -> Mapping[str, Any]: ...
+
+def main(argv: Sequence[str] | None = None) -> int: ...
+```
+
+- Транспорт: newline-delimited JSON-RPC 2.0 по stdio; stdout — только MCP-сообщения,
+  логи в stderr. Поддерживаются `initialize`/`notifications/initialized` и
+  stateless-запросы; `ping`, `tools/list`, `tools/call`, `resources/list`,
+  `resources/templates/list`, `resources/read`.
+- `tools/call` возвращает `{content: [{type: "text", text: JSON}], isError: bool}`;
+  неизвестный инструмент/ресурс и битые параметры — JSON-RPC `-32602`;
+  `params._meta` (`call_digest`, `response_digest`, `system_fingerprint`,
+  `cached`, `prompt_tokens`, `completion_tokens`) подменяет поля `ToolContext`.
+- Ресурсы: `lise://corpus/overview`, `lise://questions`, `lise://paper/{id}`,
+  `lise://paper/{id}/text`, `lise://claim/{id}`, `lise://hypothesis/{id}`.
+- `python -m lise_agents.mcp --db ... --artifacts ...` поднимает сервер над
+  `SqliteKernel`/`FileArtifactStore` и `build_registry()`.
+
+### lise_agents.transcript
+
+```python
+TRANSCRIPT_FORMAT = "lise.agent/1"
+
+@dataclass(frozen=True)
+class ReplayReport:
+    ok: bool
+    run_id: str
+    status: str
+    errors: tuple[str, ...]
+    answer: Mapping[str, Any] | None = None
+
+def canonical_json(value: Any) -> str: ...
+def write_transcript(store: LiseStore, artifacts: ArtifactStore, run_id: str,
+                     transcript: Mapping[str, Any]) -> dict[str, Any]: ...
+def load_transcript(store: LiseStore, artifacts: ArtifactStore, run_id: str) -> dict[str, Any]: ...
+def verify_run(store: LiseStore, artifacts: ArtifactStore, run_id: str) -> ReplayReport: ...
+def replay_run(store: LiseStore, artifacts: ArtifactStore, run_id: str) -> dict[str, Any]: ...
+```
+
+Транскрипт (`format`, `run_id`, `brief`, `model`, `prompt_version`,
+`tool_schema_sha256`, `messages`, `calls`, `tool_calls`, `synthesis`, `status`,
+`usage`, `error`, временные метки) кладётся в `ArtifactStore`; манифест с
+`transcript_sha256`, `messages_sha256`, `calls_sha256`, `tool_calls_sha256`,
+`answer`, `usage`, `status` — в `corpus_runs.payload`. `verify_run` (audit replay)
+не вызывает модель и ничего не пишет: сверяет sha артефакта, хеши разделов,
+`calls[].response_digest` с assistant-сообщением, пары tool call/result и их
+digest'ы, `synthesis` с `question_versions` и существование `cited_tokens`.
+`replay_run` возвращает записанный ответ, claim'ы и гипотезы после успешной
+верификации.
+
+### lise_agents.agent
+
+```python
+class ChatClient(Protocol):
+    def complete_chat(self, request: ChatRequest) -> ChatResponse: ...
+
+@dataclass(frozen=True)
+class AgentConfig:
+    model: str
+    base_url: str = DEFAULT_BASE_URL
+    api_key: str = ""          # исключён из repr
+    temperature: float = 0.0
+    seed: int | None = None
+    reasoning_effort: str = ""
+    timeout: float = 120.0
+    max_attempts: int = 3
+    max_turns: int = 24
+    max_tokens: int = 120_000
+    max_seconds: float = 900.0
+    max_tool_result_chars: int = 30_000
+
+@dataclass(frozen=True)
+class Brief:
+    question: str
+    domain: str = "biomed"
+    topic_id: str | None = None
+    constraints: tuple[str, ...] = ()
+    notes: str = ""
+
+@dataclass(frozen=True)
+class AgentResult:
+    run_id: str
+    status: str          # completed | incomplete | budget_exhausted | failed
+    answer: Mapping[str, Any] | None
+    transcript_sha256: str
+    usage: Mapping[str, int]
+    error: str = ""
+
+class ResearchAgent:
+    def __init__(self, store: LiseStore, artifacts: ArtifactStore,
+                 client: ChatClient, provider: ToolProvider, *,
+                 config: AgentConfig, session_id: str = "agent",
+                 role: str = "researcher",
+                 role_prompt: str | None = None) -> None: ...
+    def run(self, brief: Brief, *, run_id: str | None = None) -> AgentResult: ...
+```
+
+- Ран регистрируется в `corpus_runs` до первого вызова модели; `run_id` по
+  умолчанию `agent-<16 hex>`, переданный существующий id — `ValidationError`.
+- Системный промпт — `build_system_prompt(role_prompt or RESEARCHER_PROMPT, ...)`;
+  user-сообщение — доверенный operator brief. Результаты инструментов
+  оборачиваются в nonce-рамку: один `DataEnvelope` на assistant-turn,
+  `intro()` в первом tool-сообщении, `wrap("tool:" + name, JSON)` в каждом.
+- Завершение: обязательный `record_synthesis`; финальный текст без синтеза —
+  один nudge, затем `incomplete`; исчерпание turns/tokens/seconds —
+  `budget_exhausted` (или `completed`, если синтез уже записан); ошибка модели —
+  `failed` с вырезанным ключом, транскрипт всё равно пишется.
+- CLI: `lise-agents mcp`, `lise-agents run`, `lise-agents replay`; ключ берётся
+  из env (`LISE_LLM_API_KEY` по умолчанию) и не печатается.
+
 ## Вне контракта
 
-Вне пакета остаются агентский цикл, LLM-клиенты, очередь задач, UI, песочница
-исполнения кода и внешние сервисы, не перечисленные в L0. Сетевой инжест
-теперь часть пакета (`lise.ingest`), но только детерминированный: извлечение
-claim/method, фасеты и любые LLM-шаги остаются на хосте.
+Вне ядра остаются агентский цикл и MCP-слой (они живут в отдельном пакете
+`lise-agents`, см. раздел выше), очередь задач, UI, песочница исполнения кода и
+внешние сервисы, не перечисленные в L0. Минимальный транспорт модели
+(`lise.llm`, включая tool-calling `complete_chat`) входит в ядро как единственный
+POST-путь; оркестрация и цикл — нет. Сетевой инжест теперь часть пакета
+(`lise.ingest`), но только детерминированный: извлечение claim/method, фасеты и
+любые LLM-шаги остаются на хосте.
 
 Не реализовано и не обещается этим контрактом: разбор PDF и HTML полного
 текста (детерминированного парсера с картой смещений пока нет — полный текст
