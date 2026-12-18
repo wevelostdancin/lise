@@ -33,6 +33,7 @@ dev = [
   "lise-swarm",
   "lise-bio",
   "lise-web",
+  "lise-agents",
   "hypothesis>=6.177.0",
   "diff-cover>=12.0.0",
   "mutmut>=3.10.0",
@@ -60,6 +61,7 @@ lise-lake = { workspace = true }
 lise-swarm = { workspace = true }
 lise-bio = { workspace = true }
 lise-web = { workspace = true }
+lise-agents = { workspace = true }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/lise"]
@@ -103,6 +105,7 @@ known-first-party = [
   "lise_swarm",
   "lise_bio",
   "lise_web",
+  "lise_agents",
   "tests",
 ]
 

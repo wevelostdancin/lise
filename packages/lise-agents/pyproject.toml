@@ -1,0 +1,32 @@
+[project]
+name = "lise-agents"
+version = "0.1.0"
+description = "Agentic research layer over lise: MCP tools, tool-calling loop, transcript replay"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = ["lise-core"]
+
+[tool.uv.sources]
+lise-core = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lise_agents"]
+
+[project.scripts]
+lise-agents = "lise_agents.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+timeout = 120
+
+[tool.mypy]
+python_version = "3.11"
+disallow_untyped_defs = true
+check_untyped_defs = true
+warn_unused_ignores = true
+no_implicit_optional = true
