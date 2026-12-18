@@ -303,11 +303,13 @@ class ResearchAgent:
 - Коммиты: `1f0e8bf` (каркас), `9a47189` (framing/prompts), `9998a68` (lise.llm chat),
   `e0a7533` (tools/author), `30a0e96` (MCP), `605480c` (agent/transcript),
   `29adcf0` + `307217d` (CLI/e2e), docs-коммит этого файла; `47c2272` (helpers тестов).
-- `uv run pytest packages/lise-agents/tests -q` → **135 passed** (framing 16, prompts 15,
-  tools/author 25, MCP 44, transcript/agent 27, CLI/e2e 8).
-- Полный python-гейт: `SKIP_NETWORK=1 SKIP_FRONTEND=1 make check` → **ALL CHECKS PASSED**;
-  pytest+coverage: **2454 passed**, total coverage **91.56%** (floor 90), mypy strict, ruff,
-  bandit 0, contract sync, offline/replay-гейты, bench/audit.
+- `uv run pytest packages/lise-agents/tests -q` → **152 passed** (framing/prompts 31,
+  tools/author 26, MCP 47, transcript/agent 35, CLI/e2e 13; после ревью добавлены
+  tamper-тесты якоря, redaction, timeout, `_meta`, `mcp.main`).
+- Полный гейт: `SKIP_NETWORK=1 make check` (включая tsc/build/contrast/i18n и
+  Playwright e2e mock 25 + real 1) → **ALL CHECKS PASSED**; pytest+coverage:
+  **2471 passed**, total coverage **91.70%** (floor 90), mypy strict, ruff, bandit 0,
+  contract sync, offline/replay-гейты, bench/audit.
 - `make fast` зелёный (pre-commit hook); `lise-agents --help`, `run` (in-process и MCP),
   `replay` проверены offline-e2e.
 - Ревью (Hy4 Flash Max, read-only): PASS with fixes; исправлено: редактирование
@@ -320,5 +322,4 @@ class ResearchAgent:
   `write_transcript`.
 - Отклонения: словари `lise.decisions` не расширялись (SQL-триггер схемы v11; schema v14
   вне объёма); `record_decision` использует существующие значения. `SCHEMA_VERSION = 13`
-  не менялся. Фронтенд не менялся — frontend/e2e-шаги гейта пропущены с явным
-  `SKIP_FRONTEND=1`; в CI они остаются обязательными.
+  не менялся. Фронтенд не менялся; полный гейт всё равно прогнан с e2e и зелёный.
