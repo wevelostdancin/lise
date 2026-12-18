@@ -5386,7 +5386,9 @@ append-only `agent_decisions` (`transcript_sha256`, `manifest_sha256`); повт
 журнала с манифестом, `calls[].response_digest` с assistant-сообщением, пары
 tool call/result и их digest'ы, успешный `record_synthesis`, `synthesis` с
 `question_versions` и существование `cited_tokens`. `replay_run` возвращает
-записанный ответ, claim'ы и гипотезы после успешной верификации.
+записанный ответ, claim'ы и гипотезы после успешной верификации. Якорь и хеши
+защищают от переписывания через API и рассогласованной подмены, но это не
+криптографическая подпись: администратор БД может переписать и журнал.
 
 ### lise_agents.agent
 
