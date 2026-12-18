@@ -180,6 +180,25 @@ def test_tools_call_meta_replaces_context(kernel: Any) -> None:
     assert base.call_digest == "original"
 
 
+@pytest.mark.parametrize(
+    "meta",
+    [
+        {"call_digest": 1},
+        {"cached": "yes"},
+        {"prompt_tokens": "11"},
+        {"completion_tokens": -1},
+        {"prompt_tokens": True},
+    ],
+)
+def test_tools_call_rejects_bad_meta_types(kernel: Any, meta: dict[str, Any]) -> None:
+    server = McpServer(StubProvider(), ToolContext(store=kernel))
+    code = _error_code(
+        server,
+        _request("tools/call", {"name": "echo", "arguments": {}, "_meta": meta}),
+    )
+    assert code == -32602
+
+
 def test_tools_call_domain_error_becomes_iserror(kernel: Any) -> None:
     provider = StubProvider(outcome=ToolOutcome(ok=False, error="domain says no"))
     server = McpServer(provider, ToolContext(store=kernel))
@@ -493,3 +512,16 @@ def test_client_lifecycle_is_idempotent() -> None:
     assert client.initialize()["protocolVersion"] == "2025-06-18"
     client.close()
     client.close()
+
+
+def test_client_times_out_on_a_silent_server() -> None:
+    client = McpClient([sys.executable, "-c", "import time; time.sleep(1.2)"], timeout=0.2)
+    with client:
+        with pytest.raises(McpError, match="did not answer"):
+            client.request("ping")
+        assert client._proc is not None
+
+
+def test_client_rejects_non_positive_timeout() -> None:
+    with pytest.raises(ValueError):
+        McpClient([sys.executable, "-c", "pass"], timeout=0)

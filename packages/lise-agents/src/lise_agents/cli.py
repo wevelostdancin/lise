@@ -190,7 +190,9 @@ def _run_over_mcp(
         prompt_version_value=prompt_version(system, specs),
         schema_sha256=_schema_sha256(specs),
     )
-    with McpClient(command) as provider:
+    # The MCP server never calls the model, so it must not inherit the model key.
+    child_env = {key: value for key, value in os.environ.items() if key != args.api_key_env}
+    with McpClient(command, env=child_env) as provider:
         provider.initialize()
         agent = ResearchAgent(
             store,
