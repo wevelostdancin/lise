@@ -4,7 +4,7 @@
 **Статус:** реализовано (2026-12-18)
 **Связанные документы:**
 - Публичный контракт ядра: [CONTRACT.md](../../CONTRACT.md)
-- План реализации: [2026-12-18-agentic-research-layer.md](../superpowers/plans/2026-12-18-agentic-research-layer.md)
+- План реализации: [2026-12-18-pass-17-agentic-layer.md](../plans/2026-12-18-pass-17-agentic-layer.md)
 - Дорожная карта: [PLATFORM_ROADMAP.md](../plans/PLATFORM_ROADMAP.md)
 
 ---
@@ -156,15 +156,23 @@ flowchart LR
 
 Транскрипт (`format: lise.agent/1`) хранится в `ArtifactStore`; манифест в
 `corpus_runs.payload` содержит `transcript_sha256`, `messages_sha256`,
-`calls_sha256`, `tool_calls_sha256`, `answer`, `usage`, `status`.
+`calls_sha256`, `tool_calls_sha256`, `answer`, `usage`, `status`. Финализация
+пишет якорь в append-only журнал `agent_decisions` (`transcript_sha256` и
+`manifest_sha256`); повторный `write_transcript` для того же рана — отказ.
+Модельные строки (content, tool call id/name/arguments, brief) редактируются от
+API-ключа до записи в транскрипт; небезопасное имя инструмента санитизируется
+для поля рамки, а не роняет ран.
 
 `verify_run` (audit replay) не вызывает модель и ничего не пишет:
 
 - сверяет sha артефакта и хеши разделов с манифестом;
+- сверяет якорь в `agent_decisions` с `transcript_sha256` и digest'ом манифеста:
+  согласованная перезапись артефакта и манифеста без журнала не проходит;
 - сверяет `calls[i].response_digest` с digest'ом assistant-сообщения;
 - сверяет каждый tool call с tool-сообщением и его digest'ом;
+- требует успешный tool call `record_synthesis` для синтеза и `completed`-рана;
 - сверяет `answer` с `question_versions` (версия, `answer_sha256`, `run_id`);
-- проверяет, что процитированные claim'ы существуют.
+- проверяет, что процитированные claim'ы и токены существуют.
 
 `replay_run` возвращает записанный результат (ответ, claim'ы, гипотезы) после
 успешной верификации. «Тот же путь при повторном запуске» не обещается:

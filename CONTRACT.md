@@ -5324,7 +5324,8 @@ class McpError(RuntimeError): ...
 class McpClient:  # context manager; subprocess over stdio
     def __init__(self, command: Sequence[str], *,
                  cwd: str | Path | None = None,
-                 env: Mapping[str, str] | None = None) -> None: ...
+                 env: Mapping[str, str] | None = None,
+                 timeout: float = 60.0) -> None: ...
     def start(self) -> None: ...
     def close(self) -> None: ...
     def request(self, method: str, params: Mapping[str, Any] | None = None) -> Mapping[str, Any]: ...
@@ -5378,12 +5379,14 @@ def replay_run(store: LiseStore, artifacts: ArtifactStore, run_id: str) -> dict[
 `tool_schema_sha256`, `messages`, `calls`, `tool_calls`, `synthesis`, `status`,
 `usage`, `error`, временные метки) кладётся в `ArtifactStore`; манифест с
 `transcript_sha256`, `messages_sha256`, `calls_sha256`, `tool_calls_sha256`,
-`answer`, `usage`, `status` — в `corpus_runs.payload`. `verify_run` (audit replay)
-не вызывает модель и ничего не пишет: сверяет sha артефакта, хеши разделов,
-`calls[].response_digest` с assistant-сообщением, пары tool call/result и их
-digest'ы, `synthesis` с `question_versions` и существование `cited_tokens`.
-`replay_run` возвращает записанный ответ, claim'ы и гипотезы после успешной
-верификации.
+`answer`, `usage`, `status` — в `corpus_runs.payload`. Финализация пишет якорь в
+append-only `agent_decisions` (`transcript_sha256`, `manifest_sha256`); повторный
+`write_transcript` для того же рана — `ValidationError`. `verify_run` (audit replay)
+не вызывает модель и ничего не пишет: сверяет sha артефакта, хеши разделов, якорь
+журнала с манифестом, `calls[].response_digest` с assistant-сообщением, пары
+tool call/result и их digest'ы, успешный `record_synthesis`, `synthesis` с
+`question_versions` и существование `cited_tokens`. `replay_run` возвращает
+записанный ответ, claim'ы и гипотезы после успешной верификации.
 
 ### lise_agents.agent
 
@@ -5434,6 +5437,9 @@ class ResearchAgent:
 
 - Ран регистрируется в `corpus_runs` до первого вызова модели; `run_id` по
   умолчанию `agent-<16 hex>`, переданный существующий id — `ValidationError`.
+  Все модельные строки (content, tool call id/name/arguments, brief) редактируются
+  от API-ключа до записи в транскрипт и в tool-сообщения; неожиданная ошибка
+  финализирует транскрипт со статусом `failed`.
 - Системный промпт — `build_system_prompt(role_prompt or RESEARCHER_PROMPT, ...)`;
   user-сообщение — доверенный operator brief. Результаты инструментов
   оборачиваются в nonce-рамку: один `DataEnvelope` на assistant-turn,
