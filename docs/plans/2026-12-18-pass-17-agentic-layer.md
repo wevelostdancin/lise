@@ -16,9 +16,9 @@
 - root `pyproject.toml`: workspace source, dev dependency, ruff `known-first-party`; `scripts/check.sh`: `MYPY_TARGETS`/`PYTEST_TARGETS`; `tests/test_architecture_boundaries.py`: `lise_agents: {lise}`, `_WORKSPACE_UNITS`; `AGENTS.md`; `uv lock`.
 - `packages/lise-agents/tests/conftest.py`: `kernel`, `artifacts`, `corpus` (2 статьи с артефактами, 1 claim, run).
 
-### Task 1 — #plan-17-1: `lise.llm` tool-calling chat + словарь агентных решений
+### Task 1 — #plan-17-1: `lise.llm` tool-calling chat
 
-**Files:** `src/lise/llm.py`, `src/lise/decisions.py`, `tests/test_llm_chat.py`, `tests/test_decisions.py`, `CONTRACT.md`.
+**Files:** `src/lise/llm.py`, `tests/test_llm_chat.py`, `CONTRACT.md` (раздел `lise.llm`).
 
 **Interfaces (add to `lise.llm`):**
 
@@ -122,7 +122,7 @@ def build_registry() -> ToolRegistry: ...
 - Все write-инструменты требуют `context.run_id`; `record_claim` использует `resolve_quote_offsets` по нормализованному тексту артефакта и `attach_claim` (offsets считает сервер, не модель); `record_synthesis` -> `author.record_synthesis`.
 - Read-инструменты и их возвраты — как в §3.3 спеки; `read_paper` ограничивает `limit <= 12000`; `search_corpus` `limit <= 20`; `get_paper` отдаёт coverage; `get_hypothesis` — payload, версии, evidence.
 - `record_coverage` заполняет `artifact_sha256` из paper, `schema_sha256`/`prompt_version`/`model` из контекста; upsert.
-- `record_decision` прокидывает `call_digest`/`response_digest`/`model`/`system_fingerprint`/`cached`/токены из контекста.
+- `record_decision` использует ТОЛЬКО существующие словари (`retrieve/screen/rank/extract/verify/select`, `candidate/selected/rejected/ranked/verified`, `paper/claim/hypothesis/query`) и прокидывает `call_digest`/`response_digest`/`model`/`system_fingerprint`/`cached`/токены из контекста.
 
 **`author.py`:**
 

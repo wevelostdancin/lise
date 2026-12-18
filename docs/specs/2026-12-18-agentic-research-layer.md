@@ -62,8 +62,9 @@ flowchart LR
 
 - `src/lise` — детерминированный субстрат. Единственное расширение:
   `lise.llm` получает tool-calling (`ChatRequest`/`ChatResponse`/
-  `complete_chat`), а закрытые словари `lise.decisions` — значения для
-  агентных решений (`plan`/`read`/`synthesize`). Провенанс не ослабляется.
+  `complete_chat`). Закрытые словари `lise.decisions` не меняются: их
+  значения продублированы SQL-триггером схемы v11, а повышение схемы вне
+  объёма захода; агент пишет решения существующими stage/action/subject_kind.
 - `packages/lise-agents` (`lise_agents`) — новый workspace-пакет, зависит
   только от `lise` и stdlib. Содержит: `framing.py`, `prompts.py`, `tools.py`,
   `author.py`, `mcp.py`, `transcript.py`, `agent.py`, `cli.py`.
