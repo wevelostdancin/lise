@@ -174,3 +174,19 @@ def test_empty_text_is_refused(corpus: Corpus) -> None:
 def test_unknown_run_is_refused(corpus: Corpus) -> None:
     with pytest.raises(ValidationError, match="unknown run"):
         write(corpus, synth(cited_claim_ids=(corpus.claim_id,)), run_id="no-run")
+
+
+def test_note_is_bounded(corpus: Corpus) -> None:
+    with pytest.raises(ValidationError, match="note is larger"):
+        record_synthesis(
+            corpus.kernel,
+            question_id=None,
+            question_text=QUESTION,
+            domain="biomed",
+            topic_id=None,
+            synthesis=synth(),
+            run_id=corpus.run_id,
+            session_id="agent-test",
+            config_state=config_state(),
+            note="x" * 5000,
+        )

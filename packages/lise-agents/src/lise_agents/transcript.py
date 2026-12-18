@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Any, TypeGuard
 
 from lise.artifacts import ArtifactStore
+from lise.decisions import list_decisions, record_decision
 from lise.kernel import LiseStore
 from lise.models import ValidationError
 from lise.questions import list_versions
@@ -66,17 +67,35 @@ def _question_of(transcript: Mapping[str, Any]) -> str:
     return brief if isinstance(brief, str) else ""
 
 
+def _anchors(store: LiseStore, run_id: str) -> list[Mapping[str, Any]]:
+    """The append-only journal rows that pin one run's final transcript."""
+    return [
+        row["payload"]
+        for row in list_decisions(store, run_id, limit=10**6)
+        if isinstance(row.get("payload"), Mapping)
+        and "transcript_sha256" in row["payload"]
+        and "manifest_sha256" in row["payload"]
+    ]
+
+
 def write_transcript(
     store: LiseStore,
     artifacts: ArtifactStore,
     run_id: str,
     transcript: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Store one transcript and replace the run manifest with its digests."""
+    """Store one transcript and pin its manifest in the append-only journal.
+
+    A run is finalized once: the transcript hash is anchored in agent_decisions,
+    whose triggers refuse UPDATE/DELETE, so a later call cannot silently replace
+    an already recorded transcript.
+    """
     if store.get_run(run_id) is None:
         raise ValidationError(f"unknown run {run_id!r}")
     if not isinstance(transcript, Mapping):
         raise ValidationError("transcript must be a mapping")
+    if _anchors(store, run_id):
+        raise ValidationError(f"run {run_id!r} transcript is already finalized")
     try:
         text = canonical_json(transcript)
     except (TypeError, ValueError) as exc:
@@ -107,6 +126,9 @@ def write_transcript(
         "created_at": transcript.get("created_at", ""),
         "completed_at": transcript.get("completed_at", ""),
     }
+    usage = transcript.get("usage")
+    prompt_tokens = int(usage.get("prompt_tokens", 0)) if isinstance(usage, Mapping) else 0
+    completion_tokens = int(usage.get("completion_tokens", 0)) if isinstance(usage, Mapping) else 0
     with store.write_transaction() as conn:
         row = conn.execute("SELECT payload FROM corpus_runs WHERE id = ?", (run_id,)).fetchone()
         if row is None:
@@ -121,6 +143,24 @@ def write_transcript(
         )
         if cursor.rowcount == 0:
             raise ValidationError(f"could not update run {run_id!r}")
+        # The anchor lives in the append-only journal: a consistent rewrite of
+        # the transcript and the manifest can no longer pass verification.
+        record_decision(
+            store,
+            run_id,
+            stage="select",
+            subject_kind="query",
+            subject_id=run_id,
+            action="verified",
+            reason="agent run transcript finalized",
+            model=str(transcript.get("model", "")),
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            payload={
+                "transcript_sha256": ref.sha256,
+                "manifest_sha256": _digest(payload),
+            },
+        )
     return manifest
 
 
@@ -296,6 +336,38 @@ def _verify_synthesis(
                 errors.append(f"cited token {token!r} is not in the corpus")
 
 
+def _verify_anchor(
+    store: LiseStore, run_id: str, run_payload: Mapping[str, Any], errors: list[str]
+) -> None:
+    anchors = _anchors(store, run_id)
+    if len(anchors) != 1:
+        errors.append(f"expected exactly one journal transcript anchor, found {len(anchors)}")
+        return
+    anchor = anchors[0]
+    if anchor.get("transcript_sha256") != run_payload.get("transcript_sha256"):
+        errors.append("journal anchor transcript_sha256 does not match the manifest")
+    if anchor.get("manifest_sha256") != _digest(run_payload):
+        errors.append("journal anchor manifest_sha256 does not match the run manifest")
+
+
+def _verify_synthesis_tool(
+    tool_calls: list[Any], synthesis: Any, status: str, errors: list[str]
+) -> None:
+    if synthesis is None and status != "completed":
+        return
+    ok_calls = [
+        item
+        for item in tool_calls
+        if isinstance(item, Mapping)
+        and item.get("name") == "record_synthesis"
+        and item.get("ok") is True
+    ]
+    if not ok_calls:
+        errors.append("a synthesis needs a successful record_synthesis tool call")
+    if status == "completed" and not ok_calls:
+        errors.append("a completed run needs a successful record_synthesis tool call")
+
+
 def verify_run(store: LiseStore, artifacts: ArtifactStore, run_id: str) -> ReplayReport:
     """Check every recorded claim about one run without writing or calling a model."""
     run = store.get_run(run_id)
@@ -349,10 +421,12 @@ def verify_run(store: LiseStore, artifacts: ArtifactStore, run_id: str) -> Repla
     if synthesis != payload.get("answer"):
         errors.append("manifest answer does not match the transcript synthesis")
 
+    _verify_anchor(store, run_id, payload, errors)
     sections = _verify_sections(data, payload, errors)
     messages = sections["messages"]
     _verify_calls(sections["calls"], messages, errors)
     _verify_tool_calls(sections["tool_calls"], messages, errors)
+    _verify_synthesis_tool(sections["tool_calls"], synthesis, status, errors)
     _verify_synthesis(store, run_id, synthesis, status, errors)
     answer = synthesis if isinstance(synthesis, Mapping) else None
     return ReplayReport(not errors, run_id, status, tuple(errors), answer)

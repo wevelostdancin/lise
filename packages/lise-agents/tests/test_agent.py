@@ -427,3 +427,88 @@ def test_invalid_config_is_refused(kwargs: dict[str, Any]):
 def test_empty_question_is_refused():
     with pytest.raises(ValidationError):
         Brief(question="   ")
+
+
+def test_model_output_and_brief_are_redacted_everywhere(corpus: Any):
+    """A provider echoing the key must not leak it into the transcript or DB."""
+    script = [
+        _response(
+            1,
+            content="thinking " + API_KEY,
+            tool_calls=(
+                ToolCall(
+                    id="id-" + API_KEY,
+                    name="get_corpus_overview",
+                    arguments="{}",
+                ),
+            ),
+        ),
+        _response(
+            2,
+            tool_calls=(
+                _call(
+                    "c2",
+                    "record_synthesis",
+                    {
+                        "text": "Synthesis with " + API_KEY,
+                        "cited_claim_ids": [corpus.claim_id],
+                        "hypothesis_ids": [],
+                        "limitations": [],
+                        "open_questions": [],
+                        "confidence": "low",
+                    },
+                ),
+            ),
+        ),
+        _response(3, content="done " + API_KEY),
+    ]
+    client = ScriptedClient(script)
+    brief = Brief(
+        question=QUESTION,
+        domain="biomed",
+        topic_id="topic-17",
+        constraints=("mice only",),
+        notes="note " + API_KEY,
+    )
+    result = _agent(corpus, client).run(brief)
+    assert result.status == "completed"
+    assert verify_run(corpus.kernel, corpus.artifacts, result.run_id).ok
+    transcript = corpus.artifacts.get(result.transcript_sha256)
+    assert API_KEY not in transcript
+    assert "[REDACTED]" in transcript
+    assert API_KEY not in json.dumps(replay_run(corpus.kernel, corpus.artifacts, result.run_id))
+    answer = replay_run(corpus.kernel, corpus.artifacts, result.run_id)["answer"]["payload"]
+    assert API_KEY not in answer["text"]
+    assert "[REDACTED]" in answer["text"]
+
+
+def test_an_unsafe_tool_name_is_sanitized_not_fatal(corpus: Any):
+    client = ScriptedClient(
+        [
+            _response(1, tool_calls=(_call("c1", "bad/name", {}),)),
+            _response(
+                2,
+                tool_calls=(
+                    _call(
+                        "c2",
+                        "record_synthesis",
+                        {
+                            "text": "A validated synthesis.",
+                            "cited_claim_ids": [corpus.claim_id],
+                            "hypothesis_ids": [],
+                            "limitations": [],
+                            "open_questions": [],
+                            "confidence": "high",
+                        },
+                    ),
+                ),
+            ),
+            _response(3, content="done"),
+        ]
+    )
+    result = _agent(corpus, client).run(_brief())
+    assert result.status == "completed"
+    assert verify_run(corpus.kernel, corpus.artifacts, result.run_id).ok
+    tool_message = _tool_messages(client)[0]["content"]
+    assert "field=tool:bad_name" in str(tool_message)
+    assert "unknown tool" in str(tool_message)

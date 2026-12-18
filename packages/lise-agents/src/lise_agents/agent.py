@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
@@ -17,7 +18,7 @@ from uuid import uuid4
 
 from lise.artifacts import ArtifactStore
 from lise.kernel import LiseStore
-from lise.llm import DEFAULT_BASE_URL, ChatRequest, ChatResponse
+from lise.llm import DEFAULT_BASE_URL, ChatRequest, ChatResponse, ToolCall
 from lise.models import ValidationError
 from lise_agents import prompts
 from lise_agents.framing import new_envelope
@@ -31,6 +32,7 @@ SYNTHESIS_NUDGE = (
     "You have not recorded a synthesis yet. Call record_synthesis now with what you have."
 )
 _TRUNCATION_SUFFIX = "...[truncated]"
+_FIELD_UNSAFE = re.compile(r"[^A-Za-z0-9_.:-]")
 
 
 class ChatClient(Protocol):
@@ -41,6 +43,12 @@ class ChatClient(Protocol):
 
 def _sha(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _field_name(name: str) -> str:
+    """A tool name is model output: make it a safe data-frame field name."""
+    cleaned = _FIELD_UNSAFE.sub("_", name)
+    return cleaned or "tool"
 
 
 def _redact(text: str, api_key: str) -> str:
@@ -204,13 +212,21 @@ class ResearchAgent:
             payload={"format": TRANSCRIPT_FORMAT, "status": "running"},
         )
 
-        brief_lines = [f"Question: {brief.question}", f"Domain: {brief.domain}"]
-        if brief.topic_id:
-            brief_lines.append(f"Topic: {brief.topic_id}")
-        if brief.constraints:
-            brief_lines.append("Constraints: " + "; ".join(brief.constraints))
-        if brief.notes:
-            brief_lines.append(f"Operator notes: {brief.notes}")
+        def redact(value: str) -> str:
+            return _redact(value, config.api_key)
+
+        safe_question = redact(brief.question)
+        safe_domain = redact(brief.domain)
+        safe_topic = redact(brief.topic_id) if brief.topic_id else None
+        safe_constraints = [redact(item) for item in brief.constraints]
+        safe_notes = redact(brief.notes)
+        brief_lines = [f"Question: {safe_question}", f"Domain: {safe_domain}"]
+        if safe_topic:
+            brief_lines.append(f"Topic: {safe_topic}")
+        if safe_constraints:
+            brief_lines.append("Constraints: " + "; ".join(safe_constraints))
+        if safe_notes:
+            brief_lines.append(f"Operator notes: {safe_notes}")
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": system},
             {"role": "user", "content": "\n".join(brief_lines)},
@@ -230,148 +246,173 @@ class ResearchAgent:
         synthesis_nudged = False
         started = time.monotonic()
 
-        while True:
-            used = prompt_tokens + completion_tokens
-            elapsed = time.monotonic() - started
-            if (
-                turns >= config.max_turns
-                or used >= config.max_tokens
-                or elapsed >= config.max_seconds
-            ):
-                status = "completed" if synthesis is not None else "budget_exhausted"
-                break
-            if (
-                synthesis is None
-                and not budget_nudged
-                and (turns >= config.max_turns - 1 or used >= 0.8 * config.max_tokens)
-            ):
-                messages.append({"role": "user", "content": BUDGET_NUDGE})
-                budget_nudged = True
-            try:
-                response = self.client.complete_chat(
-                    ChatRequest(messages=tuple(messages), tools=tuple(tool_specs))
-                )
-            except Exception as exc:
-                error = _redact(str(exc), config.api_key)
-                status = "failed"
-                break
-            turns += 1
-            assistant_message: dict[str, Any] = {"role": "assistant", "content": response.content}
-            if response.tool_calls:
-                assistant_message["tool_calls"] = [
-                    {
-                        "id": call.id,
-                        "type": "function",
-                        "function": {"name": call.name, "arguments": call.arguments},
-                    }
+        try:
+            while True:
+                used = prompt_tokens + completion_tokens
+                elapsed = time.monotonic() - started
+                if (
+                    turns >= config.max_turns
+                    or used >= config.max_tokens
+                    or elapsed >= config.max_seconds
+                ):
+                    status = "completed" if synthesis is not None else "budget_exhausted"
+                    break
+                if (
+                    synthesis is None
+                    and not budget_nudged
+                    and (turns >= config.max_turns - 1 or used >= 0.8 * config.max_tokens)
+                ):
+                    messages.append({"role": "user", "content": BUDGET_NUDGE})
+                    budget_nudged = True
+                try:
+                    response = self.client.complete_chat(
+                        ChatRequest(messages=tuple(messages), tools=tuple(tool_specs))
+                    )
+                except Exception as exc:
+                    error = redact(str(exc))
+                    status = "failed"
+                    break
+                turns += 1
+                # Every model-controlled string is redacted before it enters the
+                # transcript or a tool message: a provider that echoes the key
+                # must not turn the audit artifact into a secret store.
+                content = redact(response.content)
+                redacted_calls = tuple(
+                    ToolCall(
+                        id=redact(call.id),
+                        name=redact(call.name),
+                        arguments=redact(call.arguments),
+                    )
                     for call in response.tool_calls
-                ]
-            response_digest = _sha(canonical_json(assistant_message))
-            assistant_index = len(messages)
-            messages.append(assistant_message)
-            call_seq += 1
-            calls.append(
-                {
-                    "seq": call_seq,
-                    "assistant_index": assistant_index,
-                    "call_digest": response.request_digest,
-                    "response_digest": response_digest,
-                    "model": response.model,
-                    "system_fingerprint": response.system_fingerprint,
-                    "cached": bool(response.cached),
-                    "prompt_tokens": int(response.prompt_tokens),
-                    "completion_tokens": int(response.completion_tokens),
-                    "finish_reason": response.finish_reason,
-                }
-            )
-            prompt_tokens += int(response.prompt_tokens)
-            completion_tokens += int(response.completion_tokens)
-            if response.cached:
-                cached_calls += 1
+                )
+                model_name = redact(response.model)
+                fingerprint = redact(response.system_fingerprint)
+                finish_reason = redact(response.finish_reason)
+                request_digest = redact(response.request_digest)
+                assistant_message: dict[str, Any] = {"role": "assistant", "content": content}
+                if redacted_calls:
+                    assistant_message["tool_calls"] = [
+                        {
+                            "id": call.id,
+                            "type": "function",
+                            "function": {"name": call.name, "arguments": call.arguments},
+                        }
+                        for call in redacted_calls
+                    ]
+                response_digest = _sha(canonical_json(assistant_message))
+                assistant_index = len(messages)
+                messages.append(assistant_message)
+                call_seq += 1
+                calls.append(
+                    {
+                        "seq": call_seq,
+                        "assistant_index": assistant_index,
+                        "call_digest": request_digest,
+                        "response_digest": response_digest,
+                        "model": model_name,
+                        "system_fingerprint": fingerprint,
+                        "cached": bool(response.cached),
+                        "prompt_tokens": int(response.prompt_tokens),
+                        "completion_tokens": int(response.completion_tokens),
+                        "finish_reason": finish_reason,
+                    }
+                )
+                prompt_tokens += int(response.prompt_tokens)
+                completion_tokens += int(response.completion_tokens)
+                if response.cached:
+                    cached_calls += 1
 
-            if response.tool_calls:
-                envelope = new_envelope()
-                for position, call in enumerate(response.tool_calls):
-                    tool_seq += 1
-                    arguments: dict[str, Any] = {}
-                    try:
-                        parsed = json.loads(call.arguments)
-                        if not isinstance(parsed, dict):
-                            raise ValueError("tool arguments must be an object")
-                        arguments = parsed
-                    except (ValueError, TypeError) as exc:
-                        outcome = ToolOutcome(ok=False, error=f"invalid tool arguments: {exc}")
-                    else:
-                        context = replace(
-                            base_context,
-                            call_digest=response.request_digest,
-                            response_digest=response_digest,
-                            system_fingerprint=response.system_fingerprint,
-                            cached=bool(response.cached),
-                            prompt_tokens=int(response.prompt_tokens),
-                            completion_tokens=int(response.completion_tokens),
-                        )
+                if redacted_calls:
+                    envelope = new_envelope()
+                    for position, call in enumerate(redacted_calls):
+                        tool_seq += 1
+                        arguments: dict[str, Any] = {}
                         try:
-                            outcome = self.provider.call_tool(call.name, arguments, context=context)
-                        except Exception as exc:
-                            outcome = ToolOutcome(
-                                ok=False,
-                                error=_redact(f"{type(exc).__name__}: {exc}", config.api_key),
+                            parsed = json.loads(call.arguments)
+                            if not isinstance(parsed, dict):
+                                raise ValueError("tool arguments must be an object")
+                            arguments = parsed
+                        except (ValueError, TypeError) as exc:
+                            outcome = ToolOutcome(ok=False, error=f"invalid tool arguments: {exc}")
+                        else:
+                            context = replace(
+                                base_context,
+                                call_digest=request_digest,
+                                response_digest=response_digest,
+                                system_fingerprint=fingerprint,
+                                cached=bool(response.cached),
+                                prompt_tokens=int(response.prompt_tokens),
+                                completion_tokens=int(response.completion_tokens),
                             )
-                    result_obj: dict[str, Any] = (
-                        {"ok": True, "data": outcome.data}
-                        if outcome.ok
-                        else {"ok": False, "error": _redact(str(outcome.error), config.api_key)}
-                    )
-                    json_text = json.dumps(
-                        result_obj, ensure_ascii=False, sort_keys=True, default=str
-                    )
-                    json_text = _redact(json_text, config.api_key)
-                    limit = max(config.max_tool_result_chars, len(_TRUNCATION_SUFFIX) + 1)
-                    if len(json_text) > limit:
-                        json_text = (
-                            json_text[: limit - len(_TRUNCATION_SUFFIX)] + _TRUNCATION_SUFFIX
+                            try:
+                                outcome = self.provider.call_tool(
+                                    call.name, arguments, context=context
+                                )
+                            except Exception as exc:
+                                outcome = ToolOutcome(
+                                    ok=False,
+                                    error=redact(f"{type(exc).__name__}: {exc}"),
+                                )
+                        result_obj: dict[str, Any] = (
+                            {"ok": True, "data": outcome.data}
+                            if outcome.ok
+                            else {"ok": False, "error": redact(str(outcome.error))}
                         )
-                    framed = (
-                        envelope.intro() + "\n\n" + envelope.wrap("tool:" + call.name, json_text)
-                        if position == 0
-                        else envelope.wrap("tool:" + call.name, json_text)
-                    )
-                    messages.append(
-                        {
-                            "role": "tool",
-                            "tool_call_id": call.id,
-                            "content": framed,
-                        }
-                    )
-                    tool_calls_record.append(
-                        {
-                            "seq": tool_seq,
-                            "call_id": call.id,
-                            "name": call.name,
-                            "assistant_index": assistant_index,
-                            "arguments_sha256": _sha(call.arguments),
-                            "result_sha256": _sha(framed),
-                            "ok": bool(outcome.ok),
-                        }
-                    )
-                    if (
-                        call.name == "record_synthesis"
-                        and outcome.ok
-                        and isinstance(outcome.data, Mapping)
-                    ):
-                        synthesis = dict(outcome.data)
-                continue
+                        json_text = json.dumps(
+                            result_obj, ensure_ascii=False, sort_keys=True, default=str
+                        )
+                        json_text = redact(json_text)
+                        limit = max(config.max_tool_result_chars, len(_TRUNCATION_SUFFIX) + 1)
+                        if len(json_text) > limit:
+                            json_text = (
+                                json_text[: limit - len(_TRUNCATION_SUFFIX)] + _TRUNCATION_SUFFIX
+                            )
+                        field = "tool:" + _field_name(call.name)
+                        framed = (
+                            envelope.intro() + "\n\n" + envelope.wrap(field, json_text)
+                            if position == 0
+                            else envelope.wrap(field, json_text)
+                        )
+                        messages.append(
+                            {
+                                "role": "tool",
+                                "tool_call_id": call.id,
+                                "content": framed,
+                            }
+                        )
+                        tool_calls_record.append(
+                            {
+                                "seq": tool_seq,
+                                "call_id": call.id,
+                                "name": call.name,
+                                "assistant_index": assistant_index,
+                                "arguments_sha256": _sha(call.arguments),
+                                "result_sha256": _sha(framed),
+                                "ok": bool(outcome.ok),
+                            }
+                        )
+                        if (
+                            call.name == "record_synthesis"
+                            and outcome.ok
+                            and isinstance(outcome.data, Mapping)
+                        ):
+                            synthesis = dict(outcome.data)
+                    continue
 
-            if synthesis is not None:
-                status = "completed"
+                if synthesis is not None:
+                    status = "completed"
+                    break
+                if not synthesis_nudged:
+                    messages.append({"role": "user", "content": SYNTHESIS_NUDGE})
+                    synthesis_nudged = True
+                    continue
+                status = "incomplete"
                 break
-            if not synthesis_nudged:
-                messages.append({"role": "user", "content": SYNTHESIS_NUDGE})
-                synthesis_nudged = True
-                continue
-            status = "incomplete"
-            break
+        except Exception as exc:
+            # An unexpected failure still finalises the transcript; the run is
+            # marked failed instead of being left at status="running".
+            error = redact(f"{type(exc).__name__}: {exc}")
+            status = "failed"
 
         if status == "running":
             status = "completed" if synthesis is not None else "incomplete"
@@ -391,11 +432,11 @@ class ResearchAgent:
             "created_at": run.get("created_at", ""),
             "completed_at": _now(),
             "brief": {
-                "question": brief.question,
-                "domain": brief.domain,
-                "topic_id": brief.topic_id,
-                "constraints": list(brief.constraints),
-                "notes": brief.notes,
+                "question": safe_question,
+                "domain": safe_domain,
+                "topic_id": safe_topic,
+                "constraints": safe_constraints,
+                "notes": safe_notes,
             },
             "model": config.model,
             "prompt_version": prompt_version,

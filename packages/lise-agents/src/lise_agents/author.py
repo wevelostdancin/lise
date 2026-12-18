@@ -77,6 +77,10 @@ def record_synthesis(
         )
     if question_id is not None and not isinstance(question_id, str):
         raise ValidationError("question_id must be a string or None")
+    if not isinstance(note, str):
+        raise ValidationError("note must be a string")
+    if len(note.encode("utf-8")) > MAX_PAYLOAD_BYTES:
+        raise ValidationError(f"note is larger than {MAX_PAYLOAD_BYTES} bytes")
 
     cited_ids = _unique_strings(synthesis.cited_claim_ids, "cited_claim_ids")
     hypothesis_ids = _unique_strings(synthesis.hypothesis_ids, "hypothesis_ids")

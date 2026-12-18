@@ -51,6 +51,27 @@ def _set_payload(kernel: Any, run_id: str, payload: dict[str, Any]) -> None:
         )
 
 
+def _forge(kernel: Any, artifacts: Any, run_id: str, transcript: dict[str, Any]) -> None:
+    """Rewrite artifact and manifest consistently, but leave the journal anchor."""
+    ref = artifacts.put(canonical_json(transcript))
+    kernel.put_artifact(ref.sha256, uri=ref.uri, chars=ref.chars, size=ref.bytes)
+    payload = _payload(kernel, run_id)
+    payload.update(
+        {
+            "transcript_sha256": ref.sha256,
+            "transcript_uri": ref.uri,
+            "transcript_chars": ref.chars,
+            "messages_sha256": _sha(canonical_json(transcript["messages"])),
+            "calls_sha256": _sha(canonical_json(transcript["calls"])),
+            "tool_calls_sha256": _sha(canonical_json(transcript["tool_calls"])),
+            "answer": transcript["synthesis"],
+            "usage": transcript["usage"],
+            "status": transcript["status"],
+        }
+    )
+    _set_payload(kernel, run_id, payload)
+
+
 def _transcript(corpus: Any, run_id: str) -> dict[str, Any]:
     synthesis = record_synthesis(
         corpus.kernel,
@@ -209,10 +230,11 @@ def test_removed_tool_message_is_detected(saved: Saved):
     run_id = transcript["run_id"]
     modified = json.loads(json.dumps(transcript))
     del modified["messages"][3]
-    write_transcript(kernel, artifacts, run_id, modified)
+    _forge(kernel, artifacts, run_id, modified)
     report = verify_run(kernel, artifacts, run_id)
     assert not report.ok
     assert any("tool" in error for error in report.errors)
+    assert any("anchor" in error for error in report.errors)
 
 
 def test_tampered_transcript_artifact_is_detected(saved: Saved):
@@ -232,10 +254,82 @@ def test_answer_version_tamper_is_detected(saved: Saved, field: str, value: Any)
     run_id = transcript["run_id"]
     modified = json.loads(json.dumps(transcript))
     modified["synthesis"][field] = value
-    write_transcript(kernel, artifacts, run_id, modified)
+    _forge(kernel, artifacts, run_id, modified)
     report = verify_run(kernel, artifacts, run_id)
     assert not report.ok
     assert any("version" in error or "sha256" in error for error in report.errors)
+    assert any("anchor" in error for error in report.errors)
+
+
+def test_a_consistent_rewrite_is_caught_by_the_journal_anchor(saved: Saved):
+    """Even a fully re-hashed transcript/manifest pair cannot replace the anchor."""
+    transcript, _manifest, kernel, artifacts = saved
+    run_id = transcript["run_id"]
+    modified = json.loads(json.dumps(transcript))
+    modified["messages"][2]["content"] = "rewritten after the fact"
+    modified["calls"][0]["response_digest"] = _sha(canonical_json(modified["messages"][2]))
+    _forge(kernel, artifacts, run_id, modified)
+    report = verify_run(kernel, artifacts, run_id)
+    assert not report.ok
+    assert any("anchor" in error for error in report.errors)
+
+
+def test_write_transcript_cannot_replace_a_finalized_run(saved: Saved):
+    transcript, _manifest, kernel, artifacts = saved
+    modified = json.loads(json.dumps(transcript))
+    modified["messages"][2]["content"] = "rewritten"
+    with pytest.raises(ValidationError, match="already finalized"):
+        write_transcript(kernel, artifacts, transcript["run_id"], modified)
+
+
+def test_wrong_call_and_tool_digests_are_detected(saved: Saved):
+    transcript, _manifest, kernel, artifacts = saved
+    run_id = transcript["run_id"]
+    modified = json.loads(json.dumps(transcript))
+    modified["calls"][0]["response_digest"] = "0" * 64
+    modified["tool_calls"][0]["arguments_sha256"] = "1" * 64
+    modified["tool_calls"][0]["result_sha256"] = "2" * 64
+    _forge(kernel, artifacts, run_id, modified)
+    report = verify_run(kernel, artifacts, run_id)
+    assert not report.ok
+    text = " ".join(report.errors)
+    assert "response_digest" in text
+    assert "arguments_sha256" in text
+    assert "result_sha256" in text
+
+
+def test_a_synthesis_needs_a_successful_tool_call(saved: Saved):
+    transcript, _manifest, kernel, artifacts = saved
+    run_id = transcript["run_id"]
+    modified = json.loads(json.dumps(transcript))
+    modified["tool_calls"][0]["ok"] = False
+    _forge(kernel, artifacts, run_id, modified)
+    report = verify_run(kernel, artifacts, run_id)
+    assert not report.ok
+    assert any("record_synthesis" in error for error in report.errors)
+
+
+def test_status_and_usage_mismatch_is_detected(saved: Saved):
+    transcript, _manifest, kernel, artifacts = saved
+    run_id = transcript["run_id"]
+    payload = _payload(kernel, run_id)
+    payload["status"] = "failed"
+    payload["usage"] = {"turns": 99}
+    _set_payload(kernel, run_id, payload)
+    report = verify_run(kernel, artifacts, run_id)
+    assert not report.ok
+    text = " ".join(report.errors)
+    assert "status" in text and "usage" in text
+
+
+def test_load_transcript_rejects_a_forged_format(saved: Saved):
+    transcript, _manifest, kernel, artifacts = saved
+    run_id = transcript["run_id"]
+    modified = json.loads(json.dumps(transcript))
+    modified["format"] = "lise.agent/999"
+    _forge(kernel, artifacts, run_id, modified)
+    with pytest.raises(ValidationError, match="format"):
+        load_transcript(kernel, artifacts, run_id)
 
 
 def test_missing_run_reports_status(corpus: Any):

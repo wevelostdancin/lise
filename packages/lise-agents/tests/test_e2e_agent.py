@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import sys
 from pathlib import Path
@@ -18,6 +19,7 @@ from lise.questions import list_versions
 from lise_agents import cli
 from lise_agents.agent import AgentConfig, Brief, ResearchAgent
 from lise_agents.mcp import McpClient
+from lise_agents.mcp import main as mcp_main
 from lise_agents.prompts import UNTRUSTED_DATA_RULES, build_system_prompt, prompt_version
 from lise_agents.tools import build_registry
 from lise_agents.transcript import load_transcript, replay_run, verify_run
@@ -293,3 +295,40 @@ def test_agent_over_mcp_client(tmp_path: Path) -> None:
         assert verify_run(store, artifacts_store, "agent-mcp-e2e").ok
     finally:
         store.close()
+
+
+def test_mcp_main_serves_over_stdio(tmp_path: Path, monkeypatch: Any) -> None:
+    db, artifacts, _corpus = _seed(tmp_path)
+    requests = [
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {"protocolVersion": "2025-06-18"},
+        },
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+        {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {"name": "get_corpus_overview", "arguments": {}},
+        },
+        {"jsonrpc": "2.0", "id": 4, "method": "resources/list"},
+    ]
+    stdin = io.StringIO("\n".join(json.dumps(item) for item in requests) + "\n")
+    stdout = io.StringIO()
+    monkeypatch.setattr(sys, "stdin", stdin)
+    monkeypatch.setattr(sys, "stdout", stdout)
+    code = mcp_main(["--db", str(db), "--artifacts", str(artifacts)])
+    assert code == 0
+    responses = [json.loads(line) for line in stdout.getvalue().splitlines()]
+    assert [item["id"] for item in responses] == [1, 2, 3, 4]
+    assert responses[0]["result"]["instructions"]
+    names = {tool["name"] for tool in responses[1]["result"]["tools"]}
+    assert "get_corpus_overview" in names and "record_synthesis" in names
+    assert responses[2]["result"]["isError"] is False
+    overview = json.loads(responses[2]["result"]["content"][0]["text"])
+    assert overview["papers"] == 2
+    assert any(
+        item["uri"] == "lise://corpus/overview" for item in responses[3]["result"]["resources"]
+    )
