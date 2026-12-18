@@ -110,7 +110,12 @@ benchmarks) is generated into [bench/SCORECARD.md](bench/SCORECARD.md).
   facet scoring and an A/B arena;
 - run memory that survives a restart: the history is read from the database, an
   old run replays its manifest and refuses to open if the digest no longer
-  matches; a run can be stopped, and the tokens it already spent are kept.
+  matches; a run can be stopped, and the tokens it already spent are kept;
+- an agentic research layer (`lise-agents`): MCP tools over the corpus, an
+  OpenAI-compatible tool-calling agent loop with a nonce-framed untrusted-data
+  boundary and budgets, typed synthesis as a versioned question answer, and a
+  transcript whose audit replay checks hashes and the answer without calling a
+  model (see [the spec](docs/specs/2026-12-18-agentic-research-layer.md)).
 
 ## Platform packages
 
@@ -120,7 +125,8 @@ The research workbench is a small workspace around the core:
 - [`packages/lise-lake`](packages/lise-lake) — hybrid literature lake, citation graph and table/LaTeX normalizers;
 - [`packages/lise-swarm`](packages/lise-swarm) — stigmergic waves, two-layer memory, PRISMA log, verdict proofs and replay;
 - [`packages/lise-bio`](packages/lise-bio) — licence-gated UniProt/PDB-AlphaFold/Ensembl/ChEMBL bus and `PreWetLabAuditor`;
-- [`packages/lise-web`](packages/lise-web) — FastAPI SSE server, split-view React workspace and provenance drawer.
+- [`packages/lise-web`](packages/lise-web) — FastAPI SSE server, split-view React workspace and provenance drawer;
+- [`packages/lise-agents`](packages/lise-agents) — MCP server, tool-calling research agent, transcript replay and the typed synthesis layer.
 
 ## Install for development
 
@@ -216,6 +222,9 @@ lise setup --data-dir ~/.local/share/lise --model provider/model
 lise-web demo                                        # deterministic offline stand
 lise-web serve --data-dir ~/.local/share/lise        # or --db/--artifacts explicitly
 lise-web start | status | stop                       # background local service
+lise-agents mcp --db research.db --artifacts artifacts/          # MCP over stdio
+lise-agents run --db research.db --artifacts artifacts/ --question "..." --model provider/model
+lise-agents replay --db research.db --artifacts artifacts/ --run-id agent-... --json
 ```
 
 `lise deltas` is the product seam: it groups claims by arm, outcome and study

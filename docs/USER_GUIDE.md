@@ -263,3 +263,49 @@ UV_CACHE_DIR="$PWD/.uv-cache" uv run lise pack import --db other.db --artifacts 
 
 Если что-то пошло не так, начните с [TROUBLESHOOTING.md](TROUBLESHOOTING.md):
 там разобраны ошибки по симптомам с точными командами проверки.
+
+## 12. Агентный слой и MCP (`lise-agents`)
+
+Пакет `lise-agents` добавляет открытое исследование поверх того же корпуса и тех же
+ворот провенанса. Агент (LLM) сам решает, что искать, читать и синтезировать; запись
+идёт только через детерминированные сервисы `lise`, а каждый шаг остаётся в
+транскрипте и журнале решений.
+
+Требуется модель с OpenAI-совместимым `/chat/completions` и поддержкой tool-calling:
+
+```bash
+export LISE_LLM_API_KEY="..."           # ключ не печатается и не пишется в БД
+lise-agents run --db corpus.db --artifacts artifacts/ \
+  --question "Does compound X reduce tumor growth?" --domain biomed \
+  --model provider/model --max-turns 24 --max-tokens 120000
+```
+
+Агент получает 19 инструментов (поиск, чтение точного текста статьи, запись claim'а
+с дословной цитатой, coverage, решения, гипотезы/evidence, синтез). Результаты
+инструментов приходят в nonce-рамке как данные, а не инструкции; попытка
+prompt-injection в тексте статьи не исполняется. Завершение работы — обязательный
+`record_synthesis`: синтез сохраняется как версия ответа вопроса
+(`question_versions`) с `cited_tokens`, `corpus_state` и `config_state`, и не
+считается evidence. Ответ вернёт `run_id`, статус и `transcript_sha256`.
+
+Аудит без вызова модели:
+
+```bash
+lise-agents replay --db corpus.db --artifacts artifacts/ --run-id agent-... --json
+```
+
+`verify_run` сверяет хеши транскрипта и манифеста, пары tool call/result,
+`response_digest` каждого вызова и версию ответа в БД; подмена любого из них —
+`ok: false` с причинами. Это audit replay: воспроизводится записанный прогон, а не
+повторный путь модели.
+
+MCP-сервер для наших агентов и внешних MCP-клиентов:
+
+```bash
+lise-agents mcp --db corpus.db --artifacts artifacts/ [--run-id ... --question ...]
+```
+
+Транспорт — newline-delimited JSON-RPC 2.0 по stdio; методы `initialize`,
+`tools/list`, `tools/call`, `resources/list`, `resources/read`. Инструменты MCP —
+те же обработчики, что и у in-process агента: обойти ворота записи нельзя.
+`lise-agents run --transport mcp` гоняет тот же цикл через stdio-клиент.
