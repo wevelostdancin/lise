@@ -541,6 +541,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--question", default="")
     parser.add_argument("--domain", default="biomed")
     parser.add_argument("--agent", default="researcher")
+    parser.add_argument("--seed", default="")
+    parser.add_argument("--temperature", type=float, default=0.0)
     args = parser.parse_args(argv)
 
     # tools.py arrives with Task 3; keep it lazy so this module works with a
@@ -560,6 +562,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             schema_sha256=args.schema_sha256,
             question=args.question,
             domain=args.domain,
+            seed=args.seed,
+            temperature=args.temperature,
         )
         McpServer(build_registry(), context).serve(sys.stdin, sys.stdout)
     return 0
