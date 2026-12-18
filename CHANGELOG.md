@@ -4,6 +4,16 @@ All notable changes to this project are documented here.  The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- structural hypothesis candidates (`lise.hypotheses`): three deterministic
+  lenses (cross-paper disagreements, empty facet cells, replicated no-effect
+  results) with transparent ranking components, limitations carried on every
+  candidate, and idempotent materialization into open hypotheses; CLI
+  `lise hypotheses [--create]`;
+
 ## [0.21.0] - 2026-12-18
 
 ### Added
