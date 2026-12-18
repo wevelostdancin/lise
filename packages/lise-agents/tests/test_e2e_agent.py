@@ -11,6 +11,7 @@ from typing import Any
 from agents_helpers import build_corpus
 
 from lise.artifacts import FileArtifactStore
+from lise.decisions import list_decisions
 from lise.kernel import SqliteKernel
 from lise.llm import ChatRequest, ChatResponse, ToolCall
 from lise.questions import list_versions
@@ -19,7 +20,7 @@ from lise_agents.agent import AgentConfig, Brief, ResearchAgent
 from lise_agents.mcp import McpClient
 from lise_agents.prompts import UNTRUSTED_DATA_RULES, build_system_prompt, prompt_version
 from lise_agents.tools import build_registry
-from lise_agents.transcript import replay_run, verify_run
+from lise_agents.transcript import load_transcript, replay_run, verify_run
 
 
 def _response(
@@ -74,6 +75,19 @@ def _script(claim_id: str, *, final_text: str = "Synthesis recorded.") -> list[C
                     id="c2",
                     name="search_corpus",
                     arguments=json.dumps({"query": "tumor growth", "kind": "paper"}),
+                ),
+                ToolCall(
+                    id="c4",
+                    name="record_decision",
+                    arguments=json.dumps(
+                        {
+                            "stage": "screen",
+                            "subject_kind": "paper",
+                            "subject_id": "paper-1",
+                            "action": "selected",
+                            "reason": "relevant to the question",
+                        }
+                    ),
                 ),
             ),
             finish_reason="tool_calls",
@@ -162,6 +176,11 @@ def test_cli_run_inprocess_and_replay(tmp_path: Path, monkeypatch: Any, capsys: 
             "temperature": 0.0,
         }
         assert versions[0]["config_state"]["prompt_version"]
+        transcript = load_transcript(store, artifacts_store, run_id)
+        assert versions[0]["config_state"]["prompt_version"] == transcript["prompt_version"]
+        decisions = list_decisions(store, run_id)
+        assert decisions and decisions[0]["call_digest"] == "call-1"
+        assert decisions[0]["model"] == "fake-model"
 
     code = cli.main(
         ["replay", "--db", str(db), "--artifacts", str(artifacts), "--run-id", run_id, "--json"]
@@ -211,7 +230,13 @@ def test_cli_run_over_mcp_with_role_prompt(tmp_path: Path, monkeypatch: Any, cap
         version = list_versions(store, out["answer"]["question_id"])[0]
         assert version["config_state"]["seed"] == "7"
         assert version["config_state"]["temperature"] == 0.2
-        assert verify_run(store, FileArtifactStore(artifacts), out["run_id"]).ok
+        artifacts_store = FileArtifactStore(artifacts)
+        assert verify_run(store, artifacts_store, out["run_id"]).ok
+        transcript = load_transcript(store, artifacts_store, out["run_id"])
+        assert version["config_state"]["prompt_version"] == transcript["prompt_version"]
+        decisions = list_decisions(store, out["run_id"])
+        assert decisions and decisions[0]["call_digest"] == "call-1"
+        assert decisions[0]["model"] == "fake-model"
 
 
 def test_agent_over_mcp_client(tmp_path: Path) -> None:
