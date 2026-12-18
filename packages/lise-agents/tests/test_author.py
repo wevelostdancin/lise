@@ -7,7 +7,7 @@ import json
 from typing import Any
 
 import pytest
-from conftest import Corpus
+from agents_helpers import Corpus
 
 from lise.models import ValidationError
 from lise.questions import get_question, list_questions, list_versions
