@@ -58,9 +58,9 @@ def chat_digest(config: LlmConfig, request: ChatRequest) -> str: ...
 - Ключ кэша — `chat_digest` по `base_url`, `model`, `temperature`, `seed`, `reasoning_effort`, `messages`, `tools`, `tool_choice`, `max_tokens`, `response_format`. В `llm_cache.raw_json` хранится канонический JSON assistant-сообщения `{role, content, tool_calls, finish_reason}`; `response_sha256` — sha256 этого JSON. Попадание кэша восстанавливает `tool_calls` и помечает `cached=True`.
 - Ответ: `choices[0].message.content` (null -> `""`), `tool_calls[]` (id, function.name, function.arguments — строка), `finish_reason`; пустой content без tool_calls — валидный ответ (`finish_reason=length`), не ошибка.
 - `ChatRequest` отвергает пустые messages, не-mapping сообщения/инструменты, `max_tokens <= 0`; `ToolCall`/`ChatResponse` — frozen.
-- `lise.decisions`: `DECISION_STAGES += ("plan", "read", "synthesize")`, `DECISION_ACTIONS += ("planned", "read", "synthesized")`, `DECISION_SUBJECT_KINDS += ("question", "synthesis")`; обновить `tests/test_decisions.py` (строка 233) и `CONTRACT.md` (`## lise.decisions`).
+- Словари `lise.decisions` НЕ меняются: их значения закреплены SQL-триггером `agent_decisions_require_reason` схемы v11; расширение потребовало бы миграции/схемы v14 и в заход не входит. Агентные решения используют существующие `stage/action/subject_kind`; `record_decision` в `lise-agents` — тонкая обёртка.
 
-**Tests:** `tests/test_llm_chat.py` — request payload (tools/tool_choice/max_tokens), parse content-only, parse tool_calls, cache round-trip/offline, retry 503, malformed/empty choices -> TransportError, digest sensitivity (messages/tools), key redaction, `request_digest == chat_digest`. `tests/test_decisions.py` — новые значения принимаются.
+**Tests:** `tests/test_llm_chat.py` — request payload (tools/tool_choice/max_tokens), parse content-only, parse tool_calls, cache round-trip/offline, retry 503, malformed/empty choices -> TransportError, digest sensitivity (messages/tools), key redaction, `request_digest == chat_digest`.
 
 ### Task 2 — #plan-17-2: framing и prompts
 
@@ -287,7 +287,7 @@ class ResearchAgent:
 
 **Files:** `CONTRACT.md`, `AGENTS.md`, `README.md`, `docs/USER_GUIDE.md`, `docs/plans/PLATFORM_ROADMAP.md`, `packages/lise-agents/README.md`.
 
-- `CONTRACT.md`: `lise.llm` (ChatRequest/ChatResponse/complete_chat/chat_digest), `lise.decisions` (новые значения), новый раздел `## lise-agents (Заход 17)` с публичным API и MCP-методами.
+- `CONTRACT.md`: `lise.llm` (ChatRequest/ChatResponse/complete_chat/chat_digest), новый раздел `## Агентный слой lise-agents (Заход 17)` с публичным API и MCP-методами.
 - `AGENTS.md`: `lise_agents` в списке слоёв; `packages/lise-agents` в проверках.
 - `README.md`/`USER_GUIDE.md`: короткий раздел про агентный слой и MCP.
 - `PLATFORM_ROADMAP.md`: строка Захода 17 (in_progress -> done в конце).
@@ -310,6 +310,14 @@ class ResearchAgent:
   bandit 0, contract sync, offline/replay-гейты, bench/audit.
 - `make fast` зелёный (pre-commit hook); `lise-agents --help`, `run` (in-process и MCP),
   `replay` проверены offline-e2e.
+- Ревью (Hy4 Flash Max, read-only): PASS with fixes; исправлено: редактирование
+  модельных строк и brief от API-ключа до записи в транскрипт; санитизация имени
+  инструмента для поля рамки и гарантированная финализация транскрипта при
+  неожиданной ошибке; якорь транскрипта в append-only `agent_decisions` и запрет
+  повторного `write_transcript`; проверка успешного `record_synthesis`; таймаут
+  `McpClient`; валидация типов `_meta`; очистка env дочернего MCP-процесса от
+  ключа; лимит на `note`; tamper-тесты переписаны на прямую подмену без
+  `write_transcript`.
 - Отклонения: словари `lise.decisions` не расширялись (SQL-триггер схемы v11; schema v14
   вне объёма); `record_decision` использует существующие значения. `SCHEMA_VERSION = 13`
   не менялся. Фронтенд не менялся — frontend/e2e-шаги гейта пропущены с явным
